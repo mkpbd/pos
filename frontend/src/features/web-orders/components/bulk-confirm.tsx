@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Loader2Icon, PhoneCallIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -43,6 +45,8 @@ export function BulkConfirmButton({ ids, onDone }: { ids: string[]; onDone: (res
   const t = useT()
   const bulk = useBulkConfirmMutation()
   const idempotency = useIdempotencyKey()
+  // UX-WO-04: the batch gets the reminder a single Confirm gives, once, before it is sent.
+  const [asking, setAsking] = useState(false)
 
   const confirm = () => {
     if (bulk.isPending || ids.length === 0) return
@@ -65,8 +69,20 @@ export function BulkConfirmButton({ ids, onDone }: { ids: string[]; onDone: (res
 
   if (ids.length === 0) return null
   return (
-    <Button size="sm" onClick={confirm} disabled={bulk.isPending}>
-      {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PhoneCallIcon data-icon="inline-start" />} {t('webOrders.bulk.confirmButton', { count: ids.length })}
-    </Button>
+    <>
+      <Button size="sm" onClick={() => setAsking(true)} disabled={bulk.isPending}>
+        {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PhoneCallIcon data-icon="inline-start" />} {t('webOrders.bulk.confirmButton', { count: ids.length })}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('webOrders.bulk.askTitle', { count: ids.length })}
+        description={t('webOrders.bulk.askText')}
+        confirmLabel={t('webOrders.bulk.askConfirm', { count: ids.length })}
+        destructive={false}
+        pending={bulk.isPending}
+        onConfirm={() => { setAsking(false); confirm() }}
+      />
+    </>
   )
 }

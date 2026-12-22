@@ -48,13 +48,15 @@ export function CourierDialog({ courier, nextSortOrder, onClose }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
-      <DialogContent className="sm:max-w-lg">
+      {/* UX-WO-05: a stray click outside keeps pasted API keys; Cancel, × and Esc still close. */}
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{courier ? t('shipping.edit', { name: courier.name }) : t('shipping.couriers.new')}</DialogTitle>
           <DialogDescription>{t('shipping.courier.description')}</DialogDescription>
         </DialogHeader>
+        <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
         <form id="courier-form" noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('shipping.name')} error={errors.name?.message} className="sm:col-span-2">
+          <FormField label={t('shipping.name')} error={errors.name?.message} className="sm:col-span-2" required>
             <Input autoFocus maxLength={80} placeholder={t('shipping.courier.namePlaceholder')} {...form.register('name')} />
           </FormField>
           <FormField label={t('shipping.courier.phone')} error={errors.phone?.message}>

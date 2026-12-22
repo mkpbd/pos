@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders & Shipping: UI/UX review, module 11 (UX-WO-01 – UX-WO-05)
+
+From the UI/UX review `docs/audit/modules/web-orders-shipping-ui-ux-improvement.md`. Frontend only: no API or database change, permissions, stock and payment logic unchanged.
+
+- **A typed phone order asks before it is left (UX-WO-01)** by the back arrow, *Cancel*, a link or closing the tab.
+- ***New remittance* asks before a courier change clears the ticked orders (UX-WO-02)**, and before leaving with orders ticked.
+- **Order and return action windows mark their required fields (UX-WO-03)** (reference, courier, reason, *Paid back by*) and keep what was typed on a stray click outside.
+- **Bulk *Confirm (N)* asks once first (UX-WO-04)**, with the reminder the single *Confirm* gives.
+- **The zone and courier windows keep ticked districts and pasted keys on a stray click outside (UX-WO-05)** and mark *Name* as required.
+
 ### HR & Payroll: UI/UX review, module 10 (UX-HR-01 – UX-HR-05)
 
 From the UI/UX review `docs/audit/modules/hr-payroll-ui-ux-improvement.md`. Frontend only: no API or database change, permissions and payroll calculation unchanged.

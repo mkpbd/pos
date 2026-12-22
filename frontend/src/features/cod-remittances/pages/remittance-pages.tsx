@@ -1,12 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, Loader2Icon, PlusIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -178,7 +180,11 @@ export function NewCodRemittancePage() {
   const [page, setPage] = useState(1)
   // Selected orders keep their totals so the running total spans pages.
   const [selected, setSelected] = useState<Map<string, WebOrderRow>>(new Map())
-  const [draft, setDraft] = useState<Draft>({ fee: '0.00', method: 'bank_transfer', reference: '', receivedAt: today, note: '' })
+  const [blankDraft] = useState<Draft>(() => ({ fee: '0.00', method: 'bank_transfer', reference: '', receivedAt: today, note: '' }))
+  const [draft, setDraft] = useState<Draft>(blankDraft)
+  // UX-WO-02: ticked orders are not cleared by a courier change or by leaving without a question.
+  const [switchTo, setSwitchTo] = useState<string | null>(null)
+  const leavingRef = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [invalid, setInvalid] = useState<InvalidOrder[]>([])
   const [tried, setTried] = useState(false)
@@ -192,6 +198,12 @@ export function NewCodRemittancePage() {
   const invalidById = new Map(invalid.map((o) => [o.id, o]))
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
 
+  const dirty = selected.size > 0 || JSON.stringify(draft) !== JSON.stringify(blankDraft)
+  const askCourier = (id: string) => {
+    if (id === courierId) return
+    if (selected.size > 0) setSwitchTo(id)
+    else chooseCourier(id)
+  }
   const chooseCourier = (id: string) => {
     setCourierId(id)
     setPage(1)
@@ -253,6 +265,7 @@ export function NewCodRemittancePage() {
         onSuccess: (remittance) => {
           idempotency.settle()
           toast.success(t('cod.new.recorded', { number: remittance.number, count: selected.size }))
+          leavingRef.current = true
           navigate(`/cod-remittances/${remittance.id}`, { state: { back } })
         },
         onError: (error) => {
@@ -278,6 +291,15 @@ export function NewCodRemittancePage() {
 
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
+      <ConfirmDialog
+        open={switchTo !== null}
+        onOpenChange={(open) => { if (!open) setSwitchTo(null) }}
+        title={t('cod.new.switchTitle', { courier: courierList.find((c) => c.id === switchTo)?.name ?? '' })}
+        description={t('cod.new.switchText', { count: selected.size })}
+        confirmLabel={t('cod.new.switch')}
+        onConfirm={() => { const id = switchTo; setSwitchTo(null); if (id) chooseCourier(id) }}
+      />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
         <h1 className="text-2xl font-semibold tracking-tight">{t('cod.new.title')}</h1>
@@ -294,7 +316,7 @@ export function NewCodRemittancePage() {
           ) : courierList.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('cod.new.noCouriers')}</p>
           ) : (
-            <Select value={courierId} onValueChange={chooseCourier}>
+            <Select value={courierId} onValueChange={askCourier}>
               <SelectTrigger id="rem-courier" className="w-full sm:w-72"><SelectValue placeholder={t('webOrders.ship.chooseCourier')} /></SelectTrigger>
               <SelectContent>
                 {courierList.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}{!c.is_active && ` ${t('webOrders.filter.inactive')}`}</SelectItem>)}

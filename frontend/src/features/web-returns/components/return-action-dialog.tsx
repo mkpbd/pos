@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -145,11 +145,13 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose() }}>
-      <DialogContent className="sm:max-w-xl">
+      {/* UX-WO-03: a stray click outside keeps what was typed; Back, × and Esc still close. */}
+      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
+        {(action === 'reject' || action === 'refund') && <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
         <form id="return-action-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
           {action === 'approve' && (
             <>
@@ -207,7 +209,7 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
             </>
           )}
           {action === 'reject' && (
-            <FormField label={t('webOrders.form.reason')} error={errors.reason} hint={t('webReturns.do.reject.reasonHint')}>
+            <FormField label={t('webOrders.form.reason')} error={errors.reason} hint={t('webReturns.do.reject.reasonHint')} required>
               <Textarea autoFocus rows={3} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('webReturns.do.reject.placeholder')} />
             </FormField>
           )}
@@ -231,9 +233,9 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
           {action === 'refund' && (
             <>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="refund-method">{t('webOrders.form.paidBackBy')}</Label>
+                <div className="flex items-center gap-0.5"><Label htmlFor="refund-method">{t('webOrders.form.paidBackBy')}</Label><RequiredStar /></div>
                 <Select value={method} onValueChange={(v) => setMethod(v as WebRefundMethod)}>
-                  <SelectTrigger id="refund-method" className="w-full" aria-invalid={errors.method ? true : undefined}>
+                  <SelectTrigger id="refund-method" className="w-full" aria-required aria-invalid={errors.method ? true : undefined}>
                     <SelectValue placeholder={t('webOrders.form.chooseMethod')} />
                   </SelectTrigger>
                   <SelectContent>

@@ -18,6 +18,11 @@ type FormFieldProps = {
   children: ReactElement<{ id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string; 'aria-required'?: boolean }>
 }
 
+/** The "*" FormField puts beside a required label, for a label laid out by hand (a Select with its own Label). */
+export function RequiredStar() {
+  return <span aria-hidden className="text-sm leading-none text-destructive">*</span>
+}
+
 export function FormField({ label, error, hint, className, required, children }: FormFieldProps) {
   const id = useId()
   // Client-side (zod) messages are dictionary keys; server messages arrive in the user's language.
@@ -29,7 +34,7 @@ export function FormField({ label, error, hint, className, required, children }:
       {required ? (
         <div className="flex items-center gap-0.5">
           <Label htmlFor={id}>{label}</Label>
-          <span aria-hidden className="text-sm leading-none text-destructive">*</span>
+          <RequiredStar />
         </div>
       ) : (
         <Label htmlFor={id}>{label}</Label>

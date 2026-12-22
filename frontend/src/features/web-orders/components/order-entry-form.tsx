@@ -1,9 +1,10 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangleIcon, ArrowLeftIcon, Loader2Icon, Trash2Icon, UserIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -108,6 +109,10 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
   const [serverErrors, setServerErrors] = useState<DraftErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [totalChanged, setTotalChanged] = useState<{ from: string; to: string } | null>(null)
+  // UX-WO-01: an order typed during a call is not dropped by Back, Cancel or a link without a question.
+  const [initialKey] = useState(() => JSON.stringify(initial))
+  const dirty = JSON.stringify(draft) !== initialKey
+  const leavingRef = useRef(false)
 
   const isEdit = mode === 'edit'
   const saving = create.isPending || edit.isPending
@@ -205,6 +210,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
     const onSuccess = (saved: WebOrder) => {
       idempotency.settle()
       toast.success(isEdit ? t('webOrders.entry.updated', { number: saved.number }) : t('webOrders.entry.placed', { number: saved.number }))
+      leavingRef.current = true
       navigate(`/web-orders/${saved.id}`, { state: location.state })
     }
 
@@ -222,6 +228,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
 
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-label={isEdit ? t('webOrders.entry.changeOrder') : t('webOrders.board.newOrder')}>
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={isEdit ? t('webOrders.entry.backToOrder') : t('webOrders.detail.back')}><Link to={backTo} state={location.state}><ArrowLeftIcon /></Link></Button>
         <h1 className="text-2xl font-semibold tracking-tight">{isEdit && order ? rich(t('webOrders.entry.changeOrderNumber'), { number: <span className="font-mono">{order.number}</span> }) : t('webOrders.board.newOrder')}</h1>

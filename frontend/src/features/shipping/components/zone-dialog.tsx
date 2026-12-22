@@ -70,14 +70,16 @@ export function ZoneDialog({ zone, zones, onClose }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
-      <DialogContent className="sm:max-w-2xl">
+      {/* UX-WO-05: a stray click outside keeps the ticked districts; Cancel, × and Esc still close. */}
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{zone ? t('shipping.edit', { name: zone.name }) : t('shipping.zone.new')}</DialogTitle>
           <DialogDescription>{t('shipping.zone.description')}</DialogDescription>
         </DialogHeader>
+        <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
         <form id="zone-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-            <FormField label={t('shipping.zone.name')} error={errors.name}>
+            <FormField label={t('shipping.zone.name')} error={errors.name} required>
               <Input autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('shipping.zone.namePlaceholder')} />
             </FormField>
             <FormField label={t('shipping.sortOrder')} error={errors.sort_order ?? (sortInvalid ? t('shipping.error.wholeNumber') : undefined)}>

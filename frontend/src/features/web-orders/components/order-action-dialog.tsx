@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { AlertTriangleIcon, Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -166,9 +166,9 @@ function CourierField({ value, error, onChange }: { value: string; error?: strin
   }
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="ship-courier">{t('webOrders.detail.courier')}</Label>
+      <div className="flex items-center gap-0.5"><Label htmlFor="ship-courier">{t('webOrders.detail.courier')}</Label><RequiredStar /></div>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id="ship-courier" className="w-full" aria-invalid={error ? true : undefined} aria-describedby={error ? 'ship-courier-error' : undefined}>
+        <SelectTrigger id="ship-courier" className="w-full" aria-required aria-invalid={error ? true : undefined} aria-describedby={error ? 'ship-courier-error' : undefined}>
           <SelectValue placeholder={t('webOrders.ship.chooseCourier')} />
         </SelectTrigger>
         <SelectContent>
@@ -239,19 +239,24 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
   }
 
   const destructive = action === 'cancel'
+  // UX-WO-03: the actions with a field that must be filled say so, and mark it.
+  const hasRequired = action === 'confirm_payment' || action === 'ship' || action === 'cancel'
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose() }}>
-      <DialogContent>
+      {/* UX-WO-03: a stray click outside keeps what was typed; Back, × and Esc still close. */}
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
+        {hasRequired && <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
         <form id="order-action-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
           {(action === 'confirm_payment' || action === 'record_cod_payment') && (
             <FormField
               label={action === 'confirm_payment' ? t('webOrders.do.reference') : t('webOrders.do.referenceOptional')}
               error={errors.reference}
+              required={action === 'confirm_payment'}
               hint={action === 'confirm_payment' ? (isSendMoneyCode(order.payment_method) ? t('webOrders.do.referenceHintTrxid') : t('webOrders.do.referenceHintBank')) : t('webOrders.do.referenceHintCod')}
             >
               <Input autoFocus maxLength={80} value={fields.reference} onChange={(e) => set({ reference: e.target.value })} />
@@ -285,7 +290,7 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
             </>
           )}
           {action === 'cancel' && (
-            <FormField label={t('webOrders.form.reason')} error={errors.reason} hint={t('webOrders.do.cancel.reasonHint')}>
+            <FormField label={t('webOrders.form.reason')} error={errors.reason} hint={t('webOrders.do.cancel.reasonHint')} required>
               <Textarea
                 autoFocus
                 rows={3}
@@ -304,11 +309,12 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
                   {rich(t('webOrders.do.cancel.refundDue'), { amount: <span className="font-mono font-semibold" data-testid="cancel-refund-due">{money(refundDue, order.currency)}</span> })}
                 </p>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="cancel-refund-method">{t('webOrders.form.paidBackBy')}</Label>
+                  <div className="flex items-center gap-0.5"><Label htmlFor="cancel-refund-method">{t('webOrders.form.paidBackBy')}</Label><RequiredStar /></div>
                   <Select value={fields.refund_method} onValueChange={(v) => set({ refund_method: v as WebRefundMethod })}>
                     <SelectTrigger
                       id="cancel-refund-method"
                       className="w-full"
+                      aria-required
                       aria-invalid={errors['refund.method'] ? true : undefined}
                       aria-describedby={errors['refund.method'] ? 'cancel-refund-method-error' : undefined}
                     >
