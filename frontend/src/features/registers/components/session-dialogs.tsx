@@ -341,7 +341,8 @@ export function CloseSessionDialog({ open, ...rest }: CloseProps & { open: boole
   const close = useCloseSessionMutation()
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!close.isPending) rest.onOpenChange(o) }}>
-      <DialogContent>
+      {/* UX-PS-02: a stray click outside must not throw away the drawer count; Cancel, × and Esc still close. */}
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <CloseSessionForm close={close} {...rest} />
       </DialogContent>
     </Dialog>

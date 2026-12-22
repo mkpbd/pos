@@ -123,4 +123,5 @@ export const returns: Translations<typeof en> = {
   'returns.new.complete': 'ফেরত সম্পন্ন করুন',
   'returns.new.sendForApproval': 'অনুমোদনের জন্য পাঠান',
   'returns.new.calculate': 'ফেরতের টাকা হিসাব করুন',
+  'returns.new.returnAll': 'সব ফেরত নিন',
 }

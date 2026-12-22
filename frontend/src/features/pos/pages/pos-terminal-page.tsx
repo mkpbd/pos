@@ -288,8 +288,10 @@ function PosTerminal() {
     })
   }
 
-  // Keyboard shortcuts.
+  // Keyboard shortcuts. UX-PS-01: they act on the bare terminal only, never behind an open window
+  // (payment, receipt, a sheet or a picker): F8 while paying would otherwise hold the sale.
   const onShortcut = useEffectEvent((e: KeyboardEvent) => {
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
     if (e.key === 'F2') { e.preventDefault(); searchRef.current?.focus() }
     if (e.key === 'F4') { e.preventDefault(); setCustomerOpen(true) }
     if (e.key === 'F8') { e.preventDefault(); holdCart() }

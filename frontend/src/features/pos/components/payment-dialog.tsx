@@ -213,7 +213,8 @@ export function PaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      {/* UX-PS-02: a stray click outside must not throw away a split payment; Back to cart, × and Esc still close. */}
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{tr('pay.title')}</DialogTitle>
           <DialogDescription>

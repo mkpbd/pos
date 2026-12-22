@@ -123,4 +123,5 @@ export const returns = {
   'returns.new.complete': 'Complete return',
   'returns.new.sendForApproval': 'Send for approval',
   'returns.new.calculate': 'Calculate refund',
+  'returns.new.returnAll': 'Return all',
 } as const satisfies Messages

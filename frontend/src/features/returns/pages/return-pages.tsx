@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, CheckIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -503,6 +504,8 @@ export function NewReturnPage() {
   const [rows, setRows] = useState<RefundRow[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [creditNote, setCreditNote] = useState<{ note: IssuedCreditNote; returnId: string } | null>(null)
+  // UX-PS-03: set once the return is saved, so its own navigation is not asked about.
+  const leavingRef = useRef(false)
 
   const activeReasons = (reasons.data ?? []).filter((r) => r.is_active)
   const reason = activeReasons.find((r) => r.id === reasonId)
@@ -516,7 +519,8 @@ export function NewReturnPage() {
     setDrafts((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => [k, { ...d, restock: undefined }])))
   }
   const update = (line: SaleLine, patch: Partial<LineDraft>) => setDrafts((ds) => ({ ...ds, [line.id]: { ...draftFor(line), ...patch } }))
-
+  // UX-PS-03: a chosen quantity, serial or note is work the cashier would lose by leaving.
+  const dirty = notes.trim() !== '' || Object.values(drafts).some((d) => d.quantity.trim() !== '' || d.serials.length > 0)
 
   if (isPending) return <LoadingState rows={6} label={t('returns.new.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
@@ -544,6 +548,23 @@ export function NewReturnPage() {
     return <ErrorState title={t('returns.new.cannot')} error={new Error(t('returns.new.cancelled', { number: sale.number }))} />
   }
 
+  /**
+   * UX-PS-04: fills every line with what can still be returned (all serials not yet returned); the
+   * cashier lowers any line after. A serial line with some units awaiting another return is left to
+   * the cashier, who knows which serials came back. The server checks the quantities again.
+   */
+  const fillable = sale.lines.flatMap((l): [string, Partial<LineDraft>][] => {
+    const returnable = returnableQuantity(l)
+    if (compareDecimal(returnable, '0') <= 0 || returnable.startsWith('-')) return []
+    if (l.serials.length === 0) return [[l.id, { quantity: trimDecimal(returnable) }]]
+    const free = l.serials.filter((s) => !l.returned_serials.includes(s))
+    return compareDecimal(String(free.length), returnable) === 0 ? [[l.id, { serials: free }]] : []
+  })
+  const returnAll = () => setDrafts((ds) => ({
+    ...ds,
+    ...Object.fromEntries(fillable.map(([id, patch]) => [id, { ...(ds[id] ?? { quantity: '', serials: [] }), ...patch }])),
+  }))
+
   const runPreview = () => {
     setErrors({})
     preview.mutate(input, {
@@ -560,6 +581,7 @@ export function NewReturnPage() {
     const body = { ...input, ...(current.completes_immediately ? { refunds: toRefundInput(rows) } : {}) }
     create.mutate({ input: body, idempotencyKey: idempotency.keyFor(body) }, {
       onSuccess: (r) => {
+        leavingRef.current = true
         idempotency.settle()
         toast.success(r.status === 'completed' ? t('returns.new.completed', { number: r.number }) : t('returns.new.sent', { number: r.number }))
         // POS1b: a credit note code is shown once, before leaving for the return document.
@@ -596,6 +618,9 @@ export function NewReturnPage() {
         </FormField>
       </div>
 
+      <div className="-mb-3 flex justify-end">
+        <Button type="button" variant="outline" size="sm" disabled={fillable.length === 0} onClick={returnAll}>{t('returns.new.returnAll')}</Button>
+      </div>
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
@@ -699,6 +724,7 @@ export function NewReturnPage() {
         </div>
       )}
       <CreditNoteDialog note={creditNote?.note ?? null} onDone={() => creditNote && navigate(`/returns/${creditNote.returnId}`)} />
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
     </div>
   )
 }

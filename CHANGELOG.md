@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### POS & Sales: UI/UX review, module 5 (UX-PS-01 – UX-PS-04)
+
+From the UI/UX review `docs/audit/modules/pos-sales-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **Till shortcuts no longer act behind an open window (UX-PS-01).** F8 pressed while the payment window was open held the sale and emptied the cart; F2 / F4 / F8 / F9 now work only on the bare terminal.
+- **A stray click outside no longer throws away work (UX-PS-02):** the payment window (split tenders, references, checked gift cards) and the close-shift window (the note-by-note drawer count) stay open; *Cancel*, × and Esc still close them.
+- **A new return asks before it is left (UX-PS-03)** once lines, serials or a note are chosen.
+- **Return all (UX-PS-04)** fills every line with what can still be returned, so a whole invoice comes back in one click; lines can be lowered after.
+
 ### Inventory: UI/UX review, module 4 (UX-IN-01 – UX-IN-05)
 
 From the UI/UX review `docs/audit/modules/inventory-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
