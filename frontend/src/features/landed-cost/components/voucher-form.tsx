@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type BaseSyntheticEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ErrorState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -125,7 +126,17 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
   const [confirm, setConfirm] = useState<'post' | 'delete' | null>(null)
   const [pendingValues, setPendingValues] = useState<Values | null>(null)
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults(voucher, me.organization?.timezone) })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
+  // UX-PU-01: leaving with unsaved charges asks first; the form's own navigation after saving does not.
+  const leavingRef = useRef(false)
+  useEffect(() => {
+    if (isDirty) leavingRef.current = false
+  }, [isDirty])
+  const leave = (go: () => void) => {
+    leavingRef.current = true
+    form.reset(form.getValues())
+    go()
+  }
   const activeBranchId = useSessionStore((s) => s.activeBranchId)
   const fallbackBranch = voucher?.branch?.id ?? activeBranchId
 
@@ -148,7 +159,7 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
     const input = toInput(values, fallbackBranch)
     save.mutate({ id: voucher?.id, input }, {
       onSuccess: (saved) => {
-        const done = () => navigate(`/purchasing/landed-costs/${saved.id}`, { replace: true })
+        const done = () => leave(() => navigate(`/purchasing/landed-costs/${saved.id}`, { replace: true }))
         if (!andPost) {
           toast.success(t('landedCost.form.saved', { number: saved.number }))
           return done()
@@ -180,17 +191,18 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
     })
   }
 
-  const askPost = form.handleSubmit((values) => {
+  const askPost = (event?: BaseSyntheticEvent) => form.handleSubmit((values) => {
     setPendingValues(values)
     setConfirm('post')
-  })
+  })(event)
 
   const busy = save.isPending || post.isPending
   const supplierError = errors.charge_supplier_id?.message
   const previewTotals = preview.data ? { onHand: preview.data.on_hand_total, sold: preview.data.consumed_total } : null
 
   return (
-    <form onSubmit={form.handleSubmit((v) => persist(v, false))} noValidate className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <form onSubmit={(e) => void form.handleSubmit((v) => persist(v, false))(e)} noValidate className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('landedCost.back')}><Link to="/purchasing/landed-costs"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{voucher ? t('landedCost.form.edit', { number: voucher.number }) : t('landedCost.form.new')}</h1>
@@ -291,7 +303,7 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(voucher.id, {
-              onSuccess: () => { toast.success(t('landedCost.form.deleted', { number: voucher.number })); navigate('/purchasing/landed-costs', { replace: true }) },
+              onSuccess: () => { toast.success(t('landedCost.form.deleted', { number: voucher.number })); leave(() => navigate('/purchasing/landed-costs', { replace: true })) },
               onError: (e) => toast.error(errorMessage(e)),
               onSettled: () => setConfirm(null),
             })

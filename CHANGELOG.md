@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Purchasing: UI/UX review, module 3 (UX-PU-01 – UX-PU-05)
+
+From the UI/UX review `docs/audit/modules/purchasing-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **Purchase forms ask before typed work is lost (UX-PU-01).** The new / draft purchase order, goods receipt, return and landed-cost voucher forms now ask "Leave without saving?" when left with unsaved changes (menu, tabs, back link, browser Back, the receipt's *Cancel*). Leaving after a successful save or post stays silent.
+- **Shared leave dialog fix.** *Leave anyway* after a back step (a *Cancel* that goes back, or the browser's Back) could bring the dialog back instead of leaving. Fixed in `UnsavedGuard`, for every page that uses it.
+- **Orders list can be searched and filtered (UX-PU-02):** order number, status and supplier.
+- **Returns and payments lists can be searched and filtered (UX-PU-03):** number (payments: number or reference) and supplier.
+- **Receipts list (UX-PU-04):** search waits for a pause in typing, and a supplier filter is added.
+- On all four lists, search, filters and page are kept in the address, so Back from a document returns to the same list; the export follows the filters, and an empty filtered list offers *Clear filters*.
+- **Required fields are marked (UX-PU-05)** on the purchase order, goods receipt and return forms.
+
 ### Suppliers: UI/UX review, module 2 (UX-SU-01 – UX-SU-07)
 
 From the UI/UX review `docs/audit/modules/suppliers-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

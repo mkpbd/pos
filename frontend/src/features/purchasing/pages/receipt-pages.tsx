@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type BaseSyntheticEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -16,6 +16,9 @@ import { SerialsDialog } from '@/components/common/serials-dialog'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
+import { ListFilterBar, SupplierFilter } from '@/features/purchasing/components/list-filters'
+import { useListFilters } from '@/features/purchasing/list-filters'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -74,11 +77,11 @@ import { rich } from '@/lib/i18n/rich'
 export function ReceiptsPage() {
   const can = useCan()
   const { t, money: formatMoney } = useI18n()
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
+  // UX-PU-04: search (debounced), status and supplier, in the URL.
+  const filters = useListFilters(['status', 'supplier_id'] as const)
   // SC5: receipts waiting for the quality check, or all.
-  const [status, setStatus] = useState<'' | 'awaiting_inspection'>('')
-  const { data, error, isPending, refetch } = useReceiptsQuery({ page, search: search || undefined, status: status || undefined })
+  const status = filters.values.status === 'awaiting_inspection' ? 'awaiting_inspection' : ''
+  const { data, error, isPending, refetch } = useReceiptsQuery({ page: filters.page, ...filters.query })
 
   return (
     <div className="flex flex-col gap-6">
@@ -87,27 +90,29 @@ export function ReceiptsPage() {
         description={t('purchasing.receipts.description')}
         actions={
           <>
-            <ExportMenu list="goodsReceipts" title={t('purchasing.export.goodsReceipts')} query={{ search: search || undefined, status: status || undefined }} disabled={!data?.items.length} />
+            <ExportMenu list="goodsReceipts" title={t('purchasing.export.goodsReceipts')} query={filters.query} disabled={!data?.items.length} />
             {can('purchases.receive') && <Button asChild><Link to="/purchasing/receipts/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.receipts.receive')}</Link></Button>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={status || 'all'} onValueChange={(v) => { setStatus(v === 'awaiting_inspection' ? v : ''); setPage(1) }}>
+      <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.receipts.search')} placeholder={t('purchasing.receipts.searchPlaceholder')}>
+        <Tabs value={status || 'all'} onValueChange={(v) => filters.set({ status: v === 'awaiting_inspection' ? v : '' })}>
           <TabsList aria-label={t('purchasing.receipts.which')}>
             <TabsTrigger value="all">{t('purchasing.receipts.all')}</TabsTrigger>
             <TabsTrigger value="awaiting_inspection">{t('purchasing.receipts.awaiting')}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Input aria-label={t('purchasing.receipts.search')} placeholder={t('purchasing.receipts.searchPlaceholder')} className="max-w-sm" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-      </div>
+        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+      </ListFilterBar>
       {isPending ? (
         <LoadingState rows={5} label={t('purchasing.receipts.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={status ? t('purchasing.receipts.emptyAwaiting') : t('purchasing.receipts.empty')} />
+        filters.values.q || filters.values.supplier_id
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={status ? t('purchasing.receipts.emptyAwaiting') : t('purchasing.receipts.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -139,7 +144,7 @@ export function ReceiptsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
     </div>
@@ -263,7 +268,9 @@ export function NewReceiptPage() {
     resolver: zodResolver(schema),
     defaultValues: { supplier_id: '', store_id: '', supplier_invoice_number: '', invoice_date: today(), due_date: '', notes: '', lines: [emptyLine()], charges: [], bill_discount: { type: 'amount', value: '' } },
   })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
+  // UX-PU-01: a typed receipt is not lost by a stray click; posting it leaves silently.
+  const leavingRef = useRef(false)
   const billDiscount = useWatch({ control: form.control, name: 'bill_discount' })
 
   // Receiving against an order: supplier, store and open lines come from the order.
@@ -298,6 +305,7 @@ export function NewReceiptPage() {
           setVariance(null)
           toast.success(t(r.status === 'awaiting_inspection' ? 'purchasing.receipt.savedAwaiting' : 'purchasing.receipt.posted', { number: r.number }))
           // Direct-receipt warnings (e.g. above the catalog price) show on the receipt, never block.
+          leavingRef.current = true
           navigate(`/purchasing/receipts/${r.id}`, { replace: true, state: r.warnings?.length ? { warnings: r.warnings.map(warningText) } : undefined })
         },
         onError: (error) => {
@@ -314,7 +322,8 @@ export function NewReceiptPage() {
     )
   }
 
-  const onSubmit = form.handleSubmit((values) => {
+  // An event handler, not a render-time call: the post's callbacks set leavingRef.
+  const onSubmit = (event?: BaseSyntheticEvent) => form.handleSubmit((values) => {
     const over = orderId ? overToleranceLines(values.lines.map((l) => ({ ...l, unit_cost: l.unit_cost ?? '' })), ordered, tolerance) : []
     if (over.length > 0) {
       // An approver confirms the prices first; others are told a manager must approve them.
@@ -323,25 +332,28 @@ export function NewReceiptPage() {
     }
     setVariance(null)
     send(values, false)
-  })
+  })(event)
 
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.receipt.back')}><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{order.data ? t('purchasing.receipt.receiveOrder', { number: order.data.number }) : t('purchasing.receipts.receive')}</h1>
       </div>
+      {/* UX-PU-05 */}
+      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <Card>
         <CardHeader><CardTitle>{t('purchasing.receipt.supplierInvoice')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('purchasing.receipt.supplier')} error={errors.supplier_id?.message}>
+          <FormField required label={t('purchasing.receipt.supplier')} error={errors.supplier_id?.message}>
             <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} disabled={!!orderId} invalid={!!errors.supplier_id} />} />
           </FormField>
-          <FormField label={t('purchasing.receipt.receivingStore')} error={errors.store_id?.message}>
+          <FormField required label={t('purchasing.receipt.receivingStore')} error={errors.store_id?.message}>
             <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} />} />
           </FormField>
           <FormField label={t('purchasing.receipt.invoiceNo')} error={errors.supplier_invoice_number?.message}><Input {...form.register('supplier_invoice_number')} /></FormField>
-          <FormField label={t('purchasing.receipt.invoiceDate')} error={errors.invoice_date?.message}><Input type="date" {...form.register('invoice_date')} /></FormField>
+          <FormField required label={t('purchasing.receipt.invoiceDate')} error={errors.invoice_date?.message}><Input type="date" {...form.register('invoice_date')} /></FormField>
           <FormField label={t('purchasing.receipt.dueDate')} error={errors.due_date?.message} hint={t('purchasing.receipt.dueHint')}><Input type="date" {...form.register('due_date')} /></FormField>
           <FormField label={t('purchasing.receipt.notes')} error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
         </CardContent>
@@ -677,8 +689,9 @@ export function ReceiptPage() {
 export function ReturnsPage() {
   const can = useCan()
   const { t, money: formatMoney } = useI18n()
-  const [page, setPage] = useState(1)
-  const { data, error, isPending, refetch } = useReturnsQuery({ page })
+  // UX-PU-03: search and supplier, in the URL.
+  const filters = useListFilters(['supplier_id'] as const)
+  const { data, error, isPending, refetch } = useReturnsQuery({ page: filters.page, ...filters.query })
 
   return (
     <div className="flex flex-col gap-6">
@@ -687,18 +700,23 @@ export function ReturnsPage() {
         description={t('purchasing.returns.description')}
         actions={
           <>
-            <ExportMenu list="purchaseReturns" title={t('purchasing.export.purchaseReturns')} disabled={!data?.items.length} />
+            <ExportMenu list="purchaseReturns" title={t('purchasing.export.purchaseReturns')} query={filters.query} disabled={!data?.items.length} />
             {can('purchases.return') && <Button asChild><Link to="/purchasing/returns/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.return.newDirect')}</Link></Button>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
+      <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.returns.search')} placeholder={t('purchasing.returns.searchPlaceholder')}>
+        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+      </ListFilterBar>
       {isPending ? (
         <LoadingState rows={4} label={t('purchasing.returns.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('purchasing.returns.empty')} />
+        filters.filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('purchasing.returns.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -729,7 +747,7 @@ export function ReturnsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
     </div>
@@ -761,10 +779,13 @@ export function NewReturnPage() {
       ? { supplier_id: prefill.supplier_id ?? '', store_id: prefill.store_id, reason: t('purchasing.return.nearExpiry'), notes: '', lines: [prefillLine(prefill, trimDecimal(prefill.quantity))] }
       : { supplier_id: '', store_id: '', reason: '', notes: '', lines: [emptyLine()] },
   })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
   const storeId = useWatch({ control: form.control, name: 'store_id' })
+  // UX-PU-01
+  const leavingRef = useRef(false)
 
-  const onSubmit = form.handleSubmit((values) => {
+  // An event handler, not a render-time call: the post's callbacks set leavingRef.
+  const onSubmit = (event?: BaseSyntheticEvent) => form.handleSubmit((values) => {
     const input = {
       supplier_id: values.supplier_id,
       store_id: values.store_id,
@@ -780,6 +801,7 @@ export function NewReturnPage() {
       onSuccess: (r) => {
         key.settle()
         toast.success(t('purchasing.return.posted', { number: r.number }))
+        leavingRef.current = true
         navigate('/purchasing/returns', { replace: true })
       },
       onError: (error) => {
@@ -787,24 +809,27 @@ export function NewReturnPage() {
         handleLinesError(error, form.setError, ['supplier_id', 'store_id', 'reason', 'notes', 'lines'], values.lines)
       },
     })
-  })
+  })(event)
 
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.return.back')}><Link to="/purchasing/returns"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('purchasing.return.newDirect')}</h1>
       </div>
+      {/* UX-PU-05 */}
+      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <Card>
         <CardHeader><CardTitle>{t('purchasing.return.card')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('purchasing.receipt.supplier')} error={errors.supplier_id?.message}>
+          <FormField required label={t('purchasing.receipt.supplier')} error={errors.supplier_id?.message}>
             <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} />} />
           </FormField>
-          <FormField label={t('purchasing.return.fromStore')} error={errors.store_id?.message}>
+          <FormField required label={t('purchasing.return.fromStore')} error={errors.store_id?.message}>
             <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('purchasing.return.fromStore')} invalid={!!errors.store_id} />} />
           </FormField>
-          <FormField label={t('purchasing.return.reason')} error={errors.reason?.message}><Input placeholder={t('purchasing.return.reasonPlaceholder')} {...form.register('reason')} /></FormField>
+          <FormField required label={t('purchasing.return.reason')} error={errors.reason?.message}><Input placeholder={t('purchasing.return.reasonPlaceholder')} {...form.register('reason')} /></FormField>
           <FormField label={t('purchasing.return.notes')} error={errors.notes?.message}><Textarea rows={1} {...form.register('notes')} /></FormField>
         </CardContent>
       </Card>

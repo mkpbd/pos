@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,12 +15,14 @@ import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
@@ -29,6 +31,8 @@ import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { linesSchema, toPurchaseApiLine } from '@/features/inventory/lines'
 import { DocumentLinesTable, LinesTotalsPreview } from '@/features/purchasing/components/document-totals'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
+import { ListFilterBar, SupplierFilter } from '@/features/purchasing/components/list-filters'
+import { useListFilters } from '@/features/purchasing/list-filters'
 import { DeliveryActionDialog, type DeliveryAction } from '@/features/purchasing/components/delivery-actions'
 import { orderTracking } from '@/features/purchasing/deliveries'
 import { PurchaseOrderCatalogHints } from '@/features/supply-chain/components/po-catalog-hints'
@@ -48,6 +52,7 @@ import {
   usePurchaseOrderStatusMutation,
   useSavePurchaseOrderMutation,
   type PurchaseOrder,
+  type PurchaseOrderStatus,
 } from '@/features/purchasing/api'
 import { fieldErrorMap, handleFormError } from '@/lib/forms'
 import { useSupplierQuery } from '@/features/suppliers/api'
@@ -57,11 +62,14 @@ import { currentI18n, useI18n } from '@/i18n/use-i18n'
 import { rich } from '@/lib/i18n/rich'
 import { trimDecimal } from '@/lib/money'
 
+const ALL_STATUSES = '__all__'
+
 export function PurchaseOrdersPage() {
   const can = useCan()
   const { t, money: formatMoney } = useI18n()
-  const [page, setPage] = useState(1)
-  const { data, error, isPending, refetch } = usePurchaseOrdersQuery({ page })
+  // UX-PU-02: search, status and supplier, in the URL.
+  const filters = useListFilters(['status', 'supplier_id'] as const)
+  const { data, error, isPending, refetch } = usePurchaseOrdersQuery({ page: filters.page, ...filters.query })
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,18 +78,30 @@ export function PurchaseOrdersPage() {
         description={t('purchasing.orders.description')}
         actions={
           <>
-            <ExportMenu list="purchaseOrders" title={t('purchasing.export.purchaseOrders')} disabled={!data?.items.length} />
+            <ExportMenu list="purchaseOrders" title={t('purchasing.export.purchaseOrders')} query={filters.query} disabled={!data?.items.length} />
             {can('purchases.manage') && <Button asChild><Link to="/purchasing/orders/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.orders.new')}</Link></Button>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
+      <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.orders.search')} placeholder={t('purchasing.orders.searchPlaceholder')}>
+        <Select value={filters.values.status || ALL_STATUSES} onValueChange={(v) => filters.set({ status: v === ALL_STATUSES ? '' : v })}>
+          <SelectTrigger className="w-full sm:w-48" aria-label={t('purchasing.filter.status')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_STATUSES}>{t('purchasing.filter.allStatuses')}</SelectItem>
+            {(Object.keys(PO_STATUS) as PurchaseOrderStatus[]).map((s) => <SelectItem key={s} value={s}>{poStatusLabel(s)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+      </ListFilterBar>
       {isPending ? (
         <LoadingState rows={5} label={t('purchasing.orders.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('purchasing.orders.empty')} />
+        filters.filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('purchasing.orders.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -110,7 +130,7 @@ export function PurchaseOrdersPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
     </div>
@@ -498,7 +518,17 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
       ? { supplier_id: order.supplier?.id ?? '', store_id: order.store?.id ?? '', order_date: order.order_date, expected_date: order.expected_date ?? '', notes: order.notes ?? '', lines: toFormLines(order) }
       : { supplier_id: newFor, store_id: '', order_date: today(), expected_date: '', notes: '', lines: [emptyLine()] },
   })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
+  // UX-PU-01: leaving with unsaved lines asks first; the form's own navigation after saving does not.
+  const leavingRef = useRef(false)
+  useEffect(() => {
+    if (isDirty) leavingRef.current = false
+  }, [isDirty])
+  const leave = (go: () => void) => {
+    leavingRef.current = true
+    form.reset(form.getValues())
+    go()
+  }
 
   const submit = (place: boolean) =>
     form.handleSubmit((values) =>
@@ -513,7 +543,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
         },
         {
           onSuccess: (saved) => {
-            const done = () => navigate(`/purchasing/orders/${saved.id}`, { replace: true })
+            const done = () => leave(() => navigate(`/purchasing/orders/${saved.id}`, { replace: true }))
             if (!place) {
               toast.success(t('purchasing.order.savedDraft', { number: saved.number }))
               return done()
@@ -538,7 +568,8 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
     )
 
   return (
-    <form onSubmit={submit(false)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <form onSubmit={(e) => void submit(false)(e)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.order.back')}><Link to="/purchasing/orders"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{order ? t('purchasing.order.edit', { number: order.number }) : t('purchasing.order.new')}</h1>
@@ -551,16 +582,18 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
         )}
       </div>
       {order && <OrderOrigin order={order} />}
+      {/* UX-PU-05 */}
+      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <Card>
         <CardHeader><CardTitle>{t('purchasing.order.card')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('purchasing.order.supplier')} error={errors.supplier_id?.message}>
+          <FormField required label={t('purchasing.order.supplier')} error={errors.supplier_id?.message}>
             <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} />} />
           </FormField>
-          <FormField label={t('purchasing.order.deliverToStore')} error={errors.store_id?.message}>
+          <FormField required label={t('purchasing.order.deliverToStore')} error={errors.store_id?.message}>
             <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} />} />
           </FormField>
-          <FormField label={t('purchasing.order.orderDate')} error={errors.order_date?.message}><Input type="date" {...form.register('order_date')} /></FormField>
+          <FormField required label={t('purchasing.order.orderDate')} error={errors.order_date?.message}><Input type="date" {...form.register('order_date')} /></FormField>
           <FormField label={t('purchasing.order.expectedDelivery')} error={errors.expected_date?.message}><Input type="date" {...form.register('expected_date')} /></FormField>
           <FormField label={t('purchasing.order.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
         </CardContent>
@@ -583,7 +616,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
           {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
           {t('purchasing.order.saveDraft')}
         </Button>
-        <Button type="button" disabled={save.isPending || approval.isPending} onClick={submit(true)}>
+        <Button type="button" disabled={save.isPending || approval.isPending} onClick={(e) => void submit(true)(e)}>
           <SendIcon data-icon="inline-start" /> {t('purchasing.order.saveSubmit')}
         </Button>
       </div>
@@ -596,7 +629,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
           confirmLabel={t('purchasing.order.cancelDraft')}
           pending={status.isPending}
           onConfirm={() => status.mutate({ id: order.id, action: 'cancel', idempotencyKey: cancelKey.keyFor({ id: order.id, action: 'cancel' }) }, {
-            onSuccess: () => { cancelKey.settle(); toast.success(t('purchasing.order.cancelled', { number: order.number })); navigate('/purchasing/orders') },
+            onSuccess: () => { cancelKey.settle(); toast.success(t('purchasing.order.cancelled', { number: order.number })); leave(() => navigate('/purchasing/orders')) },
             onError: (e) => { cancelKey.settle(e); toast.error(errorMessage(e)) },
             onSettled: () => setConfirmCancel(false),
           })}

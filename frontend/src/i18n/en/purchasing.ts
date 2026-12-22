@@ -87,6 +87,18 @@ export const purchasing = {
   'purchasing.orders.description': 'Orders to suppliers, goods received, returns and payments.',
   'purchasing.orders.new': 'New order',
   'purchasing.orders.loading': 'Loading purchase orders',
+  // UX-PU-02 – UX-PU-04: list filters.
+  'purchasing.filter.status': 'Status',
+  'purchasing.filter.allStatuses': 'All statuses',
+  'purchasing.filter.allSuppliers': 'All suppliers',
+  'purchasing.filter.noMatch': 'Nothing matches these filters',
+  'purchasing.filter.clear': 'Clear filters',
+  'purchasing.orders.search': 'Search purchase orders',
+  'purchasing.orders.searchPlaceholder': 'Order number',
+  'purchasing.returns.search': 'Search returns',
+  'purchasing.returns.searchPlaceholder': 'Return number',
+  'purchasing.payments.search': 'Search payments',
+  'purchasing.payments.searchPlaceholder': 'Payment number or reference',
   'purchasing.orders.empty': 'No purchase orders',
 
   'purchasing.order.preApproved': 'Pre-approved',

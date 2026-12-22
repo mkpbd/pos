@@ -23,6 +23,8 @@ import { useAuth, useCan } from '@/features/auth/use-auth'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { SupplierSelect } from '@/features/purchasing/components/supplier-select'
+import { ListFilterBar, SupplierFilter } from '@/features/purchasing/components/list-filters'
+import { useListFilters } from '@/features/purchasing/list-filters'
 import { BillAllocations } from '@/features/purchasing/components/bill-allocations'
 import {
   allocationProblems,
@@ -322,10 +324,11 @@ export function VoidNote({ doc }: { doc: SupplierPayment | SupplierRefund }) {
 export function PaymentsPage() {
   const can = useCan()
   const { t, money: formatMoney } = useI18n()
-  const [page, setPage] = useState(1)
+  // UX-PU-03: search (number or reference) and supplier, in the URL.
+  const filters = useListFilters(['supplier_id'] as const)
   const [recording, setRecording] = useState(false)
   const [voiding, setVoiding] = useState<VoidTarget | null>(null)
-  const { data, error, isPending, refetch } = usePaymentsQuery({ page })
+  const { data, error, isPending, refetch } = usePaymentsQuery({ page: filters.page, ...filters.query })
   const canPay = can('purchases.pay')
 
   return (
@@ -335,18 +338,23 @@ export function PaymentsPage() {
         description={t('purchasing.payments.description')}
         actions={
           <>
-            <ExportMenu list="supplierPayments" title={t('purchasing.export.supplierPayments')} disabled={!data?.items.length} />
+            <ExportMenu list="supplierPayments" title={t('purchasing.export.supplierPayments')} query={filters.query} disabled={!data?.items.length} />
             {canPay && <Button onClick={() => setRecording(true)}><PlusIcon data-icon="inline-start" /> {t('purchasing.money.recordPayment')}</Button>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
+      <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.payments.search')} placeholder={t('purchasing.payments.searchPlaceholder')}>
+        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+      </ListFilterBar>
       {isPending ? (
         <LoadingState rows={4} label={t('purchasing.payments.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('purchasing.payments.empty')} />
+        filters.filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('purchasing.payments.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -384,7 +392,7 @@ export function PaymentsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
       {canPay && <RecordPaymentDialog open={recording} onOpenChange={setRecording} />}

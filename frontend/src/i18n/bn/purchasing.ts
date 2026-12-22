@@ -84,6 +84,18 @@ export const purchasing: Translations<typeof en> = {
   'purchasing.orders.description': 'সাপ্লায়ারকে অর্ডার, মাল গ্রহণ, ফেরত ও পেমেন্ট।',
   'purchasing.orders.new': 'নতুন অর্ডার',
   'purchasing.orders.loading': 'ক্রয় অর্ডার লোড হচ্ছে',
+  // UX-PU-02 – UX-PU-04: list filters.
+  'purchasing.filter.status': 'অবস্থা',
+  'purchasing.filter.allStatuses': 'সব অবস্থা',
+  'purchasing.filter.allSuppliers': 'সব সাপ্লায়ার',
+  'purchasing.filter.noMatch': 'এই ফিল্টারে কিছু মেলেনি',
+  'purchasing.filter.clear': 'ফিল্টার মুছুন',
+  'purchasing.orders.search': 'ক্রয় অর্ডার খুঁজুন',
+  'purchasing.orders.searchPlaceholder': 'অর্ডার নম্বর',
+  'purchasing.returns.search': 'রিটার্ন খুঁজুন',
+  'purchasing.returns.searchPlaceholder': 'রিটার্ন নম্বর',
+  'purchasing.payments.search': 'পেমেন্ট খুঁজুন',
+  'purchasing.payments.searchPlaceholder': 'পেমেন্ট নম্বর বা রেফারেন্স',
   'purchasing.orders.empty': 'কোনো ক্রয় অর্ডার নেই',
 
   'purchasing.order.preApproved': 'আগেই অনুমোদিত',
