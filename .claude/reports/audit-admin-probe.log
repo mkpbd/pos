@@ -1,0 +1,5 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":3,"duration_ms":4765}
+
+org timezone=Asia/Dhaka; entry at 2026-12-21 20:30 UTC (= 2026-12-22 02:30 local)
+filter day 2026-12-22 0 rows
+filter day 2026-12-21 1 rows; created_at shown="2026-12-21T20:30:00+00:00"

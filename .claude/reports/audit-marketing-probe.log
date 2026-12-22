@@ -1,0 +1,5 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":16,"duration_ms":4901}
+
+PROBE OSM accessibleBranchIds=["01a299d4-10bb-700b-8c10-b06cecd52451"]
+PROBE B2-only OSM creates order-wide 90% till promotion => 201 channels=["till"]
+PROBE B2-only OSM adds till to an online promotion at 80% => 200

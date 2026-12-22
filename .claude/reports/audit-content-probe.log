@@ -1,0 +1,8 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":4,"duration_ms":3992}
+
+PROBE send => 202 status=sending
+PROBE job failed: Received Mockery_3_Illuminate_Notifications_ChannelManager::send(), but no expectations were specified
+PROBE after failure status=sending sent_count=0
+PROBE resend => CAMPAIGN_NOT_DRAFT
+PROBE edit => CAMPAIGN_NOT_DRAFT
+PROBE delete => CAMPAIGN_NOT_DRAFT

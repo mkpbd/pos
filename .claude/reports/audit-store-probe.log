@@ -1,0 +1,9 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":3,"duration_ms":4036}
+
+PROBE app host=localhost
+PROBE A claims app host => 201 
+PROBE A claims unrelated company host => 201
+PROBE GET / on app host => 200 shows Shop A=yes
+PROBE B2 has store=yes
+PROBE B2-only OSM moves fulfilment MAIN -> B2 store => 200 
+PROBE B2-only OSM sets fulfilment to MAIN store (not their branch) => 200

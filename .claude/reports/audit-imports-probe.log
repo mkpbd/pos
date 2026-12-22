@@ -1,0 +1,13 @@
+
+admin upload status=validated
+limited list: 200 ids=["01a29a03-4d25-73ed-8ff4-f6dc76b1649c"]
+limited show: 200 errors=[{"row":3,"column":"sku_or_barcode","message":"No product has the SKU or barcode NOPE-404."}]
+limited errors.csv: 200 body="\ufeffrow,column,error,sku_or_barcode,store,quantity,unit_cost,batch_number,expires_on,serials\r\n3,sku_or_barcode,No product has the SKU or barcode NOPE-404.,NOPE-404,MAIN,3,99.99,,,\r\n"
+limited run: 200 status="completed"
+after: import="completed" created=1 MAIN qty=null
+audit import.started by: ["01a29a03-4ced-70eb-9ae1-de827c40b863"] limited=01a29a03-4ced-70eb-9ae1-de827c40b863 admin=01a29a03-4cba-71de-b1e7-b839b2b26c5a
+movements MAIN: []
+adjustments: [{"branch_id":"01a29a03-4cea-735c-bb7c-48b96f13a285","store_id":"01a29a03-4ceb-7081-89aa-ded694f840d8","reason":"opening","created_by":"01a29a03-4cba-71de-b1e7-b839b2b26c5a","status":"posted"}] movements(all)=1
+ids: branch1=01a29a03-4c6c-71cc-8af0-b182788699a0 b2=01a29a03-4cea-735c-bb7c-48b96f13a285 main=01a29a03-4c6e-71ca-8d1c-cc3dda4a8af8 stores=[{"id":"01a29a03-4c6e-71ca-8d1c-cc3dda4a8af8","code":"MAIN","branch_id":"01a29a03-4c6c-71cc-8af0-b182788699a0"},{"id":"01a29a03-4ceb-7081-89aa-ded694f840d8","code":"MAIN","branch_id":"01a29a03-4cea-735c-bb7c-48b96f13a285"}] mv=[{"id":"01a29a03-4d74-7363-8554-0f2f1bc7ab79","organization_id":"01a29a03-4c62-7145-b9d5-85576b57cb6b","branch_id":"01a29a03-4cea-735c-bb7c-48b96f13a285","store_id":"01a29a03-4ceb-7081-89aa-ded694f840d8","variant_id":"01a29a03-4cce-70d1-93c3-502304713d2a","batch_id":null,"type":"opening","quantity":"10.000","unit_cost":"12.5000","balance_after":"10.000","reference_type":"stock_adjustment","reference_id":"01a29a03-4d6e-7183-a8c5-e782084ebe6c","reference_number":"ADJ-000001","created_by":"01a29a03-4cba-71de-b1e7-b839b2b26c5a","created_at":"2026-12-21 19:10:37+00","value":null,"average_cost_after":"12.5000"}]
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":3,"duration_ms":4292}
+branch1 user upload MAIN: status="validated" rows_error=1 errors=[{"row":2,"column":"store","message":"Store MAIN does not exist, is inactive or is not in your branches."}] branchNames={"01a29a03-4c6c-71cc-8af0-b182788699a0":"Main Branch","01a29a03-4cea-735c-bb7c-48b96f13a285":"Branch B2"}

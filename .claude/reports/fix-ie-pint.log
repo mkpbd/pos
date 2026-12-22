@@ -1,0 +1,1 @@
+{"tool":"pint","result":"fixed","files":[{"path":"app\\Modules\\Inventory\\Tests\\Feature\\OpeningStockBranchesTest.php","fixers":["line_ending"]}]}

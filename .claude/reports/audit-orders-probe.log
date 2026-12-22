@@ -1,0 +1,7 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":18,"duration_ms":9946}
+
+PROBE order branch is main=yes
+PROBE OnlineStoreManager@B2 list=200 rows=1 show=200 cod=200 report=404
+PROBE confirm other-branch order=422 INVALID_STATUS_TRANSITION
+PROBE Accountant@B2 list=200 rows=1 show=200 cod=200 report=404
+PROBE OnlineStoreManager no-branches list=200 rows=1

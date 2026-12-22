@@ -1,0 +1,4 @@
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":4,"duration_ms":9178}
+
+H1 manager own request=201 approve own=200 status=approved
+H2 admin own request=201 approve own=200 status=approved

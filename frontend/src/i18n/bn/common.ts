@@ -3,6 +3,8 @@ import type { common as en } from '../en/common'
 
 export const common: Translations<typeof en> = {
   'common.cancel': 'বাতিল',
+  'common.required': 'আবশ্যক',
+  'common.requiredNote': '* চিহ্নিত ঘরগুলো পূরণ করতে হবে।',
   'common.close': 'বন্ধ করুন',
   'common.save': 'সেভ করুন',
   'common.apply': 'প্রয়োগ করুন',

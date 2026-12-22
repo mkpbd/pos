@@ -1,0 +1,5 @@
+Probe tests/Probe/ShopperLocaleProbeTest.php (throw-away, deleted; copy in scratchpad/probe), pos_test, 2026-12-22.
+Store "Berry Kids" (openStore: Bangla on), visitor, every request with ?lang=bn:
+REGISTER 422 {"code":"VALIDATION_FAILED","message":"The given data was invalid.","details":{"name":["The name field is required."],"email":["The email field must be a valid email address."],"password":["The password field confirmation does not match.","The password field must be at least 8 characters.","The password field must contain at least one number."]}}
+CART 422 {"code":"VALIDATION_FAILED","message":"The given data was invalid.","details":{"variant_id":["The variant id field must be a valid UUID."],"quantity":["The quantity field must be a number.","The quantity field must be greater than 0.","The quantity field format is invalid."]}}
+TRACK 422 {"code":"VALIDATION_FAILED","message":"The given data was invalid.","details":{"number":["The number field is required."],"phone":["The phone field is required."]}}

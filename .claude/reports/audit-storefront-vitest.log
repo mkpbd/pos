@@ -1,0 +1,15 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+
+ Test Files  98 passed (98)
+      Tests  1218 passed (1218)
+   Start at  06:54:21
+   Duration  43.13s (tests 45%, environment 32%, import 16%, setup 6%, transform 2%)
+
+Environment  jsdom was created 98 times · 189.66s total, 32% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
