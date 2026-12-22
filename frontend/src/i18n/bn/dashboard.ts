@@ -48,6 +48,7 @@ export const dashboard: Translations<typeof en> = {
   'dashboard.top.title': 'সেরা পণ্য',
   'dashboard.top.description': 'এই সময়ের নিট বিক্রি অনুযায়ী।',
   'dashboard.top.fullReport': 'পুরো রিপোর্ট',
+  'dashboard.kpi.about': '{figure} মানে কী',
   'dashboard.top.chart': 'নিট বিক্রিতে সেরা পণ্য',
   'dashboard.top.product': 'পণ্য',
   'dashboard.top.quantity': 'পরিমাণ',

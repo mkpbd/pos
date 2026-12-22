@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { BoxesIcon, ChevronRightIcon, ContactIcon, LandmarkIcon, ReceiptTextIcon, ShoppingCartIcon, type LucideIcon } from 'lucide-react'
+import { BoxesIcon, ChevronRightIcon, ContactIcon, LandmarkIcon, ReceiptTextIcon, SearchIcon, ShoppingCartIcon, type LucideIcon } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useCan } from '@/features/auth/use-auth'
 import { GROUP_LABELS, REPORT_GROUPS, useReportRegistryQuery, type ReportGroup } from '@/features/reports/api'
 import { localizeDefinition } from '@/features/reports/labels'
@@ -21,6 +24,9 @@ export function ReportsPage() {
   const i18n = useI18n()
   const { t } = i18n
   const { data, error, isPending, refetch } = useReportRegistryQuery()
+  // UX-RD-01: find a report by a word of its title or description, in the language shown.
+  const [find, setFind] = useState('')
+  const term = find.trim().toLocaleLowerCase()
 
   return (
     <div className="flex flex-col gap-6">
@@ -34,8 +40,18 @@ export function ReportsPage() {
           // The server lists only what the user may run; the check here only guards a stale cache.
           const runnable = data.filter((d) => !d.permission || can(d.permission)).map((d) => localizeDefinition(i18n, d))
           if (runnable.length === 0) return <EmptyState title={t('reports.none')} description={t('reports.noneHint')} />
-          return REPORT_GROUPS.map((group) => {
-            const reports = runnable.filter((d) => d.group === group)
+          const matches = term ? runnable.filter((d) => `${d.title} ${d.description ?? ''}`.toLocaleLowerCase().includes(term)) : runnable
+          return (
+            <>
+              <div className="relative w-full sm:max-w-sm">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input type="search" className="pl-8" aria-label={t('reports.find')} placeholder={t('reports.findPlaceholder')} value={find} onChange={(e) => setFind(e.target.value)} />
+              </div>
+              {matches.length === 0 && (
+                <EmptyState title={t('reports.findNone', { query: find.trim() })} action={<Button variant="outline" onClick={() => setFind('')}>{t('reports.findClear')}</Button>} />
+              )}
+              {REPORT_GROUPS.map((group) => {
+            const reports = matches.filter((d) => d.group === group)
             if (reports.length === 0) return null
             const Icon = GROUP_ICONS[group]
             return (
@@ -65,7 +81,9 @@ export function ReportsPage() {
                 </ul>
               </section>
             )
-          })
+          })}
+            </>
+          )
         })()
       )}
     </div>

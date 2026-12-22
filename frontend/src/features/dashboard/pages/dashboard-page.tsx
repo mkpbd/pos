@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
-import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon, BanknoteIcon, MinusIcon, PackageXIcon, ReceiptTextIcon, ShoppingBagIcon, TrendingUpIcon, Undo2Icon, WalletIcon, type LucideIcon } from 'lucide-react'
+import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon, BanknoteIcon, InfoIcon, MinusIcon, PackageXIcon, ReceiptTextIcon, ShoppingBagIcon, TrendingUpIcon, Undo2Icon, WalletIcon, type LucideIcon } from 'lucide-react'
 import { BarChart } from '@/components/common/charts/bar-chart'
 import { SERIES_COLORS } from '@/components/common/charts/chart-utils'
 import { TrendChart } from '@/components/common/charts/trend-chart'
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useDashboardQuery, type Dashboard, type Kpi, type KpiKey } from '@/features/dashboard/api'
@@ -91,14 +92,15 @@ export function DashboardPage() {
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
         <div className={cn('flex flex-col gap-6 transition-opacity', isFetching && 'opacity-60')} aria-busy={isFetching}>
-          <DashboardBody data={data} currency={data.currency ?? me.organization?.base_currency ?? null} />
+          <DashboardBody data={data} currency={data.currency ?? me.organization?.base_currency ?? null} reportQuery={new URLSearchParams(query).toString()} />
         </div>
       )}
     </div>
   )
 }
 
-function DashboardBody({ data, currency }: { data: Dashboard; currency: string | null }) {
+/** `reportQuery`: the dashboard's period and branch, for links into a report (UX-RD-02). */
+function DashboardBody({ data, currency, reportQuery }: { data: Dashboard; currency: string | null; reportQuery: string }) {
   const can = useCan()
   const { t, locale, money: formatMoney } = useI18n()
   const canCost = can('products.view_cost')
@@ -184,7 +186,7 @@ function DashboardBody({ data, currency }: { data: Dashboard; currency: string |
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <TopProductsCard data={data} money={money} />
+        <TopProductsCard data={data} money={money} reportQuery={reportQuery} />
         <LowStockCard data={data} />
         <RecentCard data={data} currency={currency} />
       </div>
@@ -207,7 +209,18 @@ function KpiCard({ spec, kpi, currency, previousLabel, versus }: { spec: KpiSpec
       <Card size="sm" className="h-full" data-testid={`kpi-${spec.key}`}>
         <CardContent className="flex h-full flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-xs font-bold tracking-[0.08rem] text-heading uppercase" title={t(`dashboard.kpi.${spec.key}.hint`)}>{t(`dashboard.kpi.${spec.key}`)}</h3>
+            <span className="flex min-w-0 items-center gap-1">
+              <h3 className="text-xs font-bold tracking-[0.08rem] text-heading uppercase" title={t(`dashboard.kpi.${spec.key}.hint`)}>{t(`dashboard.kpi.${spec.key}`)}</h3>
+              {/* UX-RD-04: the definition by tap or keyboard, not only on mouse hover. */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button type="button" className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('dashboard.kpi.about', { figure: t(`dashboard.kpi.${spec.key}`) })}>
+                    <InfoIcon className="size-3.5" aria-hidden />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 text-sm" data-testid={`kpi-hint-${spec.key}`}>{t(`dashboard.kpi.${spec.key}.hint`)}</PopoverContent>
+              </Popover>
+            </span>
             <spec.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </div>
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-foreground" aria-label={format(kpi.value)}>
@@ -232,7 +245,7 @@ function KpiCard({ spec, kpi, currency, previousLabel, versus }: { spec: KpiSpec
   )
 }
 
-function TopProductsCard({ data, money }: { data: Dashboard; money: (v: string) => string }) {
+function TopProductsCard({ data, money, reportQuery }: { data: Dashboard; money: (v: string) => string; reportQuery: string }) {
   const can = useCan()
   const t = useT()
   return (
@@ -241,7 +254,7 @@ function TopProductsCard({ data, money }: { data: Dashboard; money: (v: string) 
         <CardTitle><h2>{t('dashboard.top.title')}</h2></CardTitle>
         <CardDescription>{t('dashboard.top.description')}</CardDescription>
         {(can('reports.view') || can('reports.financial')) && (
-          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/reports/sales_by_product">{t('dashboard.top.fullReport')}</Link></Button></CardAction>
+          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to={`/reports/sales_by_product?${reportQuery}`}>{t('dashboard.top.fullReport')}</Link></Button></CardAction>
         )}
       </CardHeader>
       <CardContent>

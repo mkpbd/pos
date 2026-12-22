@@ -48,6 +48,7 @@ export const dashboard = {
   'dashboard.top.title': 'Top products',
   'dashboard.top.description': 'By net sales in the period.',
   'dashboard.top.fullReport': 'Full report',
+  'dashboard.kpi.about': 'What {figure} means',
   'dashboard.top.chart': 'Top products by net sales',
   'dashboard.top.product': 'Product',
   'dashboard.top.quantity': 'Quantity',

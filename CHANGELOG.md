@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Reports, Dashboard & AI: UI/UX review, module 9 (UX-RD-01 – UX-RD-04)
+
+From the UI/UX review `docs/audit/modules/reports-dashboard-ai-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **The reports catalogue has a *Find a report* box (UX-RD-01)** that matches titles and descriptions in the language shown.
+- **The dashboard's *Full report* opens on the dashboard's period and branch (UX-RD-02)** instead of the report's own default range.
+- **An empty report offers *Reset filters* (UX-RD-03)** when its filters differ from the defaults.
+- **Each dashboard figure has an ⓘ button with its definition (UX-RD-04)**, readable on a phone and by keyboard.
+
 ### Accounting: UI/UX review, module 8 (UX-AC-01 – UX-AC-06)
 
 From the UI/UX review `docs/audit/modules/accounting-ui-ux-improvement.md`. Frontend only: no API or database change, permissions and posting unchanged.

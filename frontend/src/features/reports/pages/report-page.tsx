@@ -102,6 +102,10 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
   const pagination = run.data?.pagination ?? null
 
   const update = (changes: Record<string, string | null>) => setSearch(withChanges(search, changes), { replace: true })
+  // UX-RD-03: an empty report offers the way back to its defaults (as opened from the catalogue).
+  const defaults = paramValues(definition, new URLSearchParams(), timeZone)
+  const filtersChanged = definition.params.some((p) => (values[p.key] ?? '') !== (defaults[p.key] ?? ''))
+  const resetFilters = () => setSearch(new URLSearchParams(), { replace: true })
   const exportQuery = Object.fromEntries(Object.entries(query).filter(([k]) => k !== 'page' && k !== 'per_page'))
 
   return (
@@ -134,7 +138,7 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
             <RunNotes run={run.data} currency={currency} hiddenCost={hiddenCost} timeZone={timeZone} />
             <BalanceCheck run={run.data} currency={currency} />
             {isEmpty ? (
-              <EmptyState title={t('reports.empty')} description={t('reports.emptyHint')} />
+              <EmptyState title={t('reports.empty')} description={t('reports.emptyHint')} action={filtersChanged ? <Button variant="outline" onClick={resetFilters}>{t('reports.resetFilters')}</Button> : undefined} />
             ) : statement ? (
               <PnlStatement title={definition.title} statement={statement} currency={currency} />
             ) : (
