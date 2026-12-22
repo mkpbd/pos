@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Administration & Platform: audit fixes, module 16 (AP-01 – AP-02)
+
+From the module audit `docs/audit/modules/administration-platform-audit.md`.
+
+- **The audit log's date filter uses the shop's day (AP-01).** Its *from* and *to* dates were UTC days, so in Dhaka (UTC+6) anything done between midnight and 06:00 was listed under the day before, also in the export. They are now days in the organization's timezone, like the sales and payments lists. The SMS message log's `from` / `to` (API) are fixed the same way.
+- **Bangla refusals give the right reason (AP-02).** A refusal for a branch or a branch role the manager cannot access, or for a platform administrator, used to read "you cannot grant permissions you do not have" in Bangla. *Send test* on unfinished SMS settings read "SMS cannot be sent right now". `PRIVILEGE_ESCALATION` and that `SMS_UNAVAILABLE` now carry `details.reason`, and the app shows a text for each reason. Codes, statuses and English messages are unchanged.
+- **Upgrade:** nothing to do (no migration).
+
 ### Imports & Exports: audit fixes, module 15 (IE-01 – IE-04)
 
 From the module audit `docs/audit/modules/imports-exports-audit.md`.

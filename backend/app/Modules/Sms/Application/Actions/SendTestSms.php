@@ -32,7 +32,8 @@ class SendTestSms
         $organizationId = $this->tenant->requireOrganization();
         $settings = $this->config->settings($organizationId);
         if (! SmsConfig::ready($settings)) {
-            throw new BusinessRuleViolation('SMS_UNAVAILABLE', 'Switch SMS on and finish the gateway settings first.');
+            // AP-02: `details.reason` tells the app this is unfinished settings, not an outage.
+            throw new BusinessRuleViolation('SMS_UNAVAILABLE', 'Switch SMS on and finish the gateway settings first.', ['reason' => 'not_configured']);
         }
 
         $template = $message !== null && trim($message) !== '' ? $message : self::DEFAULT_MESSAGE;

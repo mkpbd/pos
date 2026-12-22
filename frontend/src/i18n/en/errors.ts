@@ -91,6 +91,8 @@ export const errors = {
   'errors.SMS_NOT_READY': 'Text messages are not set up. Switch SMS on in Settings → SMS.',
   'errors.SMS_TEMPLATE_OFF': 'The "Sale receipt" text message is switched off in Settings → SMS.',
   'errors.SMS_UNAVAILABLE': 'Text messages are not available right now.',
+  // AP-02: Send test before SMS is switched on and set up.
+  'errors.SMS_UNAVAILABLE.not_configured': 'Switch SMS on and finish the gateway settings first.',
   'errors.WEBHOOK_ENDPOINT_OFF': 'Switch the endpoint on before sending again.',
   'errors.WEBHOOK_LIMIT_REACHED': 'You have reached the most webhook endpoints allowed.',
   'errors.WEBHOOK_NOT_FAILED': 'Only a failed delivery can be sent again.',
@@ -222,6 +224,11 @@ export const errors = {
   'errors.CANNOT_MODIFY_OWN_ACCESS': 'You cannot change your own status or roles.',
   'errors.LAST_ORGANIZATION_ADMIN': 'The organization must keep at least one active Organization Admin.',
   'errors.PRIVILEGE_ESCALATION': 'You cannot grant permissions you do not have yourself.',
+  // AP-02: by `details.reason`.
+  'errors.PRIVILEGE_ESCALATION.permissions': 'You cannot grant permissions you do not have yourself.',
+  'errors.PRIVILEGE_ESCALATION.branches': 'You cannot assign branches you cannot access.',
+  'errors.PRIVILEGE_ESCALATION.branch_roles': 'You cannot assign roles in a branch you cannot access.',
+  'errors.PRIVILEGE_ESCALATION.platform_admin': 'Platform administrators can only be managed by platform administrators.',
   // AC1: per-user permission overrides.
   'errors.OVERRIDE_NOT_ALLOWED': 'Permissions cannot be blocked for an Organization Admin.',
   'errors.SYSTEM_ROLE_READ_ONLY': 'Built-in roles cannot be changed or deleted. Create a custom role instead.',

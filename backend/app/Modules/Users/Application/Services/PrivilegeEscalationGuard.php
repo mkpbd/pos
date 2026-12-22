@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\DB;
  * AC1: "what the actor has" is the actor's org-wide set (org-wide roles + overrides) — a
  * permission held only through a branch role is not enough, except for assigning a role in that
  * same branch, which is checked against the actor's set in that branch.
+ *
+ * AP-02: every refusal carries `details.reason` (`permissions`, `branches`, `branch_roles`,
+ * `platform_admin`) so the app can say which rule refused it in the user's language.
  */
 class PrivilegeEscalationGuard
 {
@@ -41,7 +44,7 @@ class PrivilegeEscalationGuard
         }
 
         if ($target->isPlatformAdmin()) {
-            throw new BusinessRuleViolation('PRIVILEGE_ESCALATION', 'Platform administrators can only be managed by platform administrators.');
+            throw new BusinessRuleViolation('PRIVILEGE_ESCALATION', 'Platform administrators can only be managed by platform administrators.', ['reason' => 'platform_admin']);
         }
 
         $this->assertCanGrantPermissions($actor, array_keys($target->maxPermissionNames()));
@@ -74,7 +77,7 @@ class PrivilegeEscalationGuard
 
         $outside = array_values(array_filter(array_map('strval', $branchIds), fn (string $branchId) => ! $actor->canAccessBranch($branchId)));
         if ($outside !== []) {
-            throw new BusinessRuleViolation('PRIVILEGE_ESCALATION', 'You cannot assign branches you cannot access.', ['branch_ids' => $outside]);
+            throw new BusinessRuleViolation('PRIVILEGE_ESCALATION', 'You cannot assign branches you cannot access.', ['reason' => 'branches', 'branch_ids' => $outside]);
         }
     }
 
@@ -95,7 +98,7 @@ class PrivilegeEscalationGuard
                 continue;
             }
             if (! $actor->canAccessBranch($branchId)) {
-                throw new BusinessRuleViolation('PRIVILEGE_ESCALATION', 'You cannot assign roles in a branch you cannot access.', ['branch_id' => $branchId]);
+                throw new BusinessRuleViolation('PRIVILEGE_ESCALATION', 'You cannot assign roles in a branch you cannot access.', ['reason' => 'branch_roles', 'branch_id' => $branchId]);
             }
 
             $this->assertSubset($this->rolePermissions($roleIds), $actor->permissionNamesFor($branchId), ['branch_id' => $branchId]);
@@ -146,7 +149,7 @@ class PrivilegeEscalationGuard
             throw new BusinessRuleViolation(
                 'PRIVILEGE_ESCALATION',
                 'You cannot grant permissions you do not have yourself.',
-                ['permissions' => $missing] + $details,
+                ['reason' => 'permissions', 'permissions' => $missing] + $details,
             );
         }
     }

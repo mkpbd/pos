@@ -91,6 +91,7 @@ export const errors: Translations<typeof en> = {
   'errors.SMS_NOT_READY': 'SMS সেটআপ করা নেই। সেটিংস → SMS-এ গিয়ে চালু করুন।',
   'errors.SMS_TEMPLATE_OFF': '"বিক্রির রসিদ" SMS-টি সেটিংস → SMS-এ বন্ধ করা আছে।',
   'errors.SMS_UNAVAILABLE': 'এই মুহূর্তে SMS পাঠানো যাচ্ছে না।',
+  'errors.SMS_UNAVAILABLE.not_configured': 'আগে SMS চালু করে গেটওয়ের সেটিংস সম্পূর্ণ করুন।',
   'errors.WEBHOOK_ENDPOINT_OFF': 'আবার পাঠানোর আগে এন্ডপয়েন্ট চালু করুন।',
   'errors.WEBHOOK_LIMIT_REACHED': 'সর্বোচ্চ সংখ্যক ওয়েবহুক এন্ডপয়েন্ট যোগ করা হয়ে গেছে।',
   'errors.WEBHOOK_NOT_FAILED': 'শুধু ব্যর্থ ডেলিভারি আবার পাঠানো যায়।',
@@ -220,6 +221,10 @@ export const errors: Translations<typeof en> = {
   'errors.CANNOT_MODIFY_OWN_ACCESS': 'নিজের অবস্থা বা রোল বদলানো যায় না।',
   'errors.LAST_ORGANIZATION_ADMIN': 'প্রতিষ্ঠানে অন্তত একজন চালু প্রতিষ্ঠানের অ্যাডমিন রাখতে হবে।',
   'errors.PRIVILEGE_ESCALATION': 'নিজের নেই এমন অনুমতি অন্যকে দেওয়া যায় না।',
+  'errors.PRIVILEGE_ESCALATION.permissions': 'নিজের নেই এমন অনুমতি অন্যকে দেওয়া যায় না।',
+  'errors.PRIVILEGE_ESCALATION.branches': 'যে শাখায় আপনার প্রবেশাধিকার নেই, সেই শাখা কাউকে দেওয়া যায় না।',
+  'errors.PRIVILEGE_ESCALATION.branch_roles': 'যে শাখায় আপনার প্রবেশাধিকার নেই, সেখানে কাউকে রোল দেওয়া যায় না।',
+  'errors.PRIVILEGE_ESCALATION.platform_admin': 'প্ল্যাটফর্ম অ্যাডমিনদের শুধু প্ল্যাটফর্ম অ্যাডমিনরাই পরিচালনা করতে পারেন।',
   // AC1: per-user permission overrides.
   'errors.OVERRIDE_NOT_ALLOWED': 'প্রতিষ্ঠানের অ্যাডমিনের কোনো অনুমতি আটকানো যায় না।',
   'errors.SYSTEM_ROLE_READ_ONLY': 'তৈরি রোল বদলানো বা মুছে ফেলা যায় না। নিজের একটি রোল বানান।',

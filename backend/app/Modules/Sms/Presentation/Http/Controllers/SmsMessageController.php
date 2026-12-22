@@ -2,12 +2,15 @@
 
 namespace App\Modules\Sms\Presentation\Http\Controllers;
 
+use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
+use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\BangladeshMobile;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Sms\Application\Actions\SendTestSms;
 use App\Modules\Sms\Infrastructure\Models\SmsMessage;
 use App\Modules\Sms\Presentation\Http\Support\SmsPresenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,11 +26,12 @@ class SmsMessageController
     /**
      * SMS messages
      *
-     * Filters `status`, `purpose`, `search` (phone digits), `from` / `to` (dates, inclusive).
+     * Filters `status`, `purpose`, `search` (phone digits), `from` / `to` (dates, inclusive;
+     * AP-01: the organization's days, not UTC days).
      * Newest first. Rows: `{id, to_phone, purpose, body (codes masked), segments, encoding,
      * driver, status, error, attempts, created_at, sent_at, related: {type, id}|null}`.
      */
-    public function index(Request $request, SmsPresenter $presenter): JsonResponse
+    public function index(Request $request, SmsPresenter $presenter, DocumentLetterhead $letterhead, TenantContext $tenant): JsonResponse
     {
         $request->validate([
             'status' => ['sometimes', Rule::in(SmsMessage::STATUSES)],
@@ -41,12 +45,15 @@ class SmsMessageController
             $digits = substr($digits, 2);
         }
 
+        $timezone = $letterhead->forOrganization($tenant->requireOrganization())['timezone'] ?: (string) config('app.timezone');
+        $day = fn (string $date) => CarbonImmutable::parse($date, $timezone)->startOfDay()->setTimezone((string) config('app.timezone'));
+
         $page = SmsMessage::query()
             ->when($request->query('status'), fn (Builder $q, string $v) => $q->where('status', $v))
             ->when($request->query('purpose'), fn (Builder $q, string $v) => $q->where('purpose', $v))
             ->when($digits !== '', fn (Builder $q) => $q->where('to_phone', 'like', '%'.$digits.'%'))
-            ->when($request->query('from'), fn (Builder $q, string $v) => $q->where('created_at', '>=', now()->parse($v)->startOfDay()))
-            ->when($request->query('to'), fn (Builder $q, string $v) => $q->where('created_at', '<', now()->parse($v)->addDay()->startOfDay()))
+            ->when($request->query('from'), fn (Builder $q, string $v) => $q->where('created_at', '>=', $day($v)))
+            ->when($request->query('to'), fn (Builder $q, string $v) => $q->where('created_at', '<', $day($v)->addDay()))
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(ListQuery::perPage($request));
 

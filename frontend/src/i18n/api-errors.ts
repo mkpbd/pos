@@ -17,7 +17,9 @@ export function errorMessage(error: unknown, i18n: I18n = currentI18n()): string
   if (i18n.locale === 'en' || !(error instanceof ApiError)) return error.message
   const key = `errors.${error.code}`
   if (!Object.hasOwn(en, key)) return error.message
-  const text = i18n.t(key as AdminMessageKey, detailVars(error.details))
+  // AP-02: one code sent with several messages names the rule in `details.reason`.
+  const reason = typeof error.details.reason === 'string' ? `${key}.${error.details.reason}` : null
+  const text = i18n.t((reason !== null && Object.hasOwn(en, reason) ? reason : key) as AdminMessageKey, detailVars(error.details))
   return /\{\w+\}/.test(text) ? error.message : text
 }
 
