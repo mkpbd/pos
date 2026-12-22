@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Payments & Expenses: UI/UX review, module 7 (UX-PE-01 – UX-PE-04)
+
+From the UI/UX review `docs/audit/modules/payments-expenses-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **A missing category is added inside the expense form (UX-PE-01).** A new shop has no expense or income categories, so the form was a dead end. *+ New category* (shown at once when there are none) saves a category of the tab's type and chooses it; the typed entry stays.
+- **The expense form marks Category and Amount as required and keeps its fields on a stray click outside (UX-PE-02).**
+- **Expenses, income, the payments ledger and customer payments offer *Clear filters* when nothing matches (UX-PE-03)**; the date range is kept.
+- **Expense and income dates use the app's date format (UX-PE-04)** instead of the raw `2026-11-02`.
+
 ### Customers, Loyalty & Gift cards: UI/UX review, module 6 (UX-CL-01 – UX-CL-05)
 
 From the UI/UX review `docs/audit/modules/customers-loyalty-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

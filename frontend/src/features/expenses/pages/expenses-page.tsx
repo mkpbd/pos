@@ -64,6 +64,32 @@ function EntryForm({ type, onOpenChange, create }: { type: EntryType; onOpenChan
   const pending = useRef<{ fingerprint: string; key: string } | null>(null)
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const { t, money } = useI18n()
+  // UX-PE-01: a missing category is added here, without leaving the entry (a new shop has none).
+  const saveCategory = useSaveExpenseCategoryMutation()
+  const active = (categories.data ?? []).filter((c) => c.is_active)
+  const noCategories = categories.isSuccess && active.length === 0
+  const [adding, setAdding] = useState(false)
+  const [newCategory, setNewCategory] = useState('')
+  const [categoryError, setCategoryError] = useState<string | null>(null)
+  const addCategory = () => {
+    const name = newCategory.trim()
+    if (!name || saveCategory.isPending) return
+    setCategoryError(null)
+    saveCategory.mutate({ input: { type, name, is_active: true } }, {
+      onSuccess: (c) => {
+        set({ categoryId: c.id })
+        setErrors((prev) => {
+          const next = { ...prev }
+          delete next.expense_category_id
+          return next
+        })
+        setNewCategory('')
+        setAdding(false)
+        toast.success(t('expenses.categories.saved', { name: c.name }))
+      },
+      onError: (err) => setCategoryError(fieldErrorMap(err).name ?? errorMessage(err)),
+    })
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,14 +133,44 @@ function EntryForm({ type, onOpenChange, create }: { type: EntryType; onOpenChan
         <DialogTitle>{t(`expenses.new.${type}`)}</DialogTitle>
         <DialogDescription>{branch ? t('expenses.form.bookedTo', { branch: branch.name }) : t('expenses.form.chooseBranch')} {type === 'expense' ? t('expenses.form.cashOut') : t('expenses.form.cashIn')}</DialogDescription>
       </DialogHeader>
+      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <form id="expense-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('expenses.form.category')} error={errors.expense_category_id} className="sm:col-span-2">
+        <FormField label={t('expenses.form.category')} error={errors.expense_category_id} className="sm:col-span-2" required>
           <Select value={draft.categoryId} onValueChange={(v) => set({ categoryId: v })}>
-            <SelectTrigger className="w-full" aria-label={t('expenses.form.category')}><SelectValue placeholder={categories.isPending ? t('expenses.form.loading') : t('expenses.form.categoryPlaceholder')} /></SelectTrigger>
-            <SelectContent>{(categories.data ?? []).filter((c) => c.is_active).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+            <SelectTrigger className="w-full" aria-label={t('expenses.form.category')} aria-required><SelectValue placeholder={categories.isPending ? t('expenses.form.loading') : t('expenses.form.categoryPlaceholder')} /></SelectTrigger>
+            <SelectContent>{active.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label={t('expenses.form.amount')} error={errors.amount}>
+        <div className="-mt-2 flex flex-col gap-1.5 sm:col-span-2">
+          {noCategories && <p className="text-sm text-muted-foreground">{t(`expenses.form.noCategories.${type}`)}</p>}
+          {adding || noCategories ? (
+            <div className="flex items-start gap-2">
+              <div className="flex flex-1 flex-col gap-1">
+                <Input
+                  aria-label={t('expenses.form.newCategoryName')}
+                  placeholder={t('expenses.categories.emptyHint')}
+                  maxLength={100}
+                  autoFocus={adding}
+                  value={newCategory}
+                  aria-invalid={categoryError ? true : undefined}
+                  onChange={(e) => { setNewCategory(e.target.value); setCategoryError(null) }}
+                  // Enter adds the category; it must not record the entry.
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory() } }}
+                />
+                {categoryError && <p role="alert" className="text-xs text-destructive">{categoryError}</p>}
+              </div>
+              <Button type="button" variant="outline" disabled={!newCategory.trim() || saveCategory.isPending} onClick={addCategory}>
+                {saveCategory.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {t('expenses.form.addCategory')}
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" variant="link" size="sm" className="self-start px-0" onClick={() => setAdding(true)}>
+              <PlusIcon data-icon="inline-start" /> {t('expenses.form.newCategory')}
+            </Button>
+          )}
+        </div>
+        <FormField label={t('expenses.form.amount')} error={errors.amount} required>
           <Input inputMode="decimal" className="font-mono" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
         </FormField>
         <FormField label={t('expenses.form.method')} error={errors.method}>
@@ -160,7 +216,8 @@ function EntryDialog({ type, open, onOpenChange }: { type: EntryType; open: bool
   const create = useCreateExpenseMutation()
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!create.isPending) onOpenChange(o) }}>
-      <DialogContent className="sm:max-w-lg">
+      {/* UX-PE-02: a stray click outside must not throw away a typed entry; Cancel, × and Esc still close. */}
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <EntryForm type={type} onOpenChange={onOpenChange} create={create} />
       </DialogContent>
     </Dialog>
@@ -170,7 +227,7 @@ function EntryDialog({ type, open, onOpenChange }: { type: EntryType; open: bool
 function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }) {
   const me = useAuth()
   const currency = me.organization?.base_currency
-  const { t, money, locale } = useI18n()
+  const { t, money, locale, date } = useI18n()
   // PE-02: filters live in the URL, keyed by the tab's type so expense and income stay apart.
   const [params, setFilters] = useUrlFilters({ from: monthStartIso(), to: todayIso(), category: ALL, voided: '', search: '', page: '1' }, `${type}.`)
   const { from, to, search } = params
@@ -186,6 +243,9 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
   const voidEntry = useVoidExpenseMutation()
   const filters = { type, from, to, voided, expense_category_id: categoryId === ALL ? undefined : categoryId, search: term || undefined }
   const { data, error, isPending, refetch } = useExpensesQuery({ page, ...filters })
+  // UX-PE-03: an empty list because of a filter (not the dates) offers a way back; the dates stay.
+  const filtered = search.trim() !== '' || categoryId !== ALL || voided
+  const clearFilters = () => setFilters({ category: ALL, voided: '', search: '', page: '1' })
 
   return (
     <div className="flex flex-col gap-4">
@@ -237,7 +297,9 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t(`expenses.empty.${type}`)} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t(`expenses.empty.${type}`)} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -257,7 +319,8 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
                 {data.items.map((x) => (
                   <TableRow key={x.id}>
                     <TableCell className="font-mono text-sm">{x.number}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{x.occurred_on}</TableCell>
+                    {/* UX-PE-04: a date without a time, read as UTC so it never moves to the day before. */}
+                    <TableCell className="text-sm whitespace-nowrap">{date(x.occurred_on, { timeZone: 'UTC' })}</TableCell>
                     <TableCell className="text-sm">
                       {x.category.name}
                       {x.notes && <div className="text-xs text-muted-foreground">{x.notes}</div>}

@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -72,6 +73,9 @@ export function PaymentsPage() {
     search: term || undefined,
   }
   const { data, error, isPending, refetch } = usePaymentsLedgerQuery({ page, ...filters })
+  // UX-PE-03: an empty list because of a filter (not the dates) offers a way back; the dates stay.
+  const filtered = search.trim() !== '' || method !== ALL || wallet !== ALL || direction !== ALL || source !== ALL
+  const clearFilters = () => setFilters({ method: ALL, wallet: ALL, direction: ALL, source: ALL, search: '', page: '1' })
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,7 +139,9 @@ export function PaymentsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('payments.empty')} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('payments.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -194,6 +200,7 @@ export function CustomerPaymentsPage() {
   const term = useDebouncedValue(search.trim())
   const filters = { search: term || undefined }
   const { data, error, isPending, refetch } = useCustomerPaymentsQuery({ page, ...filters })
+  const filtered = search.trim() !== ''
 
   return (
     <div className="flex flex-col gap-6">
@@ -210,7 +217,9 @@ export function CustomerPaymentsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('payments.customers.empty')} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={() => setFilters({ search: '', page: '1' })}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('payments.customers.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
