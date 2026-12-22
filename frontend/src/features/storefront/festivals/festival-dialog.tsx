@@ -404,7 +404,8 @@ export function FestivalDialog({ request, timeZone, canManage, canPublish, onClo
   const { lang } = useFestivalText()
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent lang={lang} className={cn('max-h-[92svh] overflow-y-auto sm:max-w-2xl')}>
+      {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}
+      <DialogContent lang={lang} className={cn('max-h-[92svh] overflow-y-auto sm:max-w-2xl')} onInteractOutside={(e) => e.preventDefault()}>
         {request && <DialogBody key={`${request.festival.key}:${request.mode}`} request={request} timeZone={timeZone} canManage={canManage} canPublish={canPublish} onClose={onClose} />}
       </DialogContent>
     </Dialog>

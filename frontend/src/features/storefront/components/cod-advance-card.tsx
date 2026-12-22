@@ -11,6 +11,7 @@ import { useSaveStorefrontSettingsMutation, type CodAdvanceAmount, type CodRevie
 import { codAdvanceChanges, toCodAdvanceDraft, validateCodAdvance, type CodAdvanceDraft } from '@/features/storefront/cod-advance'
 import { fieldErrorMap } from '@/lib/forms'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 
 const MODES: CodReviewMode[] = ['off', 'risky', 'all']
 
@@ -32,6 +33,7 @@ export function CodAdvanceCard({ settings, canManage }: { settings: StorefrontSe
   const set = (patch: Partial<CodAdvanceDraft>) => setDraft((d) => ({ ...d, ...patch }))
   const input = codAdvanceChanges(draft, settings)
   const dirty = Object.keys(input).length > 0
+  useReportDirty('cod-advance', dirty)
   const ready = settings.cod_advance_ready ?? false
   const disabled = !canManage || save.isPending
 

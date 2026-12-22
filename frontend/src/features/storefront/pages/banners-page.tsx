@@ -136,7 +136,8 @@ export function BannersPage() {
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+        {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
           {editing && <BannerForm placement={editing.placement} banner={editing.banner} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>

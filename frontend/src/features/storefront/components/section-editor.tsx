@@ -167,7 +167,7 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
 
       <Dialog open={creating} onOpenChange={setCreating}>
         {/* React events bubble through portals: keep the banner form's submit away from the section form. */}
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onSubmit={(e) => e.stopPropagation()}>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onSubmit={(e) => e.stopPropagation()} onInteractOutside={(e) => e.preventDefault()}>
           {creating && (
             <BannerForm
               placement={placement}
@@ -182,7 +182,7 @@ export function BannerChooser({ placement, value, onChange, limits, error, saveE
       </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onSubmit={(e) => e.stopPropagation()}>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onSubmit={(e) => e.stopPropagation()} onInteractOutside={(e) => e.preventDefault()}>
           {editing && <BannerForm key={editing.id} banner={editing} placement={placement} save={saveEdit} LinkInput={linkInput} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>

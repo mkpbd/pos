@@ -11,6 +11,7 @@ import { fieldErrorMap } from '@/lib/forms'
 import type { AdminMessageKey } from '@/i18n/types'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 
 type Toggle = 'cart_reminders' | 'email_shipped' | 'email_delivered'
 
@@ -33,6 +34,7 @@ export function ShopperEmailsCard({ settings, canManage }: { settings: Storefron
   const summary = useCartReminderSummaryQuery(hasReminders)
   const current = String(settings.cart_reminder_after_hours ?? 3)
   const [hours, setHours] = useState(current)
+  useReportDirty('cart-reminder-hours', hours.trim() !== current)
   const [error, setError] = useState<string | null>(null)
   const disabled = !canManage || save.isPending
 

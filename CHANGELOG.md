@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store (admin): UI/UX review, module 12 (UX-OS-01 – UX-OS-04)
+
+From the UI/UX review `docs/audit/modules/online-store-ui-ux-improvement.md`. Frontend only: no API or database change, permissions, publishing and payment logic unchanged. The page builder was not part of this pass.
+
+- **Menus ask before unsaved items are dropped (UX-OS-01)** by picking another menu, a link or closing the tab.
+- **Size guide, banner, homepage section, festival and web category / brand windows stay open on a stray click outside (UX-OS-02).**
+- **The banner and size guide windows mark their required fields (UX-OS-03).**
+- **Store settings and payment methods ask before leaving with unsaved changes in any of their forms (UX-OS-04)**, through a small shared `lib/dirty-parts.ts`.
+
 ### Web orders & Shipping: UI/UX review, module 11 (UX-WO-01 – UX-WO-05)
 
 From the UI/UX review `docs/audit/modules/web-orders-shipping-ui-ux-improvement.md`. Frontend only: no API or database change, permissions, stock and payment logic unchanged.

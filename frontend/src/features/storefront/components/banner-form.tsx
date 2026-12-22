@@ -2,7 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -200,9 +200,11 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
         <DialogTitle>{banner ? t('storeAdmin.banner.editTitle') : t('storeAdmin.banner.newTitle')}</DialogTitle>
         <DialogDescription>{BANNER_PLACEMENT_LABELS[draft.placement]}. {BANNER_PLACEMENT_HINTS[draft.placement]}</DialogDescription>
       </DialogHeader>
+      {/* UX-OS-03: the two fields the banner cannot be saved without are marked. */}
+      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('storeAdmin.form.name')} error={errors.name} hint={t('storeAdmin.banner.nameHint')}>
+        <FormField label={t('storeAdmin.form.name')} error={errors.name} hint={t('storeAdmin.banner.nameHint')} required>
           <Input maxLength={80} value={draft.name} onChange={(e) => set({ name: e.target.value })} />
         </FormField>
         <div className="flex items-center gap-2 sm:pt-6">
@@ -213,7 +215,7 @@ export function BannerForm({ banner, placement, onDone, save: saveEdit, LinkInpu
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label>{t('storeAdmin.banner.image')}</Label>
+          <div className="flex items-center gap-0.5"><Label>{t('storeAdmin.banner.image')}</Label><RequiredStar /></div>
           <MediaField value={draft.desktop_media_id} onChange={(id) => set({ desktop_media_id: id })} title={t('storeAdmin.banner.imageTitle')} />
           {errors.desktop_media_id && <p className="text-sm text-destructive">{errors.desktop_media_id}</p>}
         </div>

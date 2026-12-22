@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -44,6 +45,7 @@ import { fieldErrorMap, handleFormError } from '@/lib/forms'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { say } from '@/i18n/zod-messages'
+import { DirtyPartsContext, useDirtyParts, useReportDirty } from '@/lib/dirty-parts'
 
 const schema = z.object({
   site_name: z.string().trim().min(1, say('storeAdmin.settings.required')).max(120),
@@ -93,6 +95,7 @@ function DetailsCard({ settings, canManage }: { settings: StorefrontSettings; ca
   const toValues = (s: StorefrontSettings): Values => ({ site_name: s.site_name, meta_description: s.meta_description ?? '' })
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(settings) })
   const { errors, isDirty } = form.formState
+  useReportDirty('details', isDirty)
 
   useEffect(() => {
     form.reset(toValues(settings))
@@ -433,6 +436,7 @@ function ReturnWindowForm({ settings, canManage }: { settings: StorefrontSetting
   const save = useSaveStorefrontSettingsMutation()
   const current = String(settings.return_window_days ?? 7)
   const [value, setValue] = useState(current)
+  useReportDirty('return-window', value.trim() !== current)
   const [error, setError] = useState<string | null>(null)
 
   const submit = (e: FormEvent) => {
@@ -561,6 +565,7 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
   const makePrimary = useMakeDomainPrimaryMutation()
   const remove = useRemoveDomainMutation()
   const [host, setHost] = useState('')
+  useReportDirty('new-domain', host.trim() !== '')
   const [error, setError] = useState<string | undefined>()
   const [removing, setRemoving] = useState<StorefrontDomain | null>(null)
   const documents = useDocumentsQuery()
@@ -666,35 +671,41 @@ export function StorefrontSettingsPage() {
   const canManage = can('storefront.manage')
   const settings = useStorefrontSettingsQuery()
   const domains = useStorefrontDomainsQuery()
+  // UX-OS-04: one leave guard for the page's forms that each have their own Save.
+  const unsaved = useDirtyParts()
+  const leavingRef = useRef(false)
 
   return (
-    <div className="flex flex-col gap-6">
-      <StorefrontHeader />
-      {settings.isPending || domains.isPending ? (
-        <LoadingState rows={4} label={t('storeAdmin.settings.loading')} />
-      ) : settings.error || domains.error ? (
-        <ErrorState error={settings.error ?? domains.error} onRetry={() => void Promise.all([settings.refetch(), domains.refetch()])} />
-      ) : (
-        // UX2: the store itself on the left (address, name, search, languages); ordering rules on the right.
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-6">
-            <StatusCard settings={settings.data} primary={domains.data.find((d) => d.is_primary)} canManage={canManage} />
-            <DomainsCard domains={domains.data} canManage={canManage} />
-            <DetailsCard settings={settings.data} canManage={canManage} />
-            <SearchEnginesCard settings={settings.data} canManage={canManage} />
-            <LanguagesCard settings={settings.data} canManage={canManage} />
-            {/* P2b: keyed by the saved number so the field shows the server's form after saving. */}
-            <SharingCard key={settings.data.whatsapp_number ?? ''} settings={settings.data} canManage={canManage} />
+    <DirtyPartsContext.Provider value={unsaved.report}>
+      <div className="flex flex-col gap-6">
+        <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
+        <StorefrontHeader />
+        {settings.isPending || domains.isPending ? (
+          <LoadingState rows={4} label={t('storeAdmin.settings.loading')} />
+        ) : settings.error || domains.error ? (
+          <ErrorState error={settings.error ?? domains.error} onRetry={() => void Promise.all([settings.refetch(), domains.refetch()])} />
+        ) : (
+          // UX2: the store itself on the left (address, name, search, languages); ordering rules on the right.
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-6">
+              <StatusCard settings={settings.data} primary={domains.data.find((d) => d.is_primary)} canManage={canManage} />
+              <DomainsCard domains={domains.data} canManage={canManage} />
+              <DetailsCard settings={settings.data} canManage={canManage} />
+              <SearchEnginesCard settings={settings.data} canManage={canManage} />
+              <LanguagesCard settings={settings.data} canManage={canManage} />
+              {/* P2b: keyed by the saved number so the field shows the server's form after saving. */}
+              <SharingCard key={settings.data.whatsapp_number ?? ''} settings={settings.data} canManage={canManage} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-6">
+              <AvailabilityCard settings={settings.data} canManage={canManage} />
+              <CheckoutCard settings={settings.data} canManage={canManage} />
+              <ShopperEmailsCard settings={settings.data} canManage={canManage} />
+              <CodReviewCard settings={settings.data} canManage={canManage} />
+              <CodAdvanceCard settings={settings.data} canManage={canManage} />
+            </div>
           </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <AvailabilityCard settings={settings.data} canManage={canManage} />
-            <CheckoutCard settings={settings.data} canManage={canManage} />
-            <ShopperEmailsCard settings={settings.data} canManage={canManage} />
-            <CodReviewCard settings={settings.data} canManage={canManage} />
-            <CodAdvanceCard settings={settings.data} canManage={canManage} />
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </DirtyPartsContext.Provider>
   )
 }

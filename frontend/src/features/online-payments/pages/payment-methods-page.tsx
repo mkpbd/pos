@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
+import { DirtyPartsContext, useDirtyParts, useReportDirty } from '@/lib/dirty-parts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -45,6 +47,7 @@ function GatewayCard({ gateway, currency }: { gateway: PaymentGateway; currency:
   const name = copy.name
   const form = useForm<GatewayValues>({ resolver: zodResolver(gatewaySchema), defaultValues: toGatewayValues(gateway) })
   const { errors, isDirty } = form.formState
+  useReportDirty(`gateway-${gateway.code}`, isDirty)
   const [enabled, displayName, instructions] = useWatch({ control: form.control, name: ['is_enabled', 'display_name', 'instructions'] })
   const switchId = `gateway-${code}-enabled`
 
@@ -148,35 +151,41 @@ export function PaymentMethodsPage() {
   const offline = find(OFFLINE_CODES)
   const basic = find(['cod', 'bank_transfer'])
   const sendMoney = find(SEND_MONEY_CODES)
+  // UX-OS-04: one leave guard for the gateway forms, each with its own Save.
+  const unsaved = useDirtyParts()
+  const leavingRef = useRef(false)
 
   return (
-    <div className="flex flex-col gap-6">
-      <StorefrontHeader />
-      <p className="max-w-2xl text-sm text-muted-foreground">{t('onlinePayments.intro')}</p>
-      {gateways.isPending ? (
-        <LoadingState rows={4} label={t('onlinePayments.loading')} />
-      ) : gateways.error ? (
-        <ErrorState error={gateways.error} onRetry={() => gateways.refetch()} />
-      ) : offline.length === 0 ? (
-        <EmptyState title={t('onlinePayments.empty')} />
-      ) : (
-        <>
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            {basic.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
-          </div>
-          {sendMoney.length > 0 && (
-            <section aria-labelledby="send-money-heading" className="flex flex-col gap-4">
-              <div>
-                <h2 id="send-money-heading" className="text-lg font-semibold">{t('onlinePayments.sendMoney.title')}</h2>
-                <p className="max-w-3xl text-sm text-muted-foreground">{t('onlinePayments.sendMoney.intro')}</p>
-              </div>
-              <div className="grid items-start gap-6 lg:grid-cols-2">
-                {sendMoney.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
-              </div>
-            </section>
-          )}
-        </>
-      )}
-    </div>
+    <DirtyPartsContext.Provider value={unsaved.report}>
+      <div className="flex flex-col gap-6">
+        <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
+        <StorefrontHeader />
+        <p className="max-w-2xl text-sm text-muted-foreground">{t('onlinePayments.intro')}</p>
+        {gateways.isPending ? (
+          <LoadingState rows={4} label={t('onlinePayments.loading')} />
+        ) : gateways.error ? (
+          <ErrorState error={gateways.error} onRetry={() => gateways.refetch()} />
+        ) : offline.length === 0 ? (
+          <EmptyState title={t('onlinePayments.empty')} />
+        ) : (
+          <>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              {basic.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
+            </div>
+            {sendMoney.length > 0 && (
+              <section aria-labelledby="send-money-heading" className="flex flex-col gap-4">
+                <div>
+                  <h2 id="send-money-heading" className="text-lg font-semibold">{t('onlinePayments.sendMoney.title')}</h2>
+                  <p className="max-w-3xl text-sm text-muted-foreground">{t('onlinePayments.sendMoney.intro')}</p>
+                </div>
+                <div className="grid items-start gap-6 lg:grid-cols-2">
+                  {sendMoney.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </DirtyPartsContext.Provider>
   )
 }

@@ -252,7 +252,7 @@ function CategoryDialog({ id, onClose }: { id: string | null; onClose: () => voi
   const query = useCategoryListingQuery(id)
   return (
     <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         {id !== null && <LoadedDialog query={query}>{(data) => <CategoryForm key={data.category.id} data={data} onClose={onClose} />}</LoadedDialog>}
       </DialogContent>
     </Dialog>
@@ -263,7 +263,7 @@ function BrandDialog({ id, onClose }: { id: string | null; onClose: () => void }
   const query = useBrandListingQuery(id)
   return (
     <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         {id !== null && <LoadedDialog query={query}>{(data) => <BrandForm key={data.brand.id} data={data} onClose={onClose} />}</LoadedDialog>}
       </DialogContent>
     </Dialog>

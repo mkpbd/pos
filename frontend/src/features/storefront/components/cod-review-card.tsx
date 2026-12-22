@@ -13,6 +13,7 @@ import { useSaveStorefrontSettingsMutation, type CodReviewMode, type StorefrontS
 import { fieldErrorMap } from '@/lib/forms'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 
 const MODES: CodReviewMode[] = ['off', 'risky', 'all']
 
@@ -29,6 +30,7 @@ function MinRateForm({ settings, canManage }: { settings: StorefrontSettings; ca
   const save = useSaveStorefrontSettingsMutation()
   const current = String(settings.cod_review_min_success_rate ?? 70)
   const [value, setValue] = useState(current)
+  useReportDirty('cod-review-rate', value.trim() !== current)
   const [error, setError] = useState<string | null>(null)
 
   const submit = (e: FormEvent) => {

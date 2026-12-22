@@ -163,11 +163,13 @@ function GuideEditor({ id, initial, guides, onClose }: { id?: string; initial: G
       }}
     >
       <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-5">
+        {/* UX-OS-03: the fields the guide cannot be saved without are marked. */}
+        {!disabled && <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('storeAdmin.sizeGuides.name')} error={errors.name} hint={t('storeAdmin.sizeGuides.nameHint')}>
+          <FormField label={t('storeAdmin.sizeGuides.name')} error={errors.name} hint={t('storeAdmin.sizeGuides.nameHint')} required>
             <Input maxLength={L.name} value={draft.name} onChange={(e) => set('name', e.target.value)} autoFocus={!id} />
           </FormField>
-          <FormField label={t('storeAdmin.form.title')} error={errors.title} hint={t('storeAdmin.sizeGuides.titleHint')}>
+          <FormField label={t('storeAdmin.form.title')} error={errors.title} hint={t('storeAdmin.sizeGuides.titleHint')} required>
             <Input maxLength={L.title} value={draft.title} onChange={(e) => set('title', e.target.value)} />
           </FormField>
           <WindowSizePicker value={draft.window_size} onChange={(v) => set('window_size', v)} error={errors.window_size} disabled={disabled} />
@@ -347,7 +349,8 @@ export function SizeGuidesPage() {
       </Card>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl">
+        {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl" onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{editing?.kind === 'new' ? t('storeAdmin.sizeGuides.new') : t('storeAdmin.sizeGuides.form')}</DialogTitle>
             <DialogDescription>{t('storeAdmin.sizeGuides.dialogDescription')}</DialogDescription>

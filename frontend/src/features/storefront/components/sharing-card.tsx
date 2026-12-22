@@ -11,6 +11,7 @@ import { cleanPhone, whatsappDigits, whatsappNumberProblem } from '@/features/st
 import { fieldErrorMap } from '@/lib/forms'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 
 type Toggle = 'share_buttons' | 'whatsapp_order_button' | 'whatsapp_chat_button'
 
@@ -28,6 +29,7 @@ export function SharingCard({ settings, canManage }: { settings: StorefrontSetti
   const [toggleError, setToggleError] = useState<string | null>(null)
   const busy = !canManage || save.isPending
   const dirty = whatsappDigits(number) !== (saved ?? '')
+  useReportDirty('sharing', dirty)
 
   const values: Record<Toggle, boolean> = {
     share_buttons: settings.share_buttons ?? true,

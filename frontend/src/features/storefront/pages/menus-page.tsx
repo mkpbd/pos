@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -56,7 +57,7 @@ function CreateMenuDialog({ location, onClose, onCreated }: { location: MenuLoca
   )
 }
 
-function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManage: boolean; onDeleted: () => void }) {
+function MenuEditor({ menu, canManage, onDeleted, onDirtyChange }: { menu: MenuDetail; canManage: boolean; onDeleted: () => void; onDirtyChange: (dirty: boolean) => void }) {
   const t = useT()
   const saveMenu = useSaveMenuMutation()
   const remove = useDeleteMenuMutation()
@@ -102,7 +103,7 @@ function MenuEditor({ menu, canManage, onDeleted }: { menu: MenuDetail; canManag
           </div>
         )}
 
-        <div className="[--menu-palette-top:calc(var(--topbar-height)+0.5rem)]"><MenuItemsEditor menu={menu} canManage={canManage} /></div>
+        <div className="[--menu-palette-top:calc(var(--topbar-height)+0.5rem)]"><MenuItemsEditor menu={menu} canManage={canManage} onDirtyChange={onDirtyChange} /></div>
 
         <ConfirmDialog
           open={deleting}
@@ -139,6 +140,19 @@ export function MenusPage() {
   const selectedId = params.get('menu') ?? menus.data?.[0]?.id ?? null
   const menu = useMenuQuery(selectedId)
   const select = (id: string | null) => setParams(id ? { menu: id } : {}, { replace: true })
+  // UX-OS-01: unsaved menu items are not dropped by picking another menu or leaving without a question.
+  const [unsaved, setUnsaved] = useState(false)
+  const [switchTo, setSwitchTo] = useState<string | null>(null)
+  const leavingRef = useRef(false)
+  const go = (id: string | null) => {
+    setUnsaved(false)
+    select(id)
+  }
+  const ask = (id: string) => {
+    if (id === selectedId) return
+    if (unsaved) setSwitchTo(id)
+    else go(id)
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -158,7 +172,7 @@ export function MenusPage() {
                     {m ? (
                       <button
                         type="button"
-                        onClick={() => select(m.id)}
+                        onClick={() => ask(m.id)}
                         aria-current={m.id === selectedId ? 'page' : undefined}
                         className={cn('flex w-full flex-col rounded-md px-3 py-2 text-left text-sm hover:bg-muted', m.id === selectedId && 'bg-muted font-medium')}
                       >
@@ -189,7 +203,7 @@ export function MenusPage() {
             <ErrorState error={menu.error} onRetry={() => menu.refetch()} />
           ) : (
             // Keyed by menu so switching menus reseeds the editor (renaming keeps unsaved item edits).
-            <MenuEditor key={menu.data.id} menu={menu.data} canManage={canManage} onDeleted={() => select(null)} />
+            <MenuEditor key={menu.data.id} menu={menu.data} canManage={canManage} onDeleted={() => go(null)} onDirtyChange={setUnsaved} />
           )}
         </div>
       )}
@@ -199,8 +213,17 @@ export function MenusPage() {
         onClose={() => setCreating(null)}
         onCreated={(m) => {
           setCreating(null)
-          select(m.id)
+          ask(m.id)
         }}
+      />
+      <UnsavedGuard when={unsaved} leavingRef={leavingRef} />
+      <ConfirmDialog
+        open={switchTo !== null}
+        onOpenChange={(open) => { if (!open) setSwitchTo(null) }}
+        title={t('storeAdmin.menus.discardTitle', { name: menu.data?.name ?? '' })}
+        description={t('storeAdmin.menus.discardText')}
+        confirmLabel={t('storeAdmin.menus.discardConfirm')}
+        onConfirm={() => { const id = switchTo; setSwitchTo(null); if (id) go(id) }}
       />
     </div>
   )

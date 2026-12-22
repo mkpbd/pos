@@ -193,7 +193,8 @@ export function HomepagePage() {
       </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
+        {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl" onInteractOutside={(e) => e.preventDefault()}>
           {editing && <SectionEditor info={editing.info} section={editing.section} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
