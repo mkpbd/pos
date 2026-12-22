@@ -145,6 +145,9 @@ export function CustomersPage() {
   const groups = useCustomerGroupsQuery()
   const archive = useArchiveCustomerMutation()
   const filters = { search: debouncedSearch || undefined, customer_group_id: groupId === ALL ? undefined : groupId, archived }
+  // UX-CL-04: an empty list because of the filters offers a way back.
+  const filtered = search.trim() !== '' || groupId !== ALL || archived
+  const clearFilters = () => setFilters({ search: '', group: ALL, archived: '', page: '1' })
   const { data, error, isPending, refetch } = useCustomersQuery({ page, ...filters })
   const canSeeBalances = can('sales.view')
   const balances = useCustomerBalancesQuery(data?.items.map((c) => c.id) ?? [], canSeeBalances)
@@ -197,7 +200,9 @@ export function CustomersPage() {
           ) : error ? (
             <ErrorState error={error} onRetry={() => refetch()} />
           ) : data.items.length === 0 ? (
-            <EmptyState title={t('customers.empty')} />
+            filtered
+              ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+              : <EmptyState title={t('customers.empty')} />
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border">

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -57,6 +58,8 @@ export function LoyaltyPage() {
   const save = useSaveLoyaltySettingsMutation()
   // Server values until the user edits; saving returns to them.
   const [edited, setEdited] = useState<Draft | null>(null)
+  // UX-CL-05: the page has no navigation of its own after a save, so nothing has to pass the guard.
+  const leavingRef = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   if (isPending) return <LoadingState rows={4} label={t('loyalty.loading')} />
@@ -193,6 +196,7 @@ export function LoyaltyPage() {
       <p className="text-sm text-muted-foreground">
         {rich(t('loyalty.history'), { customers: <Link to="/customers" className="underline">{t('loyalty.customers')}</Link> })}
       </p>
+      <UnsavedGuard when={edited !== null} leavingRef={leavingRef} />
     </div>
   )
 }

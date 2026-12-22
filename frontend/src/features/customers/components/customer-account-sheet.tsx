@@ -99,6 +99,11 @@ function LoyaltyTab({ customer, currency }: { customer: Customer; currency?: str
   if (isPending) return <LoadingState rows={4} label={tr('customers.loyalty.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
+  // UX-CL-01: the balance this adjustment leads to, shown before it is posted (a missing minus adds).
+  const typed = points.trim()
+  const change = /^-?\d{1,9}$/.test(typed) && !/^-?0+$/.test(typed) ? Number(typed) : null
+  const after = change === null ? null : data.balance + change
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!/^-?\d+$/.test(points.trim()) || /^-?0+$/.test(points.trim())) return setErrors({ points: tr('customers.loyalty.wholeNumber') })
@@ -145,6 +150,13 @@ function LoyaltyTab({ customer, currency }: { customer: Customer; currency?: str
             {adjust.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
             {tr('customers.loyalty.adjust')}
           </Button>
+          {after === null || change === null ? (
+            <p className="text-xs text-muted-foreground sm:col-span-3">{tr('customers.loyalty.negativeHint')}</p>
+          ) : (
+            <p className={`text-xs sm:col-span-3 ${after < 0 ? 'text-destructive' : change < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`} data-testid="points-after">
+              {tr('customers.balanceAfter', { from: String(data.balance), to: String(after) })}
+            </p>
+          )}
           {(errors.points || errors.notes || errors.form) && <p role="alert" className="text-sm text-destructive sm:col-span-3">{errors.points ?? errors.notes ?? errors.form}</p>}
         </form>
       )}

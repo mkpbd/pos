@@ -22,7 +22,7 @@ import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { rich } from '@/lib/i18n/rich'
 import { fieldErrorMap } from '@/lib/forms'
-import { compareDecimal, isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
+import { addDecimal, compareDecimal, isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
 import { useSessionStore } from '@/stores/session-store'
 
 const METHODS = Object.keys(STORE_CREDIT_METHODS) as StoreCreditMethod[]
@@ -62,6 +62,9 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
   const idempotency = useIdempotencyKey()
   const movesMoney = action !== 'adjustment'
   const store = storeId ?? defaultStoreId
+  // UX-CL-01: an adjustment shows the balance it leads to before it is posted (a missing minus adds).
+  const typed = amount.trim()
+  const after = !movesMoney && balance !== null && SIGNED_MONEY.test(typed) && !isZeroDecimal(typed) ? addDecimal(balance, typed, 2) : null
 
   const validate = (): Record<string, string> => {
     const next: Record<string, string> = {}
@@ -153,7 +156,15 @@ function StoreCreditForm({ action, onOpenChange, customer, balance, currency, ch
           </>
         ) : (
           <>
-            <FormField label={currency ? t('customers.credit.signedAmountIn', { currency }) : t('customers.credit.signedAmount')} error={errors.amount} hint={t('customers.credit.negativeHint')}>
+            <FormField
+              label={currency ? t('customers.credit.signedAmountIn', { currency }) : t('customers.credit.signedAmount')}
+              error={errors.amount}
+              hint={after === null || balance === null ? t('customers.credit.negativeHint') : (
+                <span className={after.startsWith('-') ? 'text-destructive' : typed.startsWith('-') ? 'text-amber-700 dark:text-amber-400' : undefined} data-testid="credit-after">
+                  {t('customers.balanceAfter', { from: money(balance, currency), to: money(after, currency) })}
+                </span>
+              )}
+            >
               <Input inputMode="decimal" className="font-mono" autoFocus placeholder={t('customers.credit.signedPlaceholder')} value={amount} onChange={(e) => setAmount(e.target.value)} />
             </FormField>
             <FormField label={t('customers.credit.reason')} error={errors.reason}>

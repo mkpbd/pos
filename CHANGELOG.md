@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Customers, Loyalty & Gift cards: UI/UX review, module 6 (UX-CL-01 – UX-CL-05)
+
+From the UI/UX review `docs/audit/modules/customers-loyalty-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **Adjustments show the balance they lead to (UX-CL-01).** Loyalty points and store credit adjustments show "Balance after: 120 → 70" while typing, so a missing minus is seen before posting; the loyalty field now says "Negative to deduct."
+- **The customer form keeps its fields on a stray click outside (UX-CL-02)**, and *Name* is marked required.
+- **Editing the opening balance says it changes what the customer owes (UX-CL-03).**
+- **Customers and gift cards offer *Clear filters* when nothing matches (UX-CL-04).**
+- **Loyalty settings ask before unsaved changes are left (UX-CL-05).**
+
 ### POS & Sales: UI/UX review, module 5 (UX-PS-01 – UX-PS-04)
 
 From the UI/UX review `docs/audit/modules/pos-sales-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

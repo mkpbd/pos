@@ -206,6 +206,9 @@ export function GiftCardsPage() {
   const [issuing, setIssuing] = useState(false)
   const [issued, setIssued] = useState<IssuedCode | null>(null)
   const term = useDebouncedValue(search.trim())
+  // UX-CL-04: an empty list because of the filters offers a way back.
+  const filtered = search.trim() !== '' || status !== ALL || kind !== ALL
+  const clearFilters = () => setFilters({ search: '', status: ALL, kind: ALL, page: '1' })
   const { data, error, isPending, refetch } = useGiftCardsQuery({
     page,
     search: term || undefined,
@@ -250,7 +253,9 @@ export function GiftCardsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('giftCards.empty')} description={t('giftCards.emptyHint')} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('giftCards.empty')} description={t('giftCards.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">

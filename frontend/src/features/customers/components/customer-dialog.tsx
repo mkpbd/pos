@@ -81,13 +81,15 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+      {/* UX-CL-02: a stray click outside must not throw away a half-typed customer; Cancel, × and Esc still close. */}
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{customer ? t('customers.form.edit', { name: customer.name }) : t('customers.form.new')}</DialogTitle>
           <DialogDescription>{t('customers.form.description')}</DialogDescription>
         </DialogHeader>
+        <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
         <form id="customer-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('customers.form.name')} error={errors.name?.message}><Input autoFocus {...form.register('name')} /></FormField>
+          <FormField label={t('customers.form.name')} error={errors.name?.message} required><Input autoFocus {...form.register('name')} /></FormField>
           <FormField label={t('customers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
           <FormField label={t('customers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
           <FormField label={t('customers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
@@ -110,7 +112,8 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
               <FormField label={currency ? t('customers.form.creditLimitIn', { currency }) : t('customers.form.creditLimit')} error={errors.credit_limit?.message} hint={t('customers.form.creditHint')}>
                 <Input inputMode="decimal" {...form.register('credit_limit')} />
               </FormField>
-              <FormField label={t('customers.form.openingBalance')} error={errors.opening_balance?.message}>
+              {/* UX-CL-03: on an existing customer this changes what they owe now. */}
+              <FormField label={t('customers.form.openingBalance')} error={errors.opening_balance?.message} hint={customer ? t('customers.form.openingHint', { name: customer.name }) : undefined}>
                 <Input inputMode="decimal" {...form.register('opening_balance')} />
               </FormField>
               <Controller control={form.control} name="is_active" render={({ field }) => (
