@@ -34,6 +34,7 @@ import {
   type StorefrontSettings,
 } from '@/features/storefront/api'
 import type { AdminMessageKey } from '@/i18n/types'
+import { CheckoutCustomFieldsEditor } from '@/features/storefront/components/checkout-custom-fields'
 import { CodReviewCard } from '@/features/storefront/components/cod-review-card'
 import { CodAdvanceCard } from '@/features/storefront/components/cod-advance-card'
 import { SharingCard } from '@/features/storefront/components/sharing-card'
@@ -279,6 +280,8 @@ function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; c
         </div>
         <CheckoutContactFields settings={settings} canManage={canManage} />
         <CheckoutAddressFields settings={settings} canManage={canManage} />
+        {/* CF1: keyed by the saved list, so the editor starts over after each save. */}
+        <CheckoutCustomFieldsEditor key={JSON.stringify(settings.checkout_custom_fields ?? [])} settings={settings} canManage={canManage} />
         {/* Keyed by the saved value, so the field resets when the setting changes. */}
         <ReturnWindowForm key={settings.return_window_days ?? 7} settings={settings} canManage={canManage} />
       </CardContent>

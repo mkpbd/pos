@@ -23,7 +23,7 @@ import { formatPrice } from '../money'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
 import { checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
-import type { Cart, CartCoupon, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, GeoThana, PickupPoint, ShippingMethod } from '../types'
+import type { Cart, CartCoupon, CheckoutCustomField, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, GeoThana, PickupPoint, ShippingMethod } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { checkoutPhoneCode, useCheckoutOptionsQuery, useCheckoutPreviewQuery, useDeliveryAreasQuery, usePlaceOrderMutation } from './api'
 import { checkoutBoxClass, optionClass, optionGroupClass, paymentIcon, STANDARD_CHECKOUT_LOOK, STANDARD_CHECKOUT_PARTS, type CheckoutLook, type CheckoutParts } from './checkout-look'
@@ -36,6 +36,7 @@ import { changedPreview, placementProblem, type PlacementProblem } from './place
 import {
   checkoutSchemaFor,
   emailModeOf,
+  CUSTOM_FIELD_MAX,
   formFieldFor,
   initialCheckoutValues,
   isAccountVerifiedPhone,
@@ -225,10 +226,12 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const verifyMode = options.phone_verification ?? bootstrap.checkout?.phone_verification ?? 'off'
   // TH1: the address fields as the store set them.
   const { division: divisionMode, postcode: postcodeMode, area: areaMode } = addressFieldsOf(bootstrap.checkout)
+  // CF1: the store's own fields for the shopper to fill in.
+  const customFields = useMemo(() => options.custom_fields ?? [], [options.custom_fields])
   // BD2a: a new address in a district with delivery areas needs one chosen (the areas as loaded for it).
   const resolver: Resolver<CheckoutValues> = (values, context, resolverOptions) => {
     const areas = values.address_choice === NEW_ADDRESS ? queryClient.getQueryData<DeliveryArea[]>(customerKeys.areas(values.district_id)) : undefined
-    return zodResolver(checkoutSchemaFor(emailMode, { areas: (areas?.length ?? 0) > 0, division: divisionMode, postcode: postcodeMode }))(values, context, resolverOptions)
+    return zodResolver(checkoutSchemaFor(emailMode, { areas: (areas?.length ?? 0) > 0, division: divisionMode, postcode: postcodeMode, customFields }))(values, context, resolverOptions)
   }
   const [verifiedPhones, setVerifiedPhones] = useState<string[]>([])
   // BD1c: the ad pixels' InitiateCheckout, once per visit of the checkout.
@@ -366,7 +369,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
       if (!current) return
       setProblem(null)
       const signedIn = customer !== null
-      const input = toPlaceInput(values, current.total, { signedIn, geoId, emailMode, postcode: postcodeMode })
+      const input = toPlaceInput(values, current.total, { signedIn, geoId, emailMode, postcode: postcodeMode, customFields })
       // P2a: the campaign that brought the shopper (last touch of the past 30 days); B15: the builder page and section.
       const attribution = withBuilderAttribution(orderAttribution())
       if (attribution) input.attribution = attribution
@@ -548,6 +551,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
             </>
           )}
           <PaymentSection step={step()} form={form} options={options} selectedMethod={selectedMethod} currency={shown?.currency ?? null} codBlockedForNumber={codBlockedForNumber} codAdvance={codAdvanceOf(shown)} />
+          {customFields.length > 0 && <CustomFieldsSection step={step()} form={form} fields={customFields} />}
           <NotesSection step={step()} form={form} />
 
           <div ref={submitRef} className={cn('gap-3', checkoutBoxClass(layout.look.sections))}>
@@ -1147,6 +1151,72 @@ function PaymentSection({
         </p>
       )}
     </fieldset>
+  )
+}
+
+/** CF1: the store's own fields (Online store → Settings → Checkout), required or optional. */
+function CustomFieldsSection({ step, form, fields }: { step: number; form: Form; fields: CheckoutCustomField[] }) {
+  const sectionClass = useSectionClass()
+  const id = useId()
+  const { locale, t } = useLocale()
+  const errorText = useErrorText()
+  const errors = form.formState.errors.custom_fields as Record<string, { message?: string } | undefined> | undefined
+  return (
+    <section aria-labelledby={`${id}-heading`} className={sectionClass} data-testid="checkout-custom-fields">
+      <SectionTitle id={`${id}-heading`} step={step}>
+        {t('checkout.extra.heading')}
+      </SectionTitle>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {fields.map((field) => {
+          const name = `custom_fields.${field.key}` as const
+          const named = locale === 'bn' && field.label_bn ? field.label_bn : field.label
+          const label = field.required ? named : t('checkout.extra.optional', { label: named })
+          const message = errors?.[field.key]?.message
+          const max = CUSTOM_FIELD_MAX[field.type]
+          const inputId = `${id}-${field.key}`
+          const messageId = `${inputId}-message`
+          const common = { id: inputId, 'aria-invalid': message ? true : undefined, 'aria-required': field.required || undefined, 'aria-describedby': message ? messageId : undefined }
+          if (field.type === 'text' || field.type === 'number' || field.type === 'date') {
+            return (
+              <TextField
+                key={field.key}
+                label={label}
+                type={field.type === 'date' ? 'date' : 'text'}
+                inputMode={field.type === 'number' ? 'decimal' : undefined}
+                maxLength={max}
+                aria-required={field.required || undefined}
+                error={message ? errorText(message) : undefined}
+                {...form.register(name)}
+              />
+            )
+          }
+          return (
+            <div key={field.key} className={cn('flex flex-col gap-1.5', field.type === 'textarea' && 'sm:col-span-2')}>
+              <label htmlFor={inputId} className="text-sm font-medium text-sf-heading">
+                {label}
+              </label>
+              {field.type === 'select' ? (
+                <select className={selectClass} {...common} {...form.register(name)}>
+                  <option value="">{t('checkout.extra.choose')}</option>
+                  {field.options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <textarea rows={3} maxLength={max} className={inputClass} {...common} {...form.register(name)} />
+              )}
+              {message && (
+                <p id={messageId} className="text-sm text-sf-sale">
+                  {errorText(message)}
+                </p>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 

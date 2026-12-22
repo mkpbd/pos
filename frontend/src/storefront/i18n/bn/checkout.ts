@@ -98,6 +98,10 @@ export const checkout: Translations<typeof en> = {
   'checkout.payment.codFee': '{amount} ক্যাশ অন ডেলিভারি চার্জ প্রযোজ্য।',
   'checkout.payment.codUnavailable': 'এই নম্বরের জন্য ক্যাশ অন ডেলিভারি প্রযোজ্য নয়।',
 
+  'checkout.extra.heading': 'আরও তথ্য',
+  'checkout.extra.optional': '{label} (ঐচ্ছিক)',
+  'checkout.extra.choose': 'বেছে নিন…',
+
   'checkout.notes.heading': 'অর্ডার নোট',
   'checkout.notes.label': 'ডেলিভারির জন্য নোট (ঐচ্ছিক)',
   'checkout.notes.placeholder': 'কোনো পরিচিত স্থান, অথবা ডেলিভারির সুবিধাজনক সময়',
@@ -160,6 +164,11 @@ export const checkout: Translations<typeof en> = {
   'checkout.validation.max120': 'সর্বোচ্চ 120 অক্ষর ব্যবহার করুন।',
   'checkout.validation.max255': 'সর্বোচ্চ 255 অক্ষর ব্যবহার করুন।',
   'checkout.validation.max500': 'সর্বোচ্চ 500 অক্ষর ব্যবহার করুন।',
+  'checkout.validation.max1000': 'সর্বোচ্চ 1000 অক্ষর ব্যবহার করুন।',
+  'checkout.validation.fieldRequired': 'অনুগ্রহ করে এটি পূরণ করুন।',
+  'checkout.validation.choose': 'অনুগ্রহ করে একটি বেছে নিন।',
+  'checkout.validation.number': 'অনুগ্রহ করে একটি সংখ্যা লিখুন।',
+  'checkout.validation.date': 'অনুগ্রহ করে একটি তারিখ দিন।',
   'checkout.validation.emailRequired': 'অনুগ্রহ করে আপনার ই-মেইল ঠিকানা লিখুন।',
   'checkout.validation.emailInvalid': 'অনুগ্রহ করে একটি সঠিক ই-মেইল ঠিকানা লিখুন।',
   'checkout.validation.phoneRequired': 'অনুগ্রহ করে আপনার মোবাইল নম্বর লিখুন।',

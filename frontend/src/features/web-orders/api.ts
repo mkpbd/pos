@@ -182,6 +182,8 @@ export type WebOrder = OrderOrigin & {
   ip: string | null
   user_agent: string | null
   notes: string | null
+  /** CF1: the shopper's answers to the store's own checkout fields (absent on older servers). */
+  custom_fields?: { label: string; value: string }[]
   cancel_reason: string | null
   payments: WebOrderPayment[]
   /** Status actions plus `create_return` (E10b) when a return can be created; BD1b `edit` when it can still be changed; BD1c `confirm_payment_claim` while a transaction ID waits. */
@@ -465,6 +467,8 @@ export type PrintOrder = {
   tracking_number: string | null
   lines: PrintLine[]
   notes: string | null
+  /** CF1: answers to the store's own checkout fields. */
+  custom_fields?: { label: string; value: string }[]
   /** Invoice only. */
   currency?: string
   /** Invoice only. */

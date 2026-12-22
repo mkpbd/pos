@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { BD_MOBILE, bdPhoneFrom, normalizeBdPhone } from '../account/schemas'
 import type { MessageKey } from '../i18n/en'
 import { isPlaceableMethod } from '../payments/manual-methods'
-import type { CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CheckoutPreviewInput, Customer, CustomerAddress, Fulfilment, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
+import type { CheckoutCustomField, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CheckoutPreviewInput, Customer, CustomerAddress, Fulfilment, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
 
 /** The "New address" choice of the address radio list (the other choices are address ids). */
 export const NEW_ADDRESS = 'new'
@@ -32,9 +32,12 @@ const emailFor = (mode: CheckoutEmailMode) =>
  * 422 field errors land on these fields through SERVER_FIELDS). The inline address is only
  * checked when "New address" is chosen (always for guests). BD1a: the e-mail is required,
  * optional or not asked for, as the store chose. TH1: so are the division (required unless
- * the store says otherwise) and the postcode.
+ * the store says otherwise) and the postcode. CF1: the store's own fields (`customFields`).
  */
-export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas?: boolean; division?: CheckoutDivisionMode; postcode?: CheckoutPostcodeMode } = {}) => z
+export const checkoutSchemaFor = (
+  emailMode: CheckoutEmailMode,
+  options: { areas?: boolean; division?: CheckoutDivisionMode; postcode?: CheckoutPostcodeMode; customFields?: readonly CheckoutCustomField[] } = {},
+) => z
   .object({
     name: z.string().trim().min(2, m('checkout.validation.name')).max(120, m('checkout.validation.max120')),
     email: emailFor(emailMode),
@@ -56,9 +59,15 @@ export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas
     shipping_method_id: z.string(),
     payment_method: z.string().refine((v) => isPlaceableMethod(v), m('checkout.validation.paymentMethod')),
     notes: z.string().max(500, m('checkout.validation.max500')),
+    /** CF1: answers to the store's own fields, by key. */
+    custom_fields: z.record(z.string(), z.string()),
   })
   .superRefine((values, ctx) => {
     const issue = (path: keyof typeof values, message: MessageKey) => ctx.addIssue({ code: 'custom', path: [path], message })
+    for (const field of options.customFields ?? []) {
+      const message = customFieldIssue(field, values.custom_fields[field.key] ?? '')
+      if (message) ctx.addIssue({ code: 'custom', path: ['custom_fields', field.key], message })
+    }
     // BD3: a pickup order needs a pickup point and nothing of the address or delivery method.
     if (values.fulfilment === 'pickup') {
       if (values.pickup_point_id === '') issue('pickup_point_id', 'checkout.validation.pickupPoint')
@@ -86,11 +95,27 @@ export const checkoutSchemaFor = (emailMode: CheckoutEmailMode, options: { areas
     if (options.postcode !== 'hidden' && values.postcode.trim() !== '' && !/^\d{4}$/.test(values.postcode.trim())) issue('postcode', 'checkout.validation.postcode')
   })
 
+/** CF1: the longest answer of each type (as the server checks it). */
+export const CUSTOM_FIELD_MAX: Record<CheckoutCustomField['type'], number> = { text: 255, textarea: 1000, number: 20, date: 10, select: 80 }
+
+/** CF1: what is wrong with an answer to one of the store's own fields, or null. */
+export function customFieldIssue(field: CheckoutCustomField, raw: string): MessageKey | null {
+  const value = raw.trim()
+  if (value === '') return field.required ? (field.type === 'select' ? 'checkout.validation.choose' : 'checkout.validation.fieldRequired') : null
+  if (value.length > CUSTOM_FIELD_MAX[field.type]) return field.type === 'textarea' ? 'checkout.validation.max1000' : 'checkout.validation.max255'
+  if (field.type === 'number' && !/^-?\d{1,15}(\.\d{1,4})?$/.test(value)) return 'checkout.validation.number'
+  if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'checkout.validation.date'
+  if (field.type === 'select' && !field.options.includes(value)) return 'checkout.validation.choose'
+  return null
+}
+
 /** The form with the e-mail required (the behaviour before BD1a). */
 export const checkoutSchema = checkoutSchemaFor('required')
 
 export type CheckoutValues = z.input<typeof checkoutSchema>
 export type CheckoutField = keyof CheckoutValues
+/** A form path errors can be put on: a field, or (CF1) one of the store's own fields. */
+export type CheckoutErrorPath = CheckoutField | `custom_fields.${string}`
 
 /** The fields in the order they appear on the page (the first one with an error gets the focus). */
 export const FIELD_ORDER: CheckoutField[] = [
@@ -112,6 +137,7 @@ export const FIELD_ORDER: CheckoutField[] = [
   'shipping_method_id',
   'payment_method',
   'notes',
+  'custom_fields',
 ]
 
 /** Server field keys (422 details) → form fields. */
@@ -136,9 +162,10 @@ export const SERVER_FIELDS: Record<string, CheckoutField> = {
   notes: 'notes',
 }
 
-/** "address.district_id.0" → district_id; null for keys the form does not show. */
-export function formFieldFor(serverKey: string): CheckoutField | null {
+/** "address.district_id.0" → district_id; CF1: "custom_fields.<key>" as it is; null for keys the form does not show. */
+export function formFieldFor(serverKey: string): CheckoutErrorPath | null {
   const key = serverKey.replace(/\.\d+$/, '')
+  if (/^custom_fields\.[a-z][a-z0-9_]*$/.test(key)) return key as `custom_fields.${string}`
   return SERVER_FIELDS[key] ?? null
 }
 
@@ -164,6 +191,7 @@ export function initialCheckoutValues(customer: Customer | null, addresses: Cust
     shipping_method_id: '',
     payment_method: '',
     notes: '',
+    custom_fields: {},
   }
 }
 
@@ -212,7 +240,11 @@ export function isAccountVerifiedPhone(customer: Customer | null, phone: string)
 }
 
 /** The body of POST /store/checkout from validated values and the total the shopper saw. */
-export function toPlaceInput(values: CheckoutValues, expectedTotal: string, options: { signedIn: boolean; geoId?: GeoIdLookup; emailMode?: CheckoutEmailMode; postcode?: CheckoutPostcodeMode }): PlaceOrderInput {
+export function toPlaceInput(
+  values: CheckoutValues,
+  expectedTotal: string,
+  options: { signedIn: boolean; geoId?: GeoIdLookup; emailMode?: CheckoutEmailMode; postcode?: CheckoutPostcodeMode; customFields?: readonly CheckoutCustomField[] },
+): PlaceOrderInput {
   const geoId = options.geoId ?? asIs
   const emailMode = options.emailMode ?? 'required'
   const email = values.email.trim()
@@ -222,6 +254,13 @@ export function toPlaceInput(values: CheckoutValues, expectedTotal: string, opti
     payment_method: values.payment_method as PaymentMethodCode,
     expected_total: expectedTotal,
   }
+  // CF1: the answers to the store's own fields (empty ones left out).
+  const answers: Record<string, string> = {}
+  for (const field of options.customFields ?? []) {
+    const value = (values.custom_fields[field.key] ?? '').trim()
+    if (value !== '') answers[field.key] = value
+  }
+  if (Object.keys(answers).length > 0) input.custom_fields = answers
   const notes = values.notes.trim()
   // BD3: a pickup order carries its pickup point instead of an address and delivery method.
   if (values.fulfilment === 'pickup') {

@@ -171,6 +171,16 @@ class OrderPresenter
      *
      * @return array{id: ?string, name: ?string, instructions: ?string, branch: array{name: ?string, address: ?string, phone: ?string}}|null
      */
+    /**
+     * CF1: `[{label, value}]` — the shopper's answers to the store's own checkout fields.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public static function customFields(Order $order): array
+    {
+        return array_values(array_map(fn (array $a) => ['label' => (string) ($a['label'] ?? ''), 'value' => (string) ($a['value'] ?? '')], $order->custom_fields ?? []));
+    }
+
     private function pickupPoint(Order $order): ?array
     {
         if (! $order->isPickup()) {
@@ -380,6 +390,8 @@ class OrderPresenter
             'ip' => $order->ip,
             'user_agent' => $order->user_agent,
             'notes' => $order->notes,
+            // CF1: answers to the store's own checkout fields.
+            'custom_fields' => self::customFields($order),
             'cancelled_at' => $order->cancelled_at?->toIso8601String(),
             'cancelled_by' => $order->cancelled_by === null ? null : ['id' => $order->cancelled_by, 'name' => $names[$order->cancelled_by] ?? null],
             'cancel_reason' => $order->cancel_reason,
@@ -480,6 +492,8 @@ class OrderPresenter
             'tracking_number' => $view['tracking_number'],
             'tracking_url' => $view['tracking_url'],
             'notes' => $order->notes,
+            // CF1: answers to the store's own checkout fields.
+            'custom_fields' => self::customFields($order),
             'item_count' => self::quantity((string) $lines->reduce(fn (string $sum, OrderLine $l) => Decimal::add($sum, (string) $l->quantity, 3), '0')),
             'lines' => $lines->map(function (OrderLine $l) use ($invoice) {
                 $line = [

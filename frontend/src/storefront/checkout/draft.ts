@@ -3,7 +3,8 @@ import type { CheckoutValues } from './schema'
 /**
  * CX1: what the shopper typed in the checkout, kept for this tab (sessionStorage) so a reload, or
  * a trip back to the cart, does not make them type it again. Only their own details are kept —
- * contact, the new address, the pickup point and the note; prices, delivery and payment are
+ * contact, the new address, the pickup point, the note and (CF1) the answers to the store's own
+ * fields; prices, delivery and payment are
  * chosen afresh. It is per account ("guest" before signing in), never leaves the browser, ends
  * with the tab and is removed once the order is placed.
  */
@@ -28,7 +29,15 @@ export const DRAFT_FIELDS = [
 ] as const satisfies readonly (keyof CheckoutValues)[]
 
 type DraftField = (typeof DRAFT_FIELDS)[number]
-export type CheckoutDraft = Partial<Pick<CheckoutValues, DraftField>> & { other_recipient?: boolean }
+export type CheckoutDraft = Partial<Pick<CheckoutValues, DraftField>> & { other_recipient?: boolean; custom_fields?: Record<string, string> }
+
+/** CF1: the non-empty string answers of a stored or typed `custom_fields`. */
+function answersOf(source: unknown): Record<string, string> | null {
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return null
+  const answers: Record<string, string> = {}
+  for (const [key, value] of Object.entries(source)) if (typeof value === 'string' && value !== '') answers[key] = value
+  return Object.keys(answers).length > 0 ? answers : null
+}
 
 const keyFor = (owner: string) => PREFIX + owner
 
@@ -47,6 +56,8 @@ export function readCheckoutDraft(owner: string): CheckoutDraft | null {
       ;(draft as Record<string, string>)[field] = value
     }
     if (source.other_recipient === true) draft.other_recipient = true
+    const answers = answersOf(source.custom_fields)
+    if (answers) draft.custom_fields = answers
     return draft
   } catch {
     return null
@@ -59,6 +70,8 @@ export function saveCheckoutDraft(owner: string, values: Partial<CheckoutValues>
     const value = values[field]
     if (typeof value === 'string' && value !== '') draft[field] = value
   }
+  const answers = answersOf(values.custom_fields)
+  if (answers) draft.custom_fields = answers
   // The recipient fields copy the contact person unless someone else receives the order.
   if (!otherRecipient) {
     delete draft.recipient_name
@@ -108,5 +121,6 @@ export function withDraft(values: CheckoutValues, draft: CheckoutDraft | null, s
     if (field === 'address_choice' && value !== newAddress && !savedAddressIds.includes(value)) continue
     ;(next as Record<string, unknown>)[field] = value
   }
+  if (draft.custom_fields) next.custom_fields = { ...values.custom_fields, ...draft.custom_fields }
   return next
 }

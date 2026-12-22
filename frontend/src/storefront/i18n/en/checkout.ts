@@ -98,6 +98,10 @@ export const checkout = {
   'checkout.payment.codFee': 'A cash on delivery fee of {amount} applies.',
   'checkout.payment.codUnavailable': 'Cash on delivery is not available for this number.',
 
+  'checkout.extra.heading': 'More details',
+  'checkout.extra.optional': '{label} (optional)',
+  'checkout.extra.choose': 'Choose…',
+
   'checkout.notes.heading': 'Order notes',
   'checkout.notes.label': 'Notes for the delivery (optional)',
   'checkout.notes.placeholder': 'A landmark, or the best time to deliver',
@@ -160,6 +164,11 @@ export const checkout = {
   'checkout.validation.max120': 'Use at most 120 characters.',
   'checkout.validation.max255': 'Use at most 255 characters.',
   'checkout.validation.max500': 'Use at most 500 characters.',
+  'checkout.validation.max1000': 'Use at most 1000 characters.',
+  'checkout.validation.fieldRequired': 'Please fill this in.',
+  'checkout.validation.choose': 'Please choose one.',
+  'checkout.validation.number': 'Please enter a number.',
+  'checkout.validation.date': 'Please enter a date.',
   'checkout.validation.emailRequired': 'Please enter your e-mail address.',
   'checkout.validation.emailInvalid': 'Please enter a valid e-mail address.',
   'checkout.validation.phoneRequired': 'Please enter your mobile number.',

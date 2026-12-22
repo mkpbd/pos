@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Application\Queries;
 
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Sms\Application\Contracts\SmsSender;
+use App\Modules\Storefront\Domain\CheckoutCustomFields;
 
 /**
  * BD1a: the contact fields of the current store's checkout, as shoppers get them — the
@@ -12,6 +13,7 @@ use App\Modules\Sms\Application\Contracts\SmsSender;
  * can send codes (SmsSender::otpReady): when SMS stops working, checkout goes on without it
  * instead of blocking every order. `phone_login`: shoppers can sign in with a code.
  * TH1: the address fields — division, postcode and how the area is entered.
+ * CF1: the store's own fields.
  */
 class CheckoutContact
 {
@@ -42,6 +44,16 @@ class CheckoutContact
     public function areaMode(): string
     {
         return $this->config->settings()->checkout_area ?? 'list';
+    }
+
+    /**
+     * CF1: the store's own checkout fields.
+     *
+     * @return list<array{key: string, label: string, label_bn: ?string, type: string, required: bool, options: list<string>}>
+     */
+    public function customFields(): array
+    {
+        return CheckoutCustomFields::present($this->config->settings()->checkout_custom_fields);
     }
 
     public function phoneVerification(): string

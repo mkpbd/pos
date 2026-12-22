@@ -690,6 +690,17 @@ export type CheckoutPostcodeMode = 'optional' | 'hidden'
 export type CheckoutAreaMode = 'list' | 'text'
 export type PhoneVerificationMode = 'off' | 'cod' | 'all'
 
+/** CF1: a field of the store's own that the shopper fills in at checkout. */
+export type CheckoutCustomField = {
+  key: string
+  label: string
+  label_bn: string | null
+  type: 'text' | 'textarea' | 'number' | 'date' | 'select'
+  required: boolean
+  /** The choices of a `select` (else empty). */
+  options: string[]
+}
+
 export type GeoId = string | number
 
 export type GeoDivision = { id: GeoId; name: string; name_bn: string | null }
@@ -860,6 +871,8 @@ export type CheckoutOptions = {
   delivery_available?: boolean
   /** BD3: the stores the order can be collected from (click & collect); absent / empty = delivery only. */
   pickup_points?: PickupPoint[]
+  /** CF1: the store's own fields; absent / empty = none. */
+  custom_fields?: CheckoutCustomField[]
 }
 
 /** BD3: a store shoppers may collect an online order from, with its branch's address and phone. */
@@ -954,6 +967,8 @@ export type PlaceOrderInput = {
   pickup_point_id?: string
   payment_method: PaymentMethodCode
   notes?: string
+  /** CF1: answers to the store's own fields, by key (empty ones left out). */
+  custom_fields?: Record<string, string>
   expected_total: string
   /** P2a: the visitor's last campaign touch (UTM / short link) of the past 30 days; B15: `builder`, the page and section clicked toward a product. */
   attribution?: OrderAttribution

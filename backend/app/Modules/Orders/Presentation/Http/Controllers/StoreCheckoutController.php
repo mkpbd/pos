@@ -25,10 +25,12 @@ use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Storefront\Application\Queries\CheckoutContact;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
+use App\Modules\Storefront\Domain\CheckoutCustomFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Storefront checkout (E8a): what is possible, a live price preview, and placing the order.
@@ -52,6 +54,9 @@ class StoreCheckoutController
      * BD1a: `email_field` required | optional | hidden (the customer e-mail field),
      * `phone_verification` off | cod | all (which orders need the mobile number checked with an
      * SMS code first — off while SMS cannot send codes) and `phone_login` (sign-in with a code).
+     * CF1: `custom_fields` — the store's own fields, `[{key, label, label_bn, type (text |
+     * textarea | number | date | select), required, options}]`, answered in `custom_fields`
+     * when placing the order.
      */
     public function options(Request $request, CheckoutPaymentMethods $payments, BranchDirectory $branches, TenantContext $tenant, PickupPointDirectory $pickupPoints): JsonResponse
     {
@@ -84,6 +89,8 @@ class StoreCheckoutController
             'email_field' => $this->contact->emailMode(),
             'phone_verification' => $this->contact->phoneVerification(),
             'phone_login' => $this->contact->phoneLogin(),
+            // CF1: the store's own fields for the shopper to fill in.
+            'custom_fields' => $this->contact->customFields(),
         ]);
     }
 
@@ -177,6 +184,12 @@ class StoreCheckoutController
      * (`phone_verification` `all`, or `cod` with cash on delivery) `contact.phone` must be the
      * signed-in account's verified number or one checked with `checkout/phone/verify` in this
      * session (2 hours), else 422 `PHONE_NOT_VERIFIED` (`details.phone`).
+     *
+     * CF1: `custom_fields` `{key: value}` — answers to the store's own fields (checkout options
+     * `custom_fields`): a required one left empty, or a value that does not fit its type
+     * (number, date `YYYY-MM-DD`, one of a select's options, text ≤ 255, textarea ≤ 1000), is a
+     * field error `custom_fields.<key>`; keys the store does not have are ignored. The order
+     * keeps `[{key, label, type, value}]` with the labels of the time.
      */
     public function place(Request $request, PlaceOrder $place, OrderPresenter $presenter, CheckoutPhoneCheck $phoneCheck, TenantContext $tenant): JsonResponse
     {
@@ -220,6 +233,8 @@ class StoreCheckoutController
             'pickup_point_id' => ['sometimes', 'nullable', 'uuid'],
             'payment_method' => ['required', 'string', Rule::in(OrderPaymentMethod::values())],
             'notes' => ['sometimes', 'nullable', 'string', 'max:500'],
+            // CF1: checked against the store's fields below.
+            'custom_fields' => ['sometimes', 'nullable', 'array'],
             'expected_total' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             // P2a: campaign attribution (sanitized; invalid parts dropped, never an error).
             'attribution' => ['sometimes', 'nullable'],
@@ -237,6 +252,12 @@ class StoreCheckoutController
         $data['contact'] = ['name' => trim($data['contact']['name']), 'email' => $email === '' ? null : $email, 'phone' => trim($data['contact']['phone'])];
         $data['save_address'] = $request->boolean('save_address');
         $data['notes'] = filled($data['notes'] ?? null) ? trim($data['notes']) : null;
+        // CF1: the answers to the store's own fields, with their labels of today.
+        [$answers, $errors] = CheckoutCustomFields::answers($this->contact->customFields(), $data['custom_fields'] ?? null);
+        if ($errors !== []) {
+            throw ValidationException::withMessages(array_map(fn (string $message) => [$message], $errors));
+        }
+        $data['custom_fields'] = $answers === [] ? null : $answers;
         $data['attribution'] = CampaignAttribution::sanitize($data['attribution'] ?? null);
         $data['source'] = Order::SOURCE_STOREFRONT;
         foreach (['recipient_name', 'area', 'address_line', 'postcode'] as $key) {

@@ -169,6 +169,7 @@ export const webOrders = {
   'webOrders.totals.discount': 'Total discount {amount}.',
   'webOrders.totals.discountWithDelivery': 'Total discount {amount} plus {delivery} delivery.',
   'webOrders.totals.customerNote': 'Customer note:',
+  'webOrders.detail.customFields': 'Checkout details',
   'webOrders.history.title': 'History',
   'webOrders.history.label': 'Status history',
   'webOrders.history.reason': 'Reason: {note}',

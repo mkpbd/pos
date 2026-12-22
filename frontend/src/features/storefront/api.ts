@@ -53,6 +53,8 @@ export type StorefrontSettings = {
   checkout_postcode?: CheckoutPostcodeMode
   /** TH1: area as a thana list of the district (default) or typed text. */
   checkout_area?: CheckoutAreaMode
+  /** CF1: the store's own checkout fields (present when the server has them). */
+  checkout_custom_fields?: CheckoutCustomField[]
   /** BD1a (read-only): SMS is on and can send order messages. */
   sms_ready?: boolean
   /** BD1a (read-only): SMS can send sign-in / checkout codes; needed for phone verification. */
@@ -95,6 +97,9 @@ export type CheckoutPhoneVerification = 'off' | 'cod' | 'all'
 export type CheckoutDivisionMode = 'required' | 'optional' | 'hidden'
 export type CheckoutPostcodeMode = 'optional' | 'hidden'
 export type CheckoutAreaMode = 'list' | 'text'
+export type CheckoutCustomFieldType = 'text' | 'textarea' | 'number' | 'date' | 'select'
+/** CF1: `key` is made by the server for a new field (left out) and kept across edits. */
+export type CheckoutCustomField = { key?: string; label: string; label_bn: string | null; type: CheckoutCustomFieldType; required: boolean; options: string[] }
 
 export type StorefrontDomain = {
   id: string
@@ -463,6 +468,7 @@ export function useSaveStorefrontSettingsMutation() {
           | 'checkout_division'
           | 'checkout_postcode'
           | 'checkout_area'
+          | 'checkout_custom_fields'
           | 'cod_review'
           | 'cod_review_min_success_rate'
           | 'cod_review_new_numbers'

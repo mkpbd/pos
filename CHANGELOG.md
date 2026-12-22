@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: your own fields at checkout (CF1)
+
+#### Added
+- **Online store → Settings → Checkout → Your own checkout fields.** Add up to 10 fields for shoppers to fill in at checkout, such as a gift message or a delivery time. Each has a name (and a Bangla name), a type — short text, long text, number, date or drop-down with its choices — and is required or optional. They are saved as one list, in the order shown.
+- **Checkout:** a "More details" step shows the fields (in Bangla when the store reads in Bangla and the field has a Bangla name). Optional ones say "(optional)"; required ones and the typed answers are checked before the order is sent, and again by the server. The answers are kept with the rest of the draft for the tab.
+- **Orders:** the answers are kept on the order with the field names of the time, and shown on the web order page ("Checkout details") and on its printouts.
+- API: `checkout_custom_fields` in the store settings, `custom_fields` in the checkout options, in the place-order body and on the staff order view.
+
+#### Migration
+- `2027_01_25_100000_add_checkout_custom_fields_to_storefront` (`storefront_settings.checkout_custom_fields` jsonb NULL) and `2027_01_25_100100_add_custom_fields_to_orders` (`orders.custom_fields` jsonb NULL). Additive only: stores without fields and existing orders work as before.
+
+#### Notes
+- The landing-page order form and staff-entered orders do not ask these fields yet.
+
 ### Public storefront: UI/UX review, module 17 (UX-SF-01 – UX-SF-03)
 
 From the UI/UX review `docs/audit/modules/storefront-ui-ux-improvement.md`. Frontend only: no API, database, price or cart-rule change.

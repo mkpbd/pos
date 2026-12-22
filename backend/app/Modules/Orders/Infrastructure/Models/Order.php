@@ -78,6 +78,7 @@ use LogicException;
  * @property ?string $pickup_point_id BD3: the pickup point of a pickup order
  * @property ?string $pickup_point_name BD3: its name at placement
  * @property ?CarbonImmutable $ready_at BD3: when a pickup order became ready for pickup
+ * @property ?list<array{key: string, label: string, type: string, value: string}> $custom_fields CF1: answers to the store's own checkout fields
  * @property-read ?Shipment $shipment
  */
 #[Fillable([
@@ -97,6 +98,8 @@ use LogicException;
     'shipping_base_fee', 'shipping_area_adjustment', 'shipping_weight_fee',
     // BD3: click & collect.
     'fulfilment', 'pickup_point_id', 'pickup_point_name', 'ready_at',
+    // CF1.
+    'custom_fields',
 ])]
 class Order extends Model
 {
@@ -187,6 +190,7 @@ class Order extends Model
             'refunded_total' => 'decimal:2',
             'cost_total' => 'decimal:2',
             'attribution' => 'array',
+            'custom_fields' => 'array',
             'tracking_ids' => 'array',
             'placed_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',

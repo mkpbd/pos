@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $checkout_division the division field at checkout: required | optional | hidden (TH1)
  * @property string $checkout_postcode the postcode field at checkout: optional | hidden (TH1)
  * @property string $checkout_area the area at checkout: list (upazilas and thanas, or typed) | text (TH1)
+ * @property ?list<array{key: string, label: string, label_bn: ?string, type: string, required: bool, options: list<string>}> $checkout_custom_fields the store's own checkout fields (CF1, CheckoutCustomFields)
  * @property string $cod_review cash-on-delivery orders held for a confirmation call: off | risky | all (BD1b)
  * @property int $cod_review_min_success_rate `risky`: numbers below this delivery success rate (%) are held (BD1b)
  * @property bool $cod_review_new_numbers `risky`: also hold numbers without a delivered order (BD1b)
@@ -55,6 +56,8 @@ use Illuminate\Database\Eloquent\Model;
     'checkout_email', 'checkout_phone_verification',
     // TH1.
     'checkout_division', 'checkout_postcode', 'checkout_area',
+    // CF1.
+    'checkout_custom_fields',
     'cod_review', 'cod_review_min_success_rate', 'cod_review_new_numbers',
     'cod_advance', 'cod_advance_amount', 'cod_advance_fixed', 'cod_advance_hold_hours',
     'cart_reminders', 'cart_reminder_after_hours', 'email_shipped', 'email_delivered'])]
@@ -122,7 +125,7 @@ class StorefrontSettings extends Model
     {
         return ['is_enabled' => 'boolean', 'guest_checkout_enabled' => 'boolean', 'return_window_days' => 'integer', 'allow_indexing' => 'boolean', 'bangla_enabled' => 'boolean', 'bangla_digits' => 'boolean',
             'share_buttons' => 'boolean', 'whatsapp_order_button' => 'boolean', 'whatsapp_chat_button' => 'boolean',
-            'assistant_enabled' => 'boolean', 'assistant_translations' => 'array', 'assistant_daily_limit' => 'integer',
+            'assistant_enabled' => 'boolean', 'assistant_translations' => 'array', 'assistant_daily_limit' => 'integer', 'checkout_custom_fields' => 'array',
             'cod_review_min_success_rate' => 'integer', 'cod_review_new_numbers' => 'boolean',
             'cod_advance_fixed' => 'decimal:2', 'cod_advance_hold_hours' => 'integer',
             'cart_reminders' => 'boolean', 'cart_reminder_after_hours' => 'integer', 'email_shipped' => 'boolean', 'email_delivered' => 'boolean'];

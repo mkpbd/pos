@@ -176,6 +176,9 @@ function Sheet({ doc, order, timeZone }: { doc: PrintDocument; order: PrintOrder
 
       {invoice && !mushak && <Totals order={order} />}
       {order.notes && <p className="text-sm"><span className="font-semibold">Customer note:</span> {order.notes}</p>}
+      {order.custom_fields?.map((answer, i) => (
+        <p key={i} className="text-sm whitespace-pre-line"><span className="font-semibold">{answer.label}:</span> {answer.value}</p>
+      ))}
     </article>
   )
 }

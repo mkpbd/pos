@@ -297,6 +297,8 @@ class CheckoutTest extends TestCase
             'email_field' => 'optional',
             'phone_verification' => 'off',
             'phone_login' => false,
+            // CF1: the store's own fields (none set).
+            'custom_fields' => [],
         ]);
         $this->addToCart('SHIRT', 1);
         $this->browse('GET', $this->storeUrl('checkout/options'))->assertJsonPath('data.available', true)->assertJsonPath('data.reason', null);

@@ -169,6 +169,7 @@ export const webOrders: Translations<typeof en> = {
   'webOrders.totals.discount': 'মোট ছাড় {amount}।',
   'webOrders.totals.discountWithDelivery': 'মোট ছাড় {amount}, সাথে ডেলিভারিতে {delivery}।',
   'webOrders.totals.customerNote': 'কাস্টমারের নোট:',
+  'webOrders.detail.customFields': 'চেকআউটের তথ্য',
   'webOrders.history.title': 'ইতিহাস',
   'webOrders.history.label': 'অবস্থার ইতিহাস',
   'webOrders.history.reason': 'কারণ: {note}',

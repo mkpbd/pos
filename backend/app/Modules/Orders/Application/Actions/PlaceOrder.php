@@ -323,6 +323,8 @@ class PlaceOrder
                 'contact_email' => $data['contact']['email'] ?? null,
                 'contact_phone' => $data['contact']['phone'],
                 'notes' => $data['notes'] ?? null,
+                // CF1: answers to the store's own checkout fields (shop checkout only).
+                'custom_fields' => $data['custom_fields'] ?? null,
                 'access_token_hash' => $token === null ? null : hash('sha256', $token),
                 'placed_at' => $now,
                 'expires_at' => $status === OrderStatus::PendingPayment ? $now->copy()->addHours($holdHours) : null,

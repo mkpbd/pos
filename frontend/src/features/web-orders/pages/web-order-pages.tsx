@@ -274,6 +274,21 @@ export function WebOrderPage() {
         <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"><span className="font-medium">{t('webOrders.totals.customerNote')}</span> {order.notes}</p>
       )}
 
+      {/* CF1: what the shopper filled in for the store's own checkout fields. */}
+      {(order.custom_fields?.length ?? 0) > 0 && (
+        <section aria-label={t('webOrders.detail.customFields')} className="rounded-md border p-3 text-sm" data-testid="web-order-custom-fields">
+          <h2 className="mb-2 font-medium">{t('webOrders.detail.customFields')}</h2>
+          <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+            {order.custom_fields!.map((answer, i) => (
+              <div key={i} className="contents">
+                <dt className="text-muted-foreground">{answer.label}</dt>
+                <dd className="break-words whitespace-pre-line">{answer.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {/* Phones read top to bottom: items, customer, then the rest; wide screens keep the customer at the side. */}
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <div className="flex min-w-0 flex-col gap-4 md:gap-6">

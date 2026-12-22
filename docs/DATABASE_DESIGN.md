@@ -834,6 +834,8 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - `customer_accounts`: `email` and `password` nullable, `phone_verified_at`; unique `(organization_id, phone) WHERE phone_verified_at IS NOT NULL` (two accounts may have typed the same number; only one can own it).
 - `storefront_settings`: `checkout_email` `required|optional|hidden` (default `optional`) and `checkout_phone_verification` `off|cod|all` CHECKs. `promotion_redemptions.phone` + index `(promotion_id, phone)`.
 - `storefront_settings` (TH1, `2027_01_24_100100_add_checkout_address_settings_to_storefront`): `checkout_division` varchar(8) default `optional` (`required|optional|hidden`), `checkout_postcode` varchar(8) default `optional` (`optional|hidden`), `checkout_area` varchar(4) default `list` (`list|text`); PostgreSQL CHECK `storefront_settings_checkout_address_check`.
+- `storefront_settings` (CF1, `2027_01_25_100000_add_checkout_custom_fields_to_storefront`): `checkout_custom_fields` jsonb NULL — the store's own checkout fields, `[{key, label, label_bn, type: text|textarea|number|date|select, required, options}]` (≤ 10; checked by `CheckoutCustomFields`). Null = none.
+- `orders` (CF1, `2027_01_25_100100_add_custom_fields_to_orders`): `custom_fields` jsonb NULL — the shopper's answers, `[{key, label, type, value}]` with the labels of the time of ordering (later edits of the fields leave old orders as they were). Null = nothing answered. Both additive; `down()` drops the columns.
 
 ### Stock operations ST1 (implemented)
 
