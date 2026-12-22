@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Inventory: UI/UX review, module 4 (UX-IN-01 – UX-IN-05)
+
+From the UI/UX review `docs/audit/modules/inventory-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **The adjustment reason must be chosen (UX-IN-01).** A new stock adjustment no longer starts with *Opening stock*. Found stock posted without changing that default was booked to opening equity instead of inventory adjustments; now *Post* asks for a reason. The near-expiry write-off still arrives with *Expired*.
+- **Stock forms ask before typed work is lost (UX-IN-02):** new adjustment, new transfer and request stock.
+- **Movements can be filtered (UX-IN-03)** by product, store, type and dates, and each stock row has a *History* link to its movements. The stock list keeps its search and filters in the address, so Back returns to it.
+- **Adjustments and transfers keep their filters (UX-IN-04)**, with a new reason filter (adjustments) and direction filter (transfers: incoming / outgoing); exports follow the filters, and an empty filtered list offers *Clear filters*.
+- **Required fields are marked (UX-IN-05)** on the adjustment and transfer forms.
+
 ### Purchasing: UI/UX review, module 3 (UX-PU-01 – UX-PU-05)
 
 From the UI/UX review `docs/audit/modules/purchasing-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

@@ -143,6 +143,9 @@ describe('serial entry on stock documents', () => {
     })
     const { router } = renderRoutes(routes, '/inventory/adjustments/new')
     await chooseStore(user, 'Store')
+    // UX-IN-01: the reason is chosen; nothing is preselected.
+    await user.click(screen.getByRole('combobox', { name: 'Reason' }))
+    await user.click(await screen.findByRole('option', { name: 'Opening stock' }))
     await choosePhone(user)
     await user.type(screen.getByLabelText('Quantity of line 1'), '2')
     await user.click(screen.getByRole('button', { name: 'Post adjustment' }))

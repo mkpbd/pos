@@ -1,31 +1,34 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { PlusIcon, SearchIcon } from 'lucide-react'
+import { Link } from 'react-router'
+import { HistoryIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
+import { VariantPicker } from '@/components/common/variant-picker'
+import type { VariantOption } from '@/components/common/variant-options'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { ImportButton } from '@/features/imports/components/import-button'
-import { useBatchesQuery, useMovementsQuery, useStockQuery, useValuationQuery, MOVEMENT_LABELS, serialReferencePath, variantLabel } from '@/features/inventory/api'
+import { useBatchesQuery, useMovementsQuery, useStockQuery, useValuationQuery, MOVEMENT_LABELS, serialReferencePath, variantLabel, type MovementType, type VariantRef } from '@/features/inventory/api'
 import { BatchLink } from '@/features/inventory/components/batch-link'
 import { LocationFilter, SetLocationBar } from '@/features/inventory/components/stock-locations'
-import { locationQuery, type LocationFilterValue } from '@/features/inventory/locations-api'
+import { locationQuery } from '@/features/inventory/locations-api'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
+import { useListFilters } from '@/features/purchasing/list-filters'
 import { todayIn } from '@/features/cod-remittances/remittances'
 import { enumLabel } from '@/i18n/labels'
 import { useI18n, type I18n } from '@/i18n/use-i18n'
 import { compareDecimal, trimDecimal } from '@/lib/money'
-import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 function Header({ exportMenu }: { exportMenu: ReactNode }) {
   const can = useCan()
@@ -54,16 +57,16 @@ export function StockPage() {
   const { t, money } = useI18n()
   const me = useAuth()
   const can = useCan()
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [params] = useSearchParams()
-  const [storeId, setStoreIdState] = useState<string | null>(params.get('store_id'))
-  const [lowOnly, setLowOnly] = useState(params.get('low_stock') === '1')
+  // UX-IN-03: search, store, location, low-only and page live in the URL, so Back from a row's
+  // history returns to the same list (links such as the locations page's already open it filtered).
+  const list = useListFilters(['store_id', 'location_id', 'low_stock'] as const)
+  const page = list.page
+  const storeId = list.values.store_id || null
+  const lowOnly = list.values.low_stock === '1'
   // SC7: locations belong to one store, so the location filter and bulk "Set location" need one.
-  const [location, setLocation] = useState<LocationFilterValue>(params.get('location_id') ?? '')
-  const setStoreId = (id: string | null) => { setStoreIdState(id); setLocation('') }
-  const term = useDebouncedValue(search)
-  const filters = { search: term || undefined, store_id: storeId ?? undefined, low_stock: lowOnly ? 1 : undefined, ...(storeId ? locationQuery(location) : {}) }
+  const location = list.values.location_id
+  const setStoreId = (id: string | null) => list.set({ store_id: id ?? '', location_id: '' })
+  const filters = { search: list.query.search, store_id: storeId ?? undefined, low_stock: lowOnly ? 1 : undefined, ...(storeId ? locationQuery(location) : {}) }
   const { data, error, isPending, refetch } = useStockQuery({ page, ...filters })
   const currency = me.organization?.base_currency
   const canLocate = !!storeId && can('inventory.manage')
@@ -80,15 +83,15 @@ export function StockPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('inventory.stock.search')} placeholder={t('inventory.stock.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input aria-label={t('inventory.stock.search')} placeholder={t('inventory.stock.searchPlaceholder')} className="pl-8" value={list.values.q} onChange={(e) => list.set({ q: e.target.value })} />
         </div>
         <div className="w-56">
-          <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
+          <StoreSelect value={storeId} onChange={setStoreId} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
         </div>
-        {storeId && <LocationFilter storeId={storeId} value={location} onChange={(v) => { setLocation(v); setPage(1) }} />}
+        {storeId && <LocationFilter storeId={storeId} value={location} onChange={(v) => list.set({ location_id: v })} />}
         {storeId && <Button variant="ghost" size="sm" onClick={() => setStoreId(null)}>{t('inventory.stock.clearStore')}</Button>}
         <div className="flex items-center gap-2">
-          <Switch id="low-only" checked={lowOnly} onCheckedChange={(v) => { setLowOnly(v); setPage(1) }} />
+          <Switch id="low-only" checked={lowOnly} onCheckedChange={(v) => list.set({ low_stock: v ? '1' : '' })} />
           <Label htmlFor="low-only" className="font-normal">{t('inventory.stock.lowOnly')}</Label>
         </div>
       </div>
@@ -117,6 +120,7 @@ export function StockPage() {
                   <TableHead className="text-right">{t('inventory.col.onHand')}</TableHead>
                   <TableHead className="hidden text-right md:table-cell">{t('inventory.col.reorderAt')}</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">{t('inventory.col.value')}</TableHead>
+                  <TableHead className="w-10"><span className="sr-only">{t('inventory.stock.historyColumn')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -145,12 +149,19 @@ export function StockPage() {
                     </TableCell>
                     <TableCell className="hidden text-right font-mono text-muted-foreground md:table-cell">{compareDecimal(row.reorder_level, '0') > 0 ? trimDecimal(row.reorder_level) : '—'}</TableCell>
                     <TableCell className="hidden text-right font-mono lg:table-cell">{row.value === null ? '—' : money(row.value, currency)}</TableCell>
+                    <TableCell>
+                      {row.variant && row.store && (
+                        <Button asChild variant="ghost" size="icon-sm" title={t('inventory.stock.history', { name: variantLabel(row.variant) })}>
+                          <Link to={`/inventory/movements?variant_id=${row.variant.id}&store_id=${row.store.id}`} aria-label={t('inventory.stock.history', { name: variantLabel(row.variant) })}><HistoryIcon /></Link>
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={list.setPage} />
         </>
       )}
     </div>
@@ -217,21 +228,59 @@ function ReferenceLink({ type, id, children }: { type: string; id: string; child
   return to ? <Link to={to} className="underline-offset-4 hover:underline">{children}</Link> : <>{children}</>
 }
 
+const MOVEMENT_TYPES = Object.keys(MOVEMENT_LABELS) as MovementType[]
+
+/** The product filter shows a name; one opened from a link only knows the id, so the rows name it. */
+const productOption = (id: string, ref: VariantRef | null | undefined, fallback: string): VariantOption => ({
+  id, label: ref ? variantLabel(ref) : fallback, sku: ref?.sku ?? '', unit_code: ref?.unit_code ?? null,
+  allow_decimal: false, track_stock: true, track_batches: false, tax_rate: null,
+})
+
 export function MovementsPage() {
   const { t, money, dateTime } = useI18n()
   const me = useAuth()
-  const [page, setPage] = useState(1)
-  const { data, error, isPending, refetch } = useMovementsQuery({ page })
+  // UX-IN-03: product, store, type and dates (the server's filters) in the URL, with the page.
+  const filters = useListFilters(['variant_id', 'store_id', 'type', 'from', 'to'] as const)
+  const { variant_id: variantId, store_id: storeId, type, from, to } = filters.values
+  const { data, error, isPending, refetch } = useMovementsQuery({ page: filters.page, ...filters.query })
+  const [picked, setPicked] = useState<VariantOption | null>(null)
+  const product = !variantId ? null : picked?.id === variantId ? picked
+    : productOption(variantId, data?.items.find((m) => m.variant?.id === variantId)?.variant, t('inventory.movements.chosenProduct'))
 
   return (
     <div className="flex flex-col gap-6">
-      <Header exportMenu={<ExportMenu list="movements" title={t('inventory.export.movements')} disabled={!data?.items.length} />} />
+      <Header exportMenu={<ExportMenu list="movements" title={t('inventory.export.movements')} query={filters.query} disabled={!data?.items.length} />} />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full items-center gap-1 sm:w-72">
+          <VariantPicker value={product} onChange={(option) => { setPicked(option); filters.set({ variant_id: option.id }) }} aria-label={t('inventory.col.product')} />
+          {variantId && (
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('inventory.movements.allProducts')} title={t('inventory.movements.allProducts')} onClick={() => filters.set({ variant_id: '' })}>
+              <XIcon />
+            </Button>
+          )}
+        </div>
+        <div className="w-56">
+          <StoreSelect value={storeId || null} onChange={(id) => filters.set({ store_id: id })} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
+        </div>
+        {storeId && <Button variant="ghost" size="sm" onClick={() => filters.set({ store_id: '' })}>{t('inventory.stock.clearStore')}</Button>}
+        <Select value={type || 'all'} onValueChange={(v) => filters.set({ type: v === 'all' ? '' : v })}>
+          <SelectTrigger className="w-48" aria-label={t('inventory.col.type')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('inventory.movements.allTypes')}</SelectItem>
+            {MOVEMENT_TYPES.map((m) => <SelectItem key={m} value={m}>{enumLabel(t, 'inventory.movement', m, MOVEMENT_LABELS[m])}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Input type="date" className="w-40" aria-label={t('inventory.movements.from')} value={from} max={to || undefined} onChange={(e) => filters.set({ from: e.target.value })} />
+        <Input type="date" className="w-40" aria-label={t('inventory.movements.to')} value={to} min={from || undefined} onChange={(e) => filters.set({ to: e.target.value })} />
+      </div>
       {isPending ? (
         <LoadingState rows={6} label={t('inventory.movements.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('inventory.movements.empty')} />
+        filters.filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('inventory.movements.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -267,7 +316,7 @@ export function MovementsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
     </div>

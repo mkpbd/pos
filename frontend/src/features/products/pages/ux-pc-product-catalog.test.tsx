@@ -137,6 +137,8 @@ describe('labels from the products list (UX-PC-04, UX-PC-07)', () => {
     // Once printed, leaving is silent.
     await user.click(screen.getByRole('button', { name: 'Print 3 labels' }))
     await waitFor(() => expect(window.print).toHaveBeenCalled())
+    // The page marks the list printed in the same animation frame, after print(); wait for that render.
+    await waitFor(() => expect(document.querySelector('.print-root')).toBeNull())
     await act(() => router.navigate('/products'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/products'))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

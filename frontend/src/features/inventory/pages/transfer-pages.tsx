@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type BaseSyntheticEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,6 +15,7 @@ import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -47,6 +48,7 @@ import { isZeroDecimal, trimDecimal } from '@/lib/money'
 import { BatchLink } from '@/features/inventory/components/batch-link'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
+import { useListFilters } from '@/features/purchasing/list-filters'
 import { handleLinesError, linesSchema, toApiLine } from '@/features/inventory/lines'
 
 const STATUS: Record<TransferStatus, { label: string; variant: 'info' | 'success' | 'destructive' | 'warning' | 'secondary' }> = {
@@ -66,12 +68,11 @@ const cancelDescription = (tr: AdminTranslate, t: Transfer | undefined) =>
 export function TransfersPage() {
   const { t: tr, dateTime } = useI18n()
   const can = useCan()
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<TransferStatus | 'all'>('all')
+  // UX-IN-04: status, direction and page live in the URL, so Back from a transfer keeps them.
+  const filters = useListFilters(['status', 'direction'] as const)
   const [confirm, setConfirm] = useState<{ transfer: Transfer; action: 'receive' | 'cancel' } | null>(null)
   const complete = useCompleteTransferMutation()
-  const filters = { status: status === 'all' ? undefined : status }
-  const { data, error, isPending, refetch } = useTransfersQuery({ page, ...filters })
+  const { data, error, isPending, refetch } = useTransfersQuery({ page: filters.page, ...filters.query })
   const canTransfer = can('inventory.transfer')
 
   return (
@@ -81,27 +82,39 @@ export function TransfersPage() {
         description={tr('inventory.transfers.description')}
         actions={
           <>
-            <ExportMenu list="transfers" title={tr('inventory.export.transfers')} query={filters} disabled={!data?.items.length} />
+            <ExportMenu list="transfers" title={tr('inventory.export.transfers')} query={filters.query} disabled={!data?.items.length} />
             {canTransfer && <Button asChild variant="outline"><Link to="/inventory/transfers/request"><InboxIcon data-icon="inline-start" /> {tr('inventory.transfers.requestStock')}</Link></Button>}
             {canTransfer && <Button asChild><Link to="/inventory/transfers/new"><PlusIcon data-icon="inline-start" /> {tr('inventory.newTransfer')}</Link></Button>}
           </>
         }
       />
       <SectionTabs tabs={INVENTORY_TABS} label={tr('inventory.sections')} />
-      <Select value={status} onValueChange={(v) => { setStatus(v as TransferStatus | 'all'); setPage(1) }}>
-        <SelectTrigger className="w-44" aria-label={tr('inventory.filterStatus')}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{tr('inventory.transfers.all')}</SelectItem>
-          {(Object.keys(STATUS) as TransferStatus[]).map((s) => <SelectItem key={s} value={s}>{statusLabel(tr, s)}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={filters.values.status || 'all'} onValueChange={(v) => filters.set({ status: v === 'all' ? '' : v })}>
+          <SelectTrigger className="w-44" aria-label={tr('inventory.filterStatus')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{tr('inventory.transfers.all')}</SelectItem>
+            {(Object.keys(STATUS) as TransferStatus[]).map((s) => <SelectItem key={s} value={s}>{statusLabel(tr, s)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filters.values.direction || 'all'} onValueChange={(v) => filters.set({ direction: v === 'all' ? '' : v })}>
+          <SelectTrigger className="w-52" aria-label={tr('inventory.transfers.direction')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{tr('inventory.transfers.direction.all')}</SelectItem>
+            <SelectItem value="incoming">{tr('inventory.transfers.direction.incoming')}</SelectItem>
+            <SelectItem value="outgoing">{tr('inventory.transfers.direction.outgoing')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       {isPending ? (
         <LoadingState rows={5} label={tr('inventory.transfers.loading')} />
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={tr('inventory.transfers.empty')} />
+        filters.filtered
+          ? <EmptyState title={tr('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{tr('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={tr('inventory.transfers.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -139,7 +152,7 @@ export function TransfersPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
 
@@ -184,17 +197,21 @@ function TransferForm({ request = false }: { request?: boolean }) {
   const dispatch = useDispatchTransferMutation()
   const ask = useRequestTransferMutation()
   const form = useForm<Values>({ resolver: zodResolver(schemaFor(request ? REQUEST_LINES : DISPATCH_LINES)), defaultValues: { from_store_id: '', to_store_id: '', note: '', lines: [emptyLine()] } })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
   const fromStore = useWatch({ control: form.control, name: 'from_store_id' })
+  // UX-IN-02: asks before typed lines are lost; the page's own move after sending passes.
+  const leavingRef = useRef(false)
   const pending = dispatch.isPending || ask.isPending
   const sources = useTransferSourceStoresQuery(request)
 
-  const onSubmit = form.handleSubmit((values) => {
+  // An event handler, not a render-time call: the callbacks set leavingRef.
+  const onSubmit = (event?: BaseSyntheticEvent) => form.handleSubmit((values) => {
     const input = { from_store_id: values.from_store_id, to_store_id: values.to_store_id, note: values.note.trim() || null }
     const onError = (error: Error) => handleLinesError(error, form.setError, ['from_store_id', 'to_store_id', 'note', 'lines'], values.lines)
     if (request) {
       ask.mutate({ ...input, lines: values.lines.map((l) => ({ variant_id: l.variant?.id ?? '', quantity: l.quantity.trim() })) }, {
         onSuccess: (r) => {
+          leavingRef.current = true
           toast.success(t('inventory.transfers.requestSent', { number: r.number }))
           navigate(`/inventory/transfers/${r.id}`)
         },
@@ -204,12 +221,13 @@ function TransferForm({ request = false }: { request?: boolean }) {
     }
     dispatch.mutate({ ...input, lines: values.lines.map((l) => toApiLine(l, DISPATCH_LINES)) }, {
       onSuccess: (r) => {
+        leavingRef.current = true
         toast.success(t('inventory.transfers.dispatchedToast', { number: r.number }))
         navigate('/inventory/transfers')
       },
       onError,
     })
-  })
+  })(event)
 
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -217,10 +235,12 @@ function TransferForm({ request = false }: { request?: boolean }) {
         <Button asChild variant="ghost" size="icon" aria-label={t('inventory.transfers.back')}><Link to="/inventory/transfers"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{request ? t('inventory.transfers.requestStock') : t('inventory.transfers.newTitle')}</h1>
       </div>
+      <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
+      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <Card>
         <CardHeader><CardTitle>{t('inventory.transfers.route')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('inventory.transfers.fromStore')} error={errors.from_store_id?.message} hint={request ? t('inventory.transfers.fromHint') : undefined}>
+          <FormField label={t('inventory.transfers.fromStore')} error={errors.from_store_id?.message} hint={request ? t('inventory.transfers.fromHint') : undefined} required>
             <Controller
               control={form.control}
               name="from_store_id"
@@ -241,7 +261,7 @@ function TransferForm({ request = false }: { request?: boolean }) {
               }
             />
           </FormField>
-          <FormField label={t('inventory.transfers.toStore')} error={errors.to_store_id?.message} hint={request ? t('inventory.transfers.toHintRequest') : t('inventory.transfers.toHint')}>
+          <FormField label={t('inventory.transfers.toStore')} error={errors.to_store_id?.message} hint={request ? t('inventory.transfers.toHintRequest') : t('inventory.transfers.toHint')} required>
             <Controller control={form.control} name="to_store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} exclude={fromStore || null} aria-label={t('inventory.transfers.toStore')} invalid={!!errors.to_store_id} />} />
           </FormField>
           <FormField label={t('inventory.note')} error={errors.note?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('note')} /></FormField>

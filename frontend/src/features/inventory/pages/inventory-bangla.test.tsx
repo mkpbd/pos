@@ -67,11 +67,13 @@ describe('Inventory in Bangla (BN2b)', () => {
 
     expect(await screen.findByRole('heading', { name: 'নতুন স্টক সমন্বয়' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'লাইন যোগ করুন' })).toBeInTheDocument()
-    expect(screen.getByText('শুরুর স্টকের লাইন শূন্যের বেশি হতে হবে।')).toBeInTheDocument()
+    // UX-IN-01: no reason is preselected.
+    expect(screen.getByText('কারণ বেছে নিন')).toBeInTheDocument()
     expect(englishLeftovers(screenText(screen.getByRole('main')))).toEqual([])
 
     await user.click(screen.getByRole('button', { name: 'সমন্বয় পোস্ট করুন' }))
     expect(await screen.findByText('একটি স্টোর বেছে নিন।')).toBeInTheDocument()
+    expect(screen.getByText('একটি কারণ বেছে নিন।')).toBeInTheDocument()
     expect(screen.getByText('একটি পণ্য বেছে নিন।')).toBeInTheDocument()
     expect(screen.getByText('5 বা -2 এর মতো পরিমাণ (সর্বোচ্চ 3 দশমিক ঘর)।')).toBeInTheDocument()
   })

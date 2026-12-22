@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState, type BaseSyntheticEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeftIcon, BanIcon, CheckIcon, Loader2Icon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,6 +32,7 @@ import { ReasonDialog } from '@/features/procurement/components/shared'
 import { useIdempotencyKey } from '@/features/returns/api'
 import { ApiError } from '@/lib/api/client'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
+import { useListFilters } from '@/features/purchasing/list-filters'
 import { handleLinesError, linesSchema, toApiLine, toCountApiLine } from '@/features/inventory/lines'
 import { errorMessage } from '@/i18n/api-errors'
 import { enumLabel } from '@/i18n/labels'
@@ -52,10 +54,10 @@ function StatusBadge({ status }: { status: AdjustmentStatus | undefined }) {
 export function AdjustmentsPage() {
   const { t, dateTime } = useI18n()
   const can = useCan()
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState('all')
-  const filters = { status: status === 'all' ? undefined : status }
-  const { data, error, isPending, refetch } = useAdjustmentsQuery({ page, ...filters })
+  // UX-IN-04: status, reason and page live in the URL, so Back from an adjustment keeps them.
+  const filters = useListFilters(['status', 'reason'] as const)
+  const status = filters.values.status || 'all'
+  const { data, error, isPending, refetch } = useAdjustmentsQuery({ page: filters.page, ...filters.query })
   // SC6: write-offs waiting for a decision (the count only).
   const mayApprove = can(APPROVE_WRITE_OFF_PERMISSION)
   const pending = useAdjustmentsQuery({ status: 'pending_approval', per_page: 1 }, mayApprove).data?.pagination.total ?? 0
@@ -67,7 +69,7 @@ export function AdjustmentsPage() {
         description={t('inventory.adjustments.description')}
         actions={
           <>
-            <ExportMenu list="adjustments" title={t('inventory.export.adjustments')} query={filters} disabled={!data?.items.length} />
+            <ExportMenu list="adjustments" title={t('inventory.export.adjustments')} query={filters.query} disabled={!data?.items.length} />
             {can('inventory.adjust') && <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> {t('inventory.newAdjustment')}</Link></Button>}
           </>
         }
@@ -75,13 +77,22 @@ export function AdjustmentsPage() {
       <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-56">
-          <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
+          <Select value={status} onValueChange={(v) => filters.set({ status: v === 'all' ? '' : v })}>
             <SelectTrigger className="w-full" aria-label={t('inventory.col.status')}><SelectValue /></SelectTrigger>
             <SelectContent>{STATUS_FILTERS.map((o) => <SelectItem key={o} value={o}>{o === 'all' ? t('inventory.adjustments.allStatuses') : statusLabel(t, o)}</SelectItem>)}</SelectContent>
           </Select>
         </div>
+        <div className="w-56">
+          <Select value={filters.values.reason || 'all'} onValueChange={(v) => filters.set({ reason: v === 'all' ? '' : v })}>
+            <SelectTrigger className="w-full" aria-label={t('inventory.col.reason')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('inventory.adjustments.allReasons')}</SelectItem>
+              {REASONS.map((r) => <SelectItem key={r} value={r}>{reasonLabel(t, r)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
         {mayApprove && pending > 0 && status !== 'pending_approval' && (
-          <Button variant="outline" size="sm" onClick={() => { setStatus('pending_approval'); setPage(1) }}>
+          <Button variant="outline" size="sm" onClick={() => filters.set({ status: 'pending_approval' })}>
             {t('inventory.adjustments.waiting', { count: pending })}
           </Button>
         )}
@@ -91,9 +102,9 @@ export function AdjustmentsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        status === 'all'
-          ? <EmptyState title={t('inventory.adjustments.empty')} description={t('inventory.adjustments.emptyHint')} />
-          : <EmptyState title={t('inventory.adjustments.emptyStatus')} />
+        filters.filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('inventory.adjustments.empty')} description={t('inventory.adjustments.emptyHint')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -124,7 +135,7 @@ export function AdjustmentsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
         </>
       )}
     </div>
@@ -138,7 +149,8 @@ const COUNT_OPTIONS = { count: true, cost: 'optional', batch: 'out' } as const
 
 const header = {
   store_id: z.string({ error: 'inventory.validation.store' }).min(1, 'inventory.validation.store'),
-  reason: z.enum(REASONS as [AdjustmentReason, ...AdjustmentReason[]]),
+  // UX-IN-01: no reason is preselected, so one must be chosen (found stock posted as "opening" goes to opening equity).
+  reason: z.enum(REASONS as [AdjustmentReason, ...AdjustmentReason[]], { error: 'inventory.validation.reason' }),
   note: z.string().max(1000),
 }
 const schema = z.object({ ...header, lines: linesSchema(LINE_OPTIONS) })
@@ -148,7 +160,8 @@ type Values = z.infer<typeof schema>
 const signedResolver = zodResolver(schema)
 const countResolver = zodResolver(countSchema)
 
-function reasonHint(t: AdminTranslate, reason: AdjustmentReason): string {
+function reasonHint(t: AdminTranslate, reason: AdjustmentReason | undefined): string | undefined {
+  if (!reason) return undefined
   if (reason === 'count') return t('inventory.adjustments.hint.count')
   if (reason === 'opening') return t('inventory.adjustments.hint.opening')
   if (['damage', 'expiry', 'theft'].includes(reason)) return t('inventory.adjustments.hint.removes')
@@ -156,9 +169,9 @@ function reasonHint(t: AdminTranslate, reason: AdjustmentReason): string {
 }
 
 /** SC6: a write-off from the near-expiry list arrives with its store, batch and quantity (reason Expiry). */
-function defaultsFrom(state: unknown): Values {
+function defaultsFrom(state: unknown): DefaultValues<Values> {
   const p = prefillOf(state)
-  if (!p) return { store_id: '', reason: 'opening', note: '', lines: [emptyLine()] }
+  if (!p) return { store_id: '', reason: undefined, note: '', lines: [emptyLine()] }
   return { store_id: p.store_id, reason: 'expiry', note: '', lines: [prefillLine(p, `-${trimDecimal(p.quantity)}`)] }
 }
 
@@ -171,15 +184,19 @@ export function NewAdjustmentPage() {
     resolver: (values, context, options) => (values.reason === 'count' ? countResolver : signedResolver)(values, context, options),
     defaultValues: defaultsFrom(location.state),
   })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
   const [storeId, reason] = useWatch({ control: form.control, name: ['store_id', 'reason'] })
   const counting = reason === 'count'
+  // UX-IN-02: asks before typed lines are lost; the page's own move after posting passes.
+  const leavingRef = useRef(false)
 
-  const onSubmit = form.handleSubmit((values) =>
+  // An event handler, not a render-time call: the post's callbacks set leavingRef.
+  const onSubmit = (event?: BaseSyntheticEvent) => form.handleSubmit((values) =>
     post.mutate(
       { store_id: values.store_id, reason: values.reason, note: values.note.trim() || null, lines: values.lines.map((l) => (values.reason === 'count' ? toCountApiLine(l, COUNT_OPTIONS) : toApiLine(l, LINE_OPTIONS))) },
       {
         onSuccess: (adjustment) => {
+          leavingRef.current = true
           if (adjustment.status === 'pending_approval') {
             toast.info(t('inventory.adjustments.pendingToast', { number: adjustment.number, notice: t('inventory.adjustments.pendingNotice') }))
             navigate(`/inventory/adjustments/${adjustment.id}`)
@@ -191,7 +208,7 @@ export function NewAdjustmentPage() {
         onError: (error) => handleLinesError(error, form.setError, ['store_id', 'reason', 'note', 'lines'], values.lines),
       },
     ),
-  )
+  )(event)
 
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -199,17 +216,19 @@ export function NewAdjustmentPage() {
         <Button asChild variant="ghost" size="icon" aria-label={t('inventory.adjustments.back')}><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.adjustments.newTitle')}</h1>
       </div>
+      <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
+      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
 
       <Card>
         <CardHeader><CardTitle>{t('inventory.details')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('inventory.col.store')} error={errors.store_id?.message}>
+          <FormField label={t('inventory.col.store')} error={errors.store_id?.message} required>
             <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} />} />
           </FormField>
-          <FormField label={t('inventory.col.reason')} error={errors.reason?.message} hint={reasonHint(t, reason)}>
+          <FormField label={t('inventory.col.reason')} error={errors.reason?.message} hint={reasonHint(t, reason)} required>
             <Controller control={form.control} name="reason" render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full" aria-label={t('inventory.col.reason')}><SelectValue /></SelectTrigger>
+              <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                <SelectTrigger className="w-full" aria-label={t('inventory.col.reason')} aria-invalid={!!errors.reason || undefined}><SelectValue placeholder={t('inventory.adjustments.chooseReason')} /></SelectTrigger>
                 <SelectContent>{REASONS.map((r) => <SelectItem key={r} value={r}>{reasonLabel(t, r)}</SelectItem>)}</SelectContent>
               </Select>
             )} />
