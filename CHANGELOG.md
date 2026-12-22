@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Product & Catalog: UI/UX review, module 1 (UX-PC-01 – UX-PC-07)
+
+From the UI/UX review `docs/audit/modules/product-catalog-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.
+
+- **New product: *Stock tracking* comes before *Opening stock* (UX-PC-01).** The switches that decide whether opening stock is asked for are now directly above it, so a quantity is never typed into a card that a later switch hides.
+- **Required fields are marked (UX-PC-02).** Name, Unit, Cost price and Selling price in the product form, and the required fields of the Catalog dialogs, show a "*" with the note "Fields marked * are required." Screen readers hear "required". The shared `FormField` has a new optional `required` prop; other forms are unchanged.
+- **The product bar names what is not saved yet (UX-PC-03).** On a saved product, "Unsaved changes" now lists each part with changes (Details, Selling, Stock tracking, Variants & stock, Online store); each name jumps to that part. Each part still saves with its own button.
+- **Print labels for the ticked products (UX-PC-04).** Anyone who may view products can tick them in the list; *Print labels* in the selection bar opens the Labels page with every variant of the ticked products. *Edit selected* and *Write AI drafts* keep their permissions.
+- **Details and Selling are two cards (UX-PC-05).** Tax, max. item discount, *Active* and open price moved to their own *Selling* card, also in the section menu.
+- **Catalog: *New …* in an empty list, and tooltips on the row icons (UX-PC-06).**
+- **Labels: leaving an unprinted list asks first (UX-PC-07).** After printing, leaving is silent again.
+- **Upgrade:** nothing to do (no migration).
+
 ### Inventory: audit follow-up (stock movements day filter)
 
 - **The stock movements list's date filter uses the shop's day.** Its *from* and *to* dates were UTC days, so in Dhaka (UTC+6) movements between midnight and 06:00 were listed under the day before, also in the export. They are now whole days in the organization's timezone, as for the audit log (AP-01), sales and payments. Found during the Administration & Platform audit (module 16).

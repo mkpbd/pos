@@ -931,7 +931,7 @@ describe('ProductEditorPage', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Edit Mango Juice' }))
     const menu = await screen.findByRole('navigation', { name: 'Sections of this product' })
-    expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['Details', 'Variants & stock', 'Images', 'Kit'])
+    expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['Details', 'Selling', 'Variants & stock', 'Images', 'Kit'])
     await user.click(screen.getByRole('link', { name: 'Back to products' }))
     expect(await screen.findByRole('textbox', { name: 'Search products' })).toHaveValue('mango')
     expect(router.state.location.search).toBe('?search=mango&status=active&page=2')

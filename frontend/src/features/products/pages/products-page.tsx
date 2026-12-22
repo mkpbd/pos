@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { IMPORT_TYPES } from '@/features/imports/api'
+import type { LabelsLocationState } from '@/features/labels/pages/labels-page'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
 import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
@@ -87,8 +88,10 @@ export function ProductsPage() {
   const canListOnline = can('online_catalog.view')
   // AI2a: "Write AI drafts" for the chosen products (AI on, online_catalog.manage).
   const canWriteDrafts = aiSwitchedOn(me) && can('online_catalog.manage')
+  // UX-PC-04: anyone who sees products can print labels for the ticked ones.
+  const canPrint = can('products.view')
   const navigate = useNavigate()
-  const [chosen, setChosen] = useState<{ id: string; name: string }[]>([])
+  const [chosen, setChosen] = useState<{ id: string; name: string; variantIds: string[] }[]>([])
   // SC10: "Edit selected" for product editors; the AI draft cap still applies to that button.
   const [bulkEditing, setBulkEditing] = useState(false)
   const selectionCap = canEdit ? BULK_MAX_PRODUCTS : MAX_BATCH_SUBJECTS
@@ -175,16 +178,17 @@ export function ProductsPage() {
   const { data, error, isPending, refetch } = useProductsQuery({ page, ...filters, with_stock: canSeeStock || undefined })
   /** What the product page needs to come back to this list. */
   const listState = { productList: params.size ? `?${params.toString()}` : '' }
-  const selectable = (canWriteDrafts || canEdit) && !archived ? (data?.items ?? []) : []
+  const selectable = (canWriteDrafts || canEdit || canPrint) && !archived ? (data?.items ?? []) : []
   const showSelect = selectable.length > 0
   const pageAllChosen = showSelect && selectable.every((p) => chosen.some((c) => c.id === p.id))
   const pageSomeChosen = selectable.some((p) => chosen.some((c) => c.id === p.id))
-  const toggle = (product: { id: string; name: string }, on: boolean) =>
-    setChosen((list) => (on ? (list.length >= selectionCap || list.some((c) => c.id === product.id) ? list : [...list, { id: product.id, name: product.name }]) : list.filter((c) => c.id !== product.id)))
+  const pick = (p: Product) => ({ id: p.id, name: p.name, variantIds: p.variants.map((v) => v.id) })
+  const toggle = (product: Product, on: boolean) =>
+    setChosen((list) => (on ? (list.length >= selectionCap || list.some((c) => c.id === product.id) ? list : [...list, pick(product)]) : list.filter((c) => c.id !== product.id)))
   const togglePage = (on: boolean) =>
     setChosen((list) =>
       on
-        ? [...list, ...selectable.filter((p) => !list.some((c) => c.id === p.id)).map((p) => ({ id: p.id, name: p.name }))].slice(0, selectionCap)
+        ? [...list, ...selectable.filter((p) => !list.some((c) => c.id === p.id)).map(pick)].slice(0, selectionCap)
         : list.filter((c) => !selectable.some((p) => p.id === c.id)),
     )
 
@@ -249,7 +253,7 @@ export function ProductsPage() {
         {filtered && <Button variant="ghost" onClick={clearFilters}><XIcon data-icon="inline-start" /> {t('products.filter.clear')}</Button>}
       </div>
 
-      {(canWriteDrafts || canEdit) && chosen.length > 0 && (
+      {(canWriteDrafts || canEdit || canPrint) && chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label={t('products.bulk.label')}>
           <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= selectionCap ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
           {canEdit && (
@@ -258,8 +262,14 @@ export function ProductsPage() {
             </Button>
           )}
           {canWriteDrafts && (
-            <Button size="sm" variant={canEdit ? 'outline' : 'default'} disabled={chosen.length > MAX_BATCH_SUBJECTS} onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen } })}>
+            <Button size="sm" variant={canEdit ? 'outline' : 'default'} disabled={chosen.length > MAX_BATCH_SUBJECTS} onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen.map(({ id, name }) => ({ id, name })) } })}>
               <SparklesIcon data-icon="inline-start" /> {t('products.bulk.aiDrafts')}
+            </Button>
+          )}
+          {canPrint && (
+            // The ids travel in the page state, not the address: hundreds of them would not fit.
+            <Button size="sm" variant={canEdit || canWriteDrafts ? 'outline' : 'default'} onClick={() => navigate('/products/labels', { state: { labelVariantIds: chosen.flatMap((c) => c.variantIds) } satisfies LabelsLocationState })}>
+              <TagIcon data-icon="inline-start" /> {t('products.bulk.printLabels')}
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={() => setChosen([])}>{t('products.bulk.clear')}</Button>

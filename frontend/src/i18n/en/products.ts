@@ -32,6 +32,8 @@ export const products = {
   'products.bulk.selected': '{count} selected',
   'products.bulk.selectedMax': '{count} selected (the most for one run)',
   'products.bulk.aiDrafts': 'Write AI drafts',
+  // UX-PC-04
+  'products.bulk.printLabels': 'Print labels',
   'products.bulk.clear': 'Clear',
   'products.bulk.edit': 'Edit selected',
   'products.bulk.title': 'Edit {count} products',
@@ -127,6 +129,9 @@ export const products = {
   'products.editor.saved': '{name} saved.',
   'products.editor.created': '{name} created.',
   'products.editor.details': 'Details',
+  // UX-PC-05 / UX-PC-03
+  'products.editor.selling': 'Selling',
+  'products.editor.unsavedJump': 'Go to {part}',
   'products.editor.unsaved': 'Unsaved changes',
   'products.editor.createAnother': 'Create & add another',
   'products.editor.copy': 'Copy',

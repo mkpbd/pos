@@ -84,13 +84,13 @@ export function VariantFields({ index, register, control, setValue, errors }: Pr
 
   return (
     <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-4">
-      <FormField label={t('products.grid.col.purchase_price')} error={err(errors, index, 'purchase_price')}>
+      <FormField required label={t('products.grid.col.purchase_price')} error={err(errors, index, 'purchase_price')}>
         <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.purchase_price`)} />
       </FormField>
       <FormField label={t('products.price.percent')}>
         <ProfitPercentInput index={index} control={control} setValue={setValue} />
       </FormField>
-      <FormField label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
+      <FormField required label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
         <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
       </FormField>
       <FormField label={t('products.grid.col.wholesale_price')} error={err(errors, index, 'wholesale_price')}>

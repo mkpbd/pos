@@ -61,6 +61,7 @@ export function CatalogRecordDialog<T extends FieldValues>({ open, onOpenChange,
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <form id="catalog-record-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
+          {fields.some((f) => f.type === 'text' && f.rules?.required) && <p className="text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
           {fields.map((field) => {
             const error = (errors as Record<string, { message?: string } | undefined>)[field.name]?.message
 
@@ -104,7 +105,7 @@ export function CatalogRecordDialog<T extends FieldValues>({ open, onOpenChange,
             }
 
             return (
-              <FormField key={field.name} label={field.label} error={error} hint={field.hint}>
+              <FormField key={field.name} required={!!field.rules?.required} label={field.label} error={error} hint={field.hint}>
                 <Input inputMode={field.inputMode} {...form.register(field.name, { ...field.rules, setValueAs: (v: string) => (typeof v === 'string' && v.trim() === '' ? null : typeof v === 'string' ? v.trim() : v) })} />
               </FormField>
             )

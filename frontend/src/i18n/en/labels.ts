@@ -28,6 +28,9 @@ export const labels = {
   'labels.items.labels': { one: '{count} label', other: '{count} labels' },
   'labels.items.pages': { one: '{count} page', other: '{count} pages' },
   'labels.items.summary': '{labels} on {pages}',
+  // UX-PC-07
+  'labels.unprinted.title': 'Leave without printing?',
+  'labels.unprinted.text': 'The labels on this list are not printed yet. The list is not kept: if you leave now, it is lost.',
   'labels.items.clear': 'Clear all',
   'labels.items.tooMany': 'At most {max} labels can be printed at once. Lower the counts or print in parts.',
 

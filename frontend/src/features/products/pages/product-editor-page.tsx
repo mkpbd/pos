@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { JumpNav } from '@/components/common/jump-nav'
+import { jumpTo } from '@/lib/folds'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
@@ -61,6 +62,9 @@ import { isZeroDecimal, trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 const NONE = '__none__'
+/** UX-PC-03: which part of the page an unsaved field is in, so the bar can name it. */
+const SELLING_FIELDS = new Set(['tax_rate_id', 'max_discount_percent', 'is_active', 'open_price'])
+const TRACKING_FIELDS = new Set(['track_stock', 'track_batches', 'track_serials'])
 const FIELDS = [
   'name', 'description', 'type', 'category_id', 'extra_category_ids', 'brand_id', 'unit_id', 'tax_rate_id', 'track_stock',
   'track_batches', 'track_serials', 'max_discount_percent', 'is_active', 'open_price', 'variants', 'options',
@@ -393,10 +397,10 @@ function PageSection({ id, children }: { id: string; children: ReactNode }) {
 /**
  * The product's own fields under a bar that stays in view: name, status, Save and, on a saved
  * product, the menu of the page's sections (`children`, which save by themselves).
- * `othersUnsaved`: one of those has unsaved edits, so leaving the page asks first.
+ * `othersUnsaved`: those of them with unsaved edits; the bar names them and leaving the page asks first.
  * `copyOf`: a new product that starts with this one's details, prices and options.
  */
-function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, children }: { product?: Product; copyOf?: Product; sections?: Section[]; othersUnsaved?: boolean; children?: ReactNode }) {
+function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], children }: { product?: Product; copyOf?: Product; sections?: Section[]; othersUnsaved?: Section[]; children?: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const formId = useId()
@@ -423,7 +427,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
   const tree = useMemo(() => flattenCategoryTree(categories.data ?? []), [categories.data])
 
   const form = useForm<ProductFormValues>({ resolver: zodResolver(productFormSchema), defaultValues: copyOf ? copyFormValues(copyOf) : toFormValues(product) })
-  const { errors, isDirty } = form.formState
+  const { errors, isDirty, dirtyFields } = form.formState
   const [type, trackStock] = useWatch({ control: form.control, name: ['type', 'track_stock'] })
   const [name, unitId] = useWatch({ control: form.control, name: ['name', 'unit_id'] })
   const sameName = useExistingMatches(product || !name.trim() ? [] : [name.trim()], hasName)
@@ -455,6 +459,15 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
   // Where the list was: its filters and page came along in the link.
   const listPath = `/products${(location.state as { productList?: string } | null)?.productList ?? ''}`
   const busy = save.isPending || finishing
+  // UX-PC-03: each unsaved part by name, in page order; each one is saved by its own button.
+  const formParts = new Set(isDirty ? Object.keys(dirtyFields).map((k) => SELLING_FIELDS.has(k) ? 'selling' : TRACKING_FIELDS.has(k) ? 'tracking' : 'details') : [])
+  if (isDirty && !formParts.size) formParts.add('details')
+  const unsavedParts: Section[] = [
+    ...(formParts.has('details') ? [{ id: 'details', label: t('products.editor.details') }] : []),
+    ...(formParts.has('selling') ? [{ id: 'selling', label: t('products.editor.selling') }] : []),
+    ...(formParts.has('tracking') ? [{ id: 'tracking', label: t('products.tracking.title') }] : []),
+    ...othersUnsaved,
+  ]
 
   /** After POST /products: each step is its own request, so one that fails leaves the product and says what is missing. */
   const finish = async (saved: Product, values: ProductFormValues) => {
@@ -523,7 +536,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <UnsavedGuard when={isDirty || newImages.length > 0 || othersUnsaved} leavingRef={leavingRef} />
+      <UnsavedGuard when={isDirty || newImages.length > 0 || othersUnsaved.length > 0} leavingRef={leavingRef} />
       <div className="sticky top-topbar z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:-mt-6">
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="icon" aria-label={t('products.editor.back')}>
@@ -532,7 +545,6 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
           <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight sm:text-2xl" title={product?.name}>{product ? product.name : t('products.new')}</h1>
           {product && <Badge variant={product.is_active ? 'success' : 'outline'} className="max-sm:hidden">{t(product.is_active ? 'products.status.active' : 'products.status.inactive')}</Badge>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {product && isDirty && <span className="text-sm text-muted-foreground max-md:hidden" role="status">{t('products.editor.unsaved')}</span>}
             {product && can('products.view') && (
               <Button asChild variant="outline">
                 <Link to={`/products/labels?variant_ids=${product.variants.map((v) => v.id).join(',')}`}><TagIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.printLabels')}</span></Link>
@@ -559,6 +571,17 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
             </Button>
           </div>
         </div>
+        {product && unsavedParts.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground" role="status">
+            <span>{t('products.editor.unsaved')}</span>
+            <span aria-hidden>:</span>
+            {unsavedParts.map((part) => (
+              <Button key={part.id} type="button" variant="link" size="sm" className="h-auto px-1 py-0" aria-label={t('products.editor.unsavedJump', { part: part.label })} onClick={() => jumpTo(part.id)}>
+                {part.label}
+              </Button>
+            ))}
+          </div>
+        )}
         {sections.length > 0 && <JumpNav label={t('products.editor.sections')} sections={sections} />}
       </div>
 
@@ -569,10 +592,11 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
               {t(copiesVariants ? 'products.copy.noteVariants' : 'products.copy.note', { name: copyOf.name, count: copyOf.variants.length })}
             </p>
           )}
+          <p className="text-sm text-muted-foreground">{t('common.requiredNote')}</p>
           <Card>
             <CardHeader><CardTitle>{t('products.editor.details')}</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t('products.form.name')} error={errors.name?.message} hint={sameName.length ? <ExistingProductHint matches={sameName} text="products.form.nameExists" /> : undefined} className="sm:col-span-2">
+              <FormField required label={t('products.form.name')} error={errors.name?.message} hint={sameName.length ? <ExistingProductHint matches={sameName} text="products.form.nameExists" /> : undefined} className="sm:col-span-2">
                 {/* A copy's name is there to be replaced. */}
                 <Input autoFocus={!product} onFocus={(e) => { if (copyOf && !form.formState.dirtyFields.name) e.currentTarget.select() }} {...form.register('name')} />
               </FormField>
@@ -590,11 +614,11 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
                   </Select>
                 )} />
               </FormField>
-              <FormField label={t('products.form.unit')} error={errors.unit_id?.message}>
+              <FormField required label={t('products.form.unit')} error={errors.unit_id?.message}>
                 <Controller control={form.control} name="unit_id" render={({ field }) => (
                   <WithAdd label={t('catalog.units.new')} onAdd={can('units.manage') ? () => setQuickAdd({ kind: 'units', name: '' }) : undefined}>
                     <Select value={field.value || undefined} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full" aria-label={t('products.form.unit')} aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
+                      <SelectTrigger className="w-full" aria-label={t('products.form.unit')} aria-required aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
                       <SelectContent>
                         {activeOr(units.data, base?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
                       </SelectContent>
@@ -625,6 +649,13 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
                   </WithAdd>
                 )} />
               </FormField>
+            </CardContent>
+          </Card>
+
+          {/* UX-PC-05: what the till does with it, apart from what it is. */}
+          <Card id="selling" className="scroll-mt-44">
+            <CardHeader><CardTitle>{t('products.editor.selling')}</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
               <FormField label={t('products.form.tax')} error={errors.tax_rate_id?.message}>
                 <Controller control={form.control} name="tax_rate_id" render={({ field }) => (
                   <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.taxExempt')} ariaLabel={t('products.form.tax')}
@@ -674,14 +705,9 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
             </Card>
           )}
 
-          {!product && !copiesVariants && can('inventory.adjust') && <OpeningStockCard form={form} allowDecimal={allowDecimal} />}
-
-          {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={busy} />}
-
-          {!product && can('online_catalog.manage') && <NewProductSpecifications form={form} />}
-
+          {/* UX-PC-01: tracking decides whether opening stock is asked for, so it comes first. */}
           {type === 'standard' && (
-            <Card>
+            <Card id="tracking" className="scroll-mt-44">
               <CardHeader>
                 <CardTitle>{t('products.tracking.title')}</CardTitle>
                 <CardDescription>{t('products.tracking.description')}</CardDescription>
@@ -700,6 +726,12 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = false, ch
               </CardContent>
             </Card>
           )}
+
+          {!product && !copiesVariants && can('inventory.adjust') && <OpeningStockCard form={form} allowDecimal={allowDecimal} />}
+
+          {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={busy} />}
+
+          {!product && can('online_catalog.manage') && <NewProductSpecifications form={form} />}
         </PageSection>
       </form>
 
@@ -780,6 +812,7 @@ function SavedProduct({ product }: { product: Product }) {
   const kit = stocked && sellable && !product.track_serials && can('products.view')
   const sections: Section[] = [
     { id: 'details', label: t('products.editor.details') },
+    { id: 'selling', label: t('products.editor.selling') },
     { id: 'variants', label: t('products.editor.nav.variants') },
     { id: 'images', label: t('products.images.title') },
     ...(supply ? [{ id: 'supply', label: t('supplyChain.section.title') }] : []),
@@ -789,7 +822,10 @@ function SavedProduct({ product }: { product: Product }) {
   ]
 
   return (
-    <ProductForm product={product} sections={sections} othersUnsaved={gridUnsaved || listingUnsaved}>
+    <ProductForm product={product} sections={sections} othersUnsaved={[
+      ...(gridUnsaved ? [{ id: 'variants', label: t('products.editor.nav.variants') }] : []),
+      ...(listingUnsaved ? [{ id: 'online', label: t('products.editor.nav.online') }] : []),
+    ]}>
       <PageSection id="variants"><VariantGrid product={product} onDirtyChange={setGridUnsaved} /></PageSection>
       <PageSection id="images">
         <ImagesCard product={product} />

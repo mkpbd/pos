@@ -4,7 +4,6 @@ import type { Messages } from '@/lib/i18n/types'
 export const common = {
   'common.cancel': 'Cancel',
   // UX-PC-02: required fields (FormField `required`).
-  'common.required': 'required',
   'common.requiredNote': 'Fields marked * are required.',
   'common.close': 'Close',
   'common.save': 'Save',

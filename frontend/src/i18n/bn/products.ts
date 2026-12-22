@@ -32,6 +32,8 @@ export const products: Translations<typeof en> = {
   'products.bulk.selected': '{count}টি বাছাই করা',
   'products.bulk.selectedMax': '{count}টি বাছাই করা (একবারে সর্বোচ্চ)',
   'products.bulk.aiDrafts': 'AI দিয়ে খসড়া লিখুন',
+  // UX-PC-04
+  'products.bulk.printLabels': 'লেবেল প্রিন্ট',
   'products.bulk.clear': 'মুছে দিন',
   'products.bulk.edit': 'বাছাই করা পণ্য সম্পাদনা',
   'products.bulk.title': '{count}টি পণ্য সম্পাদনা',
@@ -127,6 +129,9 @@ export const products: Translations<typeof en> = {
   'products.editor.saved': '{name} সেভ হয়েছে।',
   'products.editor.created': '{name} তৈরি হয়েছে।',
   'products.editor.details': 'তথ্য',
+  // UX-PC-05 / UX-PC-03
+  'products.editor.selling': 'বিক্রি',
+  'products.editor.unsavedJump': '{part} অংশে যান',
   'products.editor.unsaved': 'সেভ করা হয়নি',
   'products.editor.createAnother': 'তৈরি করে আরেকটি যোগ করুন',
   'products.editor.copy': 'কপি করুন',

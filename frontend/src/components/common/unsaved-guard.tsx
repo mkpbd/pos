@@ -6,9 +6,10 @@ import { useT } from '@/i18n/use-i18n'
 /**
  * Asks before the page is left (in the app or the browser) with unsaved edits. The router takes one
  * blocker at a time, so a page renders this once for all its forms. `leavingRef` lets the page's own
- * navigation pass (after saving a new record, or archiving).
+ * navigation pass (after saving a new record, or archiving). `title` / `description`: a page whose
+ * work is lost some other way than unsaved (UX-PC-07: labels not printed yet) says so.
  */
-export function UnsavedGuard({ when, leavingRef }: { when: boolean; leavingRef: RefObject<boolean> }) {
+export function UnsavedGuard({ when, leavingRef, title, description }: { when: boolean; leavingRef: RefObject<boolean>; title?: string; description?: string }) {
   const t = useT()
   useEffect(() => {
     if (!when) return
@@ -24,8 +25,8 @@ export function UnsavedGuard({ when, leavingRef }: { when: boolean; leavingRef: 
     <ConfirmDialog
       open={blocker.state === 'blocked'}
       onOpenChange={(open) => !open && blocker.state === 'blocked' && blocker.reset()}
-      title={t('common.unsaved.title')}
-      description={t('common.unsaved.text')}
+      title={title ?? t('common.unsaved.title')}
+      description={description ?? t('common.unsaved.text')}
       confirmLabel={t('common.unsaved.leave')}
       onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
     />

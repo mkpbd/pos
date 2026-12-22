@@ -28,6 +28,9 @@ export const labels: Translations<typeof en> = {
   'labels.items.labels': { one: '{count}টি লেবেল', other: '{count}টি লেবেল' },
   'labels.items.pages': { one: '{count} পাতায়', other: '{count} পাতায়' },
   'labels.items.summary': '{labels}, {pages}',
+  // UX-PC-07
+  'labels.unprinted.title': 'প্রিন্ট না করেই চলে যাবেন?',
+  'labels.unprinted.text': 'এই তালিকার লেবেলগুলো এখনো প্রিন্ট হয়নি। তালিকাটি রাখা হয় না: এখন চলে গেলে এটি হারিয়ে যাবে।',
   'labels.items.clear': 'সব মুছুন',
   'labels.items.tooMany': 'একবারে সর্বোচ্চ {max}টি লেবেল প্রিন্ট করা যায়। সংখ্যা কমান বা ভাগে ভাগে প্রিন্ট করুন।',
 

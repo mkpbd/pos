@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { BarcodeIcon, ChevronLeftIcon, ChevronRightIcon, FileInputIcon, FolderTreeIcon, PrinterIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { VariantPicker } from '@/components/common/variant-picker'
@@ -66,6 +67,9 @@ function saveSettings(settings: Settings) {
   }
 }
 
+/** UX-PC-04: the products list sends its ticked variants in the page state (too many for the address). */
+export type LabelsLocationState = { labelVariantIds?: string[] }
+
 /** The label source in the URL: `?variant_ids=a,b`, `?goods_receipt_id=`, `?purchase_order_id=` or `?category_id=`. */
 function sourceFromParams(params: URLSearchParams): LabelSource | null {
   // SC7: `&store_id=` adds that store's home location codes (shelf labels).
@@ -99,8 +103,15 @@ export function LabelsPage() {
   const can = useCan()
   const t = useT()
   const [params] = useSearchParams()
-  const paramsKey = params.toString()
-  const source = useMemo(() => sourceFromParams(new URLSearchParams(paramsKey)), [paramsKey])
+  const location = useLocation()
+  const stateIds = (location.state as LabelsLocationState | null)?.labelVariantIds
+  const fromState = !params.size && !!stateIds?.length
+  /** Which arrival the source belongs to: its labels are added once. */
+  const paramsKey = fromState ? `state:${location.key}` : params.toString()
+  const source = useMemo(
+    () => (fromState ? { variant_ids: stateIds! } : sourceFromParams(new URLSearchParams(paramsKey))),
+    [fromState, stateIds, paramsKey],
+  )
   const initial = useLabelSourceQuery(source)
   const fetchLabels = useFetchLabelsMutation()
   const generate = useGenerateBarcodesMutation()
@@ -114,6 +125,10 @@ export function LabelsPage() {
   const [adding, setAdding] = useState<'document' | 'category' | null>(null)
   const [confirmGenerate, setConfirmGenerate] = useState(false)
   const [printing, setPrinting] = useState(false)
+  // UX-PC-07: the list lives only on this page; leaving before printing it asks first.
+  const [printedItems, setPrintedItems] = useState<LabelItem[] | null>(null)
+  const neverLeaving = useRef(false)
+  const unprinted = items.length > 0 && items !== printedItems
 
   // Labels from the URL (receipt, order, product) are added once when they arrive.
   if (initial.data && source && adopted !== paramsKey) {
@@ -175,6 +190,7 @@ export function LabelsPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <UnsavedGuard when={unprinted} leavingRef={neverLeaving} title={t('labels.unprinted.title')} description={t('labels.unprinted.text')} />
       <PageHeader
         title={t('labels.title')}
         description={t('labels.description')}
@@ -345,7 +361,7 @@ export function LabelsPage() {
         onConfirm={runGenerate}
       />
       {printing && (
-        <LabelPrinter pages={pages.length} onDone={() => setPrinting(false)}>
+        <LabelPrinter pages={pages.length} onDone={() => { setPrinting(false); setPrintedItems(items) }}>
           <style>{`${pageRule(template)} @media print { .label-page { break-after: page; page-break-after: always; } .label-page:last-child { break-after: auto; page-break-after: auto; } }`}</style>
           {pages.map((labels, i) => (
             <LabelPage key={i} labels={labels} template={template} fields={settings.fields} shopName={shop} />

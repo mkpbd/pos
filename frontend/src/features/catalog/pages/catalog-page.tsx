@@ -95,7 +95,8 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : !rows?.length ? (
-        <EmptyState title={t(`catalog.${kind}.empty`)} />
+        // UX-PC-06: the first record is made from where the list says there is none.
+        <EmptyState title={t(`catalog.${kind}.empty`)} action={canManage ? <Button variant="outline" onClick={() => openEditor(null)}><PlusIcon data-icon="inline-start" /> {t(`catalog.${kind}.new`)}</Button> : undefined} />
       ) : !shown.length ? (
         <EmptyState title={t('catalog.noMatch', { search: search.trim() })} action={<Button variant="outline" onClick={() => setSearch('')}>{t('catalog.clearSearch')}</Button>} />
       ) : (
@@ -115,8 +116,8 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
                   <TableCell><Badge variant={row.is_active ? 'success' : 'outline'}>{row.is_active ? t('catalog.active') : t('catalog.inactive')}</Badge></TableCell>
                   {canManage && (
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: row.name })} onClick={() => openEditor(row)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: row.name })} onClick={() => setDeleting(row)}><Trash2Icon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: row.name })} title={t('catalog.edit', { name: row.name })} onClick={() => openEditor(row)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: row.name })} title={t('catalog.delete', { name: row.name })} onClick={() => setDeleting(row)}><Trash2Icon /></Button>
                     </TableCell>
                   )}
                 </TableRow>

@@ -375,14 +375,16 @@ describe('Products list → Write AI drafts', () => {
     expect(bodyOf(fetchMock, 'POST', '/online-catalog/ai/batches')[0]).toMatchObject({ subject: 'product', ids: ['p-2'] })
   })
 
-  it('has no selection without AI', async () => {
+  it('offers no AI drafts without AI; the selection is for labels only (UX-PC-04)', async () => {
+    const clicks = userEvent.setup()
     mockApi({
       'GET /auth/me': ok(user(MANAGER, false)),
       'GET /categories': ok([]),
       'GET /products': ok([product('p-1', 'Cotton Panjabi')], { pagination: { current_page: 1, per_page: 25, total: 1, last_page: 1 } }),
     })
     renderRoutes(routes, '/products')
-    await screen.findByText('Cotton Panjabi')
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await clicks.click(await screen.findByRole('checkbox', { name: 'Select Cotton Panjabi' }))
+    expect(screen.getByRole('button', { name: 'Print labels' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Write AI drafts/ })).not.toBeInTheDocument()
   })
 })
