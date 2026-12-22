@@ -1,0 +1,181 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+stdout | src/features/storefront/ux-os-online-store.test.tsx > Content windows keep their work on a stray click (UX-OS-02) and mark what is required (UX-OS-03) > size guide: marks Name and Title and stays open on an outside click
+DBG New size guideShoppers see the title, introduction, table, note and picture — in Bangla when they switch the store language.Start from a ready table — you can rename, add or remove rows and columns afterwards.Clothing (S – XXL)Size · Chest (inch) · Length (inch) · Shoulder (inch)Kids by ageSize · Age · Height (cm) · Chest (cm)ShoesEU · UK · US · Foot length (cm)Blank tableSize · MeasurementClose
+
+ ❯ src/features/storefront/ux-os-online-store.test.tsx (5 tests | 1 failed | 4 skipped) 264ms
+   ❯ Content windows keep their work on a stray click (UX-OS-02) and mark what is required (UX-OS-03) (2)
+     × size guide: marks Name and Title and stays open on an outside click 262ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/storefront/ux-os-online-store.test.tsx > Content windows keep their work on a stray click (UX-OS-02) and mark what is required (UX-OS-03) > size guide: marks Name and Title and stays open on an outside click
+TestingLibraryElementError: Unable to find an element with the text: Fields marked * are required.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_d_"
+  aria-labelledby="radix-_r_c_"
+  class="fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-h-[92dvh] overflow-y-auto sm:max-w-4xl"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_b_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_c_"
+    >
+      New size guide
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_d_"
+    >
+      Shoppers see the title, introduction, table, note and picture — in Bangla when they switch the store language.
+    </p>
+  </div>
+  <div
+    class="flex flex-col gap-3"
+  >
+    <p
+      class="text-sm text-muted-foreground"
+    >
+      Start from a ready table — you can rename, add or remove rows and columns afterwards.
+    </p>
+    <ul
+      class="grid gap-2 sm:grid-cols-2"
+    >
+      <li>
+        <button
+          class="flex w-full flex-col items-start gap-1 rounded-md border p-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+          type="button"
+        >
+          <span
+            class="font-medium"
+          >
+            Clothing (S – XXL)
+          </span>
+          <span
+            class="text-xs text-muted-foreground"
+          >
+            Size · Chest (inch) · Length (inch) · Shoulder (inch)
+          </span>
+        </button>
+      </li>
+      <li>
+        <button
+          class="flex w-full flex-col items-start gap-1 rounded-md border p-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+          type="button"
+        >
+          <span
+            class="font-medium"
+          >
+            Kids by age
+          </span>
+          <span
+            class="text-xs text-muted-foreground"
+          >
+            Size · Age · Height (cm) · Chest (cm)
+          </span>
+        </button>
+      </li>
+      <li>
+        <button
+          class="flex w-full flex-col items-start gap-1 rounded-md border p-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+          type="button"
+        >
+          <span
+            class="font-medium"
+          >
+            Shoes
+          </span>
+          <span
+            class="text-xs text-muted-foreground"
+          >
+            EU · UK · US · Foot length (cm)
+          </span>
+        </button>
+      </li>
+      <li>
+        <button
+          class="flex w-full flex-col items-start gap-1 rounded-md border p-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+          type="button"
+        >
+          <span
+            class="font-medium"
+          >
+            Blank table
+          </span>
+          <span
+            class="text-xs text-muted-foreground"
+          >
+            Size · Measurement
+          </span>
+        </button>
+      </li>
+    </ul>
+  </div>
+  <button
+    class="group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg absolute top-2 right-2"
+    data-size="icon-sm"
+    data-slot="dialog-close"
+    data-variant="ghost"
+    type="button"
+  >
+    <svg
+      aria-hidden="true"
+      class="lucide lucide-x"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M18 6 6 18"
+      />
+      <path
+        d="m6 6 12 12"
+      />
+    </svg>
+    <span
+      class="sr-only"
+    >
+      Close
+    </span>
+  </button>
+</div>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/storefront/ux-os-online-store.test.tsx:81:27
+     79|     const dialog = await screen.findByRole('dialog')
+     80|     console.log('DBG', dialog.textContent?.slice(0, 400))
+     81|     expect(within(dialog).getByText(NOTE)).toBeInTheDocument()
+       |                           ^
+     82|     expect(within(dialog).getByLabelText('Name (for you)')).toHaveAttr…
+     83|     expect(within(dialog).getByLabelText('Title')).toHaveAttribute('ar…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  22:34:57
+   Duration  1.90s (environment 39%, import 28%, tests 15%, transform 11%, setup 7%)
+
