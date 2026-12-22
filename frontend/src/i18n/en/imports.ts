@@ -124,6 +124,7 @@ export const imports = {
   'imports.one.tryAgain': 'Please try again.',
   'imports.one.retry': 'Try again',
   'imports.one.wasCancelled': 'This import was cancelled; nothing was changed.',
+  'imports.one.expired': 'This import was checked but not run in time, so it was closed and its file deleted; nothing was changed. Upload the file again to import it.',
   'imports.one.startAgain': 'Start again',
   'imports.one.confirmTitle': { one: 'Import {count} row?', other: 'Import {count} rows?' },
   'imports.one.confirmCounts': '{create} to create, {update} to update.',

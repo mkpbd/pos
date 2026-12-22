@@ -36,6 +36,12 @@ interface ImportHandler
     public function permission(): string;
 
     /**
+     * IE-02: true when the rows belong to branches (opening stock): a user limited to some
+     * branches then sees, runs and cancels only the imports of this type they uploaded.
+     */
+    public function branchBound(): bool;
+
+    /**
      * @return list<ImportColumn>
      */
     public function columns(): array;

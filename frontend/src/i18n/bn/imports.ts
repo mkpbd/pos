@@ -124,6 +124,7 @@ export const imports: Translations<typeof en> = {
   'imports.one.tryAgain': 'আবার চেষ্টা করুন।',
   'imports.one.retry': 'আবার চেষ্টা করুন',
   'imports.one.wasCancelled': 'এই ইমপোর্ট বাতিল করা হয়েছিল; কিছুই বদলায়নি।',
+  'imports.one.expired': 'এই ইমপোর্ট যাচাই করা হয়েছিল কিন্তু সময়মতো চালানো হয়নি, তাই এটি বন্ধ করে ফাইল মুছে ফেলা হয়েছে; কিছুই বদলায়নি। ইমপোর্ট করতে ফাইলটি আবার আপলোড করুন।',
   'imports.one.startAgain': 'আবার শুরু করুন',
   'imports.one.confirmTitle': { one: '{count}টি সারি ইমপোর্ট করবেন?', other: '{count}টি সারি ইমপোর্ট করবেন?' },
   'imports.one.confirmCounts': '{create}টি তৈরি হবে, {update}টি আপডেট হবে।',

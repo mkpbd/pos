@@ -233,4 +233,37 @@ class ImportFlowTest extends TestCase
         config(['pos.retention.import_files' => null]);
         $this->assertArrayNotHasKey('import_files', app(PruneRecords::class)());
     }
+
+    /**
+     * IE-04: an import checked long ago and never run nor cancelled is closed and its file deleted;
+     * a recent one, one that ran, and one started meanwhile are left alone.
+     */
+    public function test_retention_closes_checked_imports_never_run_and_deletes_their_file(): void
+    {
+        ['admin' => $admin] = $this->provisionTenant();
+        $this->actingAsUser($admin);
+        $stale = $this->upload('suppliers', $this->csvFile([['name'], ['Stale']]))->assertCreated()->json('data.id');
+        $recent = $this->upload('suppliers', $this->csvFile([['name'], ['Recent']]))->assertCreated()->json('data.id');
+        DB::table('imports')->where('id', $stale)->update(['validated_at' => now()->subDays(31)]);
+        config(['pos.retention.import_files' => 30]);
+
+        $this->assertSame(1, app(PruneRecords::class)(dryRun: true)['import_files']);
+        $this->assertSame('validated', Import::query()->findOrFail($stale)->status->value);
+        $this->assertSame(1, app(PruneRecords::class)()['import_files']);
+
+        $closed = Import::query()->findOrFail($stale);
+        $this->assertSame('cancelled', $closed->status->value);
+        $this->assertSame('Not run within 30 days of the check; upload the file again to import it.', $closed->message);
+        $this->assertNotNull($closed->finished_at);
+        $this->assertNotNull($closed->file_deleted_at);
+        Storage::disk('local')->assertMissing($closed->filePath());
+        $this->getJson("/api/v1/imports/{$stale}")->assertOk()->assertJsonPath('data.status', 'cancelled');
+        $this->postJson("/api/v1/imports/{$stale}/run")->assertStatus(409)->assertJsonPath('error.code', 'IMPORT_NOT_READY');
+
+        $this->assertSame('validated', Import::query()->findOrFail($recent)->status->value);
+        Storage::disk('local')->assertExists(Import::query()->findOrFail($recent)->filePath());
+
+        // Nothing left to do on the next run.
+        $this->assertSame(0, app(PruneRecords::class)()['import_files']);
+    }
 }

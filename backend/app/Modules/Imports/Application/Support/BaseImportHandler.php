@@ -7,11 +7,16 @@ use App\Modules\Imports\Application\Data\ImportContext;
 use App\Modules\Imports\Domain\CellValue;
 
 /**
- * Defaults for handlers: no bulk preparation.
+ * Defaults for handlers: no bulk preparation, organization-wide records (not branch-bound).
  */
 abstract class BaseImportHandler implements ImportHandler
 {
     public function prepare(array $rows, ImportContext $context): void {}
+
+    public function branchBound(): bool
+    {
+        return false;
+    }
 
     /**
      * A decimal cell with more decimals than the field keeps (null: blank, fine).

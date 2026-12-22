@@ -38,6 +38,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { enumLabel } from '@/i18n/labels'
 import { currentI18n, translate, useI18n, useT, type I18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { cn } from '@/lib/utils'
 
 const ALL = 'all'
@@ -82,9 +83,12 @@ function StatusBadge({ status }: { status: ImportStatus }) {
 export function ImportsPage() {
   const i18n = useI18n()
   const { t } = i18n
-  const [page, setPage] = useState(1)
-  const [type, setType] = useState<string>(ALL)
-  const [status, setStatus] = useState<string>(ALL)
+  // IE-03: filters and page live in the URL, so the way back from an import keeps them.
+  const [url, setUrl] = useUrlFilters({ type: ALL, status: ALL, page: '1' })
+  const type = Object.hasOwn(IMPORT_TYPES, url.type) ? url.type : ALL
+  const status = Object.hasOwn(IMPORT_STATUS, url.status) ? url.status : ALL
+  const page = pageFrom(url.page)
+  const listState = useListState()
   const { data, error, isPending, refetch } = useImportsQuery({
     page,
     type: type === ALL ? undefined : (type as ImportTypeKey),
@@ -99,14 +103,14 @@ export function ImportsPage() {
         actions={<Button asChild><Link to="/imports/new"><PlusIcon data-icon="inline-start" /> {t('imports.new')}</Link></Button>}
       />
       <div className="flex flex-wrap gap-3">
-        <Select value={type} onValueChange={(v) => { setType(v); setPage(1) }}>
+        <Select value={type} onValueChange={(v) => setUrl({ type: v, page: '1' })}>
           <SelectTrigger aria-label={t('imports.filter.type')} className="w-48"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('imports.filter.allTypes')}</SelectItem>
             {(Object.keys(IMPORT_TYPES) as ImportTypeKey[]).map((k) => <SelectItem key={k} value={k}>{typeLabel(i18n, k)}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
+        <Select value={status} onValueChange={(v) => setUrl({ status: v, page: '1' })}>
           <SelectTrigger aria-label={t('imports.filter.status')} className="w-48"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('imports.filter.allStatuses')}</SelectItem>
@@ -138,7 +142,7 @@ export function ImportsPage() {
                 {data.items.map((record) => (
                   <TableRow key={record.id}>
                     <TableCell className="max-w-[14rem]">
-                      <Link to={`/imports/${record.id}`} className="block truncate font-medium underline-offset-4 hover:underline">{record.file_name}</Link>
+                      <Link to={`/imports/${record.id}`} state={listState} className="block truncate font-medium underline-offset-4 hover:underline">{record.file_name}</Link>
                       <div className="text-xs text-muted-foreground">{typeLabel(i18n, record.type)} · {formatWhen(record.created_at)}</div>
                     </TableCell>
                     <TableCell><StatusBadge status={record.status} /></TableCell>
@@ -158,7 +162,7 @@ export function ImportsPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
+          <PaginationBar pagination={data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
         </>
       )}
     </div>
@@ -432,6 +436,7 @@ export function ImportPage() {
   const cancel = useCancelImportMutation()
   const [confirm, setConfirm] = useState<'run' | 'cancel' | null>(null)
   const status = data?.status
+  const back = useBackTo('/imports')
 
   useEffect(() => {
     if (status === 'completed') void queryClient.invalidateQueries({ predicate: (q) => AFFECTED_KEYS.includes(String(q.queryKey[0])) })
@@ -463,7 +468,7 @@ export function ImportPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('imports.one.back')}><Link to="/imports"><ArrowLeftIcon /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label={t('imports.one.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
           <div className="min-w-0">
             <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('imports.one.heading', { type: label })}</h1>
             <p className="truncate text-sm text-muted-foreground">{data.file_name} · {data.created_by?.name ?? '—'} · {formatWhen(data.created_at)}</p>
@@ -563,7 +568,8 @@ export function ImportPage() {
       {data.status === 'cancelled' && (
         <Card>
           <CardContent className="flex flex-col gap-3 pt-6">
-            <p className="text-sm">{t('imports.one.wasCancelled')}</p>
+            {/* IE-04: closed by retention (the only cancel with a message): it was never run. */}
+            <p className="text-sm">{data.message ? t('imports.one.expired') : t('imports.one.wasCancelled')}</p>
             <div><Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{t('imports.one.startAgain')}</Link></Button></div>
           </CardContent>
         </Card>

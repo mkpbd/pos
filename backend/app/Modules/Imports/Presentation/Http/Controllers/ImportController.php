@@ -21,6 +21,7 @@ use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -32,7 +33,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ST1: bulk import — types and templates, upload (queues the dry run), status with the first
- * errors, the errors file, run and cancel. Every import is visible to users who may run its type.
+ * errors, the errors file, run and cancel. Every import is visible to users who may run its type;
+ * IE-02: of a branch-bound type (opening stock), a user limited to some branches sees only their own.
  */
 class ImportController
 {
@@ -87,7 +89,8 @@ class ImportController
     /**
      * Import history
      *
-     * Filters: `type`, `status`. Only imports of types the user may run.
+     * Filters: `type`, `status`. Only imports of types the user may run; IE-02: of opening stock,
+     * a user limited to some branches sees only the imports they uploaded.
      */
     public function index(Request $request): JsonResponse
     {
@@ -96,9 +99,12 @@ class ImportController
             'status' => ['sometimes', Rule::enum(ImportStatus::class)],
         ]);
         $allowed = $this->handlers->typesAllowedFor($request->user());
+        $ownOnly = $this->ownOnlyTypes($this->user($request), $allowed);
 
         $query = Import::query()
             ->whereIn('type', $allowed)
+            ->when($ownOnly !== [], fn ($q) => $q->where(fn ($w) => $w->whereNotIn('type', $ownOnly)
+                ->orWhere('created_by', $this->user($request)->getAuthIdentifier())))
             ->when($request->query('type'), fn ($q, string $type) => $q->where('type', $type))
             ->when($request->query('status'), fn ($q, string $status) => $q->where('status', $status))
             ->orderByDesc('created_at')->orderByDesc('id');
@@ -191,8 +197,28 @@ class ImportController
         if ($handler === null || ! Gate::forUser($request->user())->allows($handler->permission())) {
             throw new AuthorizationException('You may not see imports of this type.');
         }
+        // IE-02: another user's import of a branch-bound type is not there for a user limited to some branches.
+        $user = $this->user($request);
+        if ($this->ownOnlyTypes($user, [$handler->type()]) !== [] && $import->created_by !== $user->getAuthIdentifier()) {
+            throw (new ModelNotFoundException)->setModel(Import::class, [$import->id]);
+        }
 
         return $handler;
+    }
+
+    /**
+     * IE-02: the branch-bound types among $types, when the user cannot access every branch.
+     *
+     * @param  list<string>  $types
+     * @return list<string>
+     */
+    private function ownOnlyTypes(TenantUser $user, array $types): array
+    {
+        if ($user->accessibleBranchIds() === null) {
+            return [];
+        }
+
+        return array_values(array_filter($types, fn (string $type) => $this->handlers->find($type)?->branchBound() === true));
     }
 
     /**

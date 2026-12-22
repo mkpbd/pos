@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Imports & Exports: audit fixes, module 15 (IE-01 – IE-04)
+
+From the module audit `docs/audit/modules/imports-exports-audit.md`.
+
+- **Opening stock goes into the right branch's store (IE-01).** Store codes are unique only within a branch, and every branch has a `MAIN` store. The opening stock import used to take the first match by branch name, so in a shop with several branches `MAIN` could go to the wrong branch, and a user limited to one branch was refused their own `MAIN`. It now looks only at the uploader's branches. A store found in more than one of them is refused on its row until the new optional **Branch** column (branch code or name) says which. Single-branch shops and unambiguous files work as before.
+- **Opening stock imports stay within the user's branches (IE-02).** A user limited to some branches now sees, downloads, runs and cancels only the opening stock imports they uploaded. Before, they could see others' (with the rows' stores, quantities and costs) and run them into branches they cannot access. Product, price, customer and supplier imports are unchanged.
+- **The import history keeps its filters (IE-03).** Type, status and page are kept in the address; *Back to imports* returns to the list as it was.
+- **Checked imports that are never run expire (IE-04).** `pos:prune-records` now closes imports left *Ready to import* for longer than `POS_RETAIN_IMPORT_FILES_DAYS` (default 30) as cancelled and deletes their file, which could hold customers' contact details.
+- **Upgrade:** no migration. Earlier opening stock imports in shops with several branches may have used the wrong branch's store; the audit report has a read-only query to review them.
+
 ### Content & Media: audit fixes, module 14 (CM-01 – CM-02)
 
 From the module audit `docs/audit/modules/content-media-audit.md`.
