@@ -21,6 +21,7 @@ import {
 } from '@/features/sms/api'
 import type { AdminTranslate } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 import { fieldErrorMap } from '@/lib/forms'
 
 export const MAX_EXTRA_PARAMS = 10
@@ -170,6 +171,7 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const input = changes(draft, settings, apiKey)
   const dirty = Object.keys(input).length > 0
+  useReportDirty('gateway', canManage && dirty)
   const http = draft.driver === 'http'
 
   const onError = (error: unknown) => {

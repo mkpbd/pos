@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -131,7 +131,7 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{user ? t('users.edit', { name: user.name }) : t('users.new')}</DialogTitle>
           <DialogDescription>
@@ -139,16 +139,17 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
           </DialogDescription>
         </DialogHeader>
         <form id="user-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('users.form.name')} error={errors.name?.message}>
+          <p className="-mb-2 text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>
+          <FormField label={t('users.form.name')} error={errors.name?.message} required>
             <Input autoComplete="off" {...form.register('name')} />
           </FormField>
-          <FormField label={t('users.form.email')} error={errors.email?.message}>
+          <FormField label={t('users.form.email')} error={errors.email?.message} required>
             <Input type="email" autoComplete="off" {...form.register('email')} />
           </FormField>
           <FormField label={t('users.form.phone')} error={errors.phone?.message}>
             <Input type="tel" {...form.register('phone')} />
           </FormField>
-          <FormField label={user ? t('users.form.newPassword') : t('users.form.password')} error={errors.password?.message} hint={user ? t('users.form.keepPassword') : undefined}>
+          <FormField label={user ? t('users.form.newPassword') : t('users.form.password')} error={errors.password?.message} hint={user ? t('users.form.keepPassword') : undefined} required={!user}>
             <Input type="password" autoComplete="new-password" {...form.register('password')} />
           </FormField>
           <FormField label={t('users.form.status')} error={errors.status?.message} hint={isSelf ? t('users.form.ownStatus') : undefined}>
@@ -164,7 +165,7 @@ export function UserFormDialog({ open, onOpenChange, user, roles, branches, isSe
           </FormField>
 
           <fieldset className="flex flex-col gap-2 sm:col-span-2" disabled={isSelf}>
-            <legend className="mb-1 text-sm font-medium">{t('users.form.roles')} {isSelf && <span className="font-normal text-muted-foreground">{t('users.form.ownRoles')}</span>}</legend>
+            <legend className="mb-1 text-sm font-medium">{t('users.form.roles')}{!isSelf && <> <RequiredStar /></>} {isSelf && <span className="font-normal text-muted-foreground">{t('users.form.ownRoles')}</span>}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {roles.map((role) => (
                 <div key={role.id} className="flex items-start gap-2 rounded-md border p-2">

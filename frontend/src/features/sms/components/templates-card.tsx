@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { BATCH_RECALL_EVENT, BATCH_RECALL_EXAMPLES, BATCH_RECALL_PLACEHOLDERS, BIRTHDAY_POINTS_EVENT, CART_REMINDER_EVENT, DUE_REMINDER_EVENT, LAYAWAY_DUE_EVENT, ORDER_READY_EVENT, SALE_RECEIPT_EVENT, templateEvents, useSaveSmsSettingsMutation, type SmsSettings, type SmsTemplate, type SmsTemplates, type TemplateEvent } from '@/features/sms/api'
 import { analyzeSms, describeSms, EXAMPLE_VALUES, insertAt, renderSmsTemplate } from '@/features/sms/sms-text'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 import { fieldErrorMap } from '@/lib/forms'
 
 export const MAX_TEMPLATE = 480
@@ -70,6 +71,7 @@ export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; 
   const [draft, setDraft] = useState<SmsTemplates>(settings.templates)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const dirty = !sameTemplates(draft, settings.templates)
+  useReportDirty('templates', canManage && dirty)
   const vars = { ...EXAMPLE_VALUES, shop: me.organization?.name ?? t('sms.templates.yourShop') }
 
   const onSubmit = (e: FormEvent) => {

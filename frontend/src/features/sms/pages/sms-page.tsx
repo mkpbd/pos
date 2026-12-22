@@ -1,5 +1,7 @@
+import { useRef } from 'react'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { useCan } from '@/features/auth/use-auth'
 import { SMS_PERMISSIONS, useSmsSettingsQuery, type SmsSettings } from '@/features/sms/api'
 import { GatewayCard } from '@/features/sms/components/gateway-card'
@@ -7,6 +9,7 @@ import { MessageLogCard } from '@/features/sms/components/message-log-card'
 import { TemplatesCard } from '@/features/sms/components/templates-card'
 import { TestSmsCard } from '@/features/sms/components/test-sms-card'
 import { useT } from '@/i18n/use-i18n'
+import { DirtyPartsContext, useDirtyParts } from '@/lib/dirty-parts'
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
@@ -25,23 +28,29 @@ export function SmsPage() {
   const t = useT()
   const canManage = can(SMS_PERMISSIONS.manage)
   const settings = useSmsSettingsQuery()
+  // UX-AP-02: one leave guard for the gateway and templates forms, each reporting its own unsaved state.
+  const unsaved = useDirtyParts()
+  const leavingRef = useRef(false)
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader title={t('sms.title')} description={t('sms.description')} />
-      {settings.isPending ? (
-        <LoadingState rows={6} label={t('sms.loading')} />
-      ) : settings.error ? (
-        <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
-      ) : (
-        <>
-          <UsageLine usage={settings.data.usage} />
-          <GatewayCard settings={settings.data} canManage={canManage} />
-          {canManage && <TestSmsCard settings={settings.data} />}
-          <TemplatesCard settings={settings.data} canManage={canManage} />
-        </>
-      )}
-      <MessageLogCard />
-    </div>
+    <DirtyPartsContext.Provider value={unsaved.report}>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
+        <PageHeader title={t('sms.title')} description={t('sms.description')} />
+        {settings.isPending ? (
+          <LoadingState rows={6} label={t('sms.loading')} />
+        ) : settings.error ? (
+          <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
+        ) : (
+          <>
+            <UsageLine usage={settings.data.usage} />
+            <GatewayCard settings={settings.data} canManage={canManage} />
+            {canManage && <TestSmsCard settings={settings.data} />}
+            <TemplatesCard settings={settings.data} canManage={canManage} />
+          </>
+        )}
+        <MessageLogCard />
+      </div>
+    </DirtyPartsContext.Provider>
   )
 }

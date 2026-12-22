@@ -68,7 +68,7 @@ function ProvisionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('platform.new')}</DialogTitle>
           <DialogDescription>{t('platform.provision.description')}</DialogDescription>

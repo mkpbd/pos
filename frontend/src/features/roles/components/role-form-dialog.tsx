@@ -65,7 +65,7 @@ export function RoleFormDialog({ open, onOpenChange, role, catalog, readOnly }: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{readOnly ? role && roleName(i18n, role) : role ? t('roles.edit', { name: role.name }) : t('roles.new')}</DialogTitle>
           <DialogDescription>
@@ -74,7 +74,8 @@ export function RoleFormDialog({ open, onOpenChange, role, catalog, readOnly }: 
         </DialogHeader>
         <form id="role-form" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <fieldset disabled={readOnly} className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t('roles.form.name')} error={errors.name?.message}>
+            {!readOnly && <p className="-mb-2 text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>}
+            <FormField label={t('roles.form.name')} error={errors.name?.message} required={!readOnly}>
               <Input {...form.register('name')} />
             </FormField>
             <FormField label={t('roles.form.description')} error={errors.description?.message}>

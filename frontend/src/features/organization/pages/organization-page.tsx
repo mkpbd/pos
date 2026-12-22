@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,7 @@ import { AlertsCard } from '@/features/organization/components/alerts-card'
 import { SecurityCard } from '@/features/organization/components/security-card'
 import { useOrganizationQuery, useUpdateOrganizationMutation, type Organization } from '@/features/organization/api'
 import { translate, useT } from '@/i18n/use-i18n'
+import { DirtyPartsContext, useDirtyParts, useReportDirty } from '@/lib/dirty-parts'
 import { handleFormError } from '@/lib/forms'
 
 const schema = z.object({
@@ -62,6 +64,7 @@ function OrganizationForm({ organization, readOnly }: { organization: Organizati
   const update = useUpdateOrganizationMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(organization) })
   const { errors, isDirty } = form.formState
+  useReportDirty('details', !readOnly && isDirty)
   const t = useT()
   const watchedTaxMode = useWatch({ control: form.control, name: 'tax_mode' })
   const watchedReceiptLanguage = useWatch({ control: form.control, name: 'receipt_language' })
@@ -203,12 +206,18 @@ function OrganizationSettings() {
 export function OrganizationPage() {
   const can = useCan()
   const t = useT()
+  // UX-AP-02: one leave guard for the page's forms (details, security, alerts, AI), each reporting its own unsaved state.
+  const unsaved = useDirtyParts()
+  const leavingRef = useRef(false)
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader title={t('organization.title')} description={t('organization.description')} />
-      {can('organization.view') && <OrganizationSettings />}
-      {can('ai.manage') && <AiSettingsCard />}
-    </div>
+    <DirtyPartsContext.Provider value={unsaved.report}>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
+        <PageHeader title={t('organization.title')} description={t('organization.description')} />
+        {can('organization.view') && <OrganizationSettings />}
+        {can('ai.manage') && <AiSettingsCard />}
+      </div>
+    </DirtyPartsContext.Provider>
   )
 }

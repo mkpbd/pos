@@ -49,8 +49,9 @@ function StoreForm({ branchId, store, onDone }: { branchId: string; store: Store
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 rounded-md border p-3">
+      <p className="text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <div className="grid grid-cols-2 gap-3">
-        <FormField label={t('branches.form.code')} error={errors.code?.message}>
+        <FormField label={t('branches.form.code')} error={errors.code?.message} required>
           <Input className="uppercase" {...form.register('code')} />
         </FormField>
         <FormField label={t('branches.stores.type')} error={errors.type?.message}>
@@ -65,7 +66,7 @@ function StoreForm({ branchId, store, onDone }: { branchId: string; store: Store
           </Select>
         </FormField>
       </div>
-      <FormField label={t('branches.form.name')} error={errors.name?.message}>
+      <FormField label={t('branches.form.name')} error={errors.name?.message} required>
         <Input {...form.register('name')} />
       </FormField>
       {store && (
@@ -97,7 +98,8 @@ export function StoresSheet({ branch, canManage, onOpenChange }: { branch: Branc
         onOpenChange(open)
       }}
     >
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      {/* UX-AP-03: with a store form open, a stray click outside does not close the panel. */}
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md" onInteractOutside={(e) => editing !== null && e.preventDefault()}>
         <SheetHeader>
           <SheetTitle>{t('branches.stores.title', { name: branch?.name ?? '' })}</SheetTitle>
           <SheetDescription>{t('branches.stores.description')}</SheetDescription>

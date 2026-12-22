@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 import { useUpdateOrganizationMutation, type Organization, type TwoFactorPolicy } from '@/features/organization/api'
+import { useReportDirty } from '@/lib/dirty-parts'
 
 const POLICIES: TwoFactorPolicy[] = ['optional', 'admins', 'everyone']
 
@@ -27,6 +28,7 @@ export function SecurityCard({ organization }: { organization: Organization }) {
   const selectId = useId()
   const helpId = `${selectId}-help`
   const summary = organization.two_factor_summary
+  useReportDirty('security', policy !== saved)
 
   // Follow the saved policy when it changes elsewhere (another tab, a refetch).
   const [lastSaved, setLastSaved] = useState(saved)

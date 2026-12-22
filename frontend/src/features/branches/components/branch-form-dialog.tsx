@@ -81,16 +81,17 @@ export function BranchFormDialog({ open, onOpenChange, branch }: { open: boolean
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{branch ? t('branches.edit', { name: branch.name }) : t('branches.new')}</DialogTitle>
           <DialogDescription>{branch ? t('branches.form.editDescription') : t('branches.form.newDescription')}</DialogDescription>
         </DialogHeader>
         <form id="branch-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('branches.form.code')} error={errors.code?.message}>
+          <p className="-mb-2 text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>
+          <FormField label={t('branches.form.code')} error={errors.code?.message} required>
             <Input className="uppercase" {...form.register('code')} />
           </FormField>
-          <FormField label={t('branches.form.name')} error={errors.name?.message}>
+          <FormField label={t('branches.form.name')} error={errors.name?.message} required>
             <Input {...form.register('name')} />
           </FormField>
           <FormField label={t('branches.form.email')} error={errors.email?.message}>

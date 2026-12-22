@@ -74,7 +74,7 @@ function SetPinDialog({ change, onClose }: { change: boolean; onClose: () => voi
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className={DIALOG_CLASS}>
+      <DialogContent className={DIALOG_CLASS} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{change ? t('profile.pin.changeTitle') : t('profile.pin.setTitle')}</DialogTitle>
           <DialogDescription>{t('profile.pin.rules')}</DialogDescription>
@@ -130,7 +130,7 @@ function RemovePinDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className={DIALOG_CLASS}>
+      <DialogContent className={DIALOG_CLASS} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('profile.pin.removeTitle')}</DialogTitle>
           <DialogDescription>{t('profile.pin.removeText')}</DialogDescription>

@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Administration & Platform: UI/UX review, module 16 (UX-AP-01 – UX-AP-04)
+
+From the UI/UX review `docs/audit/modules/administration-platform-ui-ux-improvement.md`. Frontend only: no API or database change; permissions and security policy are unchanged.
+
+- **The permission matrix asks before leaving with unsaved ticks (UX-AP-01).**
+- **Organization settings and SMS settings ask before leaving with unsaved changes (UX-AP-02)**, covering details, two-factor policy, alerts and AI on the organization page, and the gateway and templates on the SMS page.
+- **Nine windows stay open on a stray click outside (UX-AP-03):** user, role, copy role, branch, webhook, provision organization, two till PIN windows and mail test. The stores panel also stays open while a store form is open.
+- **Required fields are marked (UX-AP-04)** in the branch, store, user, role and webhook forms.
+
 ### Imports & Exports: UI/UX review, module 15 (UX-IE-01)
 
 From the UI/UX review `docs/audit/modules/imports-exports-ui-ux-improvement.md`. Frontend only: no API or database change, import logic unchanged.

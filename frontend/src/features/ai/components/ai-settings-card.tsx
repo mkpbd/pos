@@ -15,6 +15,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { enumLabel } from '@/i18n/labels'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { useReportDirty } from '@/lib/dirty-parts'
 
 const numberFormat = new Intl.NumberFormat('en-US')
 const MAX_BUDGET = 10_000_000_000
@@ -72,6 +73,7 @@ function SettingsForm({ settings }: { settings: AiSettings }) {
 
   const parsed = budget.trim() === '' ? null : /^\d+$/.test(budget.trim()) ? Number(budget.trim()) : NaN
   const dirty = enabled !== settings.enabled || parsed !== settings.monthly_token_budget
+  useReportDirty('ai', dirty)
   const defaultBudget = settings.default_monthly_token_budget
 
   const onSubmit = (e: FormEvent) => {

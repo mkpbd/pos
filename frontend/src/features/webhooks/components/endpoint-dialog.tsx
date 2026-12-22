@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Loader2Icon } from 'lucide-react'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -78,21 +78,22 @@ export function EndpointDialog({ endpoint, events, open, onOpenChange, onCreated
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t(endpoint ? 'webhooks.edit' : 'webhooks.add')}</DialogTitle>
           <DialogDescription>{t('webhooks.dialogHelp')}</DialogDescription>
         </DialogHeader>
         <form id="webhook-form" onSubmit={onSubmit} noValidate aria-label={t('webhooks.form')} className="flex flex-col gap-4">
           {errors.form && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{errors.form}</p>}
-          <FormField label={t('webhooks.url')} error={errors.url} hint={t('webhooks.urlHint')}>
+          <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
+          <FormField label={t('webhooks.url')} error={errors.url} hint={t('webhooks.urlHint')} required>
             <Input type="url" inputMode="url" maxLength={URL_MAX} placeholder="https://example.com/webhooks/pos" value={url} onChange={(e) => setUrl(e.target.value)} />
           </FormField>
           <FormField label={t('webhooks.note')} error={errors.description} hint={t('webhooks.noteHint')}>
             <Input maxLength={DESCRIPTION_MAX} value={description} onChange={(e) => setDescription(e.target.value)} />
           </FormField>
           <fieldset className="flex flex-col gap-2" aria-describedby={errors.events ? 'webhook-events-error' : undefined}>
-            <legend className="mb-1 text-sm font-medium">{t('webhooks.events')}</legend>
+            <legend className="mb-1 flex items-center gap-0.5 text-sm font-medium">{t('webhooks.events')}<RequiredStar /></legend>
             {events.map((e) => (
               <div key={e.key} className="flex items-start gap-2">
                 <Checkbox id={`webhook-event-${e.key}`} checked={selected.includes(e.key)} onCheckedChange={(v) => toggle(e.key, v === true)} className="mt-0.5" />

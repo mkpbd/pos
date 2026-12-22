@@ -1,7 +1,8 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CopyIcon, GitCompareIcon, Loader2Icon, LockIcon, MinusIcon, SearchIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -65,6 +66,8 @@ export function PermissionMatrix({ roles, catalog, canManage }: Props) {
   const groups = useMemo(() => filterCatalog(i18n, catalog, query), [i18n, catalog, query])
   const changed = roles.filter((role) => !role.is_system && draft[role.id] !== undefined)
   const editable = (role: Role) => canManage && !role.is_system && !save.isPending
+  // UX-AP-01: unsaved ticks are asked about before the page is left.
+  const leavingRef = useRef(false)
 
   const toggle = (role: Role, permission: string, on: boolean) =>
     setDraft((prev) => {
@@ -123,6 +126,7 @@ export function PermissionMatrix({ roles, catalog, canManage }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedGuard when={changed.length > 0} leavingRef={leavingRef} />
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

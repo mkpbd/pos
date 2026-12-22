@@ -17,7 +17,7 @@ export function MailTestDialog({ open, onOpenChange, defaultTo }: { open: boolea
   const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('system.mail.title')}</DialogTitle>
           <DialogDescription>{t('system.mail.description')}</DialogDescription>

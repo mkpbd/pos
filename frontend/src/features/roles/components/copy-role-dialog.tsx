@@ -22,7 +22,7 @@ type Props = {
 export function CopyRoleDialog({ role, permissions, onClose }: Props) {
   return (
     <Dialog open={role !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
         {role && <CopyRoleForm key={role.id} role={role} permissions={permissions} onClose={onClose} />}
       </DialogContent>
     </Dialog>

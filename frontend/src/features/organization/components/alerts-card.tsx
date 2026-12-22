@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { useAlertSettingsQuery, useSaveAlertSettingsMutation, type AlertSettings, type DueReminderSchedule } from '@/features/organization/api'
 import { useT } from '@/i18n/use-i18n'
+import { useReportDirty } from '@/lib/dirty-parts'
 import { handleFormError } from '@/lib/forms'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00` }))
@@ -81,6 +82,7 @@ export function AlertsCard() {
   const save = useSaveAlertSettingsMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(undefined) })
   const { errors, isDirty } = form.formState
+  useReportDirty('alerts', isDirty)
   const billsSwitchId = useId()
   const overdueSwitchId = useId()
   const writeOffSwitchId = useId()
