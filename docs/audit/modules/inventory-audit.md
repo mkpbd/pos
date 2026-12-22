@@ -111,3 +111,7 @@ Checks executed after the change:
 | `npm run build` | exit 0 | `fix-in-build.log` |
 
 Not run: Playwright (off by default). Not tried in a real browser.
+
+## Follow-up after the audit (2026-12-22)
+
+Found during module 16 (AP-01) and fixed at the user's request. `GET /inventory/movements` read `from` / `to` as UTC days, so in Dhaka, movements between midnight and 06:00 fell under the day before, also in the export. They are now whole days in the organization's timezone, using the module's existing `OrganizationDate`; `to` is included. The ledger is append-only, so the new `Tests/Feature/MovementDayFilterTest` posts movements at Dhaka 21 Dec 23:59, 22 Dec 00:00, 22 Dec 23:59:59 and 23 Dec 00:00 and checks every filter. It fails against the old code and passes with the fix. Inventory suite: 111 passed (`.claude/reports/fix-mv-phpunit.log`). No API shape change and no DB change. The app's movements page sends no dates, so only API and export callers are affected.

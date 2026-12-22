@@ -68,7 +68,7 @@ All 17 modules are audited, and every finding was approved and fixed, one commit
 - Refusals and field messages not in the user's language (Bangla).
 
 **Left open on purpose (needs a decision or an operator).**
-1. **Stock movements date filter** (module 4, `Inventory\StockController`) still uses UTC days, as the audit log did before AP-01. It is a one-line follow-up; it was left alone because module 4 was closed.
+1. ~~**Stock movements date filter**~~ (module 4, `Inventory\StockController`): **done** after the wrap-up. It now uses the organization's days, like AP-01. Test: `Inventory/Tests/Feature/MovementDayFilterTest`.
 2. **Migration `2027_01_25_100000_add_resume_to_newsletter_campaigns`** (CM-01) has run only on `pos_test`, not on the dev database `pos`. Run `php artisan migrate` when ready.
 3. **Reviewed manual SQL, never run:**
    - making newsletter campaigns that were already stuck resumable (Content & Media report, section 8);

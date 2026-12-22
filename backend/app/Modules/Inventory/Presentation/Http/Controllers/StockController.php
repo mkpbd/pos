@@ -149,9 +149,10 @@ class StockController
     /**
      * Stock movements (ledger)
      *
-     * Filters: `branch_id`, `store_id`, `variant_id`, `type`, `from`, `to`.
+     * Filters: `branch_id`, `store_id`, `variant_id`, `type`, `from`, `to`. `from` / `to` are whole days in the
+     * organization's timezone (`to` included), like the other lists' date filters.
      */
-    public function movements(Request $request, ListExporter $exports): Response
+    public function movements(Request $request, ListExporter $exports, OrganizationDate $dates): Response
     {
         $request->validate([
             'branch_id' => ['sometimes', 'uuid'],
@@ -168,8 +169,8 @@ class StockController
             ->when($request->query('store_id'), fn (Builder $q, string $id) => $q->where('store_id', $id))
             ->when($request->query('variant_id'), fn (Builder $q, string $id) => $q->where('variant_id', $id))
             ->when($request->query('type'), fn (Builder $q, string $type) => $q->where('type', $type))
-            ->when($request->query('from'), fn (Builder $q, string $v) => $q->where('created_at', '>=', $v))
-            ->when($request->query('to'), fn (Builder $q, string $v) => $q->where('created_at', '<', now()->parse($v)->addDay()->startOfDay()));
+            ->when($request->query('from'), fn (Builder $q, string $v) => $q->where('created_at', '>=', self::dayStart($v, $dates)))
+            ->when($request->query('to'), fn (Builder $q, string $v) => $q->where('created_at', '<', self::dayStart($v, $dates, 1)));
         $this->presenter->scopeBranches($query, $user, $request->query('branch_id'));
 
         ListQuery::apply($query, $request, sortable: ['created_at']);
@@ -313,5 +314,14 @@ class StockController
             'created_by' => $m->created_by,
             'created_at' => $m->created_at->toIso8601String(),
         ])->values();
+    }
+
+    /**
+     * The start of the organization's day `$date` (+ `$days`) as a UTC instant for the query:
+     * a bound Carbon loses its offset, so it is formatted with it.
+     */
+    private static function dayStart(string $date, OrganizationDate $dates, int $days = 0): string
+    {
+        return CarbonImmutable::parse($date, $dates->timezone())->startOfDay()->addDays($days)->utc()->format('Y-m-d H:i:s.uP');
     }
 }

@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Inventory: audit follow-up (stock movements day filter)
+
+- **The stock movements list's date filter uses the shop's day.** Its *from* and *to* dates were UTC days, so in Dhaka (UTC+6) movements between midnight and 06:00 were listed under the day before, also in the export. They are now whole days in the organization's timezone, as for the audit log (AP-01), sales and payments. Found during the Administration & Platform audit (module 16).
+- **Upgrade:** nothing to do (no migration).
+
 ### Public storefront: audit fix, module 17 (SF-01)
 
 From the module audit `docs/audit/modules/storefront-audit.md`.

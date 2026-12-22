@@ -103,7 +103,7 @@ Not run: Playwright (off by default). Not tried in a real browser.
 ## 8. Implementation results (rows 1–2, 2026-12-22)
 
 Open items decided:
-1. The stock movements list (module 4) is **not** changed. Module 4 is closed, and the brief says not to change unrelated modules, so it stays a noted follow-up.
+1. The stock movements list (module 4) is **not** changed here. Module 4 is closed, and the brief says not to change unrelated modules, so it stays a noted follow-up. *Update:* fixed afterwards at the user's request (`MovementDayFilterTest`; CHANGELOG "Inventory: audit follow-up").
 2. The `errors.<CODE>.<reason>` lookup is used.
 
 | Finding | As built | Main files |
