@@ -70,9 +70,9 @@ All 17 modules are audited, and every finding was approved and fixed, one commit
 **Left open on purpose (needs a decision or an operator).**
 1. ~~**Stock movements date filter**~~ (module 4, `Inventory\StockController`): **done** after the wrap-up. It now uses the organization's days, like AP-01. Test: `Inventory/Tests/Feature/MovementDayFilterTest`.
 2. ~~**Migration `2027_01_25_100000_add_resume_to_newsletter_campaigns`** (CM-01)~~: **done**. It ran on the dev database `pos` on 2026-12-22, at the user's request. Only this migration ran, by its path; nothing else was pending. `newsletter_campaigns` was empty there, so no rows were touched. Other environments still need `php artisan migrate`.
-3. **Reviewed manual SQL, never run:**
-   - making newsletter campaigns that were already stuck resumable (Content & Media report, section 8);
-   - a read-only review of earlier opening stock imports in multi-branch organizations (Imports & Exports report, IE-01).
+3. **Reviewed manual SQL:**
+   - Making newsletter campaigns that were already stuck resumable (Content & Media report, section 8): never run. It is not needed on the dev database `pos`, where `newsletter_campaigns` is empty.
+   - A read-only review of earlier opening stock imports in multi-branch organizations (Imports & Exports report, IE-01): **run on `pos` on 2026-12-22** in a read-only transaction. It returned 0 rows, because no organization there has more than one branch; its 9 opening adjustments are all in single-branch organizations. Other databases with multi-branch organizations should still run it.
 4. **Not checked:**
    - in a real browser or with Playwright (off unless requested);
    - the full repository suites. Each fix ran the affected modules' backend suites, and the frontend checks when the frontend changed.

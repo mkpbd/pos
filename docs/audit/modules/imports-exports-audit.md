@@ -167,7 +167,7 @@ Open items decided: IE-01 fix A (optional Branch column); IE-02 own imports only
 | IE-03 | The history keeps `type`, `status` and `page` in the URL (`useUrlFilters`; an unknown value falls back to all). Its rows pass `useListState()`, and the import page's back arrow uses `useBackTo('/imports')`. | `frontend/src/features/imports/pages/import-pages.tsx` |
 | IE-04 | `PruneImportFiles` first closes imports `validated` longer ago than `POS_RETAIN_IMPORT_FILES_DAYS`. The conditional update sets `cancelled`, the message "Not run within N days of the check; upload the file again to import it.", `finished_at` and `file_deleted_at`, then deletes the file. An import started meanwhile is left alone. The dry run counts them. The import page shows a translated note for such an import instead of the plain "cancelled" text. | `Imports/Infrastructure/Retention/PruneImportFiles.php`; `import-pages.tsx`, `i18n/{en,bn}/imports.ts` |
 
-No DB change and no migration. Data already imported is not changed. The review query for opening stock in multi-branch organizations is in IE-01 above; I have not run it on any database.
+No DB change and no migration. Data already imported is not changed. The review query for opening stock in multi-branch organizations is in IE-01 above. *Update (2026-12-22):* run at the user's request on the dev database `pos`, in a read-only transaction (`.claude/reports/ie01-review-pos.log`). It returned 0 rows, because no organization there has more than one branch. Its 9 opening adjustments are all in single-branch organizations, so none can be in the wrong branch. Other databases with multi-branch organizations should still run it.
 
 | Check | Result | Log |
 |---|---|---|
