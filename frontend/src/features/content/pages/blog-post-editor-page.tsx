@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, ExternalLinkIcon, EyeIcon, Loader2Icon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -50,6 +51,10 @@ function Editor({ post }: { post?: BlogPost }) {
   const remove = useDeleteBlogPostMutation()
   const categories = useBlogCategoriesQuery()
   const [draft, setDraft] = useState<BlogDraft>(() => toBlogDraft(post, timeZone))
+  // UX-CM-01: the saved post, to tell unsaved edits (guarded on leaving) from what is stored.
+  const [savedKey, setSavedKey] = useState(() => JSON.stringify(draft))
+  const dirty = JSON.stringify(draft) !== savedKey
+  const leavingRef = useRef(false)
   const [slugTouched, setSlugTouched] = useState(post !== undefined)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState(false)
@@ -67,7 +72,11 @@ function Editor({ post }: { post?: BlogPost }) {
       {
         onSuccess: (saved) => {
           toast.success(t(saved.state === 'scheduled' ? 'content.blog.toast.scheduled' : saved.state === 'published' ? 'content.blog.toast.published' : 'content.blog.toast.draft'))
-          setDraft(toBlogDraft(saved, timeZone))
+          const next = toBlogDraft(saved, timeZone)
+          setDraft(next)
+          setSavedKey(JSON.stringify(next))
+          // A new post moves to its own address: that is not leaving with unsaved edits.
+          if (!post) leavingRef.current = true
           if (!post) void navigate(`/content/blog/${saved.id}`, { replace: true, state: { back } })
         },
         onError: (error) => {
@@ -91,6 +100,7 @@ function Editor({ post }: { post?: BlogPost }) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <PageHeader
         title={post ? post.title : t('content.blog.newTitle')}
         description={post ? blogPostPath(post.slug) : t('content.blog.newDescription')}
@@ -118,14 +128,15 @@ function Editor({ post }: { post?: BlogPost }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <FormField label={t('content.titleLabel')} error={errors.title} hint={<Counter value={draft.title} max={BLOG_LIMITS.title} />}>
+            <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
+            <FormField label={t('content.titleLabel')} error={errors.title} hint={<Counter value={draft.title} max={BLOG_LIMITS.title} />} required>
               <Input
                 maxLength={BLOG_LIMITS.title}
                 value={draft.title}
                 onChange={(e) => set(slugTouched ? { title: e.target.value } : { title: e.target.value, slug: slugify(e.target.value) })}
               />
             </FormField>
-            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: blogPostPath(draft.slug || 'your-address') })}>
+            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: blogPostPath(draft.slug || 'your-address') })} required>
               <Input
                 maxLength={BLOG_LIMITS.slug}
                 spellCheck={false}
@@ -248,6 +259,7 @@ function Editor({ post }: { post?: BlogPost }) {
             remove.mutate(post.id, {
               onSuccess: () => {
                 toast.success(t('content.blog.deleted'))
+                leavingRef.current = true
                 void navigate(back)
               },
               onError: (error) => {

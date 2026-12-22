@@ -109,7 +109,12 @@ export function MessagesPage() {
           ) : messages.error ? (
             <ErrorState error={messages.error} onRetry={() => messages.refetch()} />
           ) : messages.data.items.length === 0 ? (
-            <EmptyState title={filter === 'open' ? t('content.messages.noneOpen') : t('content.messages.none')} description={t('content.messages.emptyHint')} />
+            // UX-CM-04: a search that finds nothing is not "no messages yet".
+            debounced ? (
+              <EmptyState title={t('content.messages.noMatch')} />
+            ) : (
+              <EmptyState title={filter === 'open' ? t('content.messages.noneOpen') : t('content.messages.none')} description={t('content.messages.emptyHint')} />
+            )
           ) : (
             <>
               <ul className="flex flex-col gap-3" aria-label={t('content.messages.list')}>

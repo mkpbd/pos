@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Content & Media: UI/UX review, module 14 (UX-CM-01 – UX-CM-04)
+
+From the UI/UX review `docs/audit/modules/content-media-ui-ux-improvement.md`. Frontend only: no API or database change, permissions and publishing logic unchanged.
+
+- **The page and blog post editors ask before leaving with unsaved changes (UX-CM-01)**, including *Design this page*.
+- **The FAQ entry, AI write / improve, image editor and alt text windows, and the blog categories window while a form is open, stay open on a stray click outside (UX-CM-02).**
+- **Required fields are marked (UX-CM-03)** in the page, blog post, FAQ and blog category forms.
+- **Messages and newsletter sign-ups say "no match" when a search or filter finds nothing (UX-CM-04)**, instead of "none yet".
+
 ### Marketing, Promotions & Reviews: UI/UX review, module 13 (UX-MK-01 – UX-MK-05)
 
 From the UI/UX review `docs/audit/modules/marketing-ui-ux-improvement.md`. Frontend only: no API or database change, permissions, discount, sending and publishing logic unchanged.

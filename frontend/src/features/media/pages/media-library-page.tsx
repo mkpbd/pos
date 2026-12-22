@@ -42,7 +42,7 @@ function AltTextDialog({ item, onClose }: { item: MediaItem | null; onClose: () 
 
   return (
     <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('media.alt.title')}</DialogTitle>
           <DialogDescription>{t('media.alt.description')}</DialogDescription>

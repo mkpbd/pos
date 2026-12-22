@@ -282,6 +282,7 @@ export const content: Translations<typeof en> = {
   'content.messages.noneOpen': 'কোনো খোলা বার্তা নেই',
   'content.messages.none': 'কোনো বার্তা নেই',
   'content.messages.emptyHint': 'আপনার দোকানের যোগাযোগ ফর্মে পাঠানো বার্তা এখানে আসে।',
+  'content.messages.noMatch': 'এই খোঁজে কোনো বার্তা নেই',
   'content.messages.list': 'যোগাযোগের বার্তা',
 
   'content.newsletter.subscribed': 'সাবস্ক্রাইব করা',
@@ -297,6 +298,7 @@ export const content: Translations<typeof en> = {
   'content.newsletter.loading': 'সাবস্ক্রাইবার লোড হচ্ছে',
   'content.newsletter.none': 'এখনো কোনো সাইন-আপ নেই',
   'content.newsletter.emptyHint': 'সাইন-আপ পেতে হোমপেজে একটি নিউজলেটার অংশ যোগ করুন।',
+  'content.newsletter.noMatch': 'এই ফিল্টারে কোনো সাইন-আপ নেই',
   'content.newsletter.email': 'ই-মেইল',
   'content.newsletter.signedUp': 'সাইন-আপের তারিখ',
   'content.newsletter.confirmed': 'কনফার্ম হয়েছে',

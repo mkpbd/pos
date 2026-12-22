@@ -58,8 +58,9 @@ function CategoryForm({ category, onDone }: { category: BlogCategory | null; onD
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3 rounded-md border bg-muted/40 p-3" aria-label={category ? t('content.editOf', { name: category.name }) : t('content.category.new')}>
+      <p className="text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label={t('content.category.name')} error={errors.name}>
+        <FormField label={t('content.category.name')} error={errors.name} required>
           <Input
             autoFocus
             maxLength={BLOG_LIMITS.categoryName}
@@ -70,7 +71,7 @@ function CategoryForm({ category, onDone }: { category: BlogCategory | null; onD
             }}
           />
         </FormField>
-        <FormField label={t('content.category.address')} error={errors.slug} hint={`/blog/category/${slug || 'address'}`}>
+        <FormField label={t('content.category.address')} error={errors.slug} hint={`/blog/category/${slug || 'address'}`} required>
           <Input
             maxLength={BLOG_LIMITS.slug}
             spellCheck={false}
@@ -132,7 +133,8 @@ export function BlogCategoriesDialog({ open, onOpenChange }: { open: boolean; on
           onOpenChange(next)
         }}
       >
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+        {/* UX-CM-02: with a category form open, a stray click outside does not close the window. */}
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => editing !== undefined && e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{t('content.category.title')}</DialogTitle>
             <DialogDescription>{t('content.category.dialogDescription')}</DialogDescription>

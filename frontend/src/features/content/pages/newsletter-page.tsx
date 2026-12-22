@@ -94,7 +94,12 @@ export function NewsletterPage() {
           ) : subscribers.error ? (
             <ErrorState error={subscribers.error} onRetry={() => subscribers.refetch()} />
           ) : subscribers.data.items.length === 0 ? (
-            <EmptyState title={t('content.newsletter.none')} description={t('content.newsletter.emptyHint')} />
+            // UX-CM-04: a search or status that finds nothing is not "no sign-ups yet".
+            debounced || status !== ALL ? (
+              <EmptyState title={t('content.newsletter.noMatch')} />
+            ) : (
+              <EmptyState title={t('content.newsletter.none')} description={t('content.newsletter.emptyHint')} />
+            )
           ) : (
             <>
               <Table>

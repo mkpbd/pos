@@ -68,7 +68,7 @@ const ADJUST_FIELDS: { key: keyof Adjustments; label: AdminMessageKey }[] = [
 export function ImageEditorDialog({ item, onClose, onSaved }: { item: MediaItem | null; onClose: () => void; onSaved?: (saved: MediaItem, mode: 'copy' | 'replace' | 'focal') => void }) {
   return (
     <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[94svh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[94svh] overflow-y-auto sm:max-w-4xl" onInteractOutside={(e) => e.preventDefault()}>
         {item && <Editor key={item.id} item={item} onClose={onClose} onSaved={onSaved} />}
       </DialogContent>
     </Dialog>

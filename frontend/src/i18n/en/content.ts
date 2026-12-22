@@ -286,6 +286,7 @@ export const content = {
   'content.messages.noneOpen': 'No open messages',
   'content.messages.none': 'No messages',
   'content.messages.emptyHint': 'Messages sent with the contact form of your store appear here.',
+  'content.messages.noMatch': 'No messages match your search',
   'content.messages.list': 'Contact messages',
 
   'content.newsletter.subscribed': 'Subscribed',
@@ -301,6 +302,7 @@ export const content = {
   'content.newsletter.loading': 'Loading subscribers',
   'content.newsletter.none': 'No sign-ups yet',
   'content.newsletter.emptyHint': 'Add a newsletter section to your homepage to collect them.',
+  'content.newsletter.noMatch': 'No sign-ups match these filters',
   'content.newsletter.email': 'E-mail',
   'content.newsletter.signedUp': 'Signed up',
   'content.newsletter.confirmed': 'Confirmed',

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -64,11 +64,12 @@ function FaqForm({ item, onDone }: { item: FaqItem | null; onDone: () => void })
         <DialogTitle>{item ? t('content.faq.editTitle') : t('content.faq.newTitle')}</DialogTitle>
         <DialogDescription>{t('content.faq.formDescription')}</DialogDescription>
       </DialogHeader>
-      <FormField label={t('content.faq.question')} error={errors.question}>
+      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
+      <FormField label={t('content.faq.question')} error={errors.question} required>
         <Input maxLength={255} value={question} onChange={(e) => setQuestion(e.target.value)} />
       </FormField>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="faq-answer">{t('content.faq.answer')}</Label>
+        <div className="flex items-center gap-0.5"><Label htmlFor="faq-answer">{t('content.faq.answer')}</Label><RequiredStar /></div>
         <RichTextEditor id="faq-answer" label={t('content.faq.answer')} value={answer} onChange={setAnswer} invalid={!!errors.answer_html} />
         {errors.answer_html && <p className="text-sm text-destructive">{errors.answer_html}</p>}
       </div>
@@ -155,7 +156,7 @@ export function FaqPage() {
       </Card>
 
       <Dialog open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
-        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
           {editing !== undefined && <FaqForm item={editing} onDone={() => setEditing(undefined)} />}
         </DialogContent>
       </Dialog>

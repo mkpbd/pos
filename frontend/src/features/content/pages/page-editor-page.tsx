@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, CodeIcon, ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PenLineIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -81,6 +82,10 @@ function Editor({ page }: { page?: CmsPage }) {
   const save = useSavePageMutation()
   const remove = useDeletePageMutation()
   const [draft, setDraft] = useState<Draft>(() => toDraft(page))
+  // UX-CM-01: the saved page, to tell unsaved edits (guarded on leaving) from what is stored.
+  const [savedKey, setSavedKey] = useState(() => JSON.stringify(draft))
+  const dirty = JSON.stringify(draft) !== savedKey
+  const leavingRef = useRef(false)
   const [slugTouched, setSlugTouched] = useState(page !== undefined)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState(false)
@@ -132,7 +137,11 @@ function Editor({ page }: { page?: CmsPage }) {
       {
         onSuccess: (saved) => {
           toast.success(page ? t('content.pages.saved') : t('content.pages.created'))
-          setDraft(toDraft(saved))
+          const next = toDraft(saved)
+          setDraft(next)
+          setSavedKey(JSON.stringify(next))
+          // A new page moves to its own address: that is not leaving with unsaved edits.
+          if (!page) leavingRef.current = true
           if (!page) void navigate(`/content/pages/${saved.id}`, { replace: true, state: { back } })
         },
         onError: (error) => {
@@ -158,6 +167,7 @@ function Editor({ page }: { page?: CmsPage }) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <PageHeader
         title={page ? page.title : t('content.pages.new')}
         description={page ? `/pages/${page.slug}` : t('content.pages.newDescription')}
@@ -199,14 +209,15 @@ function Editor({ page }: { page?: CmsPage }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <FormField label={t('content.titleLabel')} error={errors.title}>
+            <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
+            <FormField label={t('content.titleLabel')} error={errors.title} required>
               <Input
                 maxLength={160}
                 value={draft.title}
                 onChange={(e) => set(slugTouched ? { title: e.target.value } : { title: e.target.value, slug: slugify(e.target.value) })}
               />
             </FormField>
-            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: `/pages/${draft.slug || 'your-address'}` })}>
+            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: `/pages/${draft.slug || 'your-address'}` })} required>
               <Input
                 maxLength={100}
                 spellCheck={false}
@@ -370,6 +381,7 @@ function Editor({ page }: { page?: CmsPage }) {
             remove.mutate(page.id, {
               onSuccess: ({ designRemoved }) => {
                 toast.success(designRemoved ? t('content.pages.deletedWithDesign') : t('content.pages.deleted'))
+                leavingRef.current = true
                 void navigate(back)
               },
               onError: (error) => {

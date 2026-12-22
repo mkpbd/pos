@@ -116,7 +116,7 @@ function AiDialog({ mode, editor, title, language, empty, onClose }: {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" data-testid="content-ai-dialog">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" data-testid="content-ai-dialog" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{mode === 'write' ? t('content.ai.writeTitle') : t('content.ai.improveTitle')}</DialogTitle>
           <DialogDescription>{mode === 'write' ? t('content.ai.writeHint') : t('content.ai.improveHint')}</DialogDescription>
