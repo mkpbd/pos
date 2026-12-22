@@ -1,9 +1,10 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangleIcon, Loader2Icon, SendIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -89,6 +90,8 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
   const dirty = Object.keys(input).length > 0
   const readOnly = !canManage
   const codeReadOnly = readOnly || !settings.can_edit_code
+  // UX-MK-02: typed IDs, token or code are asked about before leaving.
+  const leavingRef = useRef(false)
 
   const onError = (error: unknown) => setErrors(trackingServerErrors(fieldErrorMap(error)))
 
@@ -122,6 +125,7 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
 
   return (
     <>
+      <UnsavedGuard when={!readOnly && dirty} leavingRef={leavingRef} />
       <form noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label={t('marketing.tracking.form')}>
         <Card>
           <CardHeader>

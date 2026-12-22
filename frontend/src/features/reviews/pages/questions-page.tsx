@@ -1,10 +1,11 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { CheckIcon, ExternalLinkIcon, EyeOffIcon, Loader2Icon, MessageSquareReplyIcon, PencilIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -49,15 +50,20 @@ type AnswerFormProps = {
   error?: string
   onSubmit: (answer: string, publish: boolean) => void
   onCancel: () => void
+  /** UX-MK-03: whether the typed answer differs from the saved one. */
+  onDirtyChange: (dirty: boolean) => void
 }
 
 /** Write or edit the answer; publishing shows it under the question on the product page. */
-function AnswerForm({ question, pending, error, onSubmit, onCancel }: AnswerFormProps) {
+function AnswerForm({ question, pending, error, onSubmit, onCancel, onDirtyChange }: AnswerFormProps) {
   const t = useT()
   const id = useId()
   const [text, setText] = useState(question.answer ?? '')
   const [empty, setEmpty] = useState(false)
   const published = question.status === 'published'
+  const dirty = text !== (question.answer ?? '')
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange])
   const message = empty ? t('reviews.q.writeFirst') : error
 
   const send = (publish: boolean) => {
@@ -120,6 +126,7 @@ type CardProps = {
   canFilterProduct: boolean
   onStartAnswer: () => void
   onCancelAnswer: () => void
+  onAnswerDirty: (dirty: boolean) => void
   onAnswer: (answer: string, publish: boolean) => void
   onPublish: () => void
   onReject: () => void
@@ -127,7 +134,7 @@ type CardProps = {
   onOnlyProduct: () => void
 }
 
-function QuestionCard({ question: q, timeZone, canModerate, busy, answering, answerError, canFilterProduct, onStartAnswer, onCancelAnswer, onAnswer, onPublish, onReject, onDelete, onOnlyProduct }: CardProps) {
+function QuestionCard({ question: q, timeZone, canModerate, busy, answering, answerError, canFilterProduct, onStartAnswer, onCancelAnswer, onAnswerDirty, onAnswer, onPublish, onReject, onDelete, onOnlyProduct }: CardProps) {
   const t = useT()
   const badge = questionStatusBadge(q)
   const bangla = askedInBangla(q)
@@ -183,7 +190,7 @@ function QuestionCard({ question: q, timeZone, canModerate, busy, answering, ans
         </div>
       )}
 
-      {answering && <AnswerForm question={q} pending={busy} error={answerError} onSubmit={onAnswer} onCancel={onCancelAnswer} />}
+      {answering && <AnswerForm question={q} pending={busy} error={answerError} onSubmit={onAnswer} onCancel={onCancelAnswer} onDirtyChange={onAnswerDirty} />}
 
       {canModerate && !answering && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('reviews.q.actions')}>
@@ -237,7 +244,17 @@ export function QuestionsPage() {
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(null)
   const busy = answer.isPending || moderate.isPending
 
-  const update = (patch: Partial<QuestionFilters>) =>
+  // UX-MK-03: an open answer with typed text is asked about before another answer, tab, page or product filter drops it.
+  const [answerDirty, setAnswerDirty] = useState(false)
+  const [discard, setDiscard] = useState<{ run: () => void } | null>(null)
+  const leavingRef = useRef(false)
+  const ask = (action: () => void) => {
+    if (answeringId && answerDirty) setDiscard({ run: action })
+    else action()
+  }
+
+  const update = (patch: Partial<QuestionFilters>) => ask(() => apply(patch))
+  const apply = (patch: Partial<QuestionFilters>) =>
     setSearchParams(questionFiltersToSearchParams({ ...filters, search: search.trim(), page: 1, ...patch }), { replace: true })
 
   const urlSearch = filters.search
@@ -250,6 +267,7 @@ export function QuestionsPage() {
   }, [term, urlSearch, setSearchParams])
 
   const rows = questions.data?.items ?? []
+  const answeringName = rows.find((q) => q.id === answeringId)?.name ?? ''
   const pendingCount = questions.data?.pendingCount ?? null
   const productName = filters.product ? (picked?.id === filters.product ? picked.name : (rows.find((q) => q.product.id === filters.product)?.product.name ?? null)) : null
   const filtered = !!(term || filters.product)
@@ -317,10 +335,12 @@ export function QuestionsPage() {
               value={filters.product}
               name={productName}
               canSearch={can('products.view')}
-              onChange={(product) => {
-                setPicked(product)
-                update({ product: product?.id ?? null })
-              }}
+              onChange={(product) =>
+                ask(() => {
+                  setPicked(product)
+                  apply({ product: product?.id ?? null })
+                })
+              }
             />
             <div className="relative min-w-56 flex-1">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -350,19 +370,24 @@ export function QuestionsPage() {
                     answering={answeringId === q.id}
                     answerError={answeringId === q.id ? answerError : undefined}
                     canFilterProduct={!filters.product}
-                    onStartAnswer={() => {
-                      setAnswerError(undefined)
-                      setAnsweringId(q.id)
-                    }}
+                    onStartAnswer={() =>
+                      ask(() => {
+                        setAnswerError(undefined)
+                        setAnsweringId(q.id)
+                      })
+                    }
                     onCancelAnswer={() => setAnsweringId(null)}
+                    onAnswerDirty={setAnswerDirty}
                     onAnswer={(text, publish) => sendAnswer(q, text, publish, true)}
                     onPublish={() => q.answer && sendAnswer(q, q.answer, true, false)}
                     onReject={() => run({ id: q.id, action: 'reject' }, q)}
                     onDelete={() => setDeleting(q)}
-                    onOnlyProduct={() => {
-                      setPicked({ id: q.product.id, name: q.product.name })
-                      update({ product: q.product.id })
-                    }}
+                    onOnlyProduct={() =>
+                      ask(() => {
+                        setPicked({ id: q.product.id, name: q.product.name })
+                        apply({ product: q.product.id })
+                      })
+                    }
                   />
                 ))}
               </ul>
@@ -372,6 +397,21 @@ export function QuestionsPage() {
         </CardContent>
       </Card>
 
+      <UnsavedGuard when={answerDirty} leavingRef={leavingRef} />
+      <ConfirmDialog
+        open={!!discard}
+        onOpenChange={(open) => !open && setDiscard(null)}
+        title={t('reviews.q.discardTitle', { name: answeringName })}
+        description={t('reviews.q.discardText')}
+        confirmLabel={t('reviews.q.discardConfirm')}
+        onConfirm={() => {
+          const action = discard?.run
+          setDiscard(null)
+          setAnsweringId(null)
+          setAnswerDirty(false)
+          action?.()
+        }}
+      />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(open) => {

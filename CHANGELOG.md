@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Marketing, Promotions & Reviews: UI/UX review, module 13 (UX-MK-01 – UX-MK-05)
+
+From the UI/UX review `docs/audit/modules/marketing-ui-ux-improvement.md`. Frontend only: no API or database change, permissions, discount, sending and publishing logic unchanged.
+
+- **Promotion edits survive the other tabs (UX-MK-01)**: *Coupons*, *Redemptions* or *Report* no longer drop unsaved *Details*; leaving with unsaved edits asks first.
+- **Newsletter drafts, tracking settings and the Meta app card ask before leaving with unsaved changes (UX-MK-02).**
+- **A typed answer to a product question is asked about (UX-MK-03)** before *Answer* on another question, a tab, page or product filter drops it, and before leaving.
+- **The post composer, campaign, short link, coupon limit and reject-review windows stay open on a stray click outside (UX-MK-04).**
+- **Required fields are marked (UX-MK-05)** in the promotion, newsletter, campaign and short link forms.
+
 ### Online store (admin): UI/UX review, module 12 (UX-OS-01 – UX-OS-04)
 
 From the UI/UX review `docs/audit/modules/online-store-ui-ux-improvement.md`. Frontend only: no API or database change, permissions, publishing and payment logic unchanged. The page builder was not part of this pass.

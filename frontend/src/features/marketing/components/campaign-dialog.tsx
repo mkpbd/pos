@@ -78,13 +78,14 @@ export function CampaignDialog({ campaign, onClose, onSaved }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{campaign ? t('marketing.editOf', { name: campaign.name }) : t('marketing.newCampaign')}</DialogTitle>
           <DialogDescription>{t('marketing.campaign.dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form id="campaign-form" noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('marketing.campaign.name')} error={errors.name?.message} className="sm:col-span-2">
+          <p className="-mb-2 text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>
+          <FormField label={t('marketing.campaign.name')} error={errors.name?.message} className="sm:col-span-2" required>
             <Input autoFocus maxLength={120} placeholder={t('marketing.campaign.namePlaceholder')} {...form.register('name')} />
           </FormField>
           <div className="flex flex-col gap-1.5 sm:col-span-2">

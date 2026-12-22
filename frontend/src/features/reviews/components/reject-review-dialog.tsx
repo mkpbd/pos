@@ -28,7 +28,7 @@ export function RejectReviewDialog({ review, pending, error, onReject, onClose }
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !pending) onClose() }}>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('reviews.rejectDialog.title')}</DialogTitle>
           <DialogDescription>{t('reviews.rejectDialog.text', { customer: review.customer.name, product: review.product.name })}</DialogDescription>

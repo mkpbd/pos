@@ -1,8 +1,9 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { CopyIcon, ExternalLinkIcon, Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -38,6 +39,8 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
 
   const modeChanged = mode !== settings.mode
   const dirty = modeChanged || appId.trim() !== (settings.meta_app_id ?? '') || secret.trim() !== '' || version.trim() !== settings.graph_version
+  // UX-MK-02: the only form on the social page, so it owns the page's leave guard.
+  const leavingRef = useRef(false)
 
   const check = (): Errors => {
     const found: Errors = {}
@@ -84,6 +87,7 @@ export function MetaAppCard({ settings, connectedPage }: { settings: SocialSetti
 
   return (
     <Card>
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <CardHeader>
         <CardTitle>
           <h2>{t('marketing.metaApp.title')}</h2>

@@ -270,7 +270,7 @@ export function PostComposer({ post, accounts, timeZone, onClose, onSubmitted }:
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
-      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{post ? t('marketing.composer.editPost') : t('marketing.composer.newPost')}</DialogTitle>
           <DialogDescription>

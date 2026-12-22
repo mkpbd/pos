@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { XIcon } from 'lucide-react'
+import { RequiredStar } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
@@ -31,7 +32,7 @@ export function TargetPicker({ scope, value, onChange, disabled, error }: Props)
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium">{noun.label} <span className="font-normal text-muted-foreground">({value.length})</span></span>
+      <span className="flex items-center gap-1 text-sm font-medium">{noun.label}{!disabled && <RequiredStar />} <span className="font-normal text-muted-foreground">({value.length})</span></span>
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label={t(`promotions.target.${scope}.chosen`)}>
           {value.map((x) => (

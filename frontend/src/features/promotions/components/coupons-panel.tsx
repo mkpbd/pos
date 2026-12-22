@@ -80,7 +80,7 @@ function UsageLimitDialog({ promotionId, coupon, onClose }: { promotionId: strin
 
   return (
     <Dialog open={coupon !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{t('promotions.coupons.limitTitle', { code: coupon?.code ?? '' })}</DialogTitle>

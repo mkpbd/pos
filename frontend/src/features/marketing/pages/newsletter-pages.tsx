@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, Loader2Icon, PlusIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -141,6 +142,8 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const isDraft = !campaign || campaign.status === 'draft'
   const dirty = subject !== (campaign?.subject ?? '') || body !== (campaign?.body ?? '')
+  // UX-MK-02: ask before leaving an unsaved draft; saving a new one moves to its own page without asking.
+  const leavingRef = useRef(false)
   const status = campaign ? STATUS[campaign.status] : STATUS.draft
 
   const submit = (e: FormEvent) => {
@@ -156,7 +159,10 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
       {
         onSuccess: (saved) => {
           toast.success(t('marketing.newsletter.draftSaved'))
-          if (!campaign) navigate(`/marketing/newsletter/${saved.id}`, { replace: true, state: { back } })
+          if (!campaign) {
+            leavingRef.current = true
+            navigate(`/marketing/newsletter/${saved.id}`, { replace: true, state: { back } })
+          }
         },
         onError: (error) => setErrors(fieldErrorMap(error)),
       },
@@ -165,6 +171,7 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <UnsavedGuard when={isDraft && dirty} leavingRef={leavingRef} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('marketing.newsletter.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{campaign ? campaign.subject : t('marketing.newsletter.newTitle')}</h1>
@@ -190,10 +197,11 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
           </CardHeader>
           <CardContent>
             <form noValidate onSubmit={submit} aria-label={t('marketing.newsletter.draftForm')} className="flex flex-col gap-4">
-              <FormField label={t('marketing.newsletter.subject')} error={errors.subject}>
+              {isDraft && <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
+              <FormField label={t('marketing.newsletter.subject')} error={errors.subject} required={isDraft}>
                 <Input value={subject} maxLength={MAX_SUBJECT} readOnly={!isDraft} onChange={(e) => setSubject(e.target.value)} />
               </FormField>
-              <FormField label={t('marketing.newsletter.message')} error={errors.body}>
+              <FormField label={t('marketing.newsletter.message')} error={errors.body} required={isDraft}>
                 <Textarea rows={14} className="font-mono text-sm" value={body} readOnly={!isDraft} onChange={(e) => setBody(e.target.value)} />
               </FormField>
               {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
@@ -203,7 +211,7 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
                     {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
                     {t('marketing.newsletter.saveDraft')}
                   </Button>
-                  {campaign && <DeleteDraft id={campaign.id} />}
+                  {campaign && <DeleteDraft id={campaign.id} leavingRef={leavingRef} />}
                 </div>
               )}
             </form>
@@ -226,7 +234,7 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
   )
 }
 
-function DeleteDraft({ id }: { id: string }) {
+function DeleteDraft({ id, leavingRef }: { id: string; leavingRef: RefObject<boolean> }) {
   const back = useBackTo('/marketing/newsletter')
   const t = useT()
   const navigate = useNavigate()
@@ -247,6 +255,7 @@ function DeleteDraft({ id }: { id: string }) {
           remove.mutate(id, {
             onSuccess: () => {
               toast.success(t('marketing.newsletter.draftDeleted'))
+              leavingRef.current = true
               navigate(back)
             },
             onError: (e) => toast.error(errorMessage(e)),

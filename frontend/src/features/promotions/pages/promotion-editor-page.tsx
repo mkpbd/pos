@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, InfoIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { FormField } from '@/components/common/form-field'
+import { FormField, RequiredStar } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -63,13 +64,16 @@ const SHOWN = new Set(['name', 'description', 'type', 'value', 'scope', 'target_
 const TABS = ['details', 'coupons', 'redemptions', 'report'] as const
 type Tab = (typeof TABS)[number]
 
-function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?: Promotion; readOnly: boolean; tillLocked: boolean; onSaved: (saved: Promotion) => void }) {
+function DetailsForm({ promotion, readOnly, tillLocked, leavingRef, onSaved }: { promotion?: Promotion; readOnly: boolean; tillLocked: boolean; leavingRef: RefObject<boolean>; onSaved: (saved: Promotion) => void }) {
   const me = useAuth()
   const t = useT()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency ?? ''
   const save = useSavePromotionMutation()
   const [draft, setDraft] = useState<PromotionDraft>(() => toDraft(promotion, timeZone))
+  // UX-MK-01: the saved form, to tell unsaved edits (guarded on leaving) from what is stored.
+  const [savedKey, setSavedKey] = useState(() => JSON.stringify(draft))
+  const dirty = !readOnly && JSON.stringify(draft) !== savedKey
   const [errors, setErrors] = useState<Errors>({})
   const set = (patch: Partial<PromotionDraft>) =>
     setDraft((d) => {
@@ -95,7 +99,11 @@ function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?:
       { id: promotion?.id, input: toInput(draft, timeZone, promotion?.translations) },
       {
         onSuccess: (saved) => {
-          setDraft(toDraft(saved, timeZone))
+          const next = toDraft(saved, timeZone)
+          setDraft(next)
+          setSavedKey(JSON.stringify(next))
+          // A new promotion moves to its own page: that is not leaving with unsaved edits.
+          if (!promotion) leavingRef.current = true
           onSaved(saved)
         },
         onError: (error) => {
@@ -113,9 +121,11 @@ function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?:
 
   return (
     <form id="promotion-form" noValidate onSubmit={submit}>
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <fieldset disabled={readOnly || save.isPending} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <legend className="sr-only">{t('promotions.editor.details')}</legend>
         <div className="flex flex-col gap-6">
+          {!readOnly && <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
           {(errors.form || other.length > 0) && (
             <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
               {errors.form && <p>{errors.form}</p>}
@@ -128,7 +138,7 @@ function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?:
               <CardDescription>{t('promotions.editor.offerHint')}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <FormField label={t('promotions.editor.name')} error={errors.name} hint={t('promotions.editor.nameHint')}>
+              <FormField label={t('promotions.editor.name')} error={errors.name} hint={t('promotions.editor.nameHint')} required={!readOnly}>
                 <Input maxLength={PROMOTION_NAME_MAX} value={draft.name} onChange={(e) => set({ name: e.target.value })} />
               </FormField>
               <FormField label={t('promotions.editor.description')} error={errors.description} hint={t('promotions.editor.descriptionHint', { length: String(draft.description.length), max: String(PROMOTION_DESCRIPTION_MAX) })}>
@@ -155,6 +165,7 @@ function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?:
                   <FormField
                     label={draft.type === 'percent' ? t('promotions.editor.percentOff') : t('promotions.editor.amountOff', { currency })}
                     error={errors.value}
+                    required={!readOnly}
                     hint={draft.type === 'percent' ? t('promotions.editor.percentHint') : productScope ? t('promotions.editor.perUnitHint') : t('promotions.editor.orderHint')}
                   >
                     <Input inputMode="decimal" value={draft.value} onChange={(e) => set({ value: e.target.value })} />
@@ -191,7 +202,7 @@ function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?:
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>{t('promotions.editor.where')}</CardTitle>
+              <CardTitle className="flex items-center gap-0.5">{t('promotions.editor.where')}{!readOnly && <RequiredStar />}</CardTitle>
             </CardHeader>
             <CardContent>
               <ChannelsField value={draft.channels} onChange={(channels) => set({ channels })} freeShipping={draft.type === 'free_shipping'} disabled={readOnly} tillLocked={tillLocked} error={errors.channels} />
@@ -273,7 +284,7 @@ function DetailsForm({ promotion, readOnly, tillLocked, onSaved }: { promotion?:
   )
 }
 
-function DeleteAction({ promotion }: { promotion: Promotion }) {
+function DeleteAction({ promotion, leavingRef }: { promotion: Promotion; leavingRef: RefObject<boolean> }) {
   const navigate = useNavigate()
   const back = useBackTo('/promotions')
   const t = useT()
@@ -297,6 +308,7 @@ function DeleteAction({ promotion }: { promotion: Promotion }) {
           remove.mutate(promotion.id, {
             onSuccess: () => {
               toast.success(t('promotions.deleted', { name: promotion.name }))
+              leavingRef.current = true
               void navigate(back)
             },
             onError: (error) => {
@@ -350,6 +362,7 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
   const hasCoupons = promotion?.trigger === 'coupon'
   const tab: Tab = promotion && requested && TABS.includes(requested) && (requested !== 'coupons' || hasCoupons) ? requested : 'details'
   const badge = promotion ? stateBadge(promotion.state) : null
+  const leavingRef = useRef(false)
   const onSaved = (saved: Promotion) => {
     if (promotion) {
       toast.success(t('promotions.saved'))
@@ -359,7 +372,7 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
     void navigate(`/promotions/${saved.id}${saved.trigger === 'coupon' ? '?tab=coupons' : ''}`, { replace: true, state: { back } })
   }
 
-  const form = <DetailsForm promotion={promotion} readOnly={!canManage} tillLocked={tillLocked} onSaved={onSaved} />
+  const form = <DetailsForm promotion={promotion} readOnly={!canManage} tillLocked={tillLocked} leavingRef={leavingRef} onSaved={onSaved} />
 
   return (
     <div className="flex flex-col gap-6">
@@ -372,7 +385,7 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
             <Button asChild variant="ghost">
               <Link to={back}><ArrowLeftIcon data-icon="inline-start" /> {t('promotions.all')}</Link>
             </Button>
-            {promotion && canManage && tab === 'details' && <DeleteAction promotion={promotion} />}
+            {promotion && canManage && tab === 'details' && <DeleteAction promotion={promotion} leavingRef={leavingRef} />}
             {canManage && tab === 'details' && (
               <Button type="submit" form="promotion-form">
                 {promotion ? t('promotions.save') : t('promotions.create')}
@@ -401,7 +414,8 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
             <TabsTrigger value="redemptions">{t('promotions.tab.redemptions', { count: String(promotion.redemption_count) })}</TabsTrigger>
             <TabsTrigger value="report">{t('promotions.tab.report')}</TabsTrigger>
           </TabsList>
-          <TabsContent value="details" className="pt-2">{form}</TabsContent>
+          {/* UX-MK-01: Details stays mounted (hidden) on the other tabs, so unsaved edits wait there. */}
+          <TabsContent value="details" forceMount hidden={tab !== 'details'} className="pt-2">{form}</TabsContent>
           {hasCoupons && <TabsContent value="coupons" className="pt-2"><CouponsPanel promotion={promotion} canManage={canManage} /></TabsContent>}
           <TabsContent value="redemptions" className="pt-2"><RedemptionsPanel promotion={promotion} /></TabsContent>
           <TabsContent value="report" className="pt-2"><ReportPanel promotion={promotion} /></TabsContent>

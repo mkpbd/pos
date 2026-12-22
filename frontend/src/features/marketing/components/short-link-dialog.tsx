@@ -117,13 +117,14 @@ export function ShortLinkDialog({ link, campaignId = null, defaultTarget = '', o
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{link ? t('marketing.links.editOf', { code: link.code }) : t('marketing.newShortLink')}</DialogTitle>
           <DialogDescription>{t('marketing.link.dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form id="short-link-form" noValidate onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('marketing.link.page')} error={errors.target_path?.message} className="sm:col-span-2" hint={t('marketing.link.pageHint')}>
+          <p className="-mb-2 text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>
+          <FormField label={t('marketing.link.page')} error={errors.target_path?.message} className="sm:col-span-2" hint={t('marketing.link.pageHint')} required>
             <Input list={listId} autoFocus maxLength={255} placeholder="/p/eid-sale" autoCapitalize="none" spellCheck={false} {...form.register('target_path')} />
           </FormField>
           <datalist id={listId}>
