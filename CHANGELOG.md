@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Accounting: UI/UX review, module 8 (UX-AC-01 – UX-AC-06)
+
+From the UI/UX review `docs/audit/modules/accounting-ui-ux-improvement.md`. Frontend only: no API or database change, permissions and posting unchanged.
+
+- **Unsaved accounting work asks before it is left (UX-AC-01):** a typed manual journal, the opening balances grid, unsaved reconciliation ticks and changed account mapping.
+- **Opening balances ask before a branch switch clears typed amounts (UX-AC-02).**
+- **The new journal marks *Memo* as required and says "Write a memo to post." (UX-AC-03)** when that is the only thing keeping *Post* off.
+- **A reconciliation says why *Finish* is off (UX-AC-04):** the difference is not zero, or the statement edit is not applied yet.
+- **The account and transfer windows mark required fields and keep their fields on a stray click outside (UX-AC-05).**
+- **The journals list offers *Clear filters* when nothing matches (UX-AC-06)**; the date range is kept.
+
 ### Payments & Expenses: UI/UX review, module 7 (UX-PE-01 – UX-PE-04)
 
 From the UI/UX review `docs/audit/modules/payments-expenses-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

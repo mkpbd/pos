@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, CheckIcon, Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -196,6 +197,10 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
   const canUndo = rec.can_undo && can('accounting.manage')
   const busy = saveLines.isPending || act.isPending || update.isPending
   const statementChanged = statementDate !== rec.statement_date || statementBalance.trim() !== rec.statement_balance
+  // UX-AC-01: unsaved ticks are not left without a question (off when the draft is deleted).
+  const leavingRef = useRef(false)
+  // UX-AC-04: why Finish is off, said on the page rather than only in a tooltip.
+  const finishBlocked = !editable || busy ? null : statementChanged ? t('accounting.reconcile.updateFirst') : !live.balanced ? t('accounting.reconcile.finishNeedsZero') : null
 
   const tick = (ids: string[], on: boolean) =>
     setTicked((current) => {
@@ -240,6 +245,7 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
           </>
         )}
       />
+      <UnsavedGuard when={editable && dirty} leavingRef={leavingRef} />
       <Link to="/accounting/reconciliations" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
         <ArrowLeftIcon className="size-4" aria-hidden /> {t('accounting.reconcile.all')}
       </Link>
@@ -247,6 +253,7 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant={rec.status === 'draft' ? 'warning' : 'success'}>{rec.status === 'draft' ? t('accounting.reconcile.draft') : t('accounting.reconcile.statusFinished')}</Badge>
         {rec.status === 'finished' && <span className="text-muted-foreground">{[rec.finished_by, rec.finished_at && dateTime(rec.finished_at)].filter(Boolean).join(', ')}</span>}
+        {finishBlocked && <span className="text-muted-foreground" data-testid="finish-blocked">{finishBlocked}</span>}
       </div>
 
       <div role="status" aria-label={t('accounting.reconcile.figures')} className="grid gap-3 rounded-md border bg-muted/40 p-3 text-sm sm:grid-cols-4">
@@ -354,7 +361,7 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
           if (!action) return
           act.mutate({ id: rec.id, action }, {
             onSuccess: () => {
-              if (action === 'delete') { toast.success(t('accounting.reconcile.draftDeleted')); void navigate('/accounting/reconciliations') } else toast.success(t('accounting.reconcile.reopened'))
+              if (action === 'delete') { leavingRef.current = true; toast.success(t('accounting.reconcile.draftDeleted')); void navigate('/accounting/reconciliations') } else toast.success(t('accounting.reconcile.reopened'))
             },
             onError: (err) => toast.error(errorText(err)),
             onSettled: () => setConfirm(null),

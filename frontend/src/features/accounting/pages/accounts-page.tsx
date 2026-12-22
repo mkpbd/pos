@@ -94,8 +94,9 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
         <DialogTitle>{account ? t('accounting.account.edit', { account: `${account.code} ${accountName(i18n, account)}` }) : t('accounting.account.new')}</DialogTitle>
         {system && <DialogDescription>{t('accounting.account.systemHint')}</DialogDescription>}
       </DialogHeader>
+      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <form id="account-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('accounting.account.code')} error={errors.code}>
+        <FormField label={t('accounting.account.code')} error={errors.code} required>
           <Input maxLength={20} className="font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
         </FormField>
         <FormField label={t('accounting.account.type')} error={errors.type}>
@@ -104,7 +105,7 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
             <SelectContent>{(Object.keys(ACCOUNT_TYPES) as AccountType[]).map((k) => <SelectItem key={k} value={k}>{ACCOUNT_TYPES[k]}</SelectItem>)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label={t('accounting.account.name')} error={errors.name} className="sm:col-span-2">
+        <FormField label={t('accounting.account.name')} error={errors.name} className="sm:col-span-2" required>
           <Input maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         </FormField>
         <FormField label={t('accounting.account.parent')} error={errors.parent_id} className="sm:col-span-2">
@@ -267,7 +268,8 @@ export function ChartOfAccountsPage() {
       {canManage && <TransferDialog open={transferring} onOpenChange={setTransferring} />}
       {canManage && (
         <Dialog open={editing !== undefined} onOpenChange={(o) => { if (!o) setEditing(undefined) }}>
-          <DialogContent className="sm:max-w-lg">
+          {/* UX-AC-05: a stray click outside does not throw the account away; Cancel, × and Esc still close. */}
+          <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
             {editing !== undefined && <AccountForm account={editing} accounts={accounts.data ?? []} onDone={() => setEditing(undefined)} />}
           </DialogContent>
         </Dialog>

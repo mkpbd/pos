@@ -5,6 +5,7 @@ import { ArrowLeftIcon, DownloadIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Ic
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { PaginationBar } from '@/components/common/pagination-bar'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -126,6 +127,9 @@ export function JournalsPage() {
   })
   const filter = (key: 'from' | 'to' | 'source' | 'account' | 'branch' | 'q') => (value: string) => setFilters({ [key]: value, page: '1' })
   const branchName = (id: string) => me.branches.find((b) => b.id === id)?.name ?? t('accounting.otherBranch')
+  // UX-AC-06: a filter that matches nothing says so, and Clear filters keeps the date range.
+  const filtered = search.trim() !== '' || source !== ALL || accountId !== ALL || branchId !== ALL
+  const clearFilters = () => setFilters({ source: ALL, account: ALL, branch: ALL, q: '', page: '1' })
 
   return (
     <div className="flex flex-col gap-6">
@@ -176,7 +180,9 @@ export function JournalsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('accounting.journals.empty')} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('accounting.journals.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
@@ -359,6 +365,9 @@ export function NewJournalPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const pending = useRef<{ fingerprint: string; key: string } | null>(null)
   const totals = draftTotals(lines)
+  // UX-AC-01: a typed journal is not left without a question; off once it is posted.
+  const leavingRef = useRef(false)
+  const dirty = memo.trim() !== '' || lines.some((l) => l.accountId !== '' || l.debit.trim() !== '' || l.credit.trim() !== '' || l.description.trim() !== '')
   const setLine = (i: number, patch: Partial<DraftLine>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...patch } : l)))
 
   const submit = (e: React.FormEvent) => {
@@ -368,7 +377,7 @@ export function NewJournalPage() {
     const fingerprint = JSON.stringify(input)
     if (pending.current?.fingerprint !== fingerprint) pending.current = { fingerprint, key: crypto.randomUUID() }
     create.mutate({ input, idempotencyKey: pending.current.key }, {
-      onSuccess: (j) => { pending.current = null; toast.success(t('accounting.journal.posted', { number: j.number })); void navigate(`/accounting/journals/${j.id}`) },
+      onSuccess: (j) => { pending.current = null; leavingRef.current = true; toast.success(t('accounting.journal.posted', { number: j.number })); void navigate(`/accounting/journals/${j.id}`) },
       onError: (err) => { if (!isRetryable(err)) pending.current = null; setErrors(bookErrors(err)) },
     })
   }
@@ -376,7 +385,9 @@ export function NewJournalPage() {
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader description={t('accounting.journal.newDescription')} />
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label={t('accounting.col.date')} error={errors.date}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value || date)} />
@@ -390,7 +401,7 @@ export function NewJournalPage() {
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label={t('accounting.memo')} error={errors.memo}>
+          <FormField label={t('accounting.memo')} error={errors.memo} required>
             <Input maxLength={255} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder={t('accounting.journal.memoPlaceholder')} />
           </FormField>
         </div>
@@ -432,12 +443,14 @@ export function NewJournalPage() {
         {totals.invalid && <p className="text-sm text-muted-foreground">{t('accounting.journal.lineRule')}</p>}
         {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={!totals.ready || !memo.trim() || create.isPending}>
             {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
             {t('accounting.journal.post')}
           </Button>
           <Button type="button" variant="outline" asChild><Link to="/accounting/journals">{t('common.cancel')}</Link></Button>
+          {/* UX-AC-03: the one requirement the balance line does not explain. */}
+          {totals.ready && !memo.trim() && <p className="text-sm text-muted-foreground" data-testid="journal-memo-needed">{t('accounting.journal.memoNeeded')}</p>}
         </div>
       </form>
     </div>

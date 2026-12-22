@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -60,6 +61,8 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
     accounts.filter((a) => a.id === current || (a.is_active && a.type === p.type && (!p.money || a.is_money)))
 
   const saved = initialChoices(data.mappings)
+  const leavingRef = useRef(false)
+  // UX-AC-01: leaving unsaved mapping changes asks first (Save or Undo changes turns it off).
   const dirty = Object.keys(choices).length !== Object.keys(saved).length || Object.entries(choices).some(([k, v]) => saved[k] !== v)
   const set = (key: string, value: string) =>
     setChoices((c) => {
@@ -133,6 +136,7 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
+      <UnsavedGuard when={canEdit && dirty} leavingRef={leavingRef} />
       {GROUPS.map((group) => {
         const list = [...group.purposes.flatMap((k) => purposes.get(k) ?? []), ...(group.key === 'expenses' ? categories : [])]
         if (list.length === 0) return null

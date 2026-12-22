@@ -54,23 +54,24 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
         <DialogTitle>{t('accounting.transfer.title')}</DialogTitle>
         <DialogDescription>{t('accounting.transfer.description')}</DialogDescription>
       </DialogHeader>
+      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <form id="transfer-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('accounting.transfer.from')} error={errors.from_account_id}>
+        <FormField label={t('accounting.transfer.from')} error={errors.from_account_id} required>
           <Select value={draft.fromId} onValueChange={(v) => set({ fromId: v })}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.fromAccount')}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.leaves')} /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.fromAccount')} aria-required><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.leaves')} /></SelectTrigger>
             <SelectContent>{options(money, i18n)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label={t('accounting.transfer.to')} error={errors.to_account_id}>
+        <FormField label={t('accounting.transfer.to')} error={errors.to_account_id} required>
           <Select value={draft.toId} onValueChange={(v) => set({ toId: v })}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.toAccount')}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.goesTo')} /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.toAccount')} aria-required><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.goesTo')} /></SelectTrigger>
             <SelectContent>{options(money, i18n)}</SelectContent>
           </Select>
         </FormField>
-        <FormField label={t('accounting.transfer.amount')} error={errors.amount}>
+        <FormField label={t('accounting.transfer.amount')} error={errors.amount} required>
           <Input inputMode="decimal" className="text-right font-mono" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
         </FormField>
-        <FormField label={t('accounting.col.date')} error={errors.date}>
+        <FormField label={t('accounting.col.date')} error={errors.date} required>
           <Input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} />
         </FormField>
         <FormField label={t('accounting.branch')} error={errors.branch_id}>
@@ -82,7 +83,7 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label={t('accounting.memo')} error={errors.memo}>
+        <FormField label={t('accounting.memo')} error={errors.memo} required>
           <Input maxLength={255} value={draft.memo} onChange={(e) => set({ memo: e.target.value })} placeholder={t('accounting.transfer.memoPlaceholder')} />
         </FormField>
         <FormField label={t('accounting.transfer.fee')} error={errors.fee_amount}>
@@ -111,7 +112,8 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
 export function TransferDialog({ open, onOpenChange, fromId }: { open: boolean; onOpenChange: (open: boolean) => void; fromId?: string }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">{open && <TransferForm fromId={fromId} onDone={() => onOpenChange(false)} />}</DialogContent>
+      {/* UX-AC-05: a stray click outside keeps the typed transfer; Cancel, × and Esc still close. */}
+      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => e.preventDefault()}>{open && <TransferForm fromId={fromId} onDone={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   )
 }

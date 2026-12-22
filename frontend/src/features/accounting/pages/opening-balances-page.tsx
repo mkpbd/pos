@@ -2,8 +2,10 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -31,6 +33,12 @@ function amountsOf(current: JournalDetail | null): Amounts {
   return out
 }
 
+/** Whether typed amounts differ from the ones the grid started from (blank and whitespace alike). */
+function amountsChanged(a: Amounts, b: Amounts): boolean {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].some((id) =>
+    (a[id]?.debit ?? '').trim() !== (b[id]?.debit ?? '').trim() || (a[id]?.credit ?? '').trim() !== (b[id]?.credit ?? '').trim())
+}
+
 /** /accounting/opening-balances — balances carried in from before, posted as one `opening` journal per branch (or the organization). */
 export function OpeningBalancesPage() {
   const accounts = useAccountsQuery()
@@ -52,8 +60,15 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
   const { t, money: formatMoney } = i18n
   const currency = me.organization?.base_currency
   const save = useOpeningBalancesMutation()
-  const [date, setDate] = useState(current?.date ?? todayIso())
-  const [amounts, setAmounts] = useState<Amounts>(() => amountsOf(current))
+  const [start] = useState(() => ({ date: current?.date ?? todayIso(), amounts: amountsOf(current) }))
+  const [date, setDate] = useState(start.date)
+  const [amounts, setAmounts] = useState<Amounts>(start.amounts)
+  // UX-AC-01 / UX-AC-02: typed amounts are not lost to a link or a branch switch without a question.
+  const dirty = date !== start.date || amountsChanged(amounts, start.amounts)
+  const leavingRef = useRef(false)
+  const [switchTo, setSwitchTo] = useState<string | null>(null)
+  const branchLabel = (id: string) => (id === NONE ? t('accounting.noBranch') : (me.branches.find((b) => b.id === id)?.name ?? t('accounting.otherBranch')))
+  const chooseBranch = (id: string) => { if (id === branchId) return; if (dirty) setSwitchTo(id); else onBranch(id) }
   const [errors, setErrors] = useState<Record<string, string>>({})
   const pending = useRef<{ fingerprint: string; key: string } | null>(null)
 
@@ -80,6 +95,7 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
       onSuccess: (j) => {
         pending.current = null
         if (j) {
+          leavingRef.current = true
           toast.success(t('accounting.opening.posted', { number: j.number }))
           void navigate(`/accounting/journals/${j.id}`)
         } else toast.success(t('accounting.opening.cleared'))
@@ -91,6 +107,7 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader description={t('accounting.opening.description')} />
+      <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       {current && (
         <p className="text-sm text-muted-foreground" data-testid="opening-current">
           {rich(t('accounting.opening.inForce', { date: current.date }), { journal: <Link to={`/accounting/journals/${current.id}`} className="font-mono underline underline-offset-4">{current.number}</Link> })}
@@ -102,7 +119,7 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value || date)} />
           </FormField>
           <FormField label={t('accounting.branch')} error={errors.branch_id}>
-            <Select value={branchId} onValueChange={onBranch}>
+            <Select value={branchId} onValueChange={chooseBranch}>
               <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
@@ -151,6 +168,14 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
           {t('accounting.opening.post')}
         </Button>
       </form>
+      <ConfirmDialog
+        open={switchTo !== null}
+        onOpenChange={(o) => !o && setSwitchTo(null)}
+        title={t('accounting.opening.switchTitle', { branch: switchTo === null ? '' : branchLabel(switchTo) })}
+        description={t('accounting.opening.switchText')}
+        confirmLabel={t('accounting.opening.switch')}
+        onConfirm={() => { const id = switchTo; setSwitchTo(null); if (id !== null) onBranch(id) }}
+      />
     </div>
   )
 }
