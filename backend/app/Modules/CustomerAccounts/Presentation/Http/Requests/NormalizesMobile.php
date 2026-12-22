@@ -34,6 +34,6 @@ trait NormalizesMobile
      */
     public function messages(): array
     {
-        return ['phone.regex' => 'Enter a Bangladeshi mobile number, e.g. 01712345678.'];
+        return ['phone.regex' => __('Enter a Bangladeshi mobile number, e.g. 01712345678.')];
     }
 }

@@ -355,5 +355,10 @@
     "Enter the address of your SMS gateway to send real messages.": "আসল মেসেজ পাঠাতে আপনার SMS গেটওয়ের ঠিকানা লিখুন।",
     "The gateway address must start with https://.": "গেটওয়ের ঠিকানা https:// দিয়ে শুরু হতে হবে।",
     "Parameter names may use letters, digits and _ . - [ ] (up to 40).": "প্যারামিটারের নামে অক্ষর, সংখ্যা এবং _ . - [ ] ব্যবহার করা যায় (সর্বোচ্চ 40)।",
-    "Each extra parameter value is a text of up to 200 characters.": "প্রতিটি অতিরিক্ত প্যারামিটারের মান সর্বোচ্চ 200 অক্ষরের লেখা।"
+    "Each extra parameter value is a text of up to 200 characters.": "প্রতিটি অতিরিক্ত প্যারামিটারের মান সর্বোচ্চ 200 অক্ষরের লেখা।",
+    "You can order at most :max of a product.": "একটি পণ্য সর্বোচ্চ :maxটি অর্ডার করা যায়।",
+    "This product is not available.": "এই পণ্যটি এখন পাওয়া যাচ্ছে না।",
+    "The current password is incorrect.": "বর্তমান পাসওয়ার্ড ভুল।",
+    "This password reset link is invalid or has expired. Please request a new one.": "পাসওয়ার্ড রিসেটের এই লিংকটি ভুল বা মেয়াদোত্তীর্ণ। নতুন লিংক চেয়ে নিন।",
+    "Choose one of the pickup points.": "পিকআপ পয়েন্টগুলোর একটি বেছে নিন।"
 }

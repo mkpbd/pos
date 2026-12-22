@@ -1500,6 +1500,8 @@ Languages `en` (base: the base columns hold English) and `bn` (ADR-011). Field n
 | HTML shell (storefront pages), sitemaps | `?lang=` > `lang` cookie > `default_locale` | Shell answers carry `Vary: Cookie`. The `lang` cookie is written by the SPA (plain text, excluded from encryption, not HttpOnly). |
 | Staff API, console, queued jobs | — | Always English (base values). |
 
+SF-01: the resolved language is also Laravel's locale for the storefront request, so field messages of a `422 VALIDATION_FAILED` (`error.details`) come in that language (`lang/bn/validation.php`, `lang/bn.json`), as they do for staff (BN1). Error codes, statuses and response shapes are unchanged; English and requests without `lang` on an English store get the same texts as before. E-mails are not affected (queued jobs run in the default locale; the form-submission e-mail to staff is built in the default locale).
+
 **Store languages** — `GET · PATCH /storefront/settings` (`storefront.view` · `storefront.manage`; audited):
 
 | Field | Type | Default | Rules |

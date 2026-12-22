@@ -12,6 +12,7 @@ use App\Modules\Storefront\Infrastructure\Models\StorefrontDomain;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontSettings;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -28,6 +29,11 @@ use Symfony\Component\HttpFoundation\Response;
  * from `?lang=`, then the `lang` cookie, then the store's `default_locale`; a missing,
  * unknown or disabled language means the default (`en` while Bangla is off). Every answer
  * carries `Content-Language`.
+ *
+ * SF-01: the same language is Laravel's locale for the request, so the server's messages
+ * (validation, lang/bn) follow the shopper's language as they do for staff (ApplyStaffLocale).
+ * The previous locale is restored afterwards. Queued jobs (the shop's e-mails) still run in
+ * the default locale, and stored data never depends on it.
  */
 class ResolveStorefront
 {
@@ -79,6 +85,8 @@ class ResolveStorefront
             $requested = $request->cookie('lang');
         }
         $this->locale->configure($bangla, $default, LocaleContext::resolve($requested, $bangla, $default), (bool) ($settings->bangla_digits ?? false));
+        $previousLocale = App::getLocale();
+        App::setLocale($this->locale->current());
 
         // B22c: a phone preview link (`?preview_token=`) opens the draft of its one document for
         // this request; an unknown, expired, revoked or another store's token leaves the published store.
@@ -103,6 +111,7 @@ class ResolveStorefront
         } finally {
             $this->context->setOrganization(null);
             $this->locale->reset();
+            App::setLocale($previousLocale);
             $this->previewLinks->close();
         }
     }

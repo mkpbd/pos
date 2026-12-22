@@ -368,7 +368,9 @@ class StaffLocaleTest extends TestCase
         $admin->forceFill(['locale' => 'bn'])->save();
         $this->actingAsUser($admin);
 
-        $this->getJson('http://shop.example.test/api/v1/store/geo/districts?division=abc&lang=bn', ['X-Locale' => 'bn'])
+        // SF-01: the shopper's own `?lang=bn` does make these Bangla (ShopperMessageLanguageTest); the staff
+        // user's language and X-Locale never do.
+        $this->getJson('http://shop.example.test/api/v1/store/geo/districts?division=abc', ['X-Locale' => 'bn'])
             ->assertStatus(422)
             ->assertJsonPath('error.details.division.0', 'The division field must be an integer.');
         // BN3b: shopper requests whose field names now have a Bangla word for staff stay English.

@@ -111,7 +111,7 @@ class CustomerProfile
     {
         $hasPassword = $account->password !== null && $account->password !== '';
         if ($hasPassword && ($current === null || ! Hash::check($current, $account->password))) {
-            throw ValidationException::withMessages(['current_password' => ['The current password is incorrect.']]);
+            throw ValidationException::withMessages(['current_password' => [__('The current password is incorrect.')]]);
         }
 
         $account->forceFill(['password' => $new])->save();

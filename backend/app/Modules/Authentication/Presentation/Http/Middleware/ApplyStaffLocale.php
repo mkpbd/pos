@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  * - staff routes (`auth:sanctum`): the signed-in user's `locale`;
  * - the public staff sign-in routes (`auth.*`: sign-in, two-factor, password reset, PIN):
  *   the `X-Locale: en|bn` header when present;
- * - everything else (storefront, public, webhooks) is left alone.
+ * - everything else (storefront, public, webhooks) is left alone; the storefront uses the
+ *   shopper's own `?lang=` instead (ResolveStorefront, SF-01).
  * The previous locale is restored after the response. Stored data never depends on it: the
  * application writes no translated text (only framework messages are translated), and queued
  * jobs run in the default locale (AuthenticationServiceProvider).

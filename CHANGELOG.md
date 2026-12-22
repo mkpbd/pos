@@ -4,6 +4,13 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Public storefront: audit fix, module 17 (SF-01)
+
+From the module audit `docs/audit/modules/storefront-audit.md`.
+
+- **Form messages on a Bangla store are in Bangla (SF-01).** When the server turned down a value (an e-mail that already has an account, a wrong current password, an expired reset link, a cart quantity, a saved address or pickup point at checkout, order tracking fields), the message under the field stayed in English while the rest of the page was Bangla. Storefront requests now use the shopper's language (`?lang=`) for the server's messages, the shop's own literal messages go through the translator with Bangla texts, and the shopper fields have Bangla names. English is unchanged. E-mails are not affected; the form-submission e-mail to staff is now explicitly built in the default language.
+- **Upgrade:** nothing to do (no migration).
+
 ### Administration & Platform: audit fixes, module 16 (AP-01 – AP-02)
 
 From the module audit `docs/audit/modules/administration-platform-audit.md`.

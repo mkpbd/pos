@@ -88,7 +88,7 @@ class PasswordResets
                 && now()->subMinutes(self::VALID_MINUTES)->lt($row->created_at)
                 && $account !== null && $account->isActive();
             if (! $valid) {
-                throw ValidationException::withMessages(['token' => ['This password reset link is invalid or has expired. Please request a new one.']]);
+                throw ValidationException::withMessages(['token' => [__('This password reset link is invalid or has expired. Please request a new one.')]]);
             }
 
             DB::table('customer_password_reset_tokens')->where('organization_id', $organizationId)->where('email', $email)->delete();

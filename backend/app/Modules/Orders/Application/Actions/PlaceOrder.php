@@ -516,7 +516,7 @@ class PlaceOrder
     {
         $pickup = $this->pickupPoints->find($pickupPointId);
         if ($pickup === null || ! $pickup['is_active']) {
-            throw ValidationException::withMessages(['pickup_point_id' => ['Choose one of the pickup points.']]);
+            throw ValidationException::withMessages(['pickup_point_id' => [__('Choose one of the pickup points.')]]);
         }
         $store = $this->branches->store($pickup['store_id'], $organizationId);
         if ($store === null || ! $store['is_active'] || ! $store['branch_is_active']) {
@@ -540,7 +540,7 @@ class PlaceOrder
     {
         if ($customer !== null && isset($data['shipping_address_id'])) {
             if ($saved === null) {
-                throw ValidationException::withMessages(['shipping_address_id' => ['Choose one of your saved addresses.']]);
+                throw ValidationException::withMessages(['shipping_address_id' => [__('Choose one of your saved addresses.')]]);
             }
 
             return [
@@ -561,7 +561,7 @@ class PlaceOrder
         // TH1: without a division (optional or hidden at checkout) the district's own is used.
         $divisionId = isset($address['division_id']) ? (int) $address['division_id'] : ($this->geo->divisionOf($districtId) ?? 0);
         if (! $this->geo->districtInDivision($districtId, $divisionId)) {
-            throw ValidationException::withMessages(['address.district_id' => ['The district is not in the selected division.']]);
+            throw ValidationException::withMessages(['address.district_id' => [__('The district is not in the selected division.')]]);
         }
         $names = $this->geo->names([$divisionId], [$districtId]);
 

@@ -127,7 +127,7 @@ class PhoneAccountController
     private function phone(string $input): string
     {
         return BangladeshMobile::normalize($input)
-            ?? throw ValidationException::withMessages(['phone' => ['Enter a Bangladeshi mobile number, e.g. 01712345678.']]);
+            ?? throw ValidationException::withMessages(['phone' => [__('Enter a Bangladeshi mobile number, e.g. 01712345678.')]]);
     }
 
     private static function alreadySignedIn(): BusinessRuleViolation

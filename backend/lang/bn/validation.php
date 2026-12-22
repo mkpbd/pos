@@ -1102,6 +1102,22 @@ return [
         'contrast' => 'কনট্রাস্ট',
         'saturation' => 'রঙের গাঢ়ত্ব',
         'confirm_replace' => 'আগের ছবি বদলানোর নিশ্চিতকরণ',
+        // SF-01: the online store (cart, account, addresses, checkout, order tracking, payment claims)
+        'recipient_name' => 'প্রাপকের নাম',
+        'address_line' => 'ঠিকানা',
+        'division_id' => 'বিভাগ',
+        'postcode' => 'পোস্টকোড',
+        'is_default_shipping' => 'ডিফল্ট ডেলিভারি ঠিকানা',
+        'is_default_billing' => 'ডিফল্ট বিলিং ঠিকানা',
+        'shipping_address_id' => 'ডেলিভারি ঠিকানা',
+        'pickup_point_id' => 'পিকআপ পয়েন্ট',
+        'save_address' => 'ঠিকানা সেভ করা',
+        'items.*.variant_id' => 'পণ্য',
+        'number' => 'নম্বর',
+        'sender_phone' => 'যে নম্বর থেকে টাকা পাঠানো হয়েছে',
+        'transaction_id' => 'ট্রানজেকশন আইডি',
+        'q' => 'খোঁজ',
+        'category' => 'ক্যাটাগরি',
     ],
 
 ];

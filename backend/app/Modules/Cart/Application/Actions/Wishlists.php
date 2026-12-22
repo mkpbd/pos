@@ -50,7 +50,7 @@ class Wishlists
     {
         if (! $this->isValid($productId, $variantId)) {
             throw ValidationException::withMessages([
-                $variantId !== null && $this->isValid($productId, null) ? 'variant_id' : 'product_id' => ['This product is not available.'],
+                $variantId !== null && $this->isValid($productId, null) ? 'variant_id' : 'product_id' => [__('This product is not available.')],
             ]);
         }
 

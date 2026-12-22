@@ -54,13 +54,13 @@ class SendFormSubmissionNotifications implements ShouldQueue
 
             if ($event->notifyEmail !== null) {
                 try {
-                    Notification::route('mail', $event->notifyEmail)->notify(new FormSubmissionEmail(
+                    Notification::route('mail', $event->notifyEmail)->notify((new FormSubmissionEmail(
                         $this->storefront->settings()->site_name,
                         $submission->form_title,
                         array_map(fn (array $field) => ['label' => $field['label'], 'value' => FormAnswers::text($submission->values[$field['id']] ?? null)], $submission->fields),
                         $submission->reply_to,
                         $submission->page_path,
-                    ));
+                    ))->locale((string) config('app.locale')));
                 } catch (Throwable $e) {
                     Log::warning('Form submission e-mail failed', ['submission_id' => $submission->id, 'error' => $e->getMessage()]);
                 }

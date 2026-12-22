@@ -145,6 +145,8 @@ class StoreBuilderFormsTest extends TestCase
                 && in_array('Size: Large', $message->introLines, true)
                 && $message->subject === 'New form submission: Book a fitting';
         });
+        // SF-01: sent while the shopper's request runs, in Bangla for the third one: built in the default locale all the same.
+        $this->assertSame(['en', 'en', 'en'], Notification::sent(new AnonymousNotifiable, FormSubmissionEmail::class)->map(fn (FormSubmissionEmail $mail) => $mail->locale)->all());
 
         // The published page never shows the address.
         $this->assertStringNotContainsString('owner@example.com', (string) $this->getJson(self::STORE.'/builder/pages/home')->assertOk()->getContent());

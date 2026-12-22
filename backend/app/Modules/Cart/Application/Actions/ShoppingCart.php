@@ -323,10 +323,10 @@ class ShoppingCart
             throw new BusinessRuleViolation('OUT_OF_STOCK', 'This product is out of stock.');
         }
         if (! $variant['allow_decimal'] && ! Decimal::isWhole($quantity)) {
-            throw ValidationException::withMessages(['quantity' => ['This product is sold in whole units.']]);
+            throw ValidationException::withMessages(['quantity' => [__('This product is sold in whole units.')]]);
         }
         if (Decimal::compare($quantity, CartRules::MAX_QUANTITY) > 0) {
-            throw ValidationException::withMessages(['quantity' => ['You can order at most '.CartRules::MAX_QUANTITY.' of a product.']]);
+            throw ValidationException::withMessages(['quantity' => [__('You can order at most :max of a product.', ['max' => CartRules::MAX_QUANTITY])]]);
         }
         $max = $variant['max_quantity'];
         if ($max !== null && Decimal::compare($quantity, $max) > 0) {

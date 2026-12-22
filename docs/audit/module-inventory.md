@@ -29,11 +29,55 @@ Discovered from source on 2026-12-21 (branch `phase-8-ai`). Sources:
 | 14 | Content & Media | CMS pages, blog, FAQ, contact messages, newsletter subscribers, form submissions, media library | `content`, `media` | Cms 43, Media 6 | 7 + 1 | Storefront | **Fixes 1–2 done** ([report](modules/content-media-audit.md)) |
 | 15 | Imports & Exports | Import jobs (products, prices, customers, …), import detail/errors, list exports | `imports`, `exports` | Imports 8 | 2 | Products, Customers, Suppliers | **Fixes 1–4 done** ([report](modules/imports-exports-audit.md)) |
 | 16 | Administration & Platform | Branches/stores, users, roles & permissions, organization settings, SMS, webhooks, audit log, sign-ins, platform organizations, system status/errors, profile, 2FA, login/register/password reset, notifications, translations | `branches`, `users`, `roles`, `organization`, `sms`, `webhooks`, `audit`, `platform`, `system`, `profile`, `auth`, `notifications`, `translations` | Branches 7, Users 13, Organizations 7, Sms 4, Webhooks 9, Audit 0*, Authentication 22, System 13, Notifications 4, Geography 6 | 2 + 8 + 1 + 3 + 2 + 1 + 2 + 2 + 1 + 3 | — (foundation for all) | **Fixes 1–2 done** ([report](modules/administration-platform-audit.md)) |
-| 17 | Public storefront (customer site) | Shop pages, product pages, cart, checkout, customer account, order tracking | `frontend/src/storefront` | Storefront (public), Cart 12, CustomerAccounts 19, Reviews (public) | 4 + 2 | Online store admin, Orders, Payments | Pending |
+| 17 | Public storefront (customer site) | Shop pages, product pages, cart, checkout, customer account, order tracking | `frontend/src/storefront` | Storefront (public), Cart 12, CustomerAccounts 19, Reviews (public) | 4 + 2 | Online store admin, Orders, Payments | **Fix 1 done** ([report](modules/storefront-audit.md)) |
 
 \* Audit has no routes of its own: the audit-log endpoints live in another module's route file.
 
 `Shared` (103 PHP files: Money/Decimal value objects, ApiResponse, tenancy, TenantUnique, exports) is cross-cutting. It is reviewed together with each module that uses it, not as a module of its own.
+
+## Audit wrap-up (2026-12-22)
+
+All 17 modules are audited, and every finding was approved and fixed, one commit per module on `phase-8-ai`. Each report has the evidence, the fix as built and the tests that were run.
+
+| # | Module | Findings (High / Medium / Low) | Codes | Commit |
+|---|---|---|---|---|
+| 1 | Product & Catalog | 1 / 4 / 4 | PC-01 – PC-09 | `7be3ca29` |
+| 2 | Suppliers | 1 / 2 / 6 | SU-01 – SU-09 | `8fd0711b` |
+| 3 | Purchasing & Procurement | 2 / 1 / 1 | PU-01 – PU-04 | `7b21efa5` |
+| 4 | Inventory | 2 / 1 / 1 | IN-01 – IN-04 | `abb10ed9` |
+| 5 | POS & Sales | 0 / 1 / 2 | PS-01 – PS-03 | `40156e9b` |
+| 6 | Customers, Loyalty & Gift cards | 0 / 1 / 3 | CL-01 – CL-04 | `f9a9618b` |
+| 7 | Payments & Expenses | 0 / 0 / 3 | PE-01 – PE-03 | `08d4671f` |
+| 8 | Accounting | 0 / 1 / 1 | AC-01 – AC-02 | `f0206066` |
+| 9 | Reports, Dashboard & AI | 0 / 0 / 2 | RD-01 – RD-02 | `0fcffe1c` |
+| 10 | HR & Payroll | 0 / 1 / 1 | HR-01 – HR-02 | `44749a2f` |
+| 11 | Web orders & Shipping | 0 / 1 / 1 | WS-01 – WS-02 | `d855658a` |
+| 12 | Online store (admin) | 1 / 1 / 0 | OS-01 – OS-02 | `99b4678b` |
+| 13 | Marketing, Promotions & Reviews | 0 / 1 / 1 | MK-01 – MK-02 | `db57dec7` |
+| 14 | Content & Media | 0 / 0 / 2 | CM-01 – CM-02 | `38db4854` |
+| 15 | Imports & Exports | 1 / 1 / 2 | IE-01 – IE-04 | `9c288e87` |
+| 16 | Administration & Platform | 0 / 0 / 2 | AP-01 – AP-02 | `dfac85ba` |
+| 17 | Public storefront | 0 / 1 / 0 | SF-01 | this commit |
+| | **Total** | **8 / 17 / 32 (57)** | | |
+
+**Recurring themes.**
+- Branch scope gaps for branch-limited users: imports, till promotions, store settings, stock.
+- Lost updates and concurrency: product prices, purchasing, stock.
+- Day filters in UTC instead of the shop's timezone.
+- List filters lost on navigation; they are now kept in the URL.
+- Refusals and field messages not in the user's language (Bangla).
+
+**Left open on purpose (needs a decision or an operator).**
+1. **Stock movements date filter** (module 4, `Inventory\StockController`) still uses UTC days, as the audit log did before AP-01. It is a one-line follow-up; it was left alone because module 4 was closed.
+2. **Migration `2027_01_25_100000_add_resume_to_newsletter_campaigns`** (CM-01) has run only on `pos_test`, not on the dev database `pos`. Run `php artisan migrate` when ready.
+3. **Reviewed manual SQL, never run:**
+   - making newsletter campaigns that were already stuck resumable (Content & Media report, section 8);
+   - a read-only review of earlier opening stock imports in multi-branch organizations (Imports & Exports report, IE-01).
+4. **Not checked:**
+   - in a real browser or with Playwright (off unless requested);
+   - the full repository suites. Each fix ran the affected modules' backend suites, and the frontend checks when the frontend changed.
+5. **`Shared/Tests/Feature/RouteGuardsTest` fails, and did before the audit's last change.** Three routes added on 2026-12-20 are not in its lists: `store/geo/thanas` and `geography/thanas` (TH1), and `courier-webhooks/{courierId}` (SHIP1). Each needs adding to the right list with its reason. Details: storefront report, section 8.
+6. **Bangla manuals** (`docs/USER_MANUAL.bn.md`, `docs/manual/*.bn.md`) are not updated for the audit fixes; they are deferred until requested.
 
 ## Proposed audit order
 
