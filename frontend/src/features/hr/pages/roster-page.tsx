@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, Loader2Icon, SaveIcon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
+import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -80,7 +82,7 @@ function CopyDialog({ open, branchId, from, onClose }: { open: boolean; branchId
 }
 
 /** The week grid: employees × days; managers pick a shift / day off per cell and save the changes together. */
-function RosterEditor({ grid, canManage }: { grid: RosterGrid; canManage: boolean }) {
+function RosterEditor({ grid, canManage, onUnsaved }: { grid: RosterGrid; canManage: boolean; onUnsaved: (count: number) => void }) {
   const t = useT()
   const { date } = useI18n()
   const save = useSaveRosterMutation()
@@ -88,6 +90,8 @@ function RosterEditor({ grid, canManage }: { grid: RosterGrid; canManage: boolea
   const shifts = new Map(grid.shifts.map((s) => [s.id, s]))
   const usable = grid.shifts.filter((s) => s.is_active)
   const changes = changedCells(grid, draft)
+  // UX-HR-01: the page needs the count to ask before a week or branch change drops them.
+  useEffect(() => onUnsaved(changes.length), [changes.length, onUnsaved])
 
   const valueOf = (employeeId: string, day: string): DraftCell => {
     const key = cellKey(employeeId, day)
@@ -198,6 +202,11 @@ export function RosterPage() {
   const to = addDaysIso(from, 6)
   const grid = useRosterQuery(branchId, from, to)
   const canManage = can('attendance.manage')
+  // UX-HR-01: unsaved cells are not dropped by the week buttons, the branch list or a link without a question.
+  const [unsaved, setUnsaved] = useState(0)
+  const [pending, setPending] = useState<(() => void) | null>(null)
+  const leavingRef = useRef(false)
+  const ask = (go: () => void) => { if (unsaved > 0) setPending(() => go); else go() }
 
   return (
     <HrPage
@@ -213,15 +222,15 @@ export function RosterPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label>{t('hr.field.branch')}</Label>
-          <BranchSelect value={branchId} onChange={setBranchId} label={t('hr.field.branch')} />
+          <BranchSelect value={branchId} onChange={(id) => { if (id !== branchId) ask(() => setBranchId(id)) }} label={t('hr.field.branch')} />
         </div>
         <div className="flex items-center gap-1" role="group" aria-label={t('hr.roster.week')}>
-          <Button variant="outline" size="icon" aria-label={t('hr.roster.prevWeek')} onClick={() => setFrom(addDaysIso(from, -7))}><ChevronLeftIcon /></Button>
+          <Button variant="outline" size="icon" aria-label={t('hr.roster.prevWeek')} onClick={() => ask(() => setFrom(addDaysIso(from, -7)))}><ChevronLeftIcon /></Button>
           <span className="min-w-48 text-center text-sm font-medium" aria-live="polite">
             {date(from, { day: 'numeric', month: 'short' })} – {date(to, { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
-          <Button variant="outline" size="icon" aria-label={t('hr.roster.nextWeek')} onClick={() => setFrom(addDaysIso(from, 7))}><ChevronRightIcon /></Button>
-          <Button variant="ghost" size="sm" onClick={() => setFrom(weekStart(todayIso()))}>{t('hr.roster.thisWeek')}</Button>
+          <Button variant="outline" size="icon" aria-label={t('hr.roster.nextWeek')} onClick={() => ask(() => setFrom(addDaysIso(from, 7)))}><ChevronRightIcon /></Button>
+          <Button variant="ghost" size="sm" onClick={() => { const week = weekStart(todayIso()); if (week !== from) ask(() => setFrom(week)) }}>{t('hr.roster.thisWeek')}</Button>
         </div>
       </div>
       {!canManage && <p className="text-sm text-muted-foreground">{t('hr.roster.readOnly')}</p>}
@@ -232,9 +241,18 @@ export function RosterPage() {
       ) : grid.error ? (
         <ErrorState error={grid.error} onRetry={() => grid.refetch()} />
       ) : (
-        <RosterEditor key={`${grid.data.branch_id}-${grid.data.from}-${grid.dataUpdatedAt}`} grid={grid.data} canManage={canManage} />
+        <RosterEditor key={`${grid.data.branch_id}-${grid.data.from}-${grid.dataUpdatedAt}`} grid={grid.data} canManage={canManage} onUnsaved={setUnsaved} />
       )}
       {canManage && branchId && <CopyDialog open={copying} branchId={branchId} from={from} onClose={() => setCopying(false)} />}
+      <UnsavedGuard when={unsaved > 0} leavingRef={leavingRef} />
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(o) => !o && setPending(null)}
+        title={t('hr.roster.discardTitle', { count: unsaved })}
+        description={t('hr.roster.discardText')}
+        confirmLabel={t('hr.roster.discard')}
+        onConfirm={() => { const go = pending; setPending(null); setUnsaved(0); go?.() }}
+      />
     </HrPage>
   )
 }

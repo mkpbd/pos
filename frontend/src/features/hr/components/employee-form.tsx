@@ -224,8 +224,8 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
       </Select>
     </FormField>
   )
-  const text = (key: keyof Draft, label: string, props: React.ComponentProps<typeof Input> = {}) => (
-    <FormField label={label} error={errors[key]}>
+  const text = (key: keyof Draft, label: string, props: React.ComponentProps<typeof Input> = {}, required = false) => (
+    <FormField label={label} error={errors[key]} required={required}>
       <Input value={draft[key] as string} onChange={(e) => set({ [key]: e.target.value })} {...props} />
     </FormField>
   )
@@ -235,11 +235,12 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
       <DialogHeader>
         <DialogTitle>{employee ? t('hr.form.editTitle', { name: employee.name }) : t('hr.form.newTitle')}</DialogTitle>
       </DialogHeader>
+      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
       <form id="employee-form" onSubmit={submit} noValidate className="grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2">
         <h3 className="text-sm font-medium sm:col-span-2">{t('hr.form.personal')}</h3>
-        {text('name', t('hr.field.name'), { maxLength: 150 })}
+        {text('name', t('hr.field.name'), { maxLength: 150 }, true)}
         {text('name_bn', t('hr.field.nameBn'), { maxLength: 150 })}
-        {text('phone', t('hr.field.phone'), { inputMode: 'tel', maxLength: 20 })}
+        {text('phone', t('hr.field.phone'), { inputMode: 'tel', maxLength: 20 }, true)}
         {text('email', t('hr.field.email'), { type: 'email', maxLength: 150 })}
         {text('nid', t('hr.field.nid'), { inputMode: 'numeric', maxLength: 17 })}
         {text('date_of_birth', t('hr.field.dateOfBirth'), { type: 'date', max: todayIso() })}
@@ -259,8 +260,8 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
         </FormField>
 
         <h3 className="text-sm font-medium sm:col-span-2">{t('hr.form.job')}</h3>
-        <FormField label={t('hr.field.branch')} error={errors.branch_id}>
-          <BranchSelect value={draft.branch_id} onChange={(v) => set({ branch_id: v })} label={t('hr.field.branch')} className="w-full" />
+        <FormField label={t('hr.field.branch')} error={errors.branch_id} required>
+          <BranchSelect value={draft.branch_id} onChange={(v) => set({ branch_id: v })} label={t('hr.field.branch')} className="w-full" required />
         </FormField>
         <FormField label={t('hr.field.employmentType')} error={errors.employment_type}>
           <Select value={draft.employment_type} onValueChange={(v) => set({ employment_type: v as EmploymentType })}>
@@ -270,7 +271,7 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
         </FormField>
         {unitSelect('department_id', t('hr.field.department'), departments.data)}
         {unitSelect('designation_id', t('hr.field.designation'), designations.data)}
-        {text('joined_on', t('hr.field.joinedOn'), { type: 'date' })}
+        {text('joined_on', t('hr.field.joinedOn'), { type: 'date' }, true)}
         {text('confirmed_on', t('hr.field.confirmedOn'), { type: 'date', min: draft.joined_on })}
         {employed && (
           <FormField label={t('hr.field.status')} error={errors.status}>
@@ -320,7 +321,8 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
 export function EmployeeFormDialog({ open, employee, onClose }: { open: boolean; employee?: EmployeeDetail; onClose: (saved: EmployeeDetail | null) => void }) {
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(null) }}>
-      <DialogContent className="sm:max-w-2xl">{open && <EmployeeForm employee={employee} onDone={onClose} />}</DialogContent>
+      {/* UX-HR-03: a stray click outside keeps the typed employee; Cancel, × and Esc still close. */}
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>{open && <EmployeeForm employee={employee} onDone={onClose} />}</DialogContent>
     </Dialog>
   )
 }

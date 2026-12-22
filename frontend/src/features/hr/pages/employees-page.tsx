@@ -126,6 +126,9 @@ export function EmployeesPage() {
   }
   const { data, error, isPending, refetch } = useEmployeesQuery({ page, ...filters })
   const filter = (key: 'branch' | 'department' | 'designation' | 'status' | 'q') => (value: string) => setUrl({ [key]: value, page: '1' })
+  // UX-HR-05: an empty list under narrowed filters says so and offers the way back to the default view.
+  const filtered = branchId !== '' || departmentId !== ALL || designationId !== ALL || status !== 'active' || search.trim() !== ''
+  const clearFilters = () => setUrl({ branch: '', department: ALL, designation: ALL, status: 'active', q: '', page: '1' })
 
   return (
     <HrPage
@@ -171,7 +174,9 @@ export function EmployeesPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('hr.employees.empty')} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('hr.employees.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">

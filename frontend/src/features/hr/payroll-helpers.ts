@@ -26,6 +26,31 @@ export const thisPeriod = () => new Date().toLocaleDateString('en-CA').slice(0, 
 /** A money field: blank is not allowed; up to 2 decimals, non-negative. */
 export const isMoney = (value: string) => MONEY_PATTERN.test(value.trim())
 
+/** "2026-11" moved by `months` → "2027-01". */
+export function shiftPeriod(period: string, months: number): string {
+  const [year = 0, month = 1] = period.split('-').map(Number)
+  const index = year * 12 + (month - 1) + months
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
+}
+
+/**
+ * UX-HR-04: how an advance is recovered, as the server does it (each salary run takes the
+ * installment, or what is left when that is less). Null unless both are money and 0 < installment ≤ amount.
+ */
+export function installmentPlan(amount: string, installment: string): { count: number; last: string } | null {
+  if (!isMoney(amount) || !isMoney(installment)) return null
+  const cents = (v: string) => {
+    const [whole = '0', fraction = ''] = v.trim().split('.')
+    return BigInt(whole) * 100n + BigInt((fraction + '00').slice(0, 2))
+  }
+  const total = cents(amount)
+  const each = cents(installment)
+  if (each <= 0n || each > total) return null
+  const count = (total + each - 1n) / each
+  const last = total - (count - 1n) * each
+  return { count: Number(count), last: `${last / 100n}.${(last % 100n).toString().padStart(2, '0')}` }
+}
+
 /** A warning as text: known codes from the dictionary with their figures (amounts formatted), an unknown code as it is. */
 export function warningText(t: AdminTranslate, warning: LineWarning, money: (amount: string) => string): string {
   const vars: Record<string, string> = {}

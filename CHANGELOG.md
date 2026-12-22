@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### HR & Payroll: UI/UX review, module 10 (UX-HR-01 – UX-HR-05)
+
+From the UI/UX review `docs/audit/modules/hr-payroll-ui-ux-improvement.md`. Frontend only: no API or database change, permissions and payroll calculation unchanged.
+
+- **The duty roster asks before unsaved shifts are dropped (UX-HR-01)** by the week buttons, the branch list, a link or closing the tab.
+- **The *Pay* window shows "Pays N employees · total" as lines are chosen (UX-HR-02)** and stays open on a stray click outside.
+- **The employee form marks its 4 required fields (UX-HR-03)** and keeps what was typed on a stray click outside.
+- ***Give advance* shows the repayment plan (UX-HR-04)**, e.g. "4 monthly installments, November 2026 – February 2027 (the last one BDT 500.00)", marks its required fields and stays open on a stray click outside.
+- **Employees and payroll runs offer *Clear filters* when nothing matches (UX-HR-05)** instead of "No payroll runs yet."
+
 ### Reports, Dashboard & AI: UI/UX review, module 9 (UX-RD-01 – UX-RD-04)
 
 From the UI/UX review `docs/audit/modules/reports-dashboard-ai-ui-ux-improvement.md`. Frontend only: no API or database change, permissions unchanged.

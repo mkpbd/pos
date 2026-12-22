@@ -29,13 +29,13 @@ export function HrRedirect() {
 }
 
 /** The user's branches (`all` adds an "All branches" choice with the value ''). */
-export function BranchSelect({ value, onChange, label, all = false, className = 'w-48' }: { value: string; onChange: (id: string) => void; label: string; all?: boolean; className?: string }) {
+export function BranchSelect({ value, onChange, label, all = false, className = 'w-48', required }: { value: string; onChange: (id: string) => void; label: string; all?: boolean; className?: string; required?: boolean }) {
   const me = useAuth()
   const t = useT()
   const ALL = '__all'
   return (
     <Select value={value === '' && all ? ALL : value} onValueChange={(v) => onChange(v === ALL ? '' : v)}>
-      <SelectTrigger className={className} aria-label={label}><SelectValue placeholder={t('hr.chooseBranch')} /></SelectTrigger>
+      <SelectTrigger className={className} aria-label={label} aria-required={required || undefined}><SelectValue placeholder={t('hr.chooseBranch')} /></SelectTrigger>
       <SelectContent>
         {all && <SelectItem value={ALL}>{t('hr.allBranches')}</SelectItem>}
         {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}

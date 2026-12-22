@@ -37,7 +37,7 @@ import { isMoney, RUN_STATUS_VARIANT, unpaidParts, useMoney, useMonthLabel, warn
 import { useIdempotencyKey } from '@/features/returns/api'
 import { errorMessage } from '@/i18n/api-errors'
 import { fieldErrorMap } from '@/lib/forms'
-import { compareDecimal, isZeroDecimal } from '@/lib/money'
+import { compareDecimal, isZeroDecimal, sumDecimals } from '@/lib/money'
 import { useI18n, useT } from '@/i18n/use-i18n'
 
 const OWN = '__own'
@@ -118,6 +118,9 @@ function PayDialog({ run, open, onClose }: { run: PayrollRunDetail; open: boolea
   const [method, setMethod] = useState<PaymentMethod | typeof OWN>(OWN)
   const [reference, setReference] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // UX-HR-02: what Pay sends, before it is sent (a preview; the server still checks every amount).
+  const paying = all ? unpaid.map((l) => l.remaining) : unpaid.filter((l) => selected[l.id] !== undefined).map((l) => (selected[l.id] ?? '').trim())
+  const payingTotal = paying.every((v) => isMoney(v)) ? money(sumDecimals(paying)) : '—'
 
   const toggle = (line: PayrollLine, on: boolean) =>
     setSelected((s) => {
@@ -158,7 +161,8 @@ function PayDialog({ run, open, onClose }: { run: PayrollRunDetail; open: boolea
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !pay.isPending) onClose() }}>
-      <DialogContent className="sm:max-w-2xl">
+      {/* UX-HR-02: a stray click outside keeps the chosen lines; Cancel, × and Esc still close. */}
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('hr.payroll.pay.title', { number: run.number })}</DialogTitle>
           <DialogDescription>{t('hr.payroll.pay.hint')}</DialogDescription>
@@ -218,6 +222,7 @@ function PayDialog({ run, open, onClose }: { run: PayrollRunDetail; open: boolea
             </div>
           )}
           {errors.lines && <p className="text-sm text-destructive">{errors.lines}</p>}
+          {paying.length > 0 && <p role="status" className="text-sm font-medium" data-testid="pay-preview">{t('hr.payroll.pay.preview', { count: paying.length, amount: payingTotal })}</p>}
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
         </form>
         <DialogFooter>

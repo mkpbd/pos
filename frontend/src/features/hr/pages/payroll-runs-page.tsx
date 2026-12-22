@@ -116,6 +116,9 @@ export function PayrollRunsPage() {
   const page = pageFrom(url.page)
   const listState = useListState()
   const [creating, setCreating] = useState(false)
+  // UX-HR-05: an empty list under narrowed filters says so and offers the way back to every run.
+  const filtered = branchId !== '' || period !== '' || kind !== ALL || status !== ALL
+  const clearFilters = () => setUrl({ branch: '', period: '', kind: ALL, status: ALL, page: '1' })
   const { data, error, isPending, refetch } = usePayrollRunsQuery({
     page,
     branch_id: branchId || undefined,
@@ -155,7 +158,9 @@ export function PayrollRunsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('hr.payroll.empty')} />
+        filtered
+          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+          : <EmptyState title={t('hr.payroll.empty')} />
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">

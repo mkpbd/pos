@@ -27,7 +27,7 @@ import {
   type AdvanceKind,
   type AdvanceStatus,
 } from '@/features/hr/payroll-api'
-import { ADVANCE_GIVE_PERMISSIONS, isMoney, thisPeriod, useMoney, useMonthLabel } from '@/features/hr/payroll-helpers'
+import { ADVANCE_GIVE_PERMISSIONS, installmentPlan, isMoney, shiftPeriod, thisPeriod, useMoney, useMonthLabel } from '@/features/hr/payroll-helpers'
 import { useIdempotencyKey } from '@/features/returns/api'
 import { errorMessage } from '@/i18n/api-errors'
 import { fieldErrorMap } from '@/lib/forms'
@@ -46,7 +46,7 @@ function EmployeePicker({ value, onChange, error }: { value: Ref | null; onChang
   const employees = useEmployeesQuery({ page: 1, per_page: 10, status: 'active', search: term }, value === null && term !== '')
 
   return (
-    <FormField label={t('hr.col.employee')} error={error} className="sm:col-span-2">
+    <FormField label={t('hr.col.employee')} error={error} className="sm:col-span-2" required>
       {value ? (
         <div className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
           <span className="flex-1">{value.name}</span>
@@ -54,7 +54,7 @@ function EmployeePicker({ value, onChange, error }: { value: Ref | null; onChang
         </div>
       ) : (
         <div className="flex flex-col gap-1">
-          <Input placeholder={t('hr.employees.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input placeholder={t('hr.employees.searchPlaceholder')} aria-label={t('hr.col.employee')} aria-required value={search} onChange={(e) => setSearch(e.target.value)} />
           {term !== '' && (
             <ul className="rounded-md border text-sm" aria-label={t('hr.advance.matches')}>
               {(employees.data?.items ?? []).length === 0 ? (
@@ -84,6 +84,18 @@ function GiveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [draft, setDraft] = useState({ kind: 'advance' as AdvanceKind, amount: '', given_on: todayIso(), method: 'cash' as PaymentMethod, installment_amount: '', start_period: thisPeriod(), reference: '', reason: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const money = useMoney()
+  const monthLabel = useMonthLabel()
+  // UX-HR-04: the repayment schedule these figures make, before the advance is given.
+  const plan = /^\d{4}-\d{2}$/.test(draft.start_period) ? installmentPlan(draft.amount, draft.installment_amount) : null
+  const planText = plan && (plan.count === 1
+    ? t('hr.advance.planOnce', { month: monthLabel(draft.start_period) })
+    : t(compareDecimal(plan.last, draft.installment_amount.trim()) === 0 ? 'hr.advance.plan' : 'hr.advance.planLast', {
+        count: plan.count,
+        from: monthLabel(draft.start_period),
+        to: monthLabel(shiftPeriod(draft.start_period, plan.count - 1)),
+        last: money(plan.last),
+      }))
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -105,11 +117,13 @@ function GiveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !give.isPending) onClose() }}>
-      <DialogContent>
+      {/* UX-HR-04: a stray click outside keeps the typed advance; Cancel, × and Esc still close. */}
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('hr.advance.give')}</DialogTitle>
           <DialogDescription>{t('hr.advance.giveHint')}</DialogDescription>
         </DialogHeader>
+        <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
         <form id="give-advance-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
           <EmployeePicker value={employee} onChange={setEmployee} error={errors.employee_id} />
           <div className="flex flex-col gap-1.5">
@@ -119,10 +133,10 @@ function GiveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
               <SelectContent>{ADVANCE_KINDS.map((k) => <SelectItem key={k} value={k}>{t(`hr.advance.kind.${k}`)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <FormField label={t('hr.advance.amount')} error={errors.amount}>
+          <FormField label={t('hr.advance.amount')} error={errors.amount} required>
             <Input inputMode="decimal" className="font-mono" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.advance.givenOn')} error={errors.given_on}>
+          <FormField label={t('hr.advance.givenOn')} error={errors.given_on} required>
             <Input type="date" max={todayIso()} value={draft.given_on} onChange={(e) => set({ given_on: e.target.value })} />
           </FormField>
           <div className="flex flex-col gap-1.5">
@@ -133,10 +147,10 @@ function GiveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
             </Select>
             {errors.method && <p className="text-sm text-destructive">{errors.method}</p>}
           </div>
-          <FormField label={t('hr.advance.installment')} error={errors.installment_amount} hint={t('hr.advance.installmentHint')}>
+          <FormField label={t('hr.advance.installment')} error={errors.installment_amount} hint={t('hr.advance.installmentHint')} required>
             <Input inputMode="decimal" className="font-mono" value={draft.installment_amount} onChange={(e) => set({ installment_amount: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.advance.startPeriod')} error={errors.start_period}>
+          <FormField label={t('hr.advance.startPeriod')} error={errors.start_period} required>
             <Input type="month" value={draft.start_period} onChange={(e) => set({ start_period: e.target.value })} />
           </FormField>
           <FormField label={t('hr.payroll.pay.reference')} error={errors.reference}>
@@ -145,6 +159,7 @@ function GiveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
           <FormField label={t('hr.advance.reason')} error={errors.reason}>
             <Input maxLength={255} value={draft.reason} onChange={(e) => set({ reason: e.target.value })} />
           </FormField>
+          {planText && <p role="status" className="text-sm font-medium sm:col-span-2" data-testid="advance-plan">{planText}</p>}
           {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
         </form>
         <DialogFooter>
