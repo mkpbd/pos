@@ -33,6 +33,7 @@ export const imports: Translations<typeof en> = {
 
   'imports.loading': 'ইমপোর্ট লোড হচ্ছে',
   'imports.empty': 'এখনো কোনো ইমপোর্ট নেই',
+  'imports.noMatch': 'এই ফিল্টারে কোনো ইমপোর্ট নেই',
   'imports.emptyHint': 'একসাথে অনেক রেকর্ড যোগ করতে একটি স্প্রেডশিট আপলোড করুন।',
   'imports.start': 'ইমপোর্ট শুরু করুন',
   'imports.table': 'ইমপোর্ট',

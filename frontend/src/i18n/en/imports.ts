@@ -33,6 +33,7 @@ export const imports = {
 
   'imports.loading': 'Loading imports',
   'imports.empty': 'No imports yet',
+  'imports.noMatch': 'No imports match these filters',
   'imports.emptyHint': 'Upload a spreadsheet to add many records at once.',
   'imports.start': 'Start an import',
   'imports.table': 'Imports',

@@ -4,6 +4,12 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Imports & Exports: UI/UX review, module 15 (UX-IE-01)
+
+From the UI/UX review `docs/audit/modules/imports-exports-ui-ux-improvement.md`. Frontend only: no API or database change, import logic unchanged.
+
+- **Import history says "No imports match these filters" when a type or status filter finds nothing (UX-IE-01)**, instead of "No imports yet".
+
 ### Content & Media: UI/UX review, module 14 (UX-CM-01 – UX-CM-04)
 
 From the UI/UX review `docs/audit/modules/content-media-ui-ux-improvement.md`. Frontend only: no API or database change, permissions and publishing logic unchanged.

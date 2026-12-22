@@ -124,7 +124,12 @@ export function ImportsPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data.items.length === 0 ? (
-        <EmptyState title={t('imports.empty')} description={t('imports.emptyHint')} action={<Button asChild variant="outline"><Link to="/imports/new">{t('imports.start')}</Link></Button>} />
+        // UX-IE-01: a filter that finds nothing is not "no imports yet".
+        type !== ALL || status !== ALL ? (
+          <EmptyState title={t('imports.noMatch')} />
+        ) : (
+          <EmptyState title={t('imports.empty')} description={t('imports.emptyHint')} action={<Button asChild variant="outline"><Link to="/imports/new">{t('imports.start')}</Link></Button>} />
+        )
       ) : (
         <>
           <div className="overflow-x-auto rounded-md border">
