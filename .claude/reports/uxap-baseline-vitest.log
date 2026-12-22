@@ -1,0 +1,13 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+
+ Test Files  47 passed (47)
+      Tests  179 passed (179)
+   Start at  23:54:45
+   Duration  18.62s (tests 41%, environment 31%, import 20%, setup 6%, transform 2%)
+
+Environment  jsdom was created 47 times · 74.40s total, 31% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

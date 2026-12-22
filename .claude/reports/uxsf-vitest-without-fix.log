@@ -1,0 +1,2040 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/storefront/ux-sf-storefront.test.tsx (6 tests | 6 failed) 17640ms
+   ❯ Address and review windows keep their work on a stray tap (UX-SF-01) (2)
+     × keeps a half-typed address open on a click outside 853ms
+     × keeps an edited review open on a click outside 807ms
+   ❯ Passwords can be shown while typing (UX-SF-02) (2)
+     × toggles the sign-in password between hidden and shown 378ms
+     × gives each password field of the registration form its own toggle 5009ms
+   ❯ Removing a cart line is confirmed (UX-SF-03) (2)
+     × says which line was removed and keeps the focus on the cart page heading 5388ms
+     × in the drawer, keeps the focus on the drawer title 5204ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/storefront/ux-sf-storefront.test.tsx > Address and review windows keep their work on a stray tap (UX-SF-01) > keeps a half-typed address open on a click outside
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Add an address"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to content":
+  <a
+    class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    href="#main"
+  />
+
+  Name "Berry Kids home":
+  <a
+    aria-label="Berry Kids home"
+    class="flex min-w-0 items-center"
+    data-discover="true"
+    href="/"
+  />
+
+  Name "Wishlist":
+  <a
+    aria-label="Wishlist"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent"
+    data-discover="true"
+    href="/wishlist"
+  />
+
+  Name "Boys":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none pr-1"
+    data-discover="true"
+    href="/boys"
+  />
+
+  Name "Girls":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none pr-1"
+    data-discover="true"
+    href="/girls"
+  />
+
+  Name "Blog":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    href="https://blog.example.com"
+    rel="noopener noreferrer"
+    target="_blank"
+  />
+
+  Name "Overview":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account"
+  />
+
+  Name "Orders":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/orders"
+  />
+
+  Name "Returns":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/returns"
+  />
+
+  Name "Reviews":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/reviews"
+  />
+
+  Name "Profile":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/profile"
+  />
+
+  Name "Addresses":
+  <a
+    aria-current="page"
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-accent text-sf-accent-foreground"
+    data-discover="true"
+    href="/account/addresses"
+  />
+
+  Name "Wishlist":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/wishlist"
+  />
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  <header
+    class="z-40 bg-sf-surface shadow-sm sticky top-0"
+    data-testid="site-header"
+  />
+
+  --------------------------------------------------
+  search:
+
+  Name "Products":
+  <form
+    aria-label="Products"
+    class="relative hidden max-w-xl flex-1 lg:block"
+    role="search"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Search products":
+  <input
+    aria-autocomplete="list"
+    aria-controls="_r_0_-list"
+    aria-expanded="false"
+    autocomplete="off"
+    class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+    enterkeyhint="search"
+    id="_r_0_-input"
+    maxlength="100"
+    placeholder="Search products…"
+    role="combobox"
+    type="search"
+    value=""
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Search":
+  <button
+    aria-label="Search"
+    class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+    type="submit"
+  />
+
+  Name "Open search":
+  <button
+    aria-controls="mobile-search"
+    aria-expanded="false"
+    aria-label="Open search"
+    class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+    type="button"
+  />
+
+  Name "My account":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="My account"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent lg:flex lg:w-auto lg:gap-2 lg:px-2"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    id="radix-_r_d_"
+    type="button"
+  />
+
+  Name "Cart":
+  <button
+    aria-haspopup="dialog"
+    aria-label="Cart"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent"
+    data-sf-cart-target=""
+    type="button"
+  />
+
+  Name "Open menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open menu"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 lg:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Boys submenu":
+  <button
+    aria-controls="_r_4_"
+    aria-expanded="false"
+    aria-label="Boys submenu"
+    class="flex items-center pr-3 pl-1 transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    type="button"
+  />
+
+  Name "Girls submenu":
+  <button
+    aria-controls="_r_5_"
+    aria-expanded="false"
+    aria-label="Girls submenu"
+    class="flex items-center pr-3 pl-1 transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    type="button"
+  />
+
+  Name "Sign out":
+  <button
+    class="inline-flex items-center gap-2 self-start px-4 py-2 text-sm font-semibold text-sf-heading hover:text-sf-sale"
+    type="button"
+  />
+
+  Name "Add address":
+  <button
+    class="inline-flex items-center justify-center gap-2 rounded-sf-button bg-sf-accent px-6 py-3 text-sm font-bold text-sf-accent-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+    type="button"
+  />
+
+  Name "Edit Home":
+  <button
+    aria-label="Edit Home"
+    class="inline-flex items-center justify-center gap-2 rounded-sf-button border border-sf-border bg-sf-surface px-5 py-2.5 text-sm font-semibold text-sf-heading transition hover:border-sf-accent hover:text-sf-accent disabled:cursor-not-allowed disabled:opacity-60"
+    type="button"
+  />
+
+  Name "Delete Home":
+  <button
+    aria-label="Delete Home"
+    class="inline-flex items-center justify-center gap-2 rounded-sf-button border border-sf-border bg-sf-surface px-5 py-2.5 text-sm font-semibold text-sf-heading transition disabled:cursor-not-allowed disabled:opacity-60 hover:border-sf-sale hover:text-sf-sale"
+    type="button"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "Suggestions":
+  <ul
+    aria-label="Suggestions"
+    class="max-h-[70vh] overflow-y-auto"
+    id="_r_0_-list"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="px-4 py-1 text-sm"
+  />
+
+  Name "":
+  <p
+    class="text-sm"
+  />
+
+  Name "":
+  <p
+    class="font-heading text-2xl font-extrabold text-sf-accent"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    class="sr-only"
+    role="status"
+  />
+
+  Name "":
+  <div
+    aria-live="polite"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+    data-testid="notices"
+    role="status"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="relative hidden lg:block bg-sf-accent text-sf-accent-foreground"
+    data-appearance="bar"
+  />
+
+  Name "Account":
+  <nav
+    aria-label="Account"
+    class="flex flex-col gap-3"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  <ul
+    class="mx-auto flex max-w-sf flex-wrap items-stretch px-4"
+  />
+
+  Name "":
+  <ul
+    class="flex flex-wrap gap-2 lg:flex-col"
+  />
+
+  Name "Saved addresses":
+  <ul
+    aria-label="Saved addresses"
+    class="mt-6 grid gap-4 md:grid-cols-2"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="flex"
+  />
+
+  Name "":
+  <li
+    class="flex relative"
+  />
+
+  Name "":
+  <li
+    class="flex"
+  />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li
+    class="flex flex-col gap-3 rounded-sf-card border-2 bg-sf-surface p-5 border-sf-accent"
+    data-testid="address-card"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="flex-1 focus:outline-none"
+    id="main"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Addresses":
+  <h1
+    class="text-3xl font-extrabold lg:text-4xl"
+  />
+
+  Name "Home":
+  <h2
+    class="font-heading text-lg font-bold"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "":
+  <address
+    class="text-sm leading-relaxed not-italic"
+  />
+
+  --------------------------------------------------
+  contentinfo:
+
+  Name "":
+  <footer
+    class="mt-auto border-t bg-sf-surface"
+    data-testid="site-footer"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_0_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_0_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_0_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_0_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            >[3...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/storefront/ux-sf-storefront.test.tsx:45:19
+     43|     await user.type(within(dialog).getByLabelText('Recipient name'), '…
+     44|     await user.click(overlay())
+     45|     expect(screen.getByRole('dialog', { name: 'Add an address' })).toB…
+       |                   ^
+     46|     expect(within(dialog).getByLabelText('Recipient name')).toHaveValu…
+     47|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  src/storefront/ux-sf-storefront.test.tsx > Address and review windows keep their work on a stray tap (UX-SF-01) > keeps an edited review open on a click outside
+TestingLibraryElementError: Unable to find an accessible element with the role "dialog" and name "Edit your review"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to content":
+  <a
+    class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    href="#main"
+  />
+
+  Name "Berry Kids home":
+  <a
+    aria-label="Berry Kids home"
+    class="flex min-w-0 items-center"
+    data-discover="true"
+    href="/"
+  />
+
+  Name "Wishlist":
+  <a
+    aria-label="Wishlist"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent"
+    data-discover="true"
+    href="/wishlist"
+  />
+
+  Name "Boys":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none pr-1"
+    data-discover="true"
+    href="/boys"
+  />
+
+  Name "Girls":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none pr-1"
+    data-discover="true"
+    href="/girls"
+  />
+
+  Name "Blog":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    href="https://blog.example.com"
+    rel="noopener noreferrer"
+    target="_blank"
+  />
+
+  Name "Overview":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account"
+  />
+
+  Name "Orders":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/orders"
+  />
+
+  Name "Returns":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/returns"
+  />
+
+  Name "Reviews":
+  <a
+    aria-current="page"
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-accent text-sf-accent-foreground"
+    data-discover="true"
+    href="/account/reviews"
+  />
+
+  Name "Profile":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/profile"
+  />
+
+  Name "Addresses":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/account/addresses"
+  />
+
+  Name "Wishlist":
+  <a
+    class="block rounded-sf-button px-4 py-2 text-sm font-semibold transition bg-sf-surface text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/wishlist"
+  />
+
+  Name "Kids Tee":
+  <a
+    class="font-heading text-base font-bold text-sf-heading hover:text-sf-accent"
+    data-discover="true"
+    href="/product/kids-tee"
+  />
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  <header
+    class="z-40 bg-sf-surface shadow-sm sticky top-0"
+    data-testid="site-header"
+  />
+
+  --------------------------------------------------
+  search:
+
+  Name "Products":
+  <form
+    aria-label="Products"
+    class="relative hidden max-w-xl flex-1 lg:block"
+    role="search"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Search products":
+  <input
+    aria-autocomplete="list"
+    aria-controls="_r_r_-list"
+    aria-expanded="false"
+    autocomplete="off"
+    class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+    enterkeyhint="search"
+    id="_r_r_-input"
+    maxlength="100"
+    placeholder="Search products…"
+    role="combobox"
+    type="search"
+    value=""
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Search":
+  <button
+    aria-label="Search"
+    class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+    type="submit"
+  />
+
+  Name "Open search":
+  <button
+    aria-controls="mobile-search"
+    aria-expanded="false"
+    aria-label="Open search"
+    class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+    type="button"
+  />
+
+  Name "My account":
+  <button
+    aria-expanded="false"
+    aria-haspopup="menu"
+    aria-label="My account"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent lg:flex lg:w-auto lg:gap-2 lg:px-2"
+    data-slot="dropdown-menu-trigger"
+    data-state="closed"
+    id="radix-_r_18_"
+    type="button"
+  />
+
+  Name "Cart":
+  <button
+    aria-haspopup="dialog"
+    aria-label="Cart"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent"
+    data-sf-cart-target=""
+    type="button"
+  />
+
+  Name "Open menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open menu"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 lg:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Boys submenu":
+  <button
+    aria-controls="_r_v_"
+    aria-expanded="false"
+    aria-label="Boys submenu"
+    class="flex items-center pr-3 pl-1 transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    type="button"
+  />
+
+  Name "Girls submenu":
+  <button
+    aria-controls="_r_10_"
+    aria-expanded="false"
+    aria-label="Girls submenu"
+    class="flex items-center pr-3 pl-1 transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    type="button"
+  />
+
+  Name "Sign out":
+  <button
+    class="inline-flex items-center gap-2 self-start px-4 py-2 text-sm font-semibold text-sf-heading hover:text-sf-sale"
+    type="button"
+  />
+
+  Name "Edit or delete your review of Kids Tee":
+  <button
+    aria-label="Edit or delete your review of Kids Tee"
+    class="inline-flex items-center justify-center gap-2 rounded-sf-button border border-sf-border bg-sf-surface px-5 py-2.5 text-sm font-semibold text-sf-heading transition hover:border-sf-accent hover:text-sf-accent disabled:cursor-not-allowed disabled:opacity-60"
+    type="button"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "Suggestions":
+  <ul
+    aria-label="Suggestions"
+    class="max-h-[70vh] overflow-y-auto"
+    id="_r_r_-list"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="px-4 py-1 text-sm"
+  />
+
+  Name "":
+  <p
+    class="text-sm"
+  />
+
+  Name "":
+  <p
+    class="flex items-center gap-2"
+  />
+
+  Name "":
+  <p
+    class="font-semibold text-sf-heading"
+  />
+
+  Name "":
+  <p
+    class="whitespace-pre-line"
+  />
+
+  Name "":
+  <p
+    class="font-heading text-2xl font-extrabold text-sf-accent"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    class="sr-only"
+    role="status"
+  />
+
+  Name "":
+  <div
+    aria-live="polite"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+    data-testid="notices"
+    role="status"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="relative hidden lg:block bg-sf-accent text-sf-accent-foreground"
+    data-appearance="bar"
+  />
+
+  Name "Account":
+  <nav
+    aria-label="Account"
+    class="flex flex-col gap-3"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  <ul
+    class="mx-auto flex max-w-sf flex-wrap items-stretch px-4"
+  />
+
+  Name "":
+  <ul
+    class="flex flex-wrap gap-2 lg:flex-col"
+  />
+
+  Name "Your reviews":
+  <ul
+    aria-label="Your reviews"
+    class="mt-6 flex flex-col gap-4"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="flex"
+  />
+
+  Name "":
+  <li
+    class="flex relative"
+  />
+
+  Name "":
+  <li
+    class="flex"
+  />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  Name "":
+  <li />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="flex-1 focus:outline-none"
+    id="main"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "My reviews":
+  <h1
+    class="text-3xl font-extrabold lg:text-4xl"
+  />
+
+  --------------------------------------------------
+  article:
+
+  Name "Your review of Kids Tee":
+  <article
+    aria-label="Your review of Kids Tee"
+    class="flex gap-4 rounded-sf-card bg-sf-surface p-5"
+    data-testid="my-review"
+  />
+
+  --------------------------------------------------
+  img:
+
+  Name "Kids Tee (no image)":
+  <div
+    aria-label="Kids Tee (no image)"
+    class="absolute inset-0 grid place-items-center bg-sf-canvas text-sf-border"
+    role="img"
+  />
+
+  Name "Rated 4 out of 5":
+  <span
+    aria-label="Rated 4 out of 5"
+    class="relative inline-flex shrink-0"
+    data-testid="stars"
+    role="img"
+  />
+
+  --------------------------------------------------
+  time:
+
+  Name "":
+  <time
+    class="text-xs"
+    datetime="2026-10-25T10:00:00+06:00"
+  />
+
+  --------------------------------------------------
+  contentinfo:
+
+  Name "":
+  <footer
+    class="mt-auto border-t bg-sf-surface"
+    data-testid="site-footer"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_r_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_r_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_r_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_r_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            >[3...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/storefront/ux-sf-storefront.test.tsx:62:19
+     60|     await user.type(within(dialog).getByLabelText('Your review'), ' Wa…
+     61|     await user.click(overlay())
+     62|     expect(screen.getByRole('dialog', { name: 'Edit your review' })).t…
+       |                   ^
+     63|     expect(within(dialog).getByLabelText('Your review')).toHaveValue('…
+     64|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  src/storefront/ux-sf-storefront.test.tsx > Passwords can be shown while typing (UX-SF-02) > toggles the sign-in password between hidden and shown
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Show password"
+
+Here are the accessible roles:
+
+  link:
+
+  Name "Skip to content":
+  <a
+    class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    href="#main"
+  />
+
+  Name "Berry Kids home":
+  <a
+    aria-label="Berry Kids home"
+    class="flex min-w-0 items-center"
+    data-discover="true"
+    href="/"
+  />
+
+  Name "Sign in":
+  <a
+    aria-label="Sign in"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent lg:flex lg:w-auto lg:gap-2 lg:px-2"
+    data-discover="true"
+    href="/account/login"
+  />
+
+  Name "Wishlist":
+  <a
+    aria-label="Wishlist"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent"
+    data-discover="true"
+    href="/wishlist"
+  />
+
+  Name "Boys":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none pr-1"
+    data-discover="true"
+    href="/boys"
+  />
+
+  Name "Girls":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none pr-1"
+    data-discover="true"
+    href="/girls"
+  />
+
+  Name "Blog":
+  <a
+    class="flex items-center px-4 py-4 text-sm font-semibold tracking-wide uppercase transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    href="https://blog.example.com"
+    rel="noopener noreferrer"
+    target="_blank"
+  />
+
+  Name "Forgot your password?":
+  <a
+    class="font-semibold text-sf-link underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/account/forgot-password"
+  />
+
+  Name "Create an account":
+  <a
+    class="font-semibold text-sf-link underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/account/register"
+  />
+
+  Name "Track an order without signing in":
+  <a
+    class="font-semibold text-sf-link underline-offset-4 hover:underline"
+    data-discover="true"
+    href="/track-order"
+  />
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  <header
+    class="z-40 bg-sf-surface shadow-sm sticky top-0"
+    data-testid="site-header"
+  />
+
+  --------------------------------------------------
+  search:
+
+  Name "Products":
+  <form
+    aria-label="Products"
+    class="relative hidden max-w-xl flex-1 lg:block"
+    role="search"
+  />
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Search products":
+  <input
+    aria-autocomplete="list"
+    aria-controls="_r_1g_-list"
+    aria-expanded="false"
+    autocomplete="off"
+    class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+    enterkeyhint="search"
+    id="_r_1g_-input"
+    maxlength="100"
+    placeholder="Search products…"
+    role="combobox"
+    type="search"
+    value=""
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "Search":
+  <button
+    aria-label="Search"
+    class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+    type="submit"
+  />
+
+  Name "Open search":
+  <button
+    aria-controls="mobile-search"
+    aria-expanded="false"
+    aria-label="Open search"
+    class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+    type="button"
+  />
+
+  Name "Cart":
+  <button
+    aria-haspopup="dialog"
+    aria-label="Cart"
+    class="relative grid size-10 place-items-center rounded-md text-sf-heading transition hover:bg-sf-canvas hover:text-sf-accent"
+    data-sf-cart-target=""
+    type="button"
+  />
+
+  Name "Open menu":
+  <button
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="Open menu"
+    class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 lg:hidden"
+    data-size="icon"
+    data-slot="sheet-trigger"
+    data-state="closed"
+    data-variant="ghost"
+    type="button"
+  />
+
+  Name "Boys submenu":
+  <button
+    aria-controls="_r_1k_"
+    aria-expanded="false"
+    aria-label="Boys submenu"
+    class="flex items-center pr-3 pl-1 transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    type="button"
+  />
+
+  Name "Girls submenu":
+  <button
+    aria-controls="_r_1l_"
+    aria-expanded="false"
+    aria-label="Girls submenu"
+    class="flex items-center pr-3 pl-1 transition-colors hover:bg-black/10 focus-visible:bg-black/10 focus-visible:outline-none"
+    type="button"
+  />
+
+  Name "Sign in":
+  <button
+    class="inline-flex items-center justify-center gap-2 rounded-sf-button bg-sf-accent px-6 py-3 text-sm font-bold text-sf-accent-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+    type="submit"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "Suggestions":
+  <ul
+    aria-label="Suggestions"
+    class="max-h-[70vh] overflow-y-auto"
+    id="_r_1g_-list"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="px-4 py-1 text-sm"
+  />
+
+  Name "":
+  <p />
+
+  Name "":
+  <p />
+
+  Name "":
+  <p
+    class="font-heading text-2xl font-extrabold text-sf-accent"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    class="sr-only"
+    role="status"
+  />
+
+  Name "":
+  <div
+    aria-live="polite"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+    data-testid="notices"
+    role="status"
+  />
+
+  --------------------------------------------------
+  navigation:
+
+  Name "Main":
+  <nav
+    aria-label="Main"
+    class="relative hidden lg:block bg-sf-accent text-sf-accent-foreground"
+    data-appearance="bar"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  <ul
+    class="mx-auto flex max-w-sf flex-wrap items-stretch px-4"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="flex"
+  />
+
+  Name "":
+  <li
+    class="flex relative"
+  />
+
+  Name "":
+  <li
+    class="flex"
+  />
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  <main
+    class="flex-1 focus:outline-none"
+    id="main"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "Sign in":
+  <h1
+    class="text-center text-3xl font-extrabold"
+  />
+
+  --------------------------------------------------
+  form:
+
+  Name "Sign in":
+  <form
+    aria-label="Sign in"
+    class="flex flex-col gap-4"
+    novalidate=""
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "E-mail":
+  <input
+    autocomplete="email"
+    class="w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60"
+    id="_r_1u_"
+    name="email"
+    type="email"
+  />
+
+  --------------------------------------------------
+  checkbox:
+
+  Name "Keep me signed in":
+  <input
+    class="size-4 accent-sf-accent"
+    name="remember"
+    type="checkbox"
+  />
+
+  --------------------------------------------------
+  contentinfo:
+
+  Name "":
+  <footer
+    class="mt-auto border-t bg-sf-surface"
+    data-testid="site-footer"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_1g_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_1g_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_1g_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_1g_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/storefront/ux-sf-storefront.test.tsx:74:27
+     72|
+     73|     const password = await screen.findByLabelText('Password')
+     74|     const toggle = screen.getByRole('button', { name: 'Show password' …
+       |                           ^
+     75|     expect(password).toHaveAttribute('type', 'password')
+     76|     expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  src/storefront/ux-sf-storefront.test.tsx > Passwords can be shown while typing (UX-SF-02) > gives each password field of the registration form its own toggle
+TestingLibraryElementError: Unable to find role="button" and name "Show password"
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_20_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_20_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_20_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_20_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            ...
+
+Ignored nodes: comments, script, style
+<body
+  style=""
+>
+  <div>
+    <div
+      class="sf-frame flex min-h-screen flex-col"
+    >
+      <a
+        class="sr-only z-50 bg-sf-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <header
+        class="z-40 bg-sf-surface shadow-sm sticky top-0"
+        data-testid="site-header"
+      >
+        <div
+          class="mx-auto flex max-w-sf items-center justify-between gap-2 px-4 py-3 sm:gap-4 lg:gap-10 lg:py-5"
+        >
+          <a
+            aria-label="Berry Kids home"
+            class="flex min-w-0 items-center"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              class="truncate font-heading text-xl sm:text-2xl lg:text-3xl font-extrabold text-sf-accent"
+            >
+              Berry Kids
+            </span>
+          </a>
+          <form
+            aria-label="Products"
+            class="relative hidden max-w-xl flex-1 lg:block"
+            role="search"
+          >
+            <label
+              class="sr-only"
+              for="_r_20_-input"
+            >
+              Search products
+            </label>
+            <div
+              class="flex h-11 items-center rounded-sf-button border-2 border-sf-border bg-sf-surface pl-5 focus-within:border-sf-accent"
+            >
+              <input
+                aria-autocomplete="list"
+                aria-controls="_r_20_-list"
+                aria-expanded="false"
+                autocomplete="off"
+                class="h-full min-w-0 flex-1 bg-transparent text-sm text-sf-heading outline-none placeholder:text-sf-text [&::-webkit-search-cancel-button]:hidden"
+                enterkeyhint="search"
+                id="_r_20_-input"
+                maxlength="100"
+                placeholder="Search products…"
+                role="combobox"
+                type="search"
+                value=""
+              />
+              <button
+                aria-label="Search"
+                class="m-1 grid size-8 shrink-0 place-items-center rounded-sf-button bg-sf-accent text-sf-accent-foreground transition hover:brightness-110"
+                type="submit"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-search size-4"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m21 21-4.34-4.34"
+                  />
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="8"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div
+              class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-sf-card border bg-sf-surface py-2 shadow-xl hidden"
+              data-testid="search-suggestions"
+            >
+              <ul
+                aria-label="Suggestions"
+                class="max-h-[70vh] overflow-y-auto"
+                id="_r_20_-list"
+                role="listbox"
+              />
+              <p
+                class="px-4 py-1 text-sm"
+              >
+                Searching…
+              </p>
+            </div>
+            <p
+              class="sr-only"
+              role="status"
+            />
+          </form>
+          <div
+            class="flex shrink-0 items-center gap-0.5 sm:gap-1"
+          >
+            <button
+              aria-controls="mobile-search"
+              aria-expanded="false"
+              aria-label="Open search"
+              class="grid size-10 place-items-center rounded-md text-sf-heading hover:bg-sf-canvas lg:hidden"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search size-6"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+            </button>
+            <div
+              class="flex items-center gap-0.5 sm:gap-1"
+            ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/storefront/ux-sf-storefront.test.tsx:93:34
+     91|     const user = userEvent.setup()
+     92|
+     93|     const toggles = await screen.findAllByRole('button', { name: 'Show…
+       |                                  ^
+     94|     expect(toggles).toHaveLength(2)
+     95|     await user.click(toggles[1])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  src/storefront/ux-sf-storefront.test.tsx > Removing a cart line is confirmed (UX-SF-03) > says which line was removed and keeps the focus on the cart page heading
+TestingLibraryElementError: Unable to find an element with the text: Kids Cap was removed from your cart.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-live="polite"
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+  data-testid="notices"
+  role="status"
+/>
+
+Ignored nodes: comments, script, style
+<div
+  aria-live="polite"
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+  data-testid="notices"
+  role="status"
+/>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/storefront/ux-sf-storefront.test.tsx:119:56
+    117|     const page = await screen.findByTestId('cart-page')
+    118|     await user.click(await within(page).findByRole('button', { name: '…
+    119|     expect(await within(screen.getByTestId('notices')).findByText('Kid…
+       |                                                        ^
+    120|     expect(within(page).getAllByTestId('cart-line')).toHaveLength(1)
+    121|     expect(within(page).getByRole('heading', { level: 1, name: 'Your c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  src/storefront/ux-sf-storefront.test.tsx > Removing a cart line is confirmed (UX-SF-03) > in the drawer, keeps the focus on the drawer title
+TestingLibraryElementError: Unable to find an element with the text: Kids Cap was removed from your cart.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-live="polite"
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+  data-testid="notices"
+  role="status"
+/>
+
+Ignored nodes: comments, script, style
+<div
+  aria-live="polite"
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+  data-testid="notices"
+  role="status"
+/>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/storefront/ux-sf-storefront.test.tsx:138:56
+    136|     const drawer = await screen.findByRole('dialog', { name: 'Your car…
+    137|     await user.click(within(drawer).getByRole('button', { name: 'Remov…
+    138|     expect(await within(screen.getByTestId('notices')).findByText('Kid…
+       |                                                        ^
+    139|     await waitFor(() => expect(within(drawer).getByRole('heading', { n…
+    140|     expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  00:22:47
+   Duration  19.66s (tests 90%, environment 4%, import 3%, transform 2%, setup 1%)
+

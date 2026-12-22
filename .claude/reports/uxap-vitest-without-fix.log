@@ -1,0 +1,1171 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/organization/ux-ap-admin.test.tsx (7 tests | 6 failed) 16570ms
+   ❯ Settings pages ask before unsaved changes are left (UX-AP-01, UX-AP-02) (4)
+     × guards unsaved permission matrix ticks 5328ms
+     × guards an edited organization profile 5498ms
+     × guards an edited SMS gateway 5257ms
+   ❯ Admin forms keep their work on a stray click and mark required fields (UX-AP-03, UX-AP-04) (3)
+     × user dialog: outside click keeps it open; name, email, password and roles marked 127ms
+     × branch dialog and stores panel: outside click keeps the form; code and name marked 102ms
+     × webhook dialog: outside click keeps it open; address and events marked 134ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/organization/ux-ap-admin.test.tsx > Settings pages ask before unsaved changes are left (UX-AP-01, UX-AP-02) > guards unsaved permission matrix ticks
+TestingLibraryElementError: Unable to find role="alertdialog" and name "Leave without saving?"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/organization/ux-ap-admin.test.tsx:53:32
+     51|     await user.click(within(table).getByRole('checkbox', { name: 'HR –…
+     52|     act(() => { void router.navigate('/users') })
+     53|     const leave = await screen.findByRole('alertdialog', { name: 'Leav…
+       |                                ^
+     54|     await user.click(within(leave).getByRole('button', { name: 'Cancel…
+     55|     expect(router.state.location.pathname).toBe('/roles')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  src/features/organization/ux-ap-admin.test.tsx > Settings pages ask before unsaved changes are left (UX-AP-01, UX-AP-02) > guards an edited organization profile
+TestingLibraryElementError: Unable to find role="alertdialog" and name "Leave without saving?"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/organization/ux-ap-admin.test.tsx:81:32
+     79|     await user.type(await screen.findByLabelText('Legal name'), 'Corne…
+     80|     act(() => { void router.navigate('/roles') })
+     81|     const leave = await screen.findByRole('alertdialog', { name: 'Leav…
+       |                                ^
+     82|     await user.click(within(leave).getByRole('button', { name: 'Leave …
+     83|     await waitFor(() => expect(router.state.location.pathname).toBe('/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  src/features/organization/ux-ap-admin.test.tsx > Settings pages ask before unsaved changes are left (UX-AP-01, UX-AP-02) > guards an edited SMS gateway
+TestingLibraryElementError: Unable to find role="alertdialog" and name "Leave without saving?"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="min-h-svh bg-canvas text-foreground"
+    >
+      <header
+        class="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card"
+      >
+        <div
+          class="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading"
+        >
+          <div
+            class="flex min-w-0 items-center gap-2.5"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+                />
+              </svg>
+            </span>
+            <div
+              class="flex min-w-0 flex-col leading-tight"
+            >
+              <span
+                class="font-heading text-base font-bold tracking-wide"
+              >
+                Enterprise POS
+              </span>
+              <span
+                class="truncate text-xs opacity-80"
+              >
+                Corner Shop
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8 md:hidden"
+            data-size="icon"
+            data-slot="sheet-trigger"
+            data-state="closed"
+            data-variant="ghost"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+          </button>
+          <div
+            class="min-w-0 items-center gap-2.5 hidden text-white sm:flex md:hidden dark:text-heading"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-store size-5"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+                />
+                <path
+                  d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+                />
+                <path
+                  d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/organization/ux-ap-admin.test.tsx:94:32
+     92|     await user.click(within(card).getByRole('switch', { name: 'Send SM…
+     93|     act(() => { void router.navigate('/') })
+     94|     const leave = await screen.findByRole('alertdialog', { name: 'Leav…
+       |                                ^
+     95|     await user.click(within(leave).getByRole('button', { name: 'Cancel…
+     96|     expect(router.state.location.pathname).toBe('/settings/sms')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  src/features/organization/ux-ap-admin.test.tsx > Admin forms keep their work on a stray click and mark required fields (UX-AP-03, UX-AP-04) > user dialog: outside click keeps it open; name, email, password and roles marked
+TestingLibraryElementError: Unable to find an element with the text: Fields marked * are required.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_89_"
+  aria-labelledby="radix-_r_88_"
+  class="fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-h-[90svh] overflow-y-auto sm:max-w-xl"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_87_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_88_"
+    >
+      New user
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_89_"
+    >
+      The user signs in with this e-mail and password.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="user-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_8d_"
+      >
+        Full name
+      </label>
+      <input
+        autocomplete="off"
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_8d_"
+        name="name"
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_8e_"
+      >
+        E-mail
+      </label>
+      <input
+        autocomplete="off"
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_8e_"
+        name="email"
+        type="email"
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_8f_"
+      >
+        Phone
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_8f_"
+        name="phone"
+        type="tel"
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_8g_"
+      >
+        Password
+      </label>
+      <input
+        autocomplete="new-password"
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring foc...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/organization/ux-ap-admin.test.tsx:108:27
+    106|     await user.click(await screen.findByRole('button', { name: 'New us…
+    107|     const dialog = await screen.findByRole('dialog')
+    108|     expect(within(dialog).getByText(NOTE)).toBeInTheDocument()
+       |                           ^
+    109|     for (const label of ['Full name', 'E-mail', 'Password']) expect(wi…
+    110|     expect(within(dialog).getByText('Roles').closest('legend')).toHave…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  src/features/organization/ux-ap-admin.test.tsx > Admin forms keep their work on a stray click and mark required fields (UX-AP-03, UX-AP-04) > branch dialog and stores panel: outside click keeps the form; code and name marked
+TestingLibraryElementError: Unable to find an element with the text: Fields marked * are required.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_92_"
+  aria-labelledby="radix-_r_91_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_90_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_91_"
+    >
+      New branch
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_92_"
+    >
+      A main store is created automatically.
+    </p>
+  </div>
+  <form
+    class="grid gap-4 sm:grid-cols-2"
+    id="branch-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_98_"
+      >
+        Code
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 uppercase"
+        data-slot="input"
+        id="_r_98_"
+        name="code"
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_99_"
+      >
+        Name
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_99_"
+        name="name"
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_9a_"
+      >
+        E-mail
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_9a_"
+        name="email"
+        type="email"
+      />
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_9b_"
+      >
+        Phone
+      </label>
+      <input
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-inv...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/organization/ux-ap-admin.test.tsx:125:27
+    123|     await user.click(await screen.findByRole('button', { name: 'New br…
+    124|     const dialog = await screen.findByRole('dialog', { name: 'New bran…
+    125|     expect(within(dialog).getByText(NOTE)).toBeInTheDocument()
+       |                           ^
+    126|     expect(within(dialog).getByLabelText('Code')).toHaveAttribute('ari…
+    127|     expect(within(dialog).getByLabelText('Name')).toHaveAttribute('ari…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  src/features/organization/ux-ap-admin.test.tsx > Admin forms keep their work on a stray click and mark required fields (UX-AP-03, UX-AP-04) > webhook dialog: outside click keeps it open; address and events marked
+TestingLibraryElementError: Unable to find an element with the text: Fields marked * are required.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-describedby="radix-_r_a8_"
+  aria-labelledby="radix-_r_a7_"
+  class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg"
+  data-slot="dialog-content"
+  data-state="open"
+  id="radix-_r_a6_"
+  role="dialog"
+  style="pointer-events: auto;"
+  tabindex="-1"
+>
+  <div
+    class="flex flex-col gap-2"
+    data-slot="dialog-header"
+  >
+    <h2
+      class="font-heading text-base leading-none font-medium"
+      data-slot="dialog-title"
+      id="radix-_r_a7_"
+    >
+      Add endpoint
+    </h2>
+    <p
+      class="text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
+      data-slot="dialog-description"
+      id="radix-_r_a8_"
+    >
+      We POST each chosen event to this address. Failed sends are tried again for about 10 hours.
+    </p>
+  </div>
+  <form
+    aria-label="Webhook endpoint"
+    class="flex flex-col gap-4"
+    id="webhook-form"
+    novalidate=""
+  >
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_a9_"
+      >
+        Address
+      </label>
+      <input
+        aria-describedby="_r_a9_-message"
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_a9_"
+        inputmode="url"
+        maxlength="2048"
+        placeholder="https://example.com/webhooks/pos"
+        type="url"
+        value=""
+      />
+      <p
+        class="text-sm text-muted-foreground"
+        id="_r_a9_-message"
+      >
+        An https address on the public internet.
+      </p>
+    </div>
+    <div
+      class="flex flex-col gap-1.5"
+    >
+      <label
+        class="flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        data-slot="label"
+        for="_r_aa_"
+      >
+        Note
+      </label>
+      <input
+        aria-describedby="_r_aa_-message"
+        class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        data-slot="input"
+        id="_r_aa_"
+        maxlength="200"
+        value=""
+      />
+      <p
+        class="text-sm text-muted-foreground"
+        id="_r_aa_-message"
+      >
+        Optional: what this endpoint is for.
+      </p>
+    </div>
+    <fieldset
+      class="flex flex-col gap-2"
+    >
+      <legend
+        class="mb-1 text-sm font-medium"
+      >
+        Events
+      </legend>
+      <div
+        class="flex items-start gap-2"
+      >
+        <button
+          aria-checked="false"
+          class="peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary dark:data-checked:bg-primary mt-0.5"
+          data-slot="checkbox"
+          data-state="unchecked"
+          id="webhook-event-sale.completed"
+          role="checkbox"
+          type...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/organization/ux-ap-admin.test.tsx:154:27
+    152|     await user.click(await screen.findByRole('button', { name: 'Add en…
+    153|     const dialog = await screen.findByRole('dialog')
+    154|     expect(within(dialog).getByText(NOTE)).toBeInTheDocument()
+       |                           ^
+    155|     expect(within(dialog).getByLabelText('Address')).toHaveAttribute('…
+    156|     expect(within(dialog).getByText('Events').closest('legend')).toHav…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 1 passed (7)
+   Start at  00:01:11
+   Duration  18.32s (tests 91%, environment 4%, import 3%, transform 1%, setup 1%)
+

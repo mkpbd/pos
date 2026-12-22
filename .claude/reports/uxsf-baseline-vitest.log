@@ -1,0 +1,14 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+
+ Test Files  98 passed (98)
+      Tests  1218 passed (1218)
+   Start at  00:16:25
+   Duration  88.44s (tests 59%, environment 22%, import 14%, setup 4%, transform 1%)
+
+    Isolate  98 workers spawned · ~890ms startup each (spawn + environment, per file)
+             at least ~20.92s faster with isolate: false — reuses workers across files instead of one per file
+
