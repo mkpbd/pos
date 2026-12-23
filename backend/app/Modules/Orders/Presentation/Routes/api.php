@@ -121,6 +121,8 @@ Route::prefix('web-order-returns')->middleware(['auth:sanctum', 'tenant'])->grou
     Route::middleware('can:web_orders.view')->group(function () {
         Route::get('/', [WebOrderReturnController::class, 'index']);
         Route::get('{orderReturn}', [WebOrderReturnController::class, 'show'])->whereUuid('orderReturn');
+        // WR1: internal staff notes (refund or manage, checked in the controller).
+        Route::post('{orderReturn}/notes', [WebOrderReturnController::class, 'addNote'])->whereUuid('orderReturn')->middleware('idempotent');
     });
 
     Route::middleware(['can:web_orders.refund', 'idempotent'])->group(function () {
@@ -128,6 +130,9 @@ Route::prefix('web-order-returns')->middleware(['auth:sanctum', 'tenant'])->grou
         Route::post('{orderReturn}/reject', [WebOrderReturnController::class, 'reject'])->whereUuid('orderReturn');
         Route::post('{orderReturn}/receive', [WebOrderReturnController::class, 'receive'])->whereUuid('orderReturn');
         Route::post('{orderReturn}/refund', [WebOrderReturnController::class, 'refund'])->whereUuid('orderReturn');
+        // WR1: approve / mark received many returns from the list.
+        Route::post('bulk/approve', [WebOrderReturnController::class, 'bulkApprove']);
+        Route::post('bulk/receive', [WebOrderReturnController::class, 'bulkReceive']);
     });
 });
 

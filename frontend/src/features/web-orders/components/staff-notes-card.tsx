@@ -5,29 +5,35 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
-import { useAddOrderNoteMutation, type WebOrder } from '@/features/web-orders/api'
+import type { StaffNote } from '@/features/web-orders/api'
 import { formatDateTime } from '@/features/web-orders/orders'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
 
 const MAX = 1000
 
+/** The add-note mutation of an order (WO3) or a return (WR1). */
+export type AddNote = {
+  isPending: boolean
+  mutate: (input: { id: string; body: string; idempotencyKey: string }, options: { onSuccess: () => void; onError: (error: Error) => void }) => void
+}
+
 /**
- * WO3: internal notes on the order ("called, no answer"), newest first, with who wrote them
- * and when. The customer never sees them. Staff who manage orders can add one; a note stays.
+ * WO3: internal notes on an order or (WR1) a return ("called, no answer"), newest first, with
+ * who wrote them and when. The customer never sees them. Staff who may work on it add one; a
+ * note stays.
  */
-export function StaffNotesCard({ order, timeZone, canManage, noteRef }: { order: WebOrder; timeZone: string | undefined; canManage: boolean; noteRef?: Ref<HTMLTextAreaElement> }) {
+export function StaffNotesCard({ subjectId, notes, add, timeZone, canManage, noteRef }: { subjectId: string; notes: StaffNote[] | undefined; add: AddNote; timeZone: string | undefined; canManage: boolean; noteRef?: Ref<HTMLTextAreaElement> }) {
   const t = useT()
   const [body, setBody] = useState('')
-  const add = useAddOrderNoteMutation()
   const idempotency = useIdempotencyKey()
-  const notes = order.staff_notes ?? []
+  const list = notes ?? []
   const text = body.trim()
 
   const submit = () => {
     if (!text || text.length > MAX || add.isPending) return
     add.mutate(
-      { id: order.id, body: text, idempotencyKey: idempotency.keyFor({ id: order.id, body: text }) },
+      { id: subjectId, body: text, idempotencyKey: idempotency.keyFor({ id: subjectId, body: text }) },
       {
         onSuccess: () => {
           idempotency.settle()
@@ -80,11 +86,11 @@ export function StaffNotesCard({ order, timeZone, canManage, noteRef }: { order:
             </div>
           </form>
         )}
-        {notes.length === 0 ? (
+        {list.length === 0 ? (
           <p className="text-muted-foreground">{t('webOrders.notes.none')}</p>
         ) : (
           <ul className="flex flex-col gap-2" aria-label={t('webOrders.notes.title')}>
-            {notes.map((n) => (
+            {list.map((n) => (
               <li key={n.id} className="rounded-md border bg-muted/40 p-2">
                 <p className="break-words whitespace-pre-line">{n.body}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.at, timeZone)} · {n.author?.name ?? t('webOrders.actor.staff')}</p>

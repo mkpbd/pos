@@ -107,4 +107,14 @@ class OrderReturn extends Model
     {
         return $this->hasMany(OrderReturnHistory::class, 'return_id')->orderBy('created_at')->orderBy('id');
     }
+
+    /**
+     * WR1: staff notes, newest first (internal; the shopper never sees them).
+     *
+     * @return HasMany<OrderReturnNote, $this>
+     */
+    public function staffNotes(): HasMany
+    {
+        return $this->hasMany(OrderReturnNote::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
 }

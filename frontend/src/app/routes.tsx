@@ -179,6 +179,7 @@ const pages = {
   webOrders: page(() => import('@/features/web-orders/pages/web-order-pages'), 'WebOrdersPage'),
   webOrder: page(() => import('@/features/web-orders/pages/web-order-pages'), 'WebOrderPage'),
   webOrdersPrint: page(() => import('@/features/web-orders/pages/print-page'), 'WebOrdersPrintPage'),
+  webReturnPrint: page(() => import('@/features/web-returns/pages/return-print-page'), 'WebReturnPrintPage'),
   // BD1b: orders taken by phone / chat, and changes to unpaid orders before they ship.
   newWebOrder: page(() => import('@/features/web-orders/pages/order-entry-pages'), 'NewWebOrderPage'),
   editWebOrder: page(() => import('@/features/web-orders/pages/order-entry-pages'), 'EditWebOrderPage'),
@@ -278,6 +279,8 @@ export const routes: RouteObject[] = [
           { path: 'two-factor/setup', ...pages.twoFactorSetup },
           // Print sheets: own minimal layout, no admin chrome (E10a).
           guarded('web_orders.view', 'web-orders/print', pages.webOrdersPrint),
+          // WR1: the return slip, same minimal layout.
+          guarded('web_orders.view', 'web-returns/:returnId/print', pages.webReturnPrint),
           // Store builder editor (B2): full screen, outside the admin shell.
           guarded('storefront.manage', 'storefront/builder/:documentId', pages.storeBuilderEditor),
           {

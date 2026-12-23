@@ -3,14 +3,18 @@
 namespace App\Modules\Orders\Presentation\Http\Controllers;
 
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
+use App\Modules\Orders\Application\Actions\AddReturnNote;
+use App\Modules\Orders\Application\Actions\ChangeReturnsInBulk;
 use App\Modules\Orders\Application\Actions\OrderReturnWorkflow;
 use App\Modules\Orders\Domain\RefundMethod;
+use App\Modules\Orders\Domain\ReturnReason;
 use App\Modules\Orders\Domain\ReturnStatus;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Infrastructure\Models\OrderReturn;
 use App\Modules\Orders\Presentation\Http\Exports\WebOrderReturnsExport;
 use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Orders\Presentation\Http\Support\ReturnPresenter;
+use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
@@ -19,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,37 +34,66 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class WebOrderReturnController
 {
+    /** WR1: the list's orders (SQL is fixed here, never from the request). */
+    private const SORTS = [
+        '-created_at' => ['created_at', 'desc'],
+        'created_at' => ['created_at', 'asc'],
+        '-refund_amount' => ['refund_amount', 'desc'],
+        'refund_amount' => ['refund_amount', 'asc'],
+        'waiting' => ['coalesce(received_at, approved_at, created_at)', 'asc'],
+    ];
+
     public function __construct(private readonly ReturnPresenter $presenter) {}
 
     /**
      * Returns
      *
      * Filters: `status` (requested | approved | received | refunded | rejected | cancelled),
-     * `search` (return number, order number, contact name, phone, e-mail). Newest first, 25 per
-     * page. Rows: `{id, number, order {id, number}, customer_name, status, status_label,
-     * reason_code, reason_label, requested_by, refund_amount, currency, created_at}`.
-     * `meta.status_counts`: `{all, <every status>: n}` for the search without `status`.
+     * `search` (return number, order number, contact name, phone, e-mail). WR1: `reason_code`,
+     * `requested_by` (customer | staff), `date_from` / `date_to` (calendar days of the request
+     * in the organization's timezone) and `sort`: `-created_at` (default, newest first),
+     * `created_at`, `-refund_amount`, `refund_amount` or `waiting` (longest in its step first:
+     * since the request, the approval or the goods coming in). 25 per page (≤ 100).
+     * Rows: `{id, number, order {id, number}, customer_name, contact_phone, status,
+     * status_label, reason_code, reason_label, requested_by, refund_amount, currency,
+     * created_at, line_count, waiting_since}` (`waiting_since`: when its current step began
+     * while it waits on staff — requested, approved or received — else null).
+     * `meta.status_counts`: `{all, <every status>: n}` for the other filters without `status`.
      */
-    public function index(Request $request, CustomerDirectory $customers, TenantContext $tenant, ListExporter $exports): Response
+    public function index(Request $request, CustomerDirectory $customers, TenantContext $tenant, ListExporter $exports, OrganizationDirectory $organizations): Response
     {
         $request->validate([
             'status' => ['sometimes', 'nullable', Rule::enum(ReturnStatus::class)],
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'reason_code' => ['sometimes', 'nullable', Rule::enum(ReturnReason::class)],
+            'requested_by' => ['sometimes', 'nullable', Rule::in(['customer', 'staff'])],
+            'date_from' => ['sometimes', 'date_format:Y-m-d'],
+            'date_to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'sort' => ['sometimes', Rule::in(array_keys(self::SORTS))],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $search = trim((string) $request->query('search', ''));
         $like = '%'.addcslashes($search, '%_\\').'%';
         $branches = OrderAccess::branches($request);
-        $filtered = fn () => OrderAccess::returns(OrderReturn::query(), $branches)->when($search !== '', fn (Builder $q) => $q->where(function (Builder $w) use ($like) {
-            $w->whereLike('number', $like)->orWhereHas('order', function (Builder $o) use ($like) {
-                $o->where(function (Builder $c) use ($like) {
-                    foreach (['number', 'contact_name', 'contact_phone', 'contact_email'] as $column) {
-                        $c->orWhereLike($column, $like);
-                    }
+        $timezone = $organizations->summary($tenant->requireOrganization())['timezone'] ?? config('app.timezone');
+        $day = fn (string $date) => Carbon::parse($date, $timezone)->startOfDay()->setTimezone(config('app.timezone'));
+        $from = $request->query('date_from');
+        $to = $request->query('date_to');
+        $filtered = fn () => OrderAccess::returns(OrderReturn::query(), $branches)
+            ->when($request->query('reason_code'), fn (Builder $q, string $v) => $q->where('reason_code', $v))
+            ->when($request->query('requested_by'), fn (Builder $q, string $v) => $q->where('requested_by', $v))
+            ->when(is_string($from), fn (Builder $q) => $q->where('created_at', '>=', $day($from)))
+            ->when(is_string($to), fn (Builder $q) => $q->where('created_at', '<', $day($to)->addDay()))
+            ->when($search !== '', fn (Builder $q) => $q->where(function (Builder $w) use ($like) {
+                $w->whereLike('number', $like)->orWhereHas('order', function (Builder $o) use ($like) {
+                    $o->where(function (Builder $c) use ($like) {
+                        foreach (['number', 'contact_name', 'contact_phone', 'contact_email'] as $column) {
+                            $c->orWhereLike($column, $like);
+                        }
+                    });
                 });
-            });
-        }));
+            }));
 
         $counts = $filtered()->toBase()->select('status')->selectRaw('count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
         $statusCounts = ['all' => (int) $counts->sum()];
@@ -67,9 +101,10 @@ class WebOrderReturnController
             $statusCounts[$status->value] = (int) ($counts[$status->value] ?? 0);
         }
 
-        $listed = $filtered()->with('order')
+        [$sortSql, $direction] = self::SORTS[(string) $request->query('sort', '-created_at')];
+        $listed = $filtered()->with('order')->withCount('lines')
             ->when($request->query('status'), fn (Builder $q, string $v) => $q->where('status', $v))
-            ->orderByDesc('created_at')->orderByDesc('id');
+            ->orderByRaw("{$sortSql} {$direction}")->orderByDesc('created_at')->orderByDesc('id');
         $customerNames = function (Collection $returns) use ($customers, $tenant): array {
             $customerIds = $returns->map(fn (OrderReturn $r) => $r->order->customer_id)->filter()->unique()->values()->all();
 
@@ -117,7 +152,7 @@ class WebOrderReturnController
         $data = $request->validate(AccountReturnController::rules() + ['override_window' => ['sometimes', 'boolean']]);
         $return = $workflow->request($webOrder, $data, 'staff', $this->actor($request));
 
-        return ApiResponse::success($this->presenter->staff($return->fresh() ?? $return, true), 201);
+        return ApiResponse::success($this->presenter->staff($return->fresh() ?? $return, true, OrderAccess::branches($request)), 201);
     }
 
     /**
@@ -194,9 +229,70 @@ class WebOrderReturnController
         return $this->document($request, $workflow->refund($orderReturn, RefundMethod::from($data['method']), self::text($data, 'reference'), $request->user()));
     }
 
+    /**
+     * Approve (bulk)
+     *
+     * WR1: `{return_ids: [uuid, …] (1–100), note? (≤ 500)}`: each `requested` return approved
+     * as asked (quantities kept, no delivery fee back), each on its own and never
+     * all-or-nothing: `{results: [{id, number, ok, error_code?, message?}], succeeded, failed}`.
+     * Another branch's return → `NOT_FOUND` in its result.
+     */
+    public function bulkApprove(Request $request, ChangeReturnsInBulk $bulk): JsonResponse
+    {
+        $data = $request->validate(self::bulkRules() + ['note' => ['sometimes', 'nullable', 'string', 'max:500']]);
+
+        return self::bulkAnswer($bulk->approve($data['return_ids'], self::text($data, 'note'), $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Goods received (bulk)
+     *
+     * WR1: `{return_ids}`: each `approved` return marked received with every line back in stock
+     * (to write a line off, receive that return on its page). Same answer as bulk approve.
+     */
+    public function bulkReceive(Request $request, ChangeReturnsInBulk $bulk): JsonResponse
+    {
+        $data = $request->validate(self::bulkRules());
+
+        return self::bulkAnswer($bulk->receive($data['return_ids'], $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Add a staff note
+     *
+     * WR1: `{body}` (1–1000 characters): an internal note on the return, any status, with who
+     * wrote it and when (`web_orders.refund` or `web_orders.manage`). The shopper never sees it;
+     * it is not edited or removed afterwards. 200 → the return (the note first in `staff_notes`).
+     */
+    public function addNote(Request $request, OrderReturn $orderReturn, AddReturnNote $notes): JsonResponse
+    {
+        abort_unless($request->user()->canAny(['web_orders.refund', 'web_orders.manage']), 403);
+        $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
+        $notes->add($orderReturn, trim($data['body']), $this->actor($request));
+
+        return $this->document($request, $orderReturn);
+    }
+
+    /** @return array<string, list<mixed>> */
+    private static function bulkRules(): array
+    {
+        return [
+            'return_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'return_ids.*' => ['required', 'uuid'],
+        ];
+    }
+
+    /** @param  list<array{id: string, number: ?string, ok: bool, error_code?: string, message?: string}>  $results */
+    private static function bulkAnswer(array $results): JsonResponse
+    {
+        $succeeded = count(array_filter($results, fn (array $r) => $r['ok']));
+
+        return ApiResponse::success(['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded]);
+    }
+
     private function document(Request $request, OrderReturn $return): JsonResponse
     {
-        return ApiResponse::success($this->presenter->staff($return->fresh() ?? $return, $request->user()->can('web_orders.refund')));
+        return ApiResponse::success($this->presenter->staff($return->fresh() ?? $return, $request->user()->can('web_orders.refund'), OrderAccess::branches($request)));
     }
 
     /**

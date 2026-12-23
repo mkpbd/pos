@@ -80,6 +80,10 @@ class WebOrderBranchScopeTest extends TestCase
         $this->assertSame(0, $this->getJson('/api/v1/web-order-returns')->assertOk()->json('meta.pagination.total'));
         $this->getJson("/api/v1/web-order-returns/{$return}")->assertNotFound();
         $this->send("/api/v1/web-order-returns/{$return}/approve")->assertNotFound();
+        // WR1: notes and the bulk steps follow the same branches.
+        $this->send("/api/v1/web-order-returns/{$return}/notes", ['body' => 'x'])->assertNotFound();
+        $this->assertSame('NOT_FOUND', $this->send('/api/v1/web-order-returns/bulk/approve', ['return_ids' => [$return]])->assertOk()->json('data.results.0.error_code'));
+        $this->assertSame('NOT_FOUND', $this->send('/api/v1/web-order-returns/bulk/receive', ['return_ids' => [$return]])->assertOk()->json('data.results.0.error_code'));
         // A staff order would belong to the fulfilment store's branch.
         $this->send('/api/v1/web-orders', [])->assertForbidden();
 

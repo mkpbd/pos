@@ -27,7 +27,8 @@ describe('web returns list', () => {
     mockApi({
       'GET /auth/me': ok(returnsViewer()),
       'GET /web-order-returns': (_init, url) => {
-        queries.push(url.search)
+        // The new-returns check (per_page=1) is not the list.
+        if (url.searchParams.get('per_page') !== '1') queries.push(url.search)
         return paged([returnRow(), returnRow({ id: 'rt-2', number: 'RTN-WEB-000002', status: 'refunded', status_label: 'Refunded', customer_name: null, refund_amount: '150.50' })], {
           status_counts: { requested: 1, refunded: 1 },
         })

@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { copyText } from '@/features/marketing/clipboard'
-import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction } from '@/features/web-orders/api'
+import { useAddOrderNoteMutation, useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction } from '@/features/web-orders/api'
 import { DeliveryHistoryCard } from '@/features/web-orders/components/delivery-history-card'
 import { OrderActionDialog } from '@/features/web-orders/components/order-action-dialog'
 import { DeleteOrderDialog } from '@/features/web-orders/components/order-changes'
@@ -17,6 +17,7 @@ import { OrderProgress } from '@/features/web-orders/components/order-progress'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
 import { ShipmentCard } from '@/features/web-orders/components/shipment-card'
 import { PaymentClaimsCard } from '@/features/web-orders/components/payment-claims-card'
+import { Kbd } from '@/features/web-orders/components/kbd'
 import { StaffNotesCard } from '@/features/web-orders/components/staff-notes-card'
 import { addressText, orderSummaryText, STEP_KEYS, stepForKey, usePageShortcuts, whatsappNumber } from '@/features/web-orders/order-shortcuts'
 import { hasSendMoneyPayment, remainingAfterAdvance } from '@/features/web-orders/payment-claims'
@@ -74,12 +75,6 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
   return (
     <Button type="button" variant="ghost" size="icon-xs" className="ml-1 align-middle text-muted-foreground" aria-label={label} title={label} onClick={() => void copyText(text, done)}><CopyIcon /></Button>
   )
-}
-
-/** WO3: the key a button answers to, after its label (not part of its name). */
-function Kbd({ k }: { k: string }) {
-  // The letter is drawn by CSS, so the button's text stays its label.
-  return <kbd aria-hidden data-key={k} className="ms-1 hidden rounded border border-current/30 px-1 font-mono text-[10px] leading-4 uppercase opacity-70 after:content-[attr(data-key)] sm:inline" />
 }
 
 /** A discount in the totals: the promotion's name, its kind and the amount taken off. */
@@ -217,6 +212,7 @@ export function WebOrderPage() {
     void navigate(`/web-orders/${id}`, { state: location.state })
   }
   const noteRef = useRef<HTMLTextAreaElement>(null)
+  const addNote = useAddOrderNoteMutation()
   const canManage = can('web_orders.manage')
   const actions = order && canManage ? WEB_ORDER_ACTIONS.filter((a) => order.allowed_actions.includes(a)) : []
   const canEdit = !!order && order.allowed_actions.includes('edit') && can('web_orders.edit')
@@ -498,7 +494,7 @@ export function WebOrderPage() {
 
         <div className="flex min-w-0 flex-col gap-4 md:gap-6">
           <OrderReturnsCard order={order} timeZone={timeZone} />
-          <StaffNotesCard order={order} timeZone={timeZone} canManage={canManage} noteRef={noteRef} />
+          <StaffNotesCard subjectId={order.id} notes={order.staff_notes} add={addNote} timeZone={timeZone} canManage={canManage} noteRef={noteRef} />
           <Card>
             <CardHeader><CardTitle>{t('webOrders.history.title')}</CardTitle></CardHeader>
             <CardContent>

@@ -180,16 +180,16 @@ describe('WO3 web orders list', () => {
     const { queryClient } = renderRoutes(routes, '/web-orders?status=confirmed')
     await screen.findByRole('link', { name: 'WEB-000001' })
     await waitFor(() => expect(queryClient.getQueryData(['web-orders', 'newest'])).toBeTruthy())
-    expect(screen.queryByTestId('new-orders')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('new-items')).not.toBeInTheDocument()
 
     newest = { id: 'wo-9', total: 5 }
     await queryClient.refetchQueries({ queryKey: ['web-orders', 'newest'] })
-    const bar = await screen.findByTestId('new-orders')
+    const bar = await screen.findByTestId('new-items')
     expect(bar).toHaveTextContent('2 new orders')
     await user.click(within(bar).getByRole('button', { name: 'Show' }))
     // Back to the plain list, where they are.
     expect(await screen.findByRole('link', { name: 'WEB-000009' })).toBeInTheDocument()
-    expect(screen.queryByTestId('new-orders')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('new-items')).not.toBeInTheDocument()
   })
 
   it('keys move through rows, select, quick view and open; the order page steps to the next one', async () => {

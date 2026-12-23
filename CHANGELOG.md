@@ -4,6 +4,23 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web returns: bulk approve / receive, quick view, filters, waiting time, customer, notes, keys and return slip (WR1)
+
+#### Added
+- **Returns list: row menu and quick view**: each row has a ⋯ menu (open, quick view, approve / reject / receive / refund, open the order, return slip). *Quick view* opens the return in a side panel without leaving the list.
+- **Returns list: bulk approve and mark received**: tick returns (or the whole page) and choose *Change → Approve* or *Mark received*. Approve takes them as asked (all items, no delivery refund) with one optional note; receive puts every item back in stock. Each return is done on its own and the dialog lists every outcome. Refunds stay one by one. API `POST /web-order-returns/bulk/approve`, `/bulk/receive`.
+- **Returns list: filters and sort**: reason, requested by (customer / staff), request dates with shortcuts (Today, Yesterday, Last 7 days, This month), *Clear filters*; sort newest / oldest, oldest waiting first, largest / smallest refund; 25, 50 or 100 per page. All stay in the address.
+- **Returns list: waiting time**: requested, approved and received returns show how long they have waited in that step ("Waiting 4 days"; amber from 3 days, red from 7). The row also shows the customer's phone and the number of items.
+- **Returns list: new returns bar and keys**: every minute the list checks for new returns ("2 new returns — Show"). / search, J / K move, X select, Enter open, Q quick view.
+- **Return page: customer**: phone with *Call* and *WhatsApp*, e-mail, the delivery address, the order's payment status and the customer's other returns (up to 5, with links).
+- **Return page: items**: product photo, unit price, and for each item how many were ordered, how many are in the order's other returns and how many in this one ("asked for 2" when staff lowered it). The refund shows items + delivery charge = total.
+- **Return page: staff notes**: internal notes, newest first, like on the order page; the customer never sees them. Staff who refund or manage orders add them. Migration `2027_01_30_100000_create_order_return_notes` (table `order_return_notes`, append-only).
+- **Return page: previous / next and keys**: a return opened from the list shows "2 of 25" with arrows; J / K step through. A approve, X reject, R receive, F refund (only the steps allowed), N note, P return slip.
+- **Return slip**: *Return slip* prints the return on A4 (shop, return and order number, customer and address, reason, items with a tick box or the stock outcome, refund, signature lines).
+
+#### Notes
+- Run the migration before deploying the frontend: the return page reads the notes table.
+
 ### Page builder: items hidden on a device stay findable (R15)
 
 #### Changed

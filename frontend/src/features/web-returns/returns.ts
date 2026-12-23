@@ -2,6 +2,7 @@ import {
   WEB_REFUND_METHODS,
   WEB_RETURN_ACTIONS,
   WEB_RETURN_REASONS,
+  WEB_RETURN_SORTS,
   WEB_RETURN_STATUSES,
   type WebRefundMethod,
   type WebReturn,
@@ -9,13 +10,15 @@ import {
   type WebReturnHistoryEntry,
   type WebReturnLine,
   type WebReturnReason,
+  type BulkReturnStep,
   type WebReturnRow,
+  type WebReturnSort,
   type WebReturnsListParams,
   type WebReturnStatus,
   type WebReturnStatusCounts,
 } from '@/features/web-returns/api'
 import type { WebOrder, WebOrderLine } from '@/features/web-orders/api'
-import { serverLabel } from '@/features/web-orders/orders'
+import { PAGE_SIZES, serverLabel, type PageSize } from '@/features/web-orders/orders'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
@@ -134,15 +137,43 @@ export function tabCount(tab: ReturnTab, counts: WebReturnStatusCounts | null): 
 
 export const PAGE_SIZE = 25
 
-export type ReturnFilters = { page: number; tab: ReturnTab; search: string }
+export type ReturnRequester = 'customer' | 'staff'
+
+export type ReturnFilters = {
+  page: number
+  tab: ReturnTab
+  search: string
+  /** WR1: absent = any. */
+  reason?: WebReturnReason
+  requestedBy?: ReturnRequester
+  from?: string
+  to?: string
+  sort?: WebReturnSort
+  perPage?: PageSize
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const isOneOf = <T extends string>(list: readonly T[], value: string | null): value is T => value !== null && (list as readonly string[]).includes(value)
 
 export function returnFiltersFromSearchParams(params: URLSearchParams): ReturnFilters {
   const status = params.get('status')
   const page = Number(params.get('page'))
+  const reason = params.get('reason')
+  const by = params.get('requested_by')
+  const from = params.get('from') ?? ''
+  const to = params.get('to') ?? ''
+  const sort = params.get('sort')
+  const perPage = Number(params.get('per_page'))
   return {
     page: Number.isInteger(page) && page > 0 ? page : 1,
     tab: status && (WEB_RETURN_STATUSES as readonly string[]).includes(status) ? (status as WebReturnStatus) : 'all',
     search: params.get('search') ?? '',
+    ...(isOneOf(WEB_RETURN_REASONS, reason) ? { reason } : {}),
+    ...(by === 'customer' || by === 'staff' ? { requestedBy: by } : {}),
+    ...(DATE.test(from) ? { from } : {}),
+    ...(DATE.test(to) ? { to } : {}),
+    ...(isOneOf(WEB_RETURN_SORTS, sort) && sort !== '-created_at' ? { sort } : {}),
+    ...((PAGE_SIZES as readonly number[]).includes(perPage) && perPage !== PAGE_SIZE ? { perPage: perPage as PageSize } : {}),
   }
 }
 
@@ -150,15 +181,50 @@ export function returnFiltersToSearchParams(filters: ReturnFilters): URLSearchPa
   const params = new URLSearchParams()
   if (filters.tab !== 'all') params.set('status', filters.tab)
   if (filters.search) params.set('search', filters.search)
+  if (filters.reason) params.set('reason', filters.reason)
+  if (filters.requestedBy) params.set('requested_by', filters.requestedBy)
+  if (filters.from) params.set('from', filters.from)
+  if (filters.to) params.set('to', filters.to)
+  if (filters.sort && filters.sort !== '-created_at') params.set('sort', filters.sort)
+  if (filters.perPage && filters.perPage !== PAGE_SIZE) params.set('per_page', String(filters.perPage))
   if (filters.page > 1) params.set('page', String(filters.page))
   return params
 }
 
+/** Whether anything besides the tab and sort narrows the list. */
+export function hasReturnFilters(filters: ReturnFilters, search: string): boolean {
+  return !!(search || filters.reason || filters.requestedBy || filters.from || filters.to)
+}
+
 export function toReturnListParams(filters: ReturnFilters, search: string): WebReturnsListParams {
-  const params: WebReturnsListParams = { page: filters.page, per_page: PAGE_SIZE }
+  const params: WebReturnsListParams = { page: filters.page, per_page: filters.perPage ?? PAGE_SIZE }
   if (filters.tab !== 'all') params.status = filters.tab
   if (search) params.search = search
+  if (filters.reason) params.reason_code = filters.reason
+  if (filters.requestedBy) params.requested_by = filters.requestedBy
+  if (filters.from) params.date_from = filters.from
+  if (filters.to) params.date_to = filters.to
+  if (filters.sort && filters.sort !== '-created_at') params.sort = filters.sort
   return params
+}
+
+// ── WR1: waiting time ────────────────────────────────────────────────────────
+
+/** Whole days a return has waited in its step (null when it waits on nobody). */
+export function waitingDays(since: string | null | undefined, now = new Date()): number | null {
+  if (!since) return null
+  const ms = now.getTime() - new Date(since).getTime()
+  return Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 86_400_000)) : null
+}
+
+/** "Waiting today" / "Waiting 4 days"; amber from 3 days, red from 7. */
+export function waitingBadge(since: string | null | undefined, now = new Date()): { label: string; variant: 'outline' | 'warning' | 'destructive' } | null {
+  const days = waitingDays(since, now)
+  if (days === null) return null
+  return {
+    label: days === 0 ? translate('webReturns.waiting.today') : translate('webReturns.waiting.days', { count: days }),
+    variant: days >= 7 ? 'destructive' : days >= 3 ? 'warning' : 'outline',
+  }
 }
 
 // ── Quantities and amounts ───────────────────────────────────────────────────
@@ -242,4 +308,18 @@ export function windowClosed(deadline: string | null | undefined, now = new Date
   if (!deadline) return false
   const at = new Date(deadline)
   return !Number.isNaN(at.getTime()) && at.getTime() < now.getTime()
+}
+
+/** " · Nadia" after a time, when the person is known. */
+export function by(person: { name: string | null } | null | undefined): string {
+  return person?.name ? ` · ${person.name}` : ''
+}
+
+/** WR1: the ids among the selected rows each bulk step can take. */
+export function bulkReturnIds(selected: string[], rows: Pick<WebReturnRow, 'id' | 'status'>[]): Record<BulkReturnStep, string[]> {
+  const chosen = rows.filter((r) => selected.includes(r.id))
+  return {
+    approve: chosen.filter((r) => r.status === 'requested').map((r) => r.id),
+    receive: chosen.filter((r) => r.status === 'approved').map((r) => r.id),
+  }
 }

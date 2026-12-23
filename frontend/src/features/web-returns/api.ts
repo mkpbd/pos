@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
-import { webOrderKeys } from '@/features/web-orders/api'
+import { webOrderKeys, type StaffNote, type WebOrderAddress } from '@/features/web-orders/api'
 
 /** Online order returns (E10b): requested → approved | rejected → received → refunded; the customer may cancel while requested. */
 export const WEB_RETURN_STATUSES = ['requested', 'approved', 'received', 'refunded', 'rejected', 'cancelled'] as const
@@ -23,7 +23,7 @@ export type WebReturnRow = {
   /** RTN-WEB-000001 */
   number: string
   /** The staff detail adds the order's `shipping_total` (the cap for a delivery refund) and payment state. */
-  order: { id: string; number: string; shipping_total?: string; payment_status?: string; refunded_total?: string }
+  order: { id: string; number: string; shipping_total?: string; payment_status?: string; payment_status_label?: string; refunded_total?: string }
   /** The customer's name; `customer` / `contact_name` accepted too. */
   customer_name?: string | null
   customer?: { id: string | null; name: string | null } | string | null
@@ -35,6 +35,10 @@ export type WebReturnRow = {
   refund_amount: string
   currency?: string
   created_at: string
+  /** WR1: the order's phone, the lines on the return and since when it waits on staff (null once done). */
+  contact_phone?: string | null
+  line_count?: number
+  waiting_since?: string | null
 }
 
 export type WebReturnLine = {
@@ -55,6 +59,9 @@ export type WebReturnLine = {
   /** Decided at receive; null before. */
   restock: boolean | null
   restocked_quantity?: string | null
+  /** WR1: how much of the order line the order's other returns hold. */
+  returned_elsewhere?: string
+  unit_price?: string
 }
 
 export type WebReturnHistoryEntry = {
@@ -96,7 +103,15 @@ export type WebReturn = WebReturnRow & {
   history?: WebReturnHistoryEntry[]
   /** The server's word on which steps apply; derived from the status when absent. */
   allowed_actions?: WebReturnAction[]
+  /** WR1: the contact on the order, where it was delivered, staff notes and the customer's other returns. */
+  contact?: { name: string; email: string | null; phone: string | null }
+  shipping_address?: Pick<WebOrderAddress, 'recipient_name' | 'phone' | 'address_line' | 'area' | 'district' | 'division' | 'postcode'> | null
+  staff_notes?: StaffNote[]
+  other_returns?: { count: number; returns: OtherReturn[] }
 }
+
+/** WR1: one of the customer's other returns. */
+export type OtherReturn = { id: string; number: string; status: WebReturnStatus; status_label?: string; reason_label?: string; refund_amount: string; created_at: string }
 
 /** A return as summarised on the web order. */
 export type OrderReturnSummary = {
@@ -108,7 +123,22 @@ export type OrderReturnSummary = {
   created_at: string
 }
 
-export type WebReturnsListParams = { page: number; per_page?: number; status?: WebReturnStatus; search?: string }
+export type WebReturnsListParams = {
+  page: number
+  per_page?: number
+  status?: WebReturnStatus
+  search?: string
+  /** WR1 */
+  reason_code?: WebReturnReason
+  requested_by?: 'customer' | 'staff'
+  date_from?: string
+  date_to?: string
+  sort?: WebReturnSort
+}
+
+/** WR1: the list's orders; `waiting` = longest in its step first. Default `-created_at`. */
+export const WEB_RETURN_SORTS = ['-created_at', 'created_at', 'waiting', '-refund_amount', 'refund_amount'] as const
+export type WebReturnSort = (typeof WEB_RETURN_SORTS)[number]
 
 export type WebReturnStatusCounts = Partial<Record<WebReturnStatus | 'all', number>>
 export type WebReturnsPage = Paginated<WebReturnRow> & { statusCounts: WebReturnStatusCounts | null }
@@ -197,5 +227,45 @@ export function useCreateWebReturnMutation() {
       refresh()
     },
     onError: refresh,
+  })
+}
+
+/** WR1: the newest return and how many there are, polled every minute for the list's "new returns" bar. */
+export function useNewestReturnQuery(enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['web-returns', 'newest'] as const,
+    queryFn: ({ signal }) =>
+      api.get<WebReturnRow[]>('/web-order-returns', { signal, query: { page: 1, per_page: 1 } }).then((r) => {
+        const page = toPaginated(r)
+        return { id: page.items[0]?.id ?? null, total: page.pagination.total }
+      }),
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  })
+}
+
+/** WR1: adds a staff note; answers with the full return. */
+export function useAddReturnNoteMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body, idempotencyKey }: { id: string; body: string; idempotencyKey: string }) =>
+      api.post<WebReturn>(`/web-order-returns/${id}/notes`, { body }, { idempotencyKey }).then((r) => r.data),
+    onSuccess: (ret) => queryClient.setQueryData(webReturnKeys.detail(ret.id), ret),
+  })
+}
+
+export type BulkReturnStep = 'approve' | 'receive'
+export type BulkReturnResult = { id: string; number: string | null; ok: boolean; error_code?: string; message?: string }
+
+/** WR1: approve / mark received many returns; each on its own, every outcome listed. */
+export function useBulkReturnMutation() {
+  const refresh = useRefreshRelated()
+  return useMutation({
+    mutationFn: ({ step, returnIds, note, idempotencyKey }: { step: BulkReturnStep; returnIds: string[]; note?: string; idempotencyKey: string }) =>
+      api
+        .post<{ results: BulkReturnResult[]; succeeded: number; failed: number }>(`/web-order-returns/bulk/${step}`, { return_ids: returnIds, ...(note ? { note } : {}) }, { idempotencyKey })
+        .then((r) => r.data.results),
+    onSettled: refresh,
   })
 }

@@ -9,10 +9,13 @@ use App\Modules\Orders\Infrastructure\Models\OrderLine;
 use App\Modules\Orders\Infrastructure\Models\OrderReturn;
 use App\Modules\Orders\Infrastructure\Models\OrderReturnHistory;
 use App\Modules\Orders\Infrastructure\Models\OrderReturnLine;
+use App\Modules\Orders\Infrastructure\Models\OrderReturnNote;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Users\Application\Contracts\UserDirectory;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -73,6 +76,8 @@ class ReturnPresenter
             'number' => $return->number,
             'order' => ['id' => $order->id, 'number' => $order->number],
             'customer_name' => $order->customer_id !== null ? ($customers[$order->customer_id]['name'] ?? $order->contact_name) : $order->contact_name,
+            // WR1: the phone for the row and quick view.
+            'contact_phone' => $order->contact_phone,
             'status' => $return->status->value,
             'status_label' => $return->status->label(),
             'reason_code' => $return->reason_code->value,
@@ -81,20 +86,41 @@ class ReturnPresenter
             'refund_amount' => (string) $return->refund_amount,
             'currency' => $return->currency,
             'created_at' => $return->created_at->toIso8601String(),
+            // WR1: lines on the return (withCount on the list; counted on the detail) and since when it waits on staff.
+            'line_count' => (int) ($return->lines_count ?? $return->lines()->count()),
+            'waiting_since' => self::waitingSince($return)?->toIso8601String(),
         ];
+    }
+
+    /** WR1: when the step the return waits in began (request, approval, goods in); null once it is done. */
+    private static function waitingSince(OrderReturn $return): ?CarbonImmutable
+    {
+        return match ($return->status) {
+            ReturnStatus::Requested => $return->created_at,
+            ReturnStatus::Approved => $return->approved_at ?? $return->created_at,
+            ReturnStatus::Received => $return->received_at ?? $return->approved_at ?? $return->created_at,
+            default => null,
+        };
     }
 
     /**
      * The full return for staff.
      *
+     * WR1 adds `staff_notes`, the order's `shipping_address`, the customer's `other_returns`
+     * (within `$branches`, null = all) and per line `returned_elsewhere` (the quantity of that
+     * order line on the order's other open or done returns).
+     *
+     * @param  list<string>|null  $branches
      * @return array<string, mixed>
      */
-    public function staff(OrderReturn $return, bool $canRefund): array
+    public function staff(OrderReturn $return, bool $canRefund, ?array $branches = null): array
     {
-        $return->loadMissing(['order', 'lines.orderLine', 'history']);
+        $return->loadMissing(['order.shippingAddress', 'lines.orderLine', 'history']);
         $order = $return->order;
         $payments = $this->payments->entriesOf(PaymentSource::ONLINE_ORDER_REFUND, $return->id);
+        $staffNotes = $return->staffNotes()->get();
         $actorIds = array_values(array_filter([
+            ...$staffNotes->pluck('actor_user_id')->all(),
             $return->requested_by_user_id, $return->approved_by, $return->rejected_by, $return->received_by, $return->refunded_by,
             ...$return->history->pluck('actor_user_id')->all(),
             ...array_column($payments, 'created_by'),
@@ -123,7 +149,15 @@ class ReturnPresenter
             'staff_note' => $return->staff_note,
             'rejection_reason' => $return->rejection_reason,
             'override_window' => $return->override_window,
-            'lines' => $this->lines($return, true),
+            'lines' => $this->withReturnedElsewhere($return, $this->lines($return, true)),
+            'shipping_address' => self::address($order),
+            'other_returns' => $this->otherReturns($return, $branches),
+            'staff_notes' => $staffNotes->map(fn (OrderReturnNote $n) => [
+                'id' => $n->id,
+                'body' => $n->body,
+                'at' => $n->created_at->toIso8601String(),
+                'author' => $actor($n->actor_user_id),
+            ])->values()->all(),
             'items_amount' => (string) $return->items_amount,
             'shipping_refund' => (string) $return->shipping_refund,
             'refund_method' => $return->refund_method?->value,
@@ -219,6 +253,70 @@ class ReturnPresenter
                 'restocked_quantity' => self::quantity((string) $l->restocked_quantity),
             ] : $line;
         })->values()->all();
+    }
+
+    /**
+     * WR1: per staff line, how much of its order line other returns of the order hold
+     * (requested, approved, received or refunded).
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function withReturnedElsewhere(OrderReturn $return, array $lines): array
+    {
+        $others = OrderReturn::query()->where('order_id', $return->order_id)->whereKeyNot($return->id)
+            ->whereIn('status', [ReturnStatus::Requested->value, ReturnStatus::Approved->value, ReturnStatus::Received->value, ReturnStatus::Refunded->value])
+            ->select('id');
+        $taken = OrderReturnLine::query()->whereIn('return_id', $others)
+            ->groupBy('order_line_id')->selectRaw('order_line_id, SUM(quantity) as quantity')->pluck('quantity', 'order_line_id');
+
+        return array_map(fn (array $line) => $line + ['returned_elsewhere' => self::quantity((string) ($taken[$line['order_line_id']] ?? '0'))], $lines);
+    }
+
+    /**
+     * WR1: the customer's other returns (same customer record, else the same phone), newest
+     * first: the count and the latest five.
+     *
+     * @param  list<string>|null  $branches
+     * @return array{count: int, returns: list<array<string, mixed>>}
+     */
+    private function otherReturns(OrderReturn $return, ?array $branches): array
+    {
+        $order = $return->order;
+        $query = OrderAccess::returns(OrderReturn::query(), $branches)->whereKeyNot($return->id)
+            ->whereHas('order', fn (Builder $o) => $order->customer_id !== null
+                ? $o->where('customer_id', $order->customer_id)
+                : $o->where('contact_phone', $order->contact_phone));
+        $latest = (clone $query)->orderByDesc('created_at')->orderByDesc('id')->limit(5)->get();
+
+        return [
+            'count' => $query->count(),
+            'returns' => $latest->map(fn (OrderReturn $r) => [
+                'id' => $r->id,
+                'number' => $r->number,
+                'status' => $r->status->value,
+                'status_label' => $r->status->label(),
+                'reason_label' => $r->reason_code->label(),
+                'refund_amount' => (string) $r->refund_amount,
+                'created_at' => $r->created_at->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    /** @return array<string, ?string>|null */
+    private static function address(Order $order): ?array
+    {
+        $a = $order->shippingAddress;
+
+        return $a === null ? null : [
+            'recipient_name' => $a->recipient_name,
+            'phone' => $a->phone,
+            'address_line' => $a->address_line,
+            'area' => $a->area,
+            'district' => $a->district_name,
+            'division' => $a->division_name,
+            'postcode' => $a->postcode,
+        ];
     }
 
     private static function quantity(string $quantity): string

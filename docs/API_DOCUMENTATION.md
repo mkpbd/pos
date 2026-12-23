@@ -1519,6 +1519,17 @@ All `web_orders.manage`; branch scope as WS-01 (another branch's order → 404, 
 
 The list (`GET /web-orders`) already takes `sort` (`placed_at`, `number`, `total`, `-` = descending; default `-placed_at`) and `per_page` (≤ 100); the admin list now offers newest / oldest / largest / smallest total and 25 / 50 / 100 per page, and asks for one row (`per_page=1`) every minute to tell staff about new orders.
 
+### E-commerce track — web returns: staff tools (WR1)
+
+| Method / path | Permission | Notes |
+|---|---|---|
+| GET `/web-order-returns` | `web_orders.view` | New filters: `reason_code` (`damaged`, `wrong_item`, `not_as_described`, `changed_mind`, `other`), `requested_by` (`customer` \| `staff`), `date_from` / `date_to` (`Y-m-d`, the organization's calendar days, on the request time). New `sort`: `-created_at` (default), `created_at`, `-refund_amount`, `refund_amount`, `waiting` (oldest waiting step first: received, else approved, else requested time). Each row adds `contact_phone`, `line_count` and `waiting_since` (requested → `created_at`, approved → `approved_at`, received → `received_at`; `null` once refunded, rejected or cancelled). |
+| POST `/web-order-returns/bulk/approve` | `web_orders.refund` · I | `{return_ids: [uuid] (1–100), note? (≤ 500)}`. Each return on its own (never all-or-nothing), approved as asked: every line at its requested quantity, no delivery refund; the note goes on each. → `{results: [{id, number, ok, error_code?, message?}], succeeded, failed}`. An unknown return or one of another branch / organization → `NOT_FOUND`; a return no longer requested → `INVALID_STATUS_TRANSITION`. |
+| POST `/web-order-returns/bulk/receive` | `web_orders.refund` · I | `{return_ids}` (1–100). Each approved return received with all its lines restocked, to the allocations they were sold from (as `/receive` with no lines unticked). Same answer shape. Refunds stay one at a time. |
+| POST `/web-order-returns/{id}/notes` | `web_orders.refund` or `web_orders.manage` · I | `{body}` (1–1000 characters, trimmed; blank → `422`). An internal note on the return, any status; never shown to the shopper. Append-only (a DB trigger refuses UPDATE / DELETE). Audited `web_return.note_added`. Branch scope as WS-01 (`404`). → the staff return. |
+
+`GET /web-order-returns/{id}` (staff) adds: `contact` `{name, email, phone}` and `shipping_address` (recipient, phone, address line, area, district, division, postcode; `null` for pickup) from the order; `order.payment_status` / `payment_status_label`; `staff_notes` `[{id, body, at, author: {id, name} \| null}]`, newest first; `other_returns` `{count, returns: [{id, number, status, status_label, reason_label, refund_amount, created_at}] (up to 5, newest first)}` — the customer's other returns (by customer, or by the order's phone for a guest) inside the user's branches; per line `returned_elsewhere` (quantity of the same order line in the order's other requested / approved / received / refunded returns). Migration `2027_01_30_100000_create_order_return_notes` (table `order_return_notes` + trigger `order_return_notes_append_only`; manual SQL in its docblock). Without it the return page fails (it reads the notes).
+
 ### E-commerce track — Bangla storefront and content translations (E12b)
 
 Languages `en` (base: the base columns hold English) and `bn` (ADR-011). Field names and paths are unchanged; texts are localized in place.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BanknoteIcon, BellRingIcon, MegaphoneIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { BanknoteIcon, MegaphoneIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -53,6 +53,7 @@ import {
 import { BulkConfirmDialog, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
 import { CourierPickupDialog, CourierPickupResultDialog } from '@/features/web-orders/components/courier-pickup'
 import { BulkActionsMenu, ChangeResultDialog, OrderRowMenu, ReasonDialog, type BulkStep } from '@/features/web-orders/components/order-changes'
+import { NewItemsBar } from '@/features/web-orders/components/new-items-bar'
 import { OrderQuickView } from '@/features/web-orders/components/order-quick-view'
 import { PickListButton } from '@/features/web-orders/components/pick-list'
 import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
@@ -64,38 +65,11 @@ import { cn } from '@/lib/utils'
 const ALL = 'all'
 const CUSTOM = 'custom'
 
-/**
- * WO3: "3 new orders — Show" when orders came in since the list was opened (checked every
- * minute). It counts from the newest order seen when the page opened or Show was last pressed.
- */
+/** WO3: the new-orders bar; the check starts once the list itself has loaded. */
 function NewOrdersBar({ shownIds, ready, onShow }: { shownIds: string[]; ready: boolean; onShow: () => void }) {
   const t = useT()
-  // It starts once the list itself has loaded.
   const newest = useNewestOrderQuery(ready)
-  const latest = newest.data
-  const [base, setBase] = useState<{ id: string | null; total: number } | null>(null)
-  if (latest && base === null) setBase(latest)
-  // The newest order is already on screen: nothing new to point at.
-  if (latest && base && latest.id !== base.id && latest.id && shownIds.includes(latest.id)) setBase(latest)
-  if (!latest || !base || latest.id === base.id || !latest.id) return null
-  const count = Math.max(1, latest.total - base.total)
-  return (
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm" data-testid="new-orders">
-      <BellRingIcon className="size-4 text-primary" aria-hidden />
-      <span className="font-medium">{count === 1 ? t('webOrders.list.newOrder') : t('webOrders.list.newOrders', { count })}</span>
-      <Button
-        size="sm"
-        variant="outline"
-        className="ms-auto"
-        onClick={() => {
-          setBase(latest)
-          onShow()
-        }}
-      >
-        {t('webOrders.list.showNew')}
-      </Button>
-    </div>
-  )
+  return <NewItemsBar latest={newest.data} shownIds={shownIds} label={(count) => (count === 1 ? t('webOrders.list.newOrder') : t('webOrders.list.newOrders', { count }))} onShow={onShow} />
 }
 
 /**
