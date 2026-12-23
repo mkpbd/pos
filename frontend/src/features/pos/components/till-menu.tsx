@@ -1,3 +1,4 @@
+import { TOOL_LABEL } from '@/features/pos/till-view'
 import { useState } from 'react'
 import { ClockIcon, MonitorCogIcon, PrinterIcon, VaultIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,8 +24,8 @@ export function TillMenu({ storeId, sessionReady, shop }: { storeId: string | nu
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline">
-            <MonitorCogIcon data-icon="inline-start" /> {t('till.menu.till')}
+          <Button type="button" variant="outline" title={t('till.menu.till')}>
+            <MonitorCogIcon data-icon="inline-start" /> <span className={TOOL_LABEL}>{t('till.menu.till')}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

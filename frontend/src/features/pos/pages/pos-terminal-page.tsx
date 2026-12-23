@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRightIcon, HistoryIcon, Loader2Icon, LockIcon, PackageCheckIcon, PauseIcon, ScanBarcodeIcon, ShoppingCartIcon, Trash2Icon } from 'lucide-react'
+import { ArrowLeftRightIcon, HistoryIcon, ImageIcon, ImageOffIcon, Loader2Icon, LockIcon, Maximize2Icon, Minimize2Icon, PackageCheckIcon, PauseIcon, ScanBarcodeIcon, ShoppingCartIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { StoreSelect } from '@/components/common/store-select'
@@ -37,6 +37,7 @@ import { TillLockScreen } from '@/features/pos/components/till-lock-screen'
 import { hasTillPin } from '@/features/pos/till-api'
 import { isTillProblem } from '@/features/pos/till-helpers'
 import { AUTO_LOCK_MS, useIdleTimer, useTillLockStore } from '@/features/pos/till-lock'
+import { MAX_TIMES, splitTimes, timesUnits, TOOL_LABEL, useTillViewStore } from '@/features/pos/till-view'
 import { useCurrentSessionQuery } from '@/features/registers/api'
 import type { Sale } from '@/features/sales/api'
 import { TillMenu } from '@/features/pos/components/till-menu'
@@ -46,6 +47,7 @@ import { compareDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useSessionStore } from '@/stores/session-store'
 import { errorMessage } from '@/i18n/api-errors'
+import { cn } from '@/lib/utils'
 import { useI18n } from '@/i18n/use-i18n'
 
 /**
@@ -86,7 +88,11 @@ function PosTerminal() {
   // LAY1: put the cart on layaway (deposit now, goods set aside, rest by the due date).
   const [layingAway, setLayingAway] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
-  const debouncedSearch = useDebouncedValue(search.trim(), 300)
+  const cartRef = useRef<HTMLElement>(null)
+  // PT1: "3*" before a code or a search adds the next product 3 times; the grid searches the rest.
+  const { times, rest: searchText, bad: badTimes } = splitTimes(search)
+  const debouncedSearch = useDebouncedValue(searchText, 300)
+  const { fullScreen, setFullScreen, compact, setCompact } = useTillViewStore()
 
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
   const defaultStore = branches.data?.items.find((b) => b.id === branchId)?.stores.filter((s) => s.is_active).sort((a, b) => (a.type === b.type ? 0 : a.type === 'store' ? -1 : 1))[0]
@@ -146,23 +152,45 @@ function PosTerminal() {
       return
     }
     if (item.open_price) {
-      setPriceTarget({ kind: 'add', item })
+      setPriceTarget({ kind: 'add', item, quantity })
       return
     }
     apply((c) => cartOps.addItem(c, item, null, quantity))
   }
 
+  /** PT1: false (and says why) when the typed quantity cannot go in, e.g. "0*" or 3 serial-numbered units at once. */
+  const timesFit = (item: PosItem | null) => {
+    if (badTimes) {
+      toast.error(t('pos.times.bad', { max: String(MAX_TIMES) }))
+      return false
+    }
+    if (item && times && times > 1 && item.track_serials) {
+      toast.error(t('pos.times.serials', { name: itemLabel(item) }))
+      return false
+    }
+    return true
+  }
+
+  /** A tile: with a typed quantity it goes in that many times, and the quantity is used up. */
+  const pick = (item: PosItem) => {
+    if (!timesFit(item)) return
+    addItem(item, times ? String(times) : '1')
+    if (times) setSearch('')
+  }
+
   const scan = async (e: React.FormEvent) => {
     e.preventDefault()
-    const code = search.trim()
-    if (!code || !cart.storeId) return
+    const code = searchText
+    if (!code || !cart.storeId || !timesFit(null)) return
     setScanning(true)
     try {
       const item = await lookupCode(cart.storeId, code)
+      if (!timesFit(item)) return
       // ST2c: a pack barcode (carton, box) adds all its units; the server prices them.
       const units = item.scan_units && compareDecimal(item.scan_units, '1') > 0 ? trimDecimal(item.scan_units) : null
-      addItem(item, units ?? '1')
-      if (units && item.sellable && !item.open_price) toast.success(`${item.pack_name ?? t('pos.pack')} (${units}) · ${itemLabel(item)}`)
+      const quantity = times ? timesUnits(units ?? '1', times) : units ?? '1'
+      addItem(item, quantity)
+      if (units && item.sellable && !item.open_price) toast.success(`${item.pack_name ?? t('pos.pack')} (${quantity}) · ${itemLabel(item)}`)
       setSearch('')
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
@@ -307,9 +335,9 @@ function PosTerminal() {
 
   return (
     <ManagerApprovalProvider storeId={cart.storeId}>
-    <div className="flex flex-col gap-3 lg:h-[calc(100svh-var(--topbar-height)-3rem)] lg:flex-row">
+    <div className={cn('flex flex-col gap-3 lg:h-[calc(100svh-var(--topbar-height)-3rem)] lg:flex-row', itemCount > 0 && 'max-lg:pb-20')}>
       <h1 className="sr-only">{t('pos.title')}</h1>
-      <section className="flex min-h-0 flex-1 flex-col gap-3" aria-label={t('pos.products')}>
+      <section className="@container/till flex min-h-0 flex-1 flex-col gap-3" aria-label={t('pos.products')}>
         {canOperate ? (
           <RegisterSessionBar
             session={session.data}
@@ -331,11 +359,11 @@ function PosTerminal() {
           <CustomerPicker value={cart.customer} onChange={(customer) => apply((c) => ({ ...c, customer, invoiceDiscount: undefined }))} open={customerOpen} onOpenChange={setCustomerOpen} />
           <SalespersonPicker storeId={cart.storeId} value={cart.soldBy ?? null} onChange={(soldBy) => apply((c) => ({ ...c, soldBy }))} />
           <div className="ml-auto flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setHeldOpen(true)}>
-              <PauseIcon data-icon="inline-start" /> {t('pos.heldSales')}
+            <Button type="button" variant="outline" title={t('pos.heldSales')} onClick={() => setHeldOpen(true)}>
+              <PauseIcon data-icon="inline-start" /> <span className={TOOL_LABEL}>{t('pos.heldSales')}</span>
             </Button>
-            <Button type="button" variant="outline" onClick={() => setRecentOpen(true)}>
-              <HistoryIcon data-icon="inline-start" /> {t('pos.recent')}
+            <Button type="button" variant="outline" title={t('pos.recent')} onClick={() => setRecentOpen(true)}>
+              <HistoryIcon data-icon="inline-start" /> <span className={TOOL_LABEL}>{t('pos.recent')}</span>
             </Button>
             {can('returns.create') && can('sales.view') && (
               <Button
@@ -345,7 +373,7 @@ function PosTerminal() {
                 title={cart.exchange ? t('pos.exchange.inProgress') : cart.heldSaleId ? t('pos.exchange.finishHeld') : t('pos.exchange.hint')}
                 onClick={() => setStartingExchange(true)}
               >
-                <ArrowLeftRightIcon data-icon="inline-start" /> {t('pos.exchange')}
+                <ArrowLeftRightIcon data-icon="inline-start" /> <span className={TOOL_LABEL}>{t('pos.exchange')}</span>
               </Button>
             )}
             <StoredValueMenu
@@ -368,7 +396,20 @@ function PosTerminal() {
               title={pinSet ? t('pos.lock.auto') : t('pos.lock.noPin')}
               onClick={() => lockTill(me.user.id)}
             >
-              <LockIcon data-icon="inline-start" /> {t('pos.lock')}
+              <LockIcon data-icon="inline-start" /> <span className={TOOL_LABEL}>{t('pos.lock')}</span>
+            </Button>
+            {/* PT1: the admin menu out of the way while selling (wider screens; phones have no sidebar). */}
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="max-md:hidden"
+              aria-pressed={fullScreen}
+              aria-label={t(fullScreen ? 'pos.fullScreen.off' : 'pos.fullScreen.on')}
+              title={t(fullScreen ? 'pos.fullScreen.off' : 'pos.fullScreen.on')}
+              onClick={() => setFullScreen(!fullScreen)}
+            >
+              {fullScreen ? <Minimize2Icon /> : <Maximize2Icon />}
             </Button>
           </div>
         </div>
@@ -385,12 +426,32 @@ function PosTerminal() {
             onKeyDown={(e) => { if (e.key === 'Escape') setSearch('') }}
           />
           {scanning && <Loader2Icon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin" aria-label={t('pos.search.lookingUp')} />}
+          {!scanning && (times || badTimes) && (
+            <Badge variant={badTimes ? 'destructive' : 'secondary'} className="absolute top-1/2 right-3 -translate-y-1/2 font-mono" data-testid="pos-times">
+              {badTimes ? t('pos.times.badShort', { max: String(MAX_TIMES) }) : t('pos.times.badge', { count: String(times) })}
+            </Badge>
+          )}
         </form>
-        <CategoryBar value={category} onChange={(id) => { setCategory(id); setPage(1) }} />
-        <ProductGrid storeId={cart.storeId} categoryId={category} search={debouncedSearch} page={page} onPageChange={setPage} onPick={addItem} />
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1"><CategoryBar value={category} onChange={(id) => { setCategory(id); setPage(1) }} /></div>
+          {/* PT1: products without their pictures, about three times as many on screen. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            className="shrink-0"
+            aria-pressed={compact}
+            aria-label={t(compact ? 'pos.compact.off' : 'pos.compact.on')}
+            title={t(compact ? 'pos.compact.off' : 'pos.compact.on')}
+            onClick={() => setCompact(!compact)}
+          >
+            {compact ? <ImageIcon /> : <ImageOffIcon />}
+          </Button>
+        </div>
+        <ProductGrid storeId={cart.storeId} categoryId={category} search={debouncedSearch} page={page} compact={compact} onPageChange={setPage} onPick={pick} />
       </section>
 
-      <aside className="flex min-h-[28rem] w-full flex-col rounded-lg border bg-card lg:w-[26rem]" aria-label={t('pos.currentSale')}>
+      <aside ref={cartRef} className="flex min-h-[28rem] w-full scroll-mt-20 flex-col rounded-lg border bg-card lg:w-[26rem]" aria-label={t('pos.currentSale')}>
         <div className="flex items-center justify-between border-b px-3 py-2">
           <div className="flex items-center gap-2 font-medium">
             <ShoppingCartIcon className="size-4" aria-hidden /> {t('pos.currentSale')}
@@ -448,6 +509,18 @@ function PosTerminal() {
           </div>
         </div>
       </aside>
+
+      {/* PT1: on a phone or tablet the cart sits below the products; its size and Pay stay at hand. */}
+      {itemCount > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-background/95 p-2 backdrop-blur lg:hidden" data-testid="pos-pay-bar">
+          <Button type="button" variant="outline" size="lg" className="min-w-0 flex-1 justify-start" onClick={() => cartRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}>
+            <ShoppingCartIcon data-icon="inline-start" /> <span className="truncate">{t('pos.payBar.items', { count: itemCount })}</span>
+          </Button>
+          <Button type="button" size="lg" onClick={openPayment}>
+            {cart.exchange ? <ExchangePayLabel value={cart.exchange.value} priced={priced} /> : priced ? t('pos.payButton', { amount: money(priced.total, priced.currency) }) : t('pos.payButtonShort')}
+          </Button>
+        </div>
+      )}
 
       {layingAway && cartInput && priced && cart.customer && layawaySettings.data && (
         <LayawayDialog

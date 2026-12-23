@@ -83,6 +83,7 @@ export function ProductGrid({
   categoryId,
   search,
   page,
+  compact = false,
   onPageChange,
   onPick,
 }: {
@@ -90,6 +91,8 @@ export function ProductGrid({
   categoryId: string | null
   search: string
   page: number
+  /** PT1: no pictures, smaller tiles, more of them. */
+  compact?: boolean
   onPageChange: (page: number) => void
   onPick: (item: PosItem) => void
 }) {
@@ -103,7 +106,7 @@ export function ProductGrid({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4" aria-label={t('pos.products')}>
+      <div className={cn('grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto', compact ? '@md/till:grid-cols-3 @2xl/till:grid-cols-4 @4xl/till:grid-cols-5 @6xl/till:grid-cols-6' : 'sm:grid-cols-3 xl:grid-cols-4')} aria-label={t('pos.products')} data-compact={compact || undefined}>
         {data.items.map((item) => {
           const stock = stockLabel(item)
           return (
@@ -114,10 +117,12 @@ export function ProductGrid({
               onClick={() => onPick(item)}
               className="flex size-full flex-col gap-1 rounded-lg border bg-card p-2 text-left text-sm transition-colors hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
             >
-              <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-muted">
-                {item.image_url ? <img src={item.image_url} alt="" className="size-full object-cover" loading="lazy" /> : <PackageIcon className="size-6 text-muted-foreground" aria-hidden />}
-              </div>
-              <span className="line-clamp-2 font-medium leading-tight">{itemLabel(item)}</span>
+              {!compact && (
+                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-muted">
+                  {item.image_url ? <img src={item.image_url} alt="" className="size-full object-cover" loading="lazy" /> : <PackageIcon className="size-6 text-muted-foreground" aria-hidden />}
+                </div>
+              )}
+              <span className={cn('line-clamp-2 font-medium leading-tight', compact && 'min-h-[2lh] pr-6')}>{itemLabel(item)}</span>
               <span className="flex items-center justify-between gap-1">
                 <span className="font-mono font-semibold">{money(item.price)}</span>
                 {stock && <span className={cn('text-xs', stock.low ? 'text-destructive' : 'text-muted-foreground')}>{stock.text}</span>}

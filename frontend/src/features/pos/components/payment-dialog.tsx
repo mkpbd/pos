@@ -320,10 +320,10 @@ export function PaymentDialog({
                 {tr('pay.usePoints', { points: String(loyalty.points) })}
               </Button>
             )}
-            {tenders.length === 1 && tenders[0]?.method === 'cash' && [100, 500, 1000].map((step) => {
-              const amount = roundUp(total, step)
+            {/* PT1: 810 rounds up to 1,000 by both 500 and 1,000; each amount is offered once, the exact total never (it is already filled in). */}
+            {tenders.length === 1 && tenders[0]?.method === 'cash' && [...new Set([100, 500, 1000].map((step) => roundUp(total, step)))].filter((amount) => compareDecimal(amount, total) !== 0).map((amount) => {
               return (
-                <Button key={step} type="button" variant="secondary" size="sm" className="font-mono" onClick={() => set(0, { amount })}>
+                <Button key={amount} type="button" variant="secondary" size="sm" className="font-mono" onClick={() => set(0, { amount })}>
                   {money(amount)}
                 </Button>
               )

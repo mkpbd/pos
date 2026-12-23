@@ -1,3 +1,4 @@
+import { TOOL_LABEL } from '@/features/pos/till-view'
 import { useState } from 'react'
 import { GiftIcon, HandCoinsIcon, SearchIcon, WalletCardsIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -28,8 +29,8 @@ export function StoredValueMenu({ till, customer, creditBalance }: { till: TillC
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline">
-            <WalletCardsIcon data-icon="inline-start" /> {t('till.cards.menu')}
+          <Button type="button" variant="outline" title={t('till.cards.menu')}>
+            <WalletCardsIcon data-icon="inline-start" /> <span className={TOOL_LABEL}>{t('till.cards.menu')}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

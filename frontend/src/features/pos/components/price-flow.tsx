@@ -5,7 +5,8 @@ import { PriceDialog } from '@/features/pos/components/price-dialog'
 import { useI18n } from '@/i18n/use-i18n'
 
 /** What the price dialog is for: an open-price item being added, or a line whose price changes. */
-export type PriceTarget = { kind: 'add'; item: PosItem } | { kind: 'line'; key: string }
+/** `quantity`: how many go in once priced (PT1 "3*"; a pack's units). */
+export type PriceTarget = { kind: 'add'; item: PosItem; quantity?: string } | { kind: 'line'; key: string }
 
 /**
  * Price entry at the till. Open-price items take the typed price directly. Another item's new
@@ -38,7 +39,7 @@ export function PriceFlow({
         submitLabel={t('pos.price.addToSale')}
         onCancel={onClose}
         onSubmit={(price) => {
-          apply((c) => cartOps.addItem(c, item, price))
+          apply((c) => cartOps.addItem(c, item, price, target.quantity ?? '1'))
           onClose()
         }}
       />

@@ -90,6 +90,12 @@ export function addDecimal(a: string, b: string, scale = 3): string {
   return fromScaled(toScaled(a, scale) + toScaled(b, scale), scale)
 }
 
+/** Exact `value` × a whole number (a pack's units scanned 3 times: "24" × 3 → "72.000"). */
+export function timesDecimal(value: string, times: number, scale = 3): string {
+  if (!Number.isSafeInteger(times)) throw new RangeError(`timesDecimal: ${times} is not a whole number`)
+  return fromScaled(toScaled(value, scale) * BigInt(times), scale)
+}
+
 /** `amount` plus `percent` %, rounded half up to 2 decimals: "40" + "25" → "50.00". Non-negative input. */
 export function addPercent(amount: string, percent: string): string {
   return fromScaled((toScaled(amount, 2) * (10_000n + toScaled(percent, 2)) + 5_000n) / 10_000n, 2)

@@ -9,6 +9,7 @@ import { UserMenu } from '@/app/layouts/user-menu'
 import { NotificationBell } from '@/features/notifications/notification-bell'
 import { visibleNavItems } from '@/app/navigation'
 import { useTillLockStore } from '@/features/pos/till-lock'
+import { useTillViewStore } from '@/features/pos/till-view'
 import { useAuth } from '@/features/auth/use-auth'
 import { useSessionStore } from '@/stores/session-store'
 import { cn } from '@/lib/utils'
@@ -74,6 +75,8 @@ export function AppLayout() {
   const { pathname } = useLocation()
   // POS1a: while this cashier's till is locked, every other page leads back to the lock screen on the POS.
   const tillLocked = useTillLockStore((s) => s.lockedUserId === me.user.id)
+  // PT1: a full-screen till has no sidebar; the menu (top left) still opens it as a drawer.
+  const tillFullScreen = useTillViewStore((s) => s.fullScreen) && pathname === '/pos'
   if (tillLocked && pathname !== '/pos') return <Navigate to="/pos" replace />
 
   return (
@@ -86,7 +89,7 @@ export function AppLayout() {
         <div className="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('shell.openNav')}>
+              <Button variant="ghost" size="icon" className={tillFullScreen ? undefined : 'md:hidden'} aria-label={t('shell.openNav')}>
                 <MenuIcon />
               </Button>
             </SheetTrigger>
@@ -111,11 +114,13 @@ export function AppLayout() {
         </div>
       </header>
 
-      <aside className="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block">
-        <SidebarNav />
-      </aside>
+      {!tillFullScreen && (
+        <aside className="fixed top-topbar bottom-0 left-0 z-10 hidden w-sidebar overflow-y-auto bg-sidebar shadow-card md:block">
+          <SidebarNav />
+        </aside>
+      )}
 
-      <main className="min-w-0 p-4 md:ml-sidebar md:p-6">
+      <main className={cn('min-w-0 p-4 md:p-6', !tillFullScreen && 'md:ml-sidebar')}>
         <Outlet />
       </main>
     </div>
