@@ -233,6 +233,16 @@ describe('B10 editing on the canvas', () => {
     expect(sent('text-edit-commit')).toEqual([])
     send({ type: 'text-edit-link-result', url: null })
 
+    // R16: Ctrl+K in the text asks the same, and the Link button's tooltip names the key.
+    expect(screen.getByRole('button', { name: 'Link' })).toHaveAttribute('title', 'Link (Ctrl+K)')
+    expect(fireEvent.keyDown(text, { key: 'k', ctrlKey: true })).toBe(false)
+    expect(sent('text-edit-link')).toHaveLength(2)
+    expect(sent('key')).toEqual([])
+    // Keys typed before the editor's link box has the focus don't replace the selected words.
+    expect(fireEvent.keyDown(text, { key: '/' })).toBe(false)
+    send({ type: 'text-edit-link-result', url: null })
+    expect(fireEvent.keyDown(text, { key: 'a' })).toBe(true)
+
     text.innerHTML = '<div>Hi <b>there</b></div><script>x</script>'
     fireEvent.keyDown(text, { key: 'Tab' })
     expect(sent('text-edit-commit')).toEqual([expect.objectContaining({ id: 'e_text', field: 'html', value: '<p>Hi <strong>there</strong></p>', kind: 'html' })])

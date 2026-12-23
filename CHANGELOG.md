@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: Ctrl+K adds a link while editing text (R16)
+
+#### Added
+- While editing a text with formatting on the page, select some words and press **Ctrl+K** (**⌘K** on a Mac) to link them. It opens the same link box as the format bar's Link button. The keyboard shortcut sheet lists it, and the format bar's Bold, Italic and Link buttons now show their keys.
+
+#### Fixed
+- Keys typed straight after asking for a link no longer replace the selected words while the link box opens; the link box's code is fetched in advance so it opens at once.
+
+#### Notes
+- Frontend only. A heading or other plain text keeps Ctrl+K as before (it has no links). The page-builder smoke scenario checks it.
+
 ### Web returns: bulk approve / receive, quick view, filters, waiting time, customer, notes, keys and return slip (WR1)
 
 #### Added

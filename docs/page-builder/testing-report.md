@@ -367,3 +367,22 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront + i18n + dark-mode guard vitest | 2538 passed, 4 skipped (the tag's `bg-neutral-700` is allow-listed as the audience badge's is) |
 | `npm run typecheck` · `npm run lint` · `vite build` | R15's files: no type errors · 0 errors · builds. `tsc -b` as a whole currently stops on another session's unfinished web-returns files, not on R15 |
+
+## R16 (Ctrl+K for a link while editing text, G24)
+
+| Check | Result |
+|---|---|
+| `canvas-edit.test.tsx`: in the rich text being edited, Ctrl+K sends the link request (no editor key), the Link button's tooltip reads "Link (Ctrl+K)", a key pressed before the answer is held off, and keys work again after it | passes |
+| Same with the Ctrl+K branch doing nothing / without holding keys | fails (`expected … to have a length of 2 but got 1` / `expected true to be false`) |
+| `editor-b12.test.tsx`: the shortcut sheet lists "Link the selected words" | passes |
+| Browser probe before the fix of the typing gap: "hand" selected, Ctrl+K, "/shop" + Enter typed at 40 ms a key | the keys went into the text: `<p>Baked by /shop</p><p>&nbsp;since 1998.</p>` |
+| After: same at normal speed | `<p>Baked by <a href="/shop">hand</a> since 1998.</p>`, saved |
+| After, with the link box's code 600 ms slow | the words stay as they were; the box opens late without the first keys |
+| After, without the idle / edit-start fetch | the words stay; the box isn't ready for the typing |
+| Ctrl+K → link input focused | 383 ms the first time when the code is still loading, then 69–80 ms |
+| `builder-smoke.mjs`, new `link-key` step: Ctrl+K opens the box with the focus, the words unchanged; "/shop" + Enter links "hand", saved; Ctrl+Z takes it back | 29 / 29 ok |
+| Same with the Ctrl+K branch doing nothing, restored afterwards | fails `link-key` (`toBeFocused`) |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4686 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+

@@ -7,19 +7,22 @@ import { formatState, type FormatCommand } from './text-edit'
 /*
  * B10: the small format bar over a rich text field being edited on the canvas: bold, italic,
  * link (the editor asks for the address), bulleted and numbered list, clear formatting. Buttons
- * keep the text selection (no focus on mousedown); Ctrl+B / Ctrl+I work in the text as well.
+ * keep the text selection (no focus on mousedown); Ctrl+B / Ctrl+I / Ctrl+K (R16) work in the text as well.
  */
 
-type Button = { command: FormatCommand | 'link'; label: string; icon: LucideIcon; state?: Exclude<FormatCommand, 'clear'> }
+type Button = { command: FormatCommand | 'link'; label: string; icon: LucideIcon; state?: Exclude<FormatCommand, 'clear'>; key?: string }
 
 const BUTTONS: readonly Button[] = [
-  { command: 'bold', label: 'Bold', icon: BoldIcon, state: 'bold' },
-  { command: 'italic', label: 'Italic', icon: ItalicIcon, state: 'italic' },
-  { command: 'link', label: 'Link', icon: LinkIcon },
+  { command: 'bold', label: 'Bold', icon: BoldIcon, state: 'bold', key: 'B' },
+  { command: 'italic', label: 'Italic', icon: ItalicIcon, state: 'italic', key: 'I' },
+  { command: 'link', label: 'Link', icon: LinkIcon, key: 'K' },
   { command: 'insertUnorderedList', label: 'Bulleted list', icon: ListIcon, state: 'insertUnorderedList' },
   { command: 'insertOrderedList', label: 'Numbered list', icon: ListOrderedIcon, state: 'insertOrderedList' },
   { command: 'clear', label: 'Clear formatting', icon: RemoveFormattingIcon },
 ]
+
+// R16: the buttons' tooltips name their keys (Ctrl+K: link, in the text as well).
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '')
 
 const BAR_HEIGHT = 40
 const GAP = 8
@@ -118,12 +121,13 @@ export function FormatBar({ target, onCommand, onLink }: Props) {
       className="fixed z-[2147483000] flex items-center gap-0.5 rounded-md border border-neutral-300 bg-white p-1 text-neutral-800 shadow-lg"
       style={{ top: position?.top ?? -9999, left: position?.left ?? 0, height: BAR_HEIGHT, font: '500 13px/1 system-ui, sans-serif' }}
     >
-      {BUTTONS.map(({ command, label, icon: Icon, state }) => (
+      {BUTTONS.map(({ command, label, icon: Icon, state, key }) => (
         <button
           key={command}
           type="button"
           aria-label={label}
-          title={label}
+          title={key ? `${label} (${MAC ? '⌘' : 'Ctrl+'}${key})` : label}
+          aria-keyshortcuts={key ? `${MAC ? 'Meta' : 'Control'}+${key}` : undefined}
           aria-pressed={state ? Boolean(active[command]) : undefined}
           onMouseDown={keep}
           onClick={() => (command === 'link' ? onLink() : onCommand(command))}

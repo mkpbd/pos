@@ -57,6 +57,7 @@ const SHORTCUT_GROUPS: { title: AdminMessageKey; items: Shortcut[] }[] = [
     items: [
       { keys: [['mod', 'B']], what: 'builderEditor.sc.bold' },
       { keys: [['mod', 'I']], what: 'builderEditor.sc.italic' },
+      { keys: [['mod', 'K']], what: 'builderEditor.sc.link' },
       { keys: [['Esc'], ['Tab']], what: 'builderEditor.sc.finish' },
     ],
   },

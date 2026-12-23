@@ -145,6 +145,8 @@ describe('store builder editor (B12, editor A)', () => {
     const sheet = await screen.findByTestId('shortcut-sheet')
     expect(within(sheet).getByRole('heading', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
     expect(within(sheet).getByRole('rowheader', { name: 'Find an element, a page or an action' })).toBeInTheDocument()
+    // R16: Ctrl+K in a text being edited links the selected words.
+    expect(within(sheet).getByRole('rowheader', { name: 'Link the selected words (in a text with formatting)' })).toBeInTheDocument()
   })
 
   it('copies a section to other pages and shows what happened on each', async () => {

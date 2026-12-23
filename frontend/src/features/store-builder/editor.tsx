@@ -507,7 +507,15 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [commandOpen, setCommandOpen] = useState(false)
   // R14 (G22): the command box's code loads while the editor is idle, so the first Ctrl+K opens it at once
   // and no key typed right after it reaches the page (where "c" starts a comment). A failed load is tried again on open.
-  useEffect(() => whenIdle(() => void CommandBox.preload().catch(() => {})), [])
+  // R16: the link box (Ctrl+K in a text being edited) too.
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void CommandBox.preload().catch(() => {})
+        void LinkPrompt.preload().catch(() => {})
+      }),
+    [],
+  )
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // B18: the Motion themes dialog and the section's Motion timeline panel.
   const { ui: motionUi, themesOpen: motionThemesOpen, setThemesOpen: setMotionThemesOpen, openThemes: openMotionThemes, timelineId, closeTimeline } = useMotionStudio()
@@ -747,6 +755,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             return void toast.info(globalNote())
           }
           if (state.selection !== message.id) state.select(message.id)
+          // R16: a rich text can ask for a link (Ctrl+K): the link box's code is fetched now, so it opens at once.
+          if (message.kind === 'html') void LinkPrompt.preload().catch(() => {})
           return
         case 'text-edit-commit': {
           // A refused or unchanged commit still gets a render, so the canvas shows the text as it is at once.

@@ -129,6 +129,41 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     }
     await page.keyboard.press('Escape') // nothing typed: no change
   })
+  await step('link-key', async () => {
+    // R16 (G24): Ctrl+K in the text being edited opens the link box, as the format bar's Link button does.
+    const savedHtml = () => backend.content.sections[0].columns[0].elements.find((e) => e.type === 'text')?.props?.html ?? ''
+    const before = savedHtml()
+    await text().dblclick()
+    const editable = canvas.locator('[contenteditable="true"]')
+    await expect(editable).toHaveCount(1)
+    await editable.evaluate((el) => {
+      const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const i = n.data.indexOf('hand')
+        if (i < 0) continue
+        const range = el.ownerDocument.createRange()
+        range.setStart(n, i)
+        range.setEnd(n, i + 4)
+        el.ownerDocument.getSelection().removeAllRanges()
+        el.ownerDocument.getSelection().addRange(range)
+        return
+      }
+    })
+    await page.keyboard.press(`${mod}+k`)
+    // The box takes the focus about 70 ms after Ctrl+K (its code is fetched while the editor is idle); keys
+    // pressed before that are held off, so the selected words stay as they are.
+    await expect(page.getByRole('textbox', { name: 'Link address' })).toBeFocused({ timeout: 1000 })
+    await expect(editable).toHaveJSProperty('innerHTML', '<p>Baked by hand since 1998.</p>')
+    await page.keyboard.type('/shop', { delay: 40 })
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(editable).toHaveJSProperty('innerHTML', '<p>Baked by <a href="/shop">hand</a> since 1998.</p>')
+    await page.keyboard.press('Escape')
+    await expect.poll(savedHtml, { timeout: 10_000 }).toContain('<a href="/shop">hand</a>')
+    await shot('smoke-11-link-key')
+    await page.keyboard.press(`${mod}+z`)
+    await expect.poll(savedHtml, { timeout: 10_000 }).toBe(before)
+  })
 
   // Right-click menus (PB3, PB9) and Duplicate all.
   await step('menu-single', async () => {

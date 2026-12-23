@@ -605,6 +605,7 @@ export const builderEditor = {
   'builderEditor.sc.g.text': 'Editing text on the page',
   'builderEditor.sc.bold': 'Bold',
   'builderEditor.sc.italic': 'Italic',
+  'builderEditor.sc.link': 'Link the selected words (in a text with formatting)',
   'builderEditor.sc.finish': 'Finish editing — your typing is kept (Ctrl+Z takes it back)',
   'builderEditor.sc.g.handles': 'Dragging spacing and column handles',
   'builderEditor.sc.free': 'Move freely, without snapping',

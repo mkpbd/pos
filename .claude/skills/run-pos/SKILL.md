@@ -48,14 +48,14 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1.5 min and runs 28 steps:
+It takes about 1.5 min and runs 29 steps:
 
 1. **Layout checks that jsdom can't see:**
    - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, the text format bar, after Duplicate all, after Ctrl+D on a section, a new Divider under the heading (clear of the heading's words), and a new Image (empty, then with a tall picture).
    - Right-click menus must show every item in full.
    - The top bar's unavailable buttons (Preview and the phone preview: the mock page has no address) keep their names and say why; no tab stop there lacks a name.
    - A tablet-sized window (820 × 1180, reloaded) opens with the left panel closed and a canvas at least 380 px wide; Layers opens the panel.
-2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers, the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
+2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Ctrl+K in the text for a link, Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers, the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
 3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
 
 Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line and the API calls only the catch-all answered. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
@@ -70,6 +70,7 @@ It was checked against the old bugs:
 - Without R13's closed start in a tablet window, it fails `tablet-window`.
 - Without R14's idle fetch of the command box, it fails `command-box` with `the command box code was not fetched before the first Ctrl+K`.
 - Without R15's marking on the canvas, it fails `device-hidden` (the text is not visible in Mobile view).
+- Without R16's Ctrl+K in the text, it fails `link-key` (the link box never takes the focus).
 
 Environment variables:
 

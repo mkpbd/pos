@@ -105,6 +105,14 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
     [release],
   )
 
+  const requestLink = useCallback(() => {
+    const current = session.current
+    if (!current || current.kind !== 'html') return
+    current.saveSelection()
+    linkPending.current = true
+    latest.current.post({ type: 'text-edit-link', id: current.id, field: current.field, url: current.currentLink() })
+  }, [])
+
   /** Starts editing a text of a node: `field` (else the one at `point`, else its first). False when it has none on the canvas. */
   const startEdit = useCallback(
     (id: string, field?: string, point?: { x: number; y: number; node?: Node }): boolean => {
@@ -126,11 +134,11 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
         setEditing({ id, field: target.field, kind: target.kind, element: target.element })
       })
       edit.start(point)
-      detach.current = attachFieldListeners(edit, finish)
+      detach.current = attachFieldListeners(edit, finish, requestLink, () => linkPending.current)
       latest.current.post({ type: 'text-edit-start', id, field: target.field, locale: lang, kind: target.kind })
       return true
     },
-    [finish, release],
+    [finish, release, requestLink],
   )
 
   /** A double-click: edit the text under the pointer, or replace the picture of an image / background node. */
@@ -182,14 +190,6 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
     if (!linkPending.current || !session.current) return
     linkPending.current = false
     session.current.applyLink(typeof url === 'string' ? url.trim() : null)
-  }, [])
-
-  const requestLink = useCallback(() => {
-    const current = session.current
-    if (!current || current.kind !== 'html') return
-    current.saveSelection()
-    linkPending.current = true
-    latest.current.post({ type: 'text-edit-link', id: current.id, field: current.field, url: current.currentLink() })
   }, [])
 
   const format = useCallback((command: FormatCommand) => session.current?.format(command), [])
@@ -285,9 +285,14 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
 }
 
 /** Keys and paste inside the edited element. Returns the remover. */
-function attachFieldListeners(edit: TextEditSession, finish: (mode: 'commit' | 'cancel') => void): () => void {
+function attachFieldListeners(edit: TextEditSession, finish: (mode: 'commit' | 'cancel') => void, requestLink: () => void, asking: () => boolean): () => void {
   const el = edit.element
   const onKey = (event: KeyboardEvent) => {
+    // R16: keys typed while the editor's link box opens are meant for it, not for the selected words.
+    if (asking()) {
+      event.preventDefault()
+      return
+    }
     // R9: Escape keeps the typing, like Tab (Ctrl+Z in the editor takes it back).
     if (event.key === 'Escape' || event.key === 'Tab') {
       event.preventDefault()
@@ -295,6 +300,10 @@ function attachFieldListeners(edit: TextEditSession, finish: (mode: 'commit' | '
     } else if (event.key === 'Enter' && edit.kind === 'line') {
       event.preventDefault()
       finish('commit')
+    } else if (edit.kind === 'html' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      // R16 (G24): in a rich text, Ctrl+K (⌘K) asks for a link, as the format bar's Link button does.
+      event.preventDefault()
+      requestLink()
     } else if (edit.kind !== 'html' && (event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(event.key.toLowerCase())) {
       // Plain fields have no formatting.
       event.preventDefault()
