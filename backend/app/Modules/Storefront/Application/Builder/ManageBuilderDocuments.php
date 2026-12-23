@@ -55,7 +55,9 @@ class ManageBuilderDocuments
      * B5: `$content` — a draft to start from instead of `from` (start from a demo; validated
      * here like any draft), recorded as `from` in the audit.
      *
-     * @param  array{kind: string, key: string, title: string, from?: ?string}  $attributes  validated
+     * PB1: `source_id` (a duplicated page's source) is added to the audit when given.
+     *
+     * @param  array{kind: string, key: string, title: string, from?: ?string, source_id?: string}  $attributes  validated
      * @param  array<string, mixed>|null  $content
      */
     public function create(array $attributes, ?array $content = null): BuilderDocument
@@ -143,7 +145,7 @@ class ManageBuilderDocuments
                 'key' => $document->key,
                 'title' => $document->title,
                 'from' => ($attributes['from'] ?? 'blank') === 'template' ? 'template:'.$attributes['template'] : ($attributes['from'] ?? 'blank'),
-            ]);
+            ] + (isset($attributes['source_id']) ? ['source_id' => $attributes['source_id']] : []));
 
             return $document;
         });

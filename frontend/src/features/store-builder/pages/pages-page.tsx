@@ -27,8 +27,9 @@ import { useReviewsQuery } from '../publishing-api'
 import { ReviewScreen } from '../publishing/review-dialogs'
 import { ReviewsCard } from './reviews-card'
 import { NewLandingDialog } from './new-landing-dialog'
+import { DuplicatePageDialog } from './duplicate-page-dialog'
 import { lastEdited } from './page-helpers'
-import { EditLink, ListRow, PageStats, SortSelect, StatusBadges, ViewLink } from './page-rows'
+import { DuplicateButton, EditLink, ListRow, PageStats, SortSelect, StatusBadges, ViewLink } from './page-rows'
 import { PageStatsContext, sortRows, type PageSort } from './page-stats'
 import { useInsightsSummaryQuery } from '../insights/insights-api'
 import { presetPeriod } from '../insights/insights-model'
@@ -60,9 +61,10 @@ import type { MessageKey } from './messages'
  * (`?review=<id>` opens one directly, e.g. from a notification; `?tab=reviews` the tab).
  * B14: Store pages — designs of the shop's own pages (shop, category, …; ./store-pages-card.tsx).
  * B16: "Import a page…" brings in a page copy (.json) as a new campaign page or over a draft (./import-page-dialog.tsx).
+ * PB1: home, campaign and content-page-design rows can be duplicated into a new campaign page (./duplicate-page-dialog.tsx).
  */
 
-function PageRow({ summary, canManage, onDelete }: { summary: DocumentSummary; canManage: boolean; onDelete?: () => void }) {
+function PageRow({ summary, canManage, onDelete, onDuplicate }: { summary: DocumentSummary; canManage: boolean; onDelete?: () => void; onDuplicate?: () => void }) {
   const { t, lang } = useScreenText()
   const path = documentPath(summary)
   return (
@@ -79,6 +81,7 @@ function PageRow({ summary, canManage, onDelete }: { summary: DocumentSummary; c
     >
       {canManage && <EditLink summary={summary} name={summary.title} />}
       <ViewLink summary={summary} name={summary.title} />
+      {canManage && onDuplicate && <DuplicateButton name={summary.title} onClick={onDuplicate} />}
       {canManage && onDelete && (
         <Button variant="ghost" size="icon-sm" aria-label={t('landing.deleteAria', { name: summary.title })} title={t('landing.deleteHint')} onClick={onDelete}>
           <Trash2Icon />
@@ -88,7 +91,7 @@ function PageRow({ summary, canManage, onDelete }: { summary: DocumentSummary; c
   )
 }
 
-function HomeCard({ home, canManage }: { home: DocumentSummary | undefined; canManage: boolean }) {
+function HomeCard({ home, canManage, onDuplicate }: { home: DocumentSummary | undefined; canManage: boolean; onDuplicate: (summary: DocumentSummary) => void }) {
   const { t } = useScreenText()
   const create = useCreateDocumentMutation()
   const navigate = useNavigate()
@@ -112,7 +115,7 @@ function HomeCard({ home, canManage }: { home: DocumentSummary | undefined; canM
       <CardContent>
         {home ? (
           <ul className="divide-y">
-            <PageRow summary={home} canManage={canManage} />
+            <PageRow summary={home} canManage={canManage} onDuplicate={() => onDuplicate(home)} />
           </ul>
         ) : canManage ? (
           <div className="flex flex-col gap-3 rounded-md border border-dashed p-4">
@@ -246,6 +249,7 @@ function PagesScreen() {
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
   const [removing, setRemoving] = useState<RemoveRequest | null>(null)
+  const [duplicating, setDuplicating] = useState<DocumentSummary | null>(null)
   // B11: approval requests — AC0: for publishers who may also edit (the review API needs storefront.manage too).
   const canReview = canManage && canPublish
   const reviews = useReviewsQuery('pending', canReview)
@@ -351,8 +355,8 @@ function PagesScreen() {
             {canManage && <StartGuide documents={all} canPublish={canPublish} />}
             <DemoLooksCard documents={all} canManage={canManage} canPublish={canPublish} />
             <Group {...group('group-pages')}>
-              <HomeCard home={home} canManage={canManage} />
-              <CmsPagesCard documents={cmsDocs} canManage={canManage} canManageContent={canManageContent} onRemove={setRemoving} />
+              <HomeCard home={home} canManage={canManage} onDuplicate={setDuplicating} />
+              <CmsPagesCard documents={cmsDocs} canManage={canManage} canManageContent={canManageContent} onRemove={setRemoving} onDuplicate={setDuplicating} />
               <Card>
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
                   <div>
@@ -377,7 +381,7 @@ function PagesScreen() {
                   ) : (
                     <ul className="divide-y" aria-label={t('landing.listLabel')}>
                       {landings.map((summary) => (
-                        <PageRow key={summary.id} summary={summary} canManage={canManage} onDelete={() => deleteLanding(summary)} />
+                        <PageRow key={summary.id} summary={summary} canManage={canManage} onDelete={() => deleteLanding(summary)} onDuplicate={() => setDuplicating(summary)} />
                       ))}
                     </ul>
                   )}
@@ -409,6 +413,7 @@ function PagesScreen() {
         )}
       </div>
       <NewLandingDialog open={creating} onOpenChange={setCreating} />
+      {canManage && <DuplicatePageDialog source={duplicating} onClose={() => setDuplicating(null)} />}
       {canManage && <ImportPageDialog open={importing} onOpenChange={setImporting} documents={all} />}
       {canReview && <ReviewScreen reviewId={openReview} onClose={() => setReview(null)} />}
       <ScreenConfirm

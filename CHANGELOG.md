@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: duplicate a page (PB1)
+
+#### Added
+- **Duplicate** (copy icon) on the home page, campaign page and content page design rows of *Online store → Page builder*. It asks for the new page's name and address (suggested: "Name (copy)" and "/p/<address>-copy"), makes a new campaign page from the page's current draft and opens it in the editor. Nothing is published and the original page does not change.
+- In the copy, A/B tests start as drafts; custom HTML is left out for people without "Edit custom HTML", and anything a campaign page cannot hold is left out — the message says how many items.
+- API: `POST /storefront/builder/documents/{id}/duplicate` (`storefront.manage`) → 201, 422 `NOT_COPYABLE`, 409 `DOCUMENT_EXISTS`. Audited as `storefront.builder_created` with `from: copy` and the source's id.
+
+#### Docs
+- `docs/page-builder/`: audit of the page builder against a modern visual builder checklist — architecture, feature inventory, verified gaps, plan, roadmap, testing report.
+
+#### Notes
+- No database change.
+
 ### Products: delete permanently next to archive (PD1)
 
 #### Added

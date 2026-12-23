@@ -1,6 +1,6 @@
 import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { CalendarClockIcon, CalendarX2Icon, ClockIcon, ExternalLinkIcon, MessageSquareWarningIcon, PencilIcon } from 'lucide-react'
+import { CalendarClockIcon, CalendarX2Icon, ClockIcon, CopyIcon, ExternalLinkIcon, MessageSquareWarningIcon, PencilIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -152,5 +152,15 @@ export function SortSelect({ id, value, onChange }: { id: string; value: PageSor
         </SelectContent>
       </Select>
     </div>
+  )
+}
+
+/** PB1: opens the "Duplicate page" dialog (./duplicate-page-dialog.tsx). */
+export function DuplicateButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const { t } = useScreenText()
+  return (
+    <Button variant="ghost" size="icon-sm" aria-label={t('copy.aria', { name })} title={t('copy.hint')} onClick={onClick}>
+      <CopyIcon />
+    </Button>
   )
 }

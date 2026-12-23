@@ -95,3 +95,9 @@ export function sortVersions(versions: Version[]): Version[] {
   const rank = (v: Version) => (v.target.type === 'category' ? 0 : 2) + (v.name === null ? 1 : 0)
   return versions.sort((a, b) => rank(a) - rank(b) || (a.name ?? '').localeCompare(b.name ?? ''))
 }
+
+/** PB1: "<address>-copy" from the source's key (home, landing:<slug>, cms:<id> → its title). */
+export function copyAddress(source: { key: string; title: string }): string {
+  const base = source.key === 'home' ? 'home' : source.key.startsWith('landing:') ? source.key.slice('landing:'.length) : slugify(source.title) || 'page'
+  return `${base.slice(0, 55).replace(/-+$/g, '')}-copy`
+}

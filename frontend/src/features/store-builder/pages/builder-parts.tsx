@@ -9,7 +9,7 @@ import { useCmsPagesQuery, type BuilderCmsPage, type DocumentSummary, type ZoneD
 import { LISTING_ZONE_KEYS, ZONE_TITLES } from '../document-kind'
 import type { MessageKey } from './messages'
 import { lastEdited } from './page-helpers'
-import { EditLink, ListRow, PageStats, SortSelect, StatusBadges, ViewLink } from './page-rows'
+import { DuplicateButton, EditLink, ListRow, PageStats, SortSelect, StatusBadges, ViewLink } from './page-rows'
 import { PageStatsContext, sortRows, type PageSort } from './page-stats'
 import { useScreenText } from './screen-language'
 import { useStartDocument } from './use-start-document'
@@ -30,7 +30,7 @@ const TEMPLATE_HINT: Record<string, MessageKey> = { faq: 'cms.hint.faq', contact
 
 /* ---------------------------------------------------------------------------------------------- */
 
-export function CmsPagesCard({ documents, canManage, canManageContent, onRemove }: { documents: DocumentSummary[]; canManage: boolean; canManageContent: boolean; onRemove: (request: RemoveRequest) => void }) {
+export function CmsPagesCard({ documents, canManage, canManageContent, onRemove, onDuplicate }: { documents: DocumentSummary[]; canManage: boolean; canManageContent: boolean; onRemove: (request: RemoveRequest) => void; onDuplicate?: (summary: DocumentSummary) => void }) {
   const { t, lang } = useScreenText()
   const pages = useCmsPagesQuery(canManageContent)
   const { start, pendingKey, pending } = useStartDocument()
@@ -105,6 +105,7 @@ export function CmsPagesCard({ documents, canManage, canManageContent, onRemove 
                     <>
                       {canManage && <EditLink summary={doc} label={t('cms.editDesign')} name={title} />}
                       <ViewLink summary={doc} name={title} />
+                      {canManage && onDuplicate && <DuplicateButton name={title} onClick={() => onDuplicate(doc)} />}
                       {canManage && (
                         <Button
                           variant="ghost"

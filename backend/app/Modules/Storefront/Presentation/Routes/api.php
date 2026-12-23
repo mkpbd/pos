@@ -166,6 +166,8 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
 
     Route::middleware('can:storefront.manage')->group(function () {
         Route::post('documents', [BuilderDocumentController::class, 'store']);
+        // PB1: a new campaign page from another page's draft (never published).
+        Route::post('documents/{document}/duplicate', [BuilderDocumentController::class, 'duplicate'])->whereUuid('document');
         // B22b: the product page layout from today's product page (draft only).
         Route::post('product-layouts/start', [BuilderProductLayoutController::class, 'start']);
         Route::patch('documents/{document}', [BuilderDocumentController::class, 'rename'])->whereUuid('document');

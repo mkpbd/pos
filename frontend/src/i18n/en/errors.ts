@@ -416,6 +416,7 @@ export const errors = {
   'errors.NOTHING_TO_SHOW': 'This page shows your products, but your online store has no products on sale yet. Put some products online first (Online store → Products), or choose a page that does not need products.',
   'errors.NOT_A_LANDING_PAGE': 'Only campaign (landing) pages have an address of their own to change.',
   'errors.NOT_A_POPUP': 'Only popups and bars can be switched on or off.',
+  'errors.NOT_COPYABLE': 'Only the home page, campaign pages and content page designs can be duplicated.',
   'errors.NOT_A_TEMPLATE': 'Only a store page design can be switched back to the standard page.',
   'errors.NOT_A_THREAD': 'Resolve or reopen the whole thread, not a reply.',
   'errors.INVALID_PARENT': 'You can only reply to a comment thread on this page.',

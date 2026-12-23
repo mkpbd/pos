@@ -11,6 +11,7 @@ use App\Modules\Storefront\Application\Builder\BuilderPreviewLocale;
 use App\Modules\Storefront\Application\Builder\BuilderSampleContext;
 use App\Modules\Storefront\Application\Builder\Collaboration\BuilderEditSessions;
 use App\Modules\Storefront\Application\Builder\CopyBuilderSection;
+use App\Modules\Storefront\Application\Builder\DuplicateBuilderPage;
 use App\Modules\Storefront\Application\Builder\EditBuilderBanner;
 use App\Modules\Storefront\Application\Builder\ManageBuilderDocuments;
 use App\Modules\Storefront\Application\Builder\Publishing\BuilderPublishSchedules;
@@ -91,6 +92,33 @@ class BuilderDocumentController
     public function store(CreateBuilderDocumentRequest $request, ManageBuilderDocuments $documents): JsonResponse
     {
         return ApiResponse::created(BuilderPresenter::document($documents->create($request->validated())->load('publishedVersion')));
+    }
+
+    /**
+     * Duplicate a page
+     *
+     * PB1: `{title, key}` (`landing:<slug>`) — a new campaign page whose draft is a copy of this
+     * page's current draft (the home page, a campaign page or a content page design). Never
+     * published; the source is unchanged. A/B tests in the copy become drafts; custom HTML is left
+     * out without storefront.custom_html; parts a campaign page cannot hold are left out. →
+     * 201 `{document: summary, dropped_elements: [{type, count}]}`. 422 NOT_COPYABLE (other
+     * kinds), 409 DOCUMENT_EXISTS (address taken).
+     */
+    public function duplicate(Request $request, BuilderDocument $document, DuplicateBuilderPage $duplicate): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'key' => ['required', 'string', 'regex:/^landing:[a-z0-9-]{2,60}$/', Rule::notIn(['landing:home'])],
+        ], [
+            'key.regex' => 'The address is "landing:" followed by 2–60 lower-case letters, digits and dashes.',
+            'key.not_in' => 'The address "home" is reserved for the home page.',
+        ]);
+        $result = $duplicate($document, $data['key'], $data['title'], (bool) $request->user()?->can('storefront.custom_html'));
+
+        return ApiResponse::created([
+            'document' => BuilderPresenter::summary($result['document']->load('publishedVersion')),
+            'dropped_elements' => $result['dropped_elements'],
+        ]);
     }
 
     /**

@@ -285,6 +285,19 @@ export function useCreateDocumentMutation() {
   })
 }
 
+/** PB1: what a duplicated page left out (custom HTML without permission, parts a campaign page cannot hold). */
+export type DuplicateResult = { document: DocumentSummary; dropped_elements: { type: string; count: number }[] }
+
+/** PB1: a new campaign page (`landing:<slug>`) from another page's draft — never published; the source is unchanged. */
+export function useDuplicateDocumentMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, title, key }: { id: string; title: string; key: `landing:${string}` }) =>
+      api.post<DuplicateResult>(`${doc(id)}/duplicate`, { title, key }).then((r) => r.data),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents }),
+  })
+}
+
 export function useDeleteDocumentMutation() {
   const queryClient = useQueryClient()
   return useMutation({
