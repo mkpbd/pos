@@ -41,6 +41,19 @@ export const catalogKeys = {
   list: (kind: CatalogKind) => ['catalog', kind] as const,
 }
 
+/** Products using one catalog record; archived ones are hidden from lists but still keep it from being deleted. */
+export type CatalogUse = { products: number; archived: number }
+export type CatalogUsage = Record<'categories' | 'brands' | 'units' | 'tax_rates' | 'attributes', Record<string, CatalogUse>>
+
+/** How many products use each category, brand, unit, tax rate and attribute (left out: none). */
+export function useCatalogUsageQuery() {
+  return useQuery({
+    queryKey: ['products', 'catalog-usage'] as const,
+    queryFn: ({ signal }) => api.get<CatalogUsage>('/products/catalog-usage', { signal }).then((r) => r.data),
+    staleTime: 0,
+  })
+}
+
 export function useCatalogList<K extends CatalogKind>(kind: K, enabled = true) {
   return useQuery({
     queryKey: catalogKeys.list(kind),

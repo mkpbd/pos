@@ -15,6 +15,7 @@ use App\Modules\Products\Application\Actions\SaveVariantGrid;
 use App\Modules\Products\Application\Contracts\VariantStock;
 use App\Modules\Products\Application\Contracts\VariantWebData;
 use App\Modules\Products\Application\DTOs\ProductData;
+use App\Modules\Products\Application\Queries\CatalogUsage;
 use App\Modules\Products\Application\Queries\LabelData;
 use App\Modules\Products\Domain\ProductType;
 use App\Modules\Products\Infrastructure\Models\Product;
@@ -141,6 +142,23 @@ class ProductController
     }
 
     /**
+     * Archive several products
+     *
+     * `product_ids` (1–500): products of the organization, none archived yet; archived together
+     * or not at all (422 when one is missing or archived already) → `{archived: n}`. Each is audited
+     * as `product.archived`; restore them one by one from the archived list.
+     */
+    public function bulkArchive(Request $request, ArchiveProduct $archive): JsonResponse
+    {
+        $data = $request->validate([
+            'product_ids' => ['required', 'array', 'min:1', 'max:'.BulkUpdateProducts::MAX_PRODUCTS],
+            'product_ids.*' => ['uuid', 'distinct'],
+        ]);
+
+        return ApiResponse::success(['archived' => $archive->archiveMany(array_values($data['product_ids']))]);
+    }
+
+    /**
      * Archive a product
      */
     public function destroy(Product $product, ArchiveProduct $archive): JsonResponse
@@ -164,6 +182,19 @@ class ProductController
         $delete->delete(Product::withTrashed()->findOrFail($productId));
 
         return ApiResponse::noContent();
+    }
+
+    /**
+     * Catalog usage
+     *
+     * Products per category, brand, unit, tax rate and attribute, keyed by record id:
+     * `{categories: {<id>: {products, archived}}, brands: …, units: …, tax_rates: …, attributes: …}`.
+     * `products` counts the ones not archived; archived ones still keep the record from being deleted.
+     * A record no product uses is left out.
+     */
+    public function catalogUsage(CatalogUsage $usage): JsonResponse
+    {
+        return ApiResponse::success($usage->get());
     }
 
     /**

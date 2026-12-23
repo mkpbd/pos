@@ -1004,7 +1004,8 @@ describe('ProductsPage', () => {
       'GET /categories': ok([]),
       'GET /brands': ok([{ id: 'b-1', name: 'Fresh', is_active: true }]),
       'GET /products': (_init, url) => {
-        lists.push(Object.fromEntries(url.searchParams))
+        // The stock alert counts ask for one product per page; only the list itself is recorded.
+        if (!url.searchParams.has('per_page')) lists.push(Object.fromEntries(url.searchParams))
         return ok([
           saved({ id: 'p-a', name: 'Plenty', variants: [{ ...base, stock: stock('4.500') }, { ...base, id: 'v-2', stock: stock('2.000') }] }),
           saved({ id: 'p-b', name: 'Running low', variants: [{ ...base, reorder_level: '3.000', stock: stock('3.000') }] }),

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
-import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
+import { FolderPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -15,10 +15,12 @@ import {
   matchesSearch,
   parentChoices,
   useCatalogList,
+  useCatalogUsageQuery,
   useDeleteCatalogRecord,
   useSaveCatalogRecord,
   type Brand,
   type CatalogKind,
+  type CatalogUse,
   type Category,
   type TaxRate,
   type Unit,
@@ -47,10 +49,18 @@ type SectionProps<T extends { id: string; name: string; is_active: boolean }, V 
   toValues: (row: T | null) => V
   /** Audit PC-05: the texts the search box looks in. */
   searchTexts: (row: T) => (string | null | undefined)[]
+  /** Products using each record, by id (undefined while loading): shown, and checked before a delete. */
+  usage: Record<string, CatalogUse> | undefined
+  /** The products list filtered to the record, where its count leads. */
+  usageLink?: (row: T) => string
+  /** What else keeps a record from being deleted (sub-categories, units counted in it). */
+  blockedBy?: (row: T) => string | null
+  /** A row button that opens a new record prefilled from the row (a sub-category). */
+  rowAction?: { label: (row: T) => string; icon: ReactNode; values: (row: T) => V }
 }
 
 function CatalogSection<T extends { id: string; name: string; is_active: boolean }, V extends Record<string, unknown>>(props: SectionProps<T, V>) {
-  const { kind, rows, isPending, error, onRetry, canManage, columns, fields, toValues, searchTexts } = props
+  const { kind, rows, isPending, error, onRetry, canManage, columns, fields, toValues, searchTexts, usage, usageLink, blockedBy, rowAction } = props
   const t = useT()
   const save = useSaveCatalogRecord(kind)
   const remove = useDeleteCatalogRecord(kind)
@@ -63,6 +73,27 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
     setDefaults(toValues(row))
     setEditing(row)
   }
+  const openNew = (values: V) => {
+    setDefaults(values)
+    setEditing(null)
+  }
+  const usageOf = (row: T): CatalogUse => usage?.[row.id] ?? { products: 0, archived: 0 }
+  /** Why a record cannot be deleted, known before anyone confirms; null when it can (or while the counts load). */
+  const blocked = (row: T): string | null => {
+    const use = usageOf(row)
+    const total = use.products + use.archived
+    if (usage && total > 0) {
+      return [t('catalog.blocked.products', { count: total }), use.archived ? t('catalog.blocked.archivedToo', { count: use.archived }) : ''].filter(Boolean).join(' ')
+    }
+    return blockedBy?.(row) ?? null
+  }
+  const turnOff = (row: T) =>
+    save.mutate({ id: row.id, input: { is_active: false } as never }, {
+      onSuccess: () => toast.success(t('catalog.deactivated', { name: row.name })),
+      onError: (err) => toast.error(errorMessage(err)),
+      onSettled: () => setDeleting(null),
+    })
+  const reason = deleting ? blocked(deleting) : null
   const shown = (rows ?? []).filter((row) => matchesSearch(search, ...searchTexts(row)))
 
   /** PC-05: a record still in use cannot go; offer to switch it off instead. */
@@ -105,17 +136,35 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
             <TableHeader>
               <TableRow>
                 {columns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
-                <TableHead>{t('catalog.status')}</TableHead>
+                <TableHead className="text-right">{t('catalog.col.products')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('catalog.status')}</TableHead>
                 {canManage && <TableHead className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {shown.map((row) => (
                 <TableRow key={row.id}>
-                  {columns.map((c) => <TableCell key={c.header} className={c.className}>{c.cell(row)}</TableCell>)}
-                  <TableCell><Badge variant={row.is_active ? 'success' : 'outline'}>{row.is_active ? t('catalog.active') : t('catalog.inactive')}</Badge></TableCell>
+                  {columns.map((c, i) => (
+                    <TableCell key={c.header} className={c.className}>
+                      {c.cell(row)}
+                      {/* Phones have no Status column: a record turned off says so next to its name. */}
+                      {i === 0 && !row.is_active && <Badge variant="outline" className="ml-2 sm:hidden">{t('catalog.inactive')}</Badge>}
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">
+                    {!usage ? (
+                      <span className="text-muted-foreground">…</span>
+                    ) : usageOf(row).products > 0 && usageLink ? (
+                      <Link to={usageLink(row)} className="font-medium text-primary underline-offset-4 hover:underline" title={t('catalog.usage.show', { name: row.name })} aria-label={`${usageOf(row).products} — ${t('catalog.usage.show', { name: row.name })}`}>{usageOf(row).products}</Link>
+                    ) : (
+                      <span className={usageOf(row).products ? undefined : 'text-muted-foreground'}>{usageOf(row).products}</span>
+                    )}
+                    {!!usage && usageOf(row).archived > 0 && <span className="ml-1 text-xs text-muted-foreground">{t('catalog.usage.archived', { count: usageOf(row).archived })}</span>}
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell"><Badge variant={row.is_active ? 'success' : 'outline'}>{row.is_active ? t('catalog.active') : t('catalog.inactive')}</Badge></TableCell>
                   {canManage && (
                     <TableCell className="text-right whitespace-nowrap">
+                      {rowAction && <Button variant="ghost" size="icon-sm" aria-label={rowAction.label(row)} title={rowAction.label(row)} onClick={() => openNew(rowAction.values(row))}>{rowAction.icon}</Button>}
                       <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: row.name })} title={t('catalog.edit', { name: row.name })} onClick={() => openEditor(row)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: row.name })} title={t('catalog.delete', { name: row.name })} onClick={() => setDeleting(row)}><Trash2Icon /></Button>
                     </TableCell>
@@ -140,16 +189,23 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
         }
       />
 
+      {/* A record still in use is explained before anyone confirms, with Turn off instead; the server still refuses (IN_USE) if that changed meanwhile. */}
       <ConfirmDialog
         open={deleting !== null}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title={t('catalog.deleteTitle', { name: deleting?.name ?? '' })}
-        description={t(`catalog.${kind}.inUse`)}
-        confirmLabel={t('catalog.deleteConfirm')}
-        pending={remove.isPending}
+        onOpenChange={(open) => !open && !save.isPending && setDeleting(null)}
+        title={reason ? t('catalog.blockedTitle', { name: deleting?.name ?? '' }) : t('catalog.deleteTitle', { name: deleting?.name ?? '' })}
+        description={reason ? `${reason} ${t(deleting?.is_active ? 'catalog.blocked.turnOff' : 'catalog.blocked.alreadyOff')}` : usage ? t('catalog.deleteFree') : t(`catalog.${kind}.inUse`)}
+        confirmLabel={reason ? (deleting?.is_active ? t('catalog.deactivate') : t('common.close')) : t('catalog.deleteConfirm')}
+        destructive={!reason}
+        pending={remove.isPending || save.isPending}
         onConfirm={() => {
           const row = deleting
           if (!row) return
+          if (reason) {
+            if (row.is_active) turnOff(row)
+            else setDeleting(null)
+            return
+          }
           remove.mutate(row.id, {
             onSuccess: () => toast.success(t('catalog.deleted', { name: row.name })),
             onError: (e) => refused(row, e),
@@ -173,6 +229,7 @@ export function CatalogPage() {
   const brands = useCatalogList('brands')
   const units = useCatalogList('units')
   const taxRates = useCatalogList('taxRates')
+  const usage = useCatalogUsageQuery().data
   // PC-07: the open tab lives in the address (?tab=units), so reload, Back and links keep it.
   const [params, setParams] = useSearchParams()
   const asked = TABS.find((tab) => tab === params.get('tab'))
@@ -214,9 +271,18 @@ export function CatalogPage() {
             onRetry={() => categories.refetch()}
             canManage={can('categories.manage')}
             searchTexts={(c) => [c.path, c.description]}
+            usage={usage?.categories}
+            usageLink={(c) => `/products?category=${c.id}`}
+            blockedBy={(c) => (tree.some((other) => other.parent_id === c.id) ? t('catalog.blocked.subcategories') : null)}
+            rowAction={{
+              label: (c) => t('catalog.categories.addSub', { name: c.name }),
+              icon: <FolderPlusIcon />,
+              values: (c) => ({ name: '', parent_id: c.id, description: null, is_active: true }),
+            }}
             columns={[
               { header: t('catalog.col.name'), cell: (c) => <span style={{ paddingLeft: `${c.depth * 1.25}rem` }} className="font-medium">{c.depth > 0 && '└ '}{c.name}</span> },
-              { header: t('catalog.col.description'), cell: (c) => c.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' },
+              // An empty column only takes room: shown once some category has a description.
+              ...(tree.some((c) => c.description) ? [{ header: t('catalog.col.description'), cell: (c: Category) => c.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' }] : []),
             ]}
             fields={(row) => [
               { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
@@ -237,9 +303,11 @@ export function CatalogPage() {
             onRetry={() => brands.refetch()}
             canManage={can('brands.manage')}
             searchTexts={(b) => [b.name, b.description]}
+            usage={usage?.brands}
+            usageLink={(b) => `/products?brand=${b.id}`}
             columns={[
               { header: t('catalog.col.name'), cell: (b) => <span className="font-medium">{b.name}</span> },
-              { header: t('catalog.col.description'), cell: (b) => b.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' },
+              ...((brands.data ?? []).some((b) => b.description) ? [{ header: t('catalog.col.description'), cell: (b: Brand) => b.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' }] : []),
             ]}
             fields={() => [
               { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
@@ -259,6 +327,8 @@ export function CatalogPage() {
             onRetry={() => units.refetch()}
             canManage={can('units.manage')}
             searchTexts={(u) => [u.name, u.code]}
+            usage={usage?.units}
+            blockedBy={(u) => ((units.data ?? []).some((other) => other.base_unit_id === u.id) ? t('catalog.blocked.derivedUnits') : null)}
             columns={[
               { header: t('catalog.col.name'), cell: (u) => <span className="font-medium">{u.name}</span> },
               { header: t('catalog.col.code'), cell: (u) => <span className="font-mono text-xs">{u.code}</span> },
@@ -298,6 +368,7 @@ export function CatalogPage() {
             onRetry={() => taxRates.refetch()}
             canManage={can('taxes.manage')}
             searchTexts={(r) => [r.name, r.rate]}
+            usage={usage?.tax_rates}
             columns={[
               { header: t('catalog.col.name'), cell: (r) => <span className="font-medium">{r.name}</span> },
               { header: t('catalog.col.rate'), cell: (r) => `${rate(r.rate)} %` },
@@ -313,7 +384,7 @@ export function CatalogPage() {
 
         {can('attributes.manage') && (
           <TabsContent value="attributes" className="pt-4">
-            <AttributesSection />
+            <AttributesSection usage={usage?.attributes} />
           </TabsContent>
         )}
       </Tabs>

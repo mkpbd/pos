@@ -4,6 +4,24 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products and Catalog: product counts, deletes explained up front, Archive selected, stock alerts
+
+#### Added
+- **Catalog shows how many products use each record.** Categories, brands, units, tax rates and attributes have a *Products* column; for a category or brand the number opens the products list filtered to it, and archived ones are shown apart ("+1 archived"). New `GET /products/catalog-usage`.
+- **Add a sub-category from its parent's row** (folder button): the form opens with the parent filled in.
+- **Archive selected** on the products list: the chosen products are archived together after one confirmation, or none if one was archived meanwhile. New `POST /products/bulk-archive`; each product is audited as when archived alone.
+- **Stock alerts** above the products list: "3 low on stock" and "1 out of stock", counted within the other filters. A click filters by it, a second click clears it.
+
+#### Fixed
+- **Deleting a category, brand, unit or tax rate that is still in use is explained before the click.** The dialog says why ("2 products use it. Move them to another one first.", "It has sub-categories.", "Other units are counted in it.") and offers **Turn off** instead of Delete. Before, it asked to delete and then showed an error. One that no product uses says so and is deleted as before. The server still refuses with `IN_USE` if that changed meanwhile.
+- The attribute delete dialog says how many products have an option of that name (they keep their options).
+- An empty *Description* column (no category or brand has one) is no longer shown.
+- On phones the Catalog table no longer cuts off its Edit and Delete buttons: the Status column moves next to the name ("Inactive") for records turned off.
+- At 1280 px the products filters fit on one line again (the sort list no longer wraps alone), and the search box shows its whole hint.
+
+#### Notes
+- No migration. Tests: `CatalogUsageTest`, `ProductBulkArchiveTest` (PostgreSQL); `catalog-page.test.tsx`, `products-list-extras.test.tsx`.
+
 ### Page builder: toolbar over a picture, not the item above it (R6)
 
 #### Changed

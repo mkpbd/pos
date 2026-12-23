@@ -59,7 +59,8 @@ describe('Catalog in Bangla (BN2b)', () => {
     await user.click(screen.getByRole('tab', { name: 'একক' }))
     expect(await screen.findByText('1 ctn = 12 pcs')).toBeInTheDocument()
     expect(screen.getByText('মূল একক')).toBeInTheDocument()
-    expect(screen.getByText('বন্ধ')).toBeInTheDocument()
+    // In the Status column, and next to the name for phones (CSS shows one of them).
+    expect(screen.getAllByText('বন্ধ').length).toBeGreaterThan(0)
     expect(englishLeftovers(screenText(screen.getByRole('main')))).toEqual([])
 
     await user.click(screen.getByRole('tab', { name: 'অ্যাট্রিবিউট' }))

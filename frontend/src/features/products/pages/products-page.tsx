@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ImageIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon, Trash2Icon, UploadIcon, XIcon } from 'lucide-react'
+import { ArchiveIcon, ImageIcon, PackageXIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon, Trash2Icon, TriangleAlertIcon, UploadIcon, XIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -19,7 +19,7 @@ import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { IMPORT_TYPES } from '@/features/imports/api'
 import type { LabelsLocationState } from '@/features/labels/pages/labels-page'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
-import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
+import { BULK_MAX_PRODUCTS, productListQuery, useBulkArchiveProductsMutation, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, useStockAlertCounts, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
 import { PurgeProductDialog } from '@/features/products/components/purge-product-dialog'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
 import { CategoryFilter } from '@/features/products/components/category-filter'
@@ -179,6 +179,11 @@ export function ProductsPage() {
     change({ search: undefined, category: undefined, brand: undefined, status: undefined, stock: undefined })
   }
   const { data, error, isPending, refetch } = useProductsQuery({ page, ...filters, with_stock: canSeeStock || undefined })
+  // How many of the products the other filters show are low or out of stock: one click filters them.
+  const { stock: _stock, sort: _sort, ...countFilters } = filters
+  const alerts = useStockAlertCounts(countFilters, canSeeStock && !archived)
+  const [archivingChosen, setArchivingChosen] = useState(false)
+  const archiveChosen = useBulkArchiveProductsMutation()
   /** What the product page needs to come back to this list. */
   const listState = { productList: params.size ? `?${params.toString()}` : '' }
   const selectable = (canWriteDrafts || canEdit || canPrint) && !archived ? (data?.items ?? []) : []
@@ -219,10 +224,10 @@ export function ProductsPage() {
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input aria-label={t('products.search')} placeholder={t('products.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <CategoryFilter value={categoryId} all={ALL} options={tree} onChange={(v) => change({ category: v })} className="w-full sm:w-44" />
+        <CategoryFilter value={categoryId} all={ALL} options={tree} onChange={(v) => change({ category: v })} className="w-full sm:w-36" />
         {(!!brands.data?.length || brandId !== ALL) && (
           <Select value={brandId} onValueChange={(v) => change({ brand: v })}>
-            <SelectTrigger aria-label={t('products.filter.brand')} className="w-full sm:w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={t('products.filter.brand')} className="w-full sm:w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{t('products.filter.allBrands')}</SelectItem>
               {(brands.data ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
@@ -230,7 +235,7 @@ export function ProductsPage() {
           </Select>
         )}
         <Select value={status} onValueChange={(v) => change({ status: v })}>
-          <SelectTrigger aria-label={t('products.filter.status')} className="w-full sm:w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('products.filter.status')} className="w-full sm:w-28"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('products.filter.anyStatus')}</SelectItem>
             {STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`products.status.${s}`)}</SelectItem>)}
@@ -238,7 +243,7 @@ export function ProductsPage() {
         </Select>
         {canSeeStock && (
           <Select value={stock ?? ALL} onValueChange={(v) => change({ stock: v })}>
-            <SelectTrigger aria-label={t('products.filter.stock')} className="w-full sm:w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={t('products.filter.stock')} className="w-full sm:w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{t('products.filter.anyStock')}</SelectItem>
               <SelectItem value="low">{t('products.stock.low')}</SelectItem>
@@ -247,7 +252,7 @@ export function ProductsPage() {
           </Select>
         )}
         <Select value={sort ?? 'name'} onValueChange={(v) => change({ sort: v === 'name' ? undefined : v })}>
-          <SelectTrigger aria-label={t('products.sort')} className="w-full sm:w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t('products.sort')} className="w-full sm:w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="name">{t('products.sort.name')}</SelectItem>
             {SORTS.map((s) => <SelectItem key={s} value={s}>{t(`products.sort.${s}`)}</SelectItem>)}
@@ -256,12 +261,37 @@ export function ProductsPage() {
         {filtered && <Button variant="ghost" onClick={clearFilters}><XIcon data-icon="inline-start" /> {t('products.filter.clear')}</Button>}
       </div>
 
+      {canSeeStock && !archived && (!!alerts.low || !!alerts.out || !!stock) && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('products.alerts.label')}>
+          {(['low', 'out'] as const).map((kind) =>
+            alerts[kind] || stock === kind ? (
+              <Button
+                key={kind}
+                size="sm"
+                variant={stock === kind ? 'default' : 'outline'}
+                aria-pressed={stock === kind}
+                className={cn(stock !== kind && (kind === 'out' ? 'text-destructive' : 'text-warning-soft-foreground'))}
+                onClick={() => change({ stock: stock === kind ? undefined : kind })}
+              >
+                {kind === 'low' ? <TriangleAlertIcon data-icon="inline-start" /> : <PackageXIcon data-icon="inline-start" />}
+                {t(`products.alerts.${kind}`, { count: alerts[kind] ?? 0 })}
+              </Button>
+            ) : null,
+          )}
+        </div>
+      )}
+
       {(canWriteDrafts || canEdit || canPrint) && chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label={t('products.bulk.label')}>
           <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= selectionCap ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
           {canEdit && (
             <Button size="sm" onClick={() => setBulkEditing(true)}>
               <PencilIcon data-icon="inline-start" /> {t('products.bulk.edit')}
+            </Button>
+          )}
+          {canEdit && (
+            <Button size="sm" variant="outline" onClick={() => setArchivingChosen(true)}>
+              <ArchiveIcon data-icon="inline-start" /> {t('products.bulk.archive')}
             </Button>
           )}
           {canWriteDrafts && (
@@ -277,6 +307,26 @@ export function ProductsPage() {
           )}
           <Button size="sm" variant="ghost" onClick={() => setChosen([])}>{t('products.bulk.clear')}</Button>
           {canEdit && <BulkEditDialog open={bulkEditing} onOpenChange={setBulkEditing} products={chosen} onDone={() => setChosen([])} />}
+          {canEdit && (
+            <ConfirmDialog
+              open={archivingChosen}
+              onOpenChange={(open) => !open && !archiveChosen.isPending && setArchivingChosen(false)}
+              title={t('products.bulk.archiveTitle', { count: chosen.length })}
+              description={t('products.bulk.archiveDescription')}
+              confirmLabel={t('products.bulk.archiveConfirm')}
+              pending={archiveChosen.isPending}
+              onConfirm={() =>
+                archiveChosen.mutate(chosen.map((c) => c.id), {
+                  onSuccess: ({ archived: count }) => {
+                    toast.success(t('products.bulk.archived', { count }))
+                    setChosen([])
+                  },
+                  onError: (e) => toast.error(errorMessage(e)),
+                  onSettled: () => setArchivingChosen(false),
+                })
+              }
+            />
+          )}
         </div>
       )}
 

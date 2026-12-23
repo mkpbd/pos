@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { attributeFormSchema, HEX_PATTERN, MAX_ATTRIBUTE_VALUES, toAttributeFormValues, toAttributeInput, type AttributeFormValues } from '@/features/catalog/attribute-form'
-import { matchesSearch, useAttributesQuery, useDeleteAttributeMutation, useSaveAttributeMutation, type Attribute, type AttributeDisplay } from '@/features/catalog/api'
+import { matchesSearch, useAttributesQuery, useDeleteAttributeMutation, useSaveAttributeMutation, type Attribute, type AttributeDisplay, type CatalogUse } from '@/features/catalog/api'
 import { CatalogSearch } from '@/features/catalog/components/catalog-search'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
@@ -146,12 +146,14 @@ function ValuePreview({ attribute }: { attribute: Attribute }) {
 }
 
 /** Catalog settings tab: the attribute dictionary (attributes.manage). */
-export function AttributesSection() {
+/** `usage`: products with an option named like each attribute (undefined while loading). */
+export function AttributesSection({ usage }: { usage?: Record<string, CatalogUse> }) {
   const t = useT()
   const attributes = useAttributesQuery()
   const remove = useDeleteAttributeMutation()
   const [editing, setEditing] = useState<Attribute | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<Attribute | null>(null)
+  const deletingUse = deleting ? usage?.[deleting.id] : undefined
   // Audit PC-05: by name, filter address or any value.
   const [search, setSearch] = useState('')
   const shown = (attributes.data ?? []).filter((a) => matchesSearch(search, a.name, a.slug, ...a.values.map((v) => v.value)))
@@ -182,6 +184,7 @@ export function AttributesSection() {
                 <TableHead className="hidden md:table-cell">{t('catalog.attributes.shownAs')}</TableHead>
                 <TableHead>{t('catalog.attributes.col.values')}</TableHead>
                 <TableHead className="hidden sm:table-cell">{t('catalog.attributes.col.filter')}</TableHead>
+                <TableHead className="text-right">{t('catalog.col.products')}</TableHead>
                 <TableHead className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -195,6 +198,7 @@ export function AttributesSection() {
                   <TableCell className="hidden md:table-cell">{t(`catalog.attributes.display.${a.display}`)}</TableCell>
                   <TableCell><ValuePreview attribute={a} /></TableCell>
                   <TableCell className="hidden sm:table-cell">{a.is_filterable ? <Badge variant="success">{t('common.yes')}</Badge> : <Badge variant="outline">{t('common.no')}</Badge>}</TableCell>
+                  <TableCell className={`text-right tabular-nums ${usage?.[a.id]?.products ? '' : 'text-muted-foreground'}`}>{usage ? (usage[a.id]?.products ?? 0) : '…'}</TableCell>
                   <TableCell className="text-right whitespace-nowrap">
                     <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: a.name })} onClick={() => setEditing(a)}><PencilIcon /></Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: a.name })} onClick={() => setDeleting(a)}><Trash2Icon /></Button>
@@ -216,7 +220,7 @@ export function AttributesSection() {
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={t('catalog.deleteTitle', { name: deleting?.name ?? '' })}
-        description={t('catalog.attributes.deleteDescription')}
+        description={[deletingUse ? t('catalog.attributes.used', { count: deletingUse.products + deletingUse.archived }) : '', t('catalog.attributes.deleteDescription')].filter(Boolean).join(' ')}
         confirmLabel={t('catalog.deleteConfirm')}
         pending={remove.isPending}
         onConfirm={() =>

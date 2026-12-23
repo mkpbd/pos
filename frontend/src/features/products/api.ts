@@ -250,6 +250,31 @@ export function useBulkUpdateProductsMutation() {
   })
 }
 
+/** "Archive selected": all chosen products archived together, or none (422 when one is gone or archived). */
+export function useBulkArchiveProductsMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (productIds: string[]) => api.post<{ archived: number }>('/products/bulk-archive', { product_ids: productIds }).then((r) => r.data),
+    onSuccess: (_, productIds) => {
+      for (const id of productIds) queryClient.removeQueries({ queryKey: productKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: productKeys.all })
+    },
+  })
+}
+
+/** Low-stock and out-of-stock counts for the list's other filters (one product per page: only the totals). */
+export function useStockAlertCounts(filters: Omit<ProductListParams, 'page' | 'stock'>, enabled: boolean) {
+  return useQueries({
+    queries: (['low', 'out'] as const).map((stock) => ({
+      queryKey: ['products', 'list', 'stock-count', stock, filters] as const,
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api.get<Product[]>('/products', { signal, query: { ...productListQuery({ ...filters, stock }), per_page: 1 } }).then((r) => toPaginated(r).pagination.total),
+      enabled,
+    })),
+    combine: (results) => ({ low: results[0]?.data, out: results[1]?.data }),
+  })
+}
+
 export function useProductQuery(id: string | undefined) {
   return useQuery({
     queryKey: productKeys.detail(id ?? ''),

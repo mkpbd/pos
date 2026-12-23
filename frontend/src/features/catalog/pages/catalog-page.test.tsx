@@ -199,4 +199,111 @@ describe('catalog', () => {
     expect(screen.queryByRole('button', { name: 'New category' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
   })
+
+  describe('products per record, and deletes explained up front', () => {
+    const usage = {
+      categories: { 'c-1': { products: 3, archived: 1 }, 'c-3': { products: 2, archived: 0 } },
+      brands: {},
+      units: {},
+      tax_rates: {},
+      attributes: {},
+    }
+    const shell = (extra: Record<string, unknown> = {}) =>
+      mockApi({
+        'GET /auth/me': ok(catalogManager()),
+        'GET /categories': ok(categories),
+        'GET /brands': ok([]),
+        'GET /units': ok([]),
+        'GET /tax-rates': ok([]),
+        'GET /products/catalog-usage': ok(usage),
+        ...extra,
+      } as Parameters<typeof mockApi>[0])
+
+    it('shows how many products use each category, linked to the filtered list, and hides an empty Description column', async () => {
+      shell()
+      const { router } = renderRoutes(routes, '/catalog')
+
+      const apparel = (await screen.findByText('Apparel')).closest('tr') as HTMLElement
+      const link = await within(apparel).findByRole('link', { name: /Show the products of Apparel/ })
+      expect(link).toHaveTextContent('2')
+      const food = screen.getByText('Food').closest('tr') as HTMLElement
+      expect(food).toHaveTextContent('+1 archived')
+      expect(within(screen.getByText(/Chips/).closest('tr') as HTMLElement).queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: 'Description' })).not.toBeInTheDocument()
+
+      await userEvent.setup().click(link)
+      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/products?category=c-3'))
+    })
+
+    it('explains a category in use before anyone confirms and offers Turn off instead', async () => {
+      const user = userEvent.setup()
+      const calls: string[] = []
+      shell({
+        'PATCH /categories/c-3': (init: RequestInit) => {
+          calls.push(`patch ${String(init.body)}`)
+          return ok({ ...cat('c-3', 'Apparel'), is_active: false })
+        },
+        'DELETE /categories/c-3': () => {
+          calls.push('delete')
+          return { status: 204, body: null }
+        },
+      })
+      renderRoutes(routes, '/catalog')
+
+      await screen.findByRole('link', { name: /Show the products of Apparel/ })
+      await user.click(screen.getByRole('button', { name: 'Delete Apparel' }))
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('Apparel cannot be deleted')
+      expect(dialog).toHaveTextContent('2 products use it.')
+      expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Turn off' }))
+
+      await waitFor(() => expect(calls).toEqual(['patch {"is_active":false}']))
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Apparel turned off.'))
+    })
+
+    it('explains a category with sub-categories, and deletes an unused one after one confirmation', async () => {
+      const user = userEvent.setup()
+      const deleted: string[] = []
+      shell({
+        'DELETE /categories/c-4': () => {
+          deleted.push('c-4')
+          return { status: 204, body: null }
+        },
+      })
+      renderRoutes(routes, '/catalog')
+
+      await screen.findByRole('link', { name: /Show the products of Apparel/ })
+      await user.click(screen.getByRole('button', { name: 'Delete Snacks' }))
+      const blocked = await screen.findByRole('alertdialog')
+      expect(blocked).toHaveTextContent('It has sub-categories.')
+      await user.click(within(blocked).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+      await user.click(screen.getByRole('button', { name: 'Delete Chips' }))
+      const free = await screen.findByRole('alertdialog')
+      expect(free).toHaveTextContent('No product uses it, so it can be deleted.')
+      await user.click(within(free).getByRole('button', { name: 'Delete' }))
+      await waitFor(() => expect(deleted).toEqual(['c-4']))
+    })
+
+    it('adds a sub-category from its parent row, with the parent filled in', async () => {
+      const user = userEvent.setup()
+      let posted: unknown
+      shell({
+        'POST /categories': (init: RequestInit) => {
+          posted = JSON.parse(String(init.body))
+          return ok(cat('c-5', 'Jackets', 'c-3'))
+        },
+      })
+      renderRoutes(routes, '/catalog')
+
+      await user.click(await screen.findByRole('button', { name: 'Add a sub-category under Apparel' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByRole('combobox')).toHaveTextContent('Apparel')
+      await user.type(within(dialog).getByLabelText('Name'), 'Jackets')
+      await user.click(within(dialog).getByRole('button', { name: 'Create category' }))
+      await waitFor(() => expect(posted).toEqual({ name: 'Jackets', parent_id: 'c-3', description: null, is_active: true }))
+    })
+  })
 })
