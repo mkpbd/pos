@@ -78,7 +78,7 @@ const templateNodes = (id) => {
   return [node(`s_tpl${n}`, 'section', { layout: 'boxed', anchor: null }, { columns: [{ id: `c_tpl${n}`, type: 'column', width: { base: 100 }, style: {}, elements }] })]
 }
 
-const draft = () => ({
+const draft = (title = 'Fresh sweets every morning', label = 'Order now') => ({
   schema_version: 1,
   sections: [
     node('s_intro', 'section', { layout: 'boxed', anchor: null }, {
@@ -89,9 +89,9 @@ const draft = () => ({
           width: { base: 100 },
           style: {},
           elements: [
-            node('e_title', 'heading', { text: 'Fresh sweets every morning', level: 1, link: null }),
+            node('e_title', 'heading', { text: title, level: 1, link: null }),
             node('e_story', 'text', { html: '<p>Baked by hand since 1998.</p>' }),
-            node('e_buy', 'button', { label: 'Order now', link: { url: '/shop' }, variant: 'primary', size: 'md', full_width: false }),
+            node('e_buy', 'button', { label, link: { url: '/shop' }, variant: 'primary', size: 'md', full_width: false }),
           ],
         },
       ],
@@ -99,12 +99,37 @@ const draft = () => ({
   ],
 })
 
+// R8: version history — version 2 is live ("Eid sale"), version 1 before it, and a saved copy.
+export const LIVE = { version_id: 'v-2', number: 2, published_at: '2026-11-13T08:00:00+00:00' }
+const VERSIONS = () => [
+  { id: 'cp-1', kind: 'checkpoint', number: null, name: 'Before the Eid changes', note: null, via: null, published_at: null, created_by: { id: 'u-1', name: 'Nadia Store' }, created_at: '2026-11-14T09:00:00+00:00', content: draft() },
+  { id: 'v-2', kind: 'version', number: 2, name: 'Eid sale', note: 'Eid banners', via: 'manual', published_at: LIVE.published_at, created_by: { id: 'u-1', name: 'Nadia Store' }, created_at: LIVE.published_at, content: draft('Sweets for Eid', 'Shop the Eid box') },
+  { id: 'v-1', kind: 'version', number: 1, name: null, note: null, via: 'manual', published_at: '2026-11-12T08:00:00+00:00', created_by: null, created_at: '2026-11-12T08:00:00+00:00', content: draft('Fresh sweets', 'Order now') },
+]
+// The render payload drops translations, as the server's does.
+const renderOf = (content) => {
+  const strip = ({ translations: _t, ...rest }) => rest
+  return { sections: content.sections.map((s) => ({ ...strip(s), columns: s.columns.map((c) => ({ ...c, elements: c.elements.map(strip) })) })), data: {}, media: {} }
+}
+// What changed from one content to another: the text fields of elements found in both, plus added / removed.
+const TEXT_FIELDS = { heading: 'text', text: 'html', button: 'label' }
+const compareOf = (from, to) => {
+  const all = (c) => new Map(c.sections.flatMap((s) => s.columns.flatMap((col) => col.elements)).map((e) => [e.id, e]))
+  const a = all(from)
+  const b = all(to)
+  const changed = [...a.values()].filter((e) => b.has(e.id) && TEXT_FIELDS[e.type] && e.props[TEXT_FIELDS[e.type]] !== b.get(e.id).props[TEXT_FIELDS[e.type]])
+    .map((e) => ({ node_id: e.id, type: e.type, fields: [{ field: `props.${TEXT_FIELDS[e.type]}`, before: e.props[TEXT_FIELDS[e.type]], after: b.get(e.id).props[TEXT_FIELDS[e.type]] }] }))
+  const side = (x, y) => [...x.values()].filter((e) => !y.has(e.id)).map((e) => ({ id: e.id, type: e.type, kind: 'element', parent_id: null, label: null }))
+  return { added: side(b, a), removed: side(a, b), changed, moved: [], device_moved: [] }
+}
+const entryOf = ({ content: _c, ...rest }) => rest
+
 /** Installs the routes on `page` and returns the live backend state (`backend.content` is the saved draft). */
 export async function mockBuilder(page) {
-  const b = { revision: 1, content: draft(), copies: [], instantiated: [], unmocked: [] }
+  const b = { revision: 1, content: draft(), copies: [], instantiated: [], unmocked: [], versions: VERSIONS(), restored: [] }
   const summary = () => ({
     id: DOC_ID, kind: 'page', key: 'landing:sweets', title: 'Sweets', schema_version: 1, draft_revision: b.revision, has_unpublished_changes: true,
-    draft_updated_at: '2026-11-14T08:00:00+00:00', published: null, path: '/p/sweets', preview_url: null, context: null,
+    draft_updated_at: '2026-11-14T08:00:00+00:00', published: LIVE, path: '/p/sweets', preview_url: null, context: null,
   })
   const other = { id: OTHER_ID, kind: 'page', key: 'landing:eid', title: 'Eid offers', schema_version: 1, draft_revision: 4, has_unpublished_changes: false, draft_updated_at: null, published: null, path: '/p/eid', preview_url: null }
   // Catch-all first: Playwright tries the most recently added route first, so the specific ones below win.
@@ -156,6 +181,44 @@ export async function mockBuilder(page) {
     b.revision += 1
     b.content = route.request().postDataJSON().content
     return route.fulfill({ json: envelope({ ...summary(), content: b.content, global: null }) })
+  })
+  // R8: version history — list, rename, delete a saved copy, save one, a version as the canvas draws it, compare, restore.
+  const docPath = `/api/v1/storefront/builder/documents/${DOC_ID}/`
+  await page.route((url) => url.pathname.startsWith(docPath) && /^(versions|checkpoints|compare)(\/|$)/.test(url.pathname.slice(docPath.length)), (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const [what, id, action] = url.pathname.slice(docPath.length).split('/')
+    const version = b.versions.find((v) => v.id === id)
+    const contentOf = (side) => (side === 'draft' ? b.content : (b.versions.find((v) => v.id === (side === 'live' ? LIVE.version_id : side)) ?? {}).content)
+    const missing = () => route.fulfill({ status: 404, json: { success: false, error: { code: 'NOT_FOUND', message: 'Not found', details: {} }, meta: { request_id: 'run' } } })
+    if (what === 'compare') {
+      const from = contentOf(url.searchParams.get('from'))
+      const to = contentOf(url.searchParams.get('to'))
+      return from && to ? route.fulfill({ json: envelope(compareOf(from, to)) }) : missing()
+    }
+    if (what === 'checkpoints') {
+      const item = { id: `cp-${b.versions.length + 1}`, kind: 'checkpoint', number: null, name: request.postDataJSON().name, note: null, via: null, published_at: null, created_by: { id: 'u-1', name: 'Nadia Store' }, created_at: '2026-11-15T09:00:00+00:00', content: structuredClone(b.content) }
+      b.versions.unshift(item)
+      return route.fulfill({ status: 201, json: envelope(entryOf(item)) })
+    }
+    if (!id) return route.fulfill({ json: envelope(b.versions.map(entryOf)) })
+    if (!version) return missing()
+    if (action === 'render') return route.fulfill({ json: envelope({ ...renderOf(version.content), snapshot: { kind: version.kind, id: version.id, number: version.number, name: version.name } }) })
+    if (action === 'restore') {
+      b.revision += 1
+      b.content = structuredClone(version.content)
+      b.restored.push(id)
+      return route.fulfill({ json: envelope({ ...summary(), content: b.content, global: null }) })
+    }
+    if (request.method() === 'PATCH') {
+      version.name = request.postDataJSON().name
+      return route.fulfill({ json: envelope(entryOf(version)) })
+    }
+    if (request.method() === 'DELETE') {
+      b.versions = b.versions.filter((v) => v !== version)
+      return route.fulfill({ status: 204, body: '' })
+    }
+    return missing()
   })
   return b
 }

@@ -31,7 +31,7 @@ Round 1 (G1–G8 and the PB3 follow-up, PB9) is done. Round 2 proposals, waiting
 Round 3 proposals (2026-12-23), waiting for approval:
 
 5. **R7 — toolbar at the canvas's top edge (G14).** Done (owner chose the own corner). When there is no room above, below would cover another item and there is no room beside the item's words, the toolbar sits in the item's own top-right corner, over the end of its first line, instead of over the next item. Only when the item is taller than the toolbar and the corner hides less than half as much of the others. On mobile the toolbar is as wide as the phone, so it hides the heading's first line; the text and button stay clear. Not done: the narrower, icons-only toolbar. The smoke scenario checks tablet, mobile and a long heading.
-6. **R8 — version history in the browser mock (G15).** Add the versions list, a version's content and restore routes to `builder-mock.mjs`, and a smoke step: open history, preview an older version, restore it, check the canvas. No product code.
+6. **R8 — version history in the browser mock (G15).** Done: `builder-mock.mjs` answers the version routes (list, render, compare, restore, named copy, rename, delete) with version 2 live; the smoke step `version-history` saves a named copy, compares version 2 with the draft and restores it. No product code.
 
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 

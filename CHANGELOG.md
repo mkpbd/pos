@@ -4,6 +4,28 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Product editor: summary at the top, More actions menu, wider page, Ctrl+S (PE1)
+
+#### Added
+- **A saved product sums itself up above its form**: price (lowest – highest), stock on hand with *Low stock* / *Out of stock*, and how many variants it has (turned-off ones apart), or the SKU of a single product. Turned-off variants are left out of price and stock. It follows the variant grid after each save.
+- **Ctrl+S (⌘S on a Mac) saves** what is being typed in, as that part's own Save button would (details, variants, online store…). Elsewhere on the page it saves the details. It does nothing while there is nothing to save, and the browser's *Save page* no longer opens.
+
+#### Changed
+- **Copy, Archive and Delete permanently moved into a *More actions* (⋯) menu** next to *Print labels* and *Save details*. Delete permanently sits last and apart, no longer one button away from Save. On phones the product's name now has room in the header.
+- The editor uses the width of a laptop screen (up to 1280 px instead of 1024 px), so more of the variant grid shows without scrolling sideways.
+
+#### Notes
+- Frontend only: no API or database change. Tests: `product-editor-extras.test.tsx`; the editor and purge tests open the menu. The Copy step of `e2e/manual-product-entry.spec.ts` and `e2e/integration.spec.ts` was updated the same way (not run).
+
+### Page builder: version history in the browser checks (R8)
+
+#### Added
+- `.claude/skills/run-pos/builder-mock.mjs` has version history: the mock page "Sweets" has version 2 live, version 1 and a saved copy. The list, a version as the canvas draws it, compare, restore, saving a named copy, rename and delete are answered.
+- `builder-smoke.mjs` has a `version-history` step: the list with the live badge, save a named copy, compare version 2 with the draft (its canvas and the change list), restore it and check the canvas. All 23 steps pass.
+
+#### Notes
+- No product code change.
+
 ### Page builder: toolbar at the canvas's top edge (R7)
 
 #### Changed

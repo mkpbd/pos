@@ -48,19 +48,20 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1.5 min and runs 22 steps:
+It takes about 1.5 min and runs 23 steps:
 
 1. **Layout checks that jsdom can't see:**
    - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, after Duplicate all, after Ctrl+D on a section, and a new Image (empty, then with a tall picture).
    - Right-click menus must show every item in full.
 2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, Style tab, the three devices, layers, the command box, the `?` sheet and the publish dialog.
-3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), then open the page list (`/admin/storefront/pages`).
+3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
 
 Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line and the API calls only the catch-all answered. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
 
 It was checked against the old bugs:
 - Without the menu's `w-max`, it fails with `menu items cut off`.
 - With the toolbar placed without the item boxes (`toolbarPosition(..., [])`), it fails 5 steps, for example `toolbar (425,90 356×32) covers text`.
+- With a mock restore that leaves the draft as it was, it fails `version-history`.
 - Without R7's own-corner spot, it fails the tablet, mobile and long-heading steps, for example `toolbar (439,98 356×32) covers text`.
 
 Environment variables:
@@ -90,14 +91,16 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   there; toolbars, menus and the inspector live on `page`.
 - `mod` is `Control`, or `Meta` on macOS, for Ctrl/Cmd+click multi-select.
 - `builder-mock.mjs` is a fake backend for the store builder, a port of
-  `frontend/e2e/store-builder-b12a.spec.ts` and `store-builder.spec.ts`. It has:
+  `frontend/e2e/store-builder-b12a.spec.ts`, `store-builder.spec.ts` and `store-builder-b11.spec.ts`. It has:
   - two pages: "Sweets" (heading, text, button) and "Eid offers";
   - two section templates: "Welcome hero" and "Call-to-action band";
-  - a media library of two pictures, one in the folder "Shop front". `/favicon.svg` stands in for the files.
+  - a media library of two pictures, one in the folder "Shop front". `/favicon.svg` stands in for the files;
+  - version history: "Sweets" has version 2 live ("Eid sale": heading "Sweets for Eid", button "Shop the Eid box"), version 1 and a saved copy. Render, compare (text changes, added, removed), restore, save a named copy, rename and delete answer from that list.
 
   The object it returns holds the backend state:
   - `content`: the saved draft;
   - `instantiated`: the templates inserted;
+  - `versions`, `restored`: the version list and the ids restored;
   - `unmocked`: calls only the catch-all answered, with an empty list. Look there first when a panel shows nothing.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
   covers them. Most specs carry their own `mock…(page)` helper.
@@ -167,4 +170,5 @@ the backend on 8000.
 |---|---|
 | `SyntaxError … Unexpected token` / `No tests found` from Playwright | A hand-assembled spec cut a function in half. Build scenarios on the driver instead of splicing spec files. |
 | `curl` → `000` right after `artisan serve` | Wait about 8 s, then retry. |
+| `FAIL add-by-drag` once, the next runs pass | The drag sometimes lands before the drop zone is ready. Seen 1 in about 10 runs. Re-run before looking for a bug. |
 | Driver exits 1 with `toBeVisible … builder-canvas` | Check `fail.png`: usually a missing mock route (the catch-all returned `[]`) or a wrong name in the locator. |

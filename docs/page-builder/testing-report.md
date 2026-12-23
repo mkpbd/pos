@@ -241,3 +241,12 @@ No product code changed in round 3.
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront vitest | 2499 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |
+
+## R8 (version history in the browser mock, G15)
+
+| Check | Result |
+|---|---|
+| `builder-smoke.mjs` with the new `version-history` step | 23 / 23 ok in 2 runs. A first run failed `add-by-drag` once (the spacer was not dropped), unrelated to R8; it passed in the next 2 runs |
+| Same with a mock restore that leaves the draft as it was, restored afterwards | fails `version-history` (the canvas never shows "Sweets for Eid") |
+| Screenshots | history: saved copy, "Eid sale" with Live and View, version 1; compare: version 2 on the left, the draft on the right, the change list with the heading and button text changes. Found G16 (a toast over the compare screen's top-right buttons) |
+| `builder-right-click.mjs` (same mock, now with a live version) | passes |

@@ -222,6 +222,33 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await page.getByPlaceholder('Search elements').fill('')
     await shot('smoke-04-image')
   })
+  // R8: version history on the mocked versions — list, a named copy, compare, restore.
+  await step('version-history', async () => {
+    await page.getByRole('banner', { name: 'Editor toolbar' }).getByRole('button', { name: 'More page actions' }).click()
+    await page.getByRole('menuitem', { name: 'Version history' }).click()
+    const history = page.getByRole('dialog', { name: 'Version history' })
+    await expect(history.getByTestId('version-2')).toContainText('Eid sale')
+    await expect(history.getByTestId('version-2')).toContainText('Live')
+    await expect(history.getByTestId('checkpoint-cp-1')).toContainText('Before the Eid changes')
+    await history.getByLabel('Save a named copy of your draft').fill('Smoke copy')
+    await history.getByRole('button', { name: 'Save a named copy' }).click()
+    await expect(history.getByText('Smoke copy')).toBeVisible()
+    await shot('smoke-07-history')
+    // Compare version 2 with the draft: its canvas shows version 2, the change list names the heading.
+    await history.getByRole('button', { name: 'Compare version 2 with your draft' }).click()
+    const compare = page.getByTestId('compare-dialog')
+    await expect(page.frameLocator('iframe[title^="Before:"]').getByText('Sweets for Eid', { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(compare.getByTestId('change-list')).toContainText('Sweets for Eid')
+    await shot('smoke-08-compare')
+    await compare.getByRole('button', { name: 'Close compare' }).click()
+    await expect(compare).toBeHidden()
+    // Restore version 2: the draft becomes it.
+    await history.getByTestId('version-2').getByRole('button', { name: /^Restore/ }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Restore', exact: true }).click()
+    await expect(canvas.getByRole('heading', { name: 'Sweets for Eid' })).toBeVisible()
+    await expect(canvas.getByText('Shop the Eid box')).toBeVisible()
+    if (!backend.restored.includes('v-2')) throw new Error(`restore not sent: ${backend.restored.join(',') || 'none'}`)
+  })
   await step('publish-dialog', async () => {
     await page.getByRole('button', { name: 'Publish' }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
