@@ -397,3 +397,15 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 | `builder-right-click.mjs` | passes |
 | Full vitest | 4687 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+## Round 6 audit (2026-12-24)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenarios): clipboard keys, Ctrl+D, Delete, undo / redo, Esc and arrow selection, inner row columns and handles, View menu, Bangla and dark admin, Tab order | All work |
+| Toolbar placement against each item's words, windows 1280 / 1366 / 1440 / 1536 / 1600, Desktop / Tablet / Mobile | The first heading's toolbar covers the text below at 1280–1440 (Desktop) and 1366 (Tablet) (G26); a click there hits a toolbar button. Fine at 1536 and up |
+| Mobile view, text selected | covers the heading's last line; no free spot (noted, not a finding) |
+| `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
+
+No product code changed in round 6. A first probe read the saved draft before autosave had sent it, and its clicks on the text landed on the heading's toolbar; re-measured through the canvas and with arrow-key selection.
+

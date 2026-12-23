@@ -97,3 +97,23 @@ Checked and working (no change):
 - Section → Content lists the column layouts (one, two equal, narrow and wide, …).
 - Leaving with unsaved changes (saving fails) asks "Leave without saving?" with Cancel / Leave anyway.
 - Local `pos` live pages: `storefront:builder-check-live` 17 / 17 pass.
+
+## Round 6 — found in a real browser (2026-12-24)
+
+Walk: copy and paste (Ctrl+C / Ctrl+V), Ctrl+D, Delete with its confirmation, undo / redo, Esc to the item that holds the selection, Arrow keys between items, an inner row (add, put an element into an empty column, resize the columns by keyboard and by drag, padding handles), the View menu and the zoom readout, the toolbar of each item at window widths 1280 / 1366 / 1440 / 1536 / 1600 and in the Tablet and Mobile views, the editor in Bangla at 1366 and 1600, the dark admin theme with the command box, and the Tab order from the top bar.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G26 | On a laptop-sized window (1280–1440 px wide), selecting the page's first heading puts its toolbar over the text under it (and over the button at 1280). There is no room above it (the canvas's top edge), the heading's words fill too much of its row for the spot beside them, and the heading is too thin for its own corner, so the toolbar goes below. A click on that text then hits a toolbar button instead: the colour picker at 1440, Delete (it asks first) at 1366. At 1536 px and up the toolbar sits beside the words. The same happens in the Tablet view at 1366. The text's words take only the left part of its row, so the spot below on the right would cover nothing | screenshots `r6e-1440-text`, `r6e-1366-button`; toolbar 412,85 over the text at 412,91 (1440), 406,82 over 406,88 (1366); measured with each item's words: "1280 Desktop heading: covers text+button", "1366 / 1440 Desktop heading: covers text", "1366 Tablet heading: covers text" | P2 | Proposed: R18 |
+
+Checked and working (no change):
+- Ctrl+C on an item says "Text copied. Paste it on any page with Ctrl+V."; Ctrl+V pastes the copy after the selection and selects it. Ctrl+D duplicates; Ctrl+Z and Ctrl+Shift+Z go back and forward.
+- Delete asks "Delete this text? … You can undo this." with Cancel focused, so Enter keeps the item.
+- Esc goes from an item to its column, then to the section; ↓ / ↑ move the selection to the next / previous item.
+- A new inner row has two empty columns; clicking one and then Add Heading puts the heading in that column. The column divider is a slider ("Width of columns 1 and 2", "50 % and 50 %"): → moves it 5 % (60 / 40), a drag of 80 px moves it to 70 / 30. Padding handles are sliders too (↑ more, ↓ less, not below 0).
+- View menu: Preview as, Preview motion, Motion themes, Play page, Preview dark. The zoom readout explains itself ("The canvas is scaled to fit the space between the panels").
+- In Bangla (1366 and 1600) nothing in the top bar, the panel rail, the Add panel or the inspector is cut off; the only clipped texts found are the screen-reader-only names.
+- The dark admin theme: the editor, the inspector and the command box are readable; the canvas keeps the store's own colours.
+- Tab order: back, page title, the three devices, View, Find, Preview, phone preview, Publish, More, then the open panel (Layers: search, each row's drag / hide / more buttons, one row in the tab order at a time). Every stop shows a focus ring.
+- In the Mobile view the text's toolbar covers the heading's last line: above hides the heading, below hides the whole button, and the phone-wide text is narrower than the toolbar, so there is no free spot; left as it is.
+

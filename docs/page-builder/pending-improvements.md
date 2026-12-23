@@ -48,6 +48,10 @@ Round 5 proposals (2026-12-23), waiting for approval:
 14. **R16 — Ctrl+K for a link while editing text (G24).** Done: in a text with formatting being edited on the page, Ctrl+K (⌘K) asks for a link exactly as the format bar's Link button does (`use-canvas-editing.ts`), instead of the browser's own Ctrl+K. The shortcut sheet's "Editing text on the page" group lists it, and the format bar's Bold, Italic and Link tooltips name their keys. The link box's code is fetched while the editor is idle and again when such a text starts being edited, so it takes the focus about 70 ms after Ctrl+K (383 ms the first time without that). Keys pressed in that gap are held off, so they can no longer replace the selected words or split the paragraph (seen in the probe before the fix); they are dropped, and the box shows what was typed after it opened. A plain text (heading, button label) keeps Ctrl+K to itself, as B12 set; it has no links.
 15. **R17 — Add panel search words (G25).** Done: the Add panel's search looks through an element's name, hint, type and the command box's words (Bangla names and everyday words, `elementWords` in `command-words.ts`, now shared by both), using the command box's matcher without its loose letter matching. Every word of the search has to be found somewhere in them, in any order (before, the whole search had to appear as typed in the name or the hint). The list keeps its groups and order.
 
+Round 6 proposals (2026-12-24), waiting for approval:
+
+16. **R18 — toolbar of the first heading on a laptop (G26).** When there is no room above and the spot below hides part of the next item, the toolbar first tries the spot below on the node's right edge (as R12 does above): the next item's words usually end on the left, so it hides none of them. Smoke steps for the heading, text and button toolbars also run at a 1366 × 768 window.
+
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 
 Not verified: PB1–PB9 and MF1 were not exercised in a real browser (no Playwright run, per the project's default); coverage is unit / feature tests only.
