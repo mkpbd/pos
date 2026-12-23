@@ -735,7 +735,7 @@ Original questions:
   - Section actions use the desktop tree edits: `setHidden`, `moveBy`, `setNode` + `withShowOn`.
   - Texts use `applyTextEdit`, as inline editing does.
   - Pictures use `useFileDrop`; banner texts and pictures use `inspector/banner-texts.tsx` (moved from `wrapped-form.tsx`) and `editPageBanner`.
-- **Sharing with the desktop editor:** save, conflict, presence and lock, and the publish dialog are reused. The publish, schedule and submit orchestration is a reduced copy of `editor.tsx`; extracting a shared hook is a follow-up.
+- **Sharing with the desktop editor:** save, conflict, presence and lock, and the publish dialog are reused. The publish, schedule and submit orchestration was a reduced copy of `editor.tsx`; since PB8 both use `publishing/use-publish-flow.ts`.
 - **Plan status:** B24a–d from the ease-of-use analysis are done. Still open: B24e, the Bangla-first editing model, where Bangla is the main inspector field for Bangla-default shops.
 
 ### As built — B24e / PB2 Bangla first in the inspector (2026-12-23)
@@ -764,6 +764,12 @@ Original questions:
 - **Audit / activity:** `storefront.builder_versions_pruned` (`old_values: {numbers, count}`, `context: {kept: 50}`), shown in the activity as "Removed N old published versions…"; theme: `storefront.theme_versions_pruned`.
 - **Measured before:** local `pos` DB 53 versions, 88 kB of content (largest document 9 versions, ~2 kB each).
 - **Tests:** `BuilderVersionRetentionPb4Test` (named and live kept, numbers not reused, review link cleared, checkpoint kept, removed id 404, activity text; long history cut at once, other documents and organizations untouched; theme).
+
+### As built — PB8 one publish flow for computer and phone (2026-12-23)
+
+- **Hook:** `publishing/use-publish-flow.ts` `usePublishFlow({store, autosave, siteStyles, canPublish, noun, timeZone})` holds the publish / submit dialog state, "Also publish" (dependencies, run, `publishInOrder`), save-first, the 422 refusal (problems on the page; `DOCUMENT_EMPTY` text per verb), publish (success toasts by kind, unpublished-globals warning), publish later (schedule and review) and submit for review. It returns `publishDialog` / `submitDialog` props and `refreshList`; `show()` functions are stable (command box memo).
+- **Callers:** `editor.tsx` and `quick-edit/quick-editor.tsx` keep only opening the dialogs (with the server page check) and rendering them; cancel plan and withdraw stay in the desktop editor. About 330 lines of copies removed.
+- **Tests:** existing desktop publish / schedule / review / "Also publish" tests unchanged and passing; `quick-editor.test.tsx` gains the phone's unpublished-global warning (fails on the old phone code).
 
 ### As built — PB7 duplicate a global section (2026-12-23)
 

@@ -35,6 +35,10 @@
 - The server-written head and the storefront's in-app head both use them; with a preferred address the page drops its language alternates.
 - No database change; older pages keep their saved shape.
 
+## PB8 — One publish flow for computer and phone (2026-12-23)
+
+- The phone editor and the computer editor publish, publish later and submit for review through one shared hook; the phone gains the computer's messages (unpublished global sections, popup / global texts) and keeps approval status in step when planning a publish. No API or database change.
+
 ## PB7 — Duplicate a global section (2026-12-23)
 
 - *Global sections* rows have Duplicate: a new global section for the same place with the current draft, unpublished and used by no page; the editor opens on it. Same endpoint and rules as PB1 / PB6.

@@ -10,23 +10,20 @@ import { useCan } from '@/features/auth/use-auth'
 import { useBannersQuery } from '@/features/storefront/api'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useI18n, useT } from '@/i18n/use-i18n'
-import { ApiError } from '@/lib/api/client'
 import type { BuilderMedia } from '@/storefront/builder/types'
-import { builderAdminKeys, fetchDocument, publishDocument, resolvePreview, saveDraft, type CanvasContext, type ElementsMetadata } from '../api'
-import { Autosave, problemCount, problemsByNode } from '../autosave'
+import { builderAdminKeys, fetchDocument, resolvePreview, saveDraft, type CanvasContext, type ElementsMetadata } from '../api'
+import { Autosave } from '../autosave'
 import { replaceBanner } from '../banner-refs'
 import type { NodeUpload } from '../canvas-frame'
 import { PresenceBanner } from '../collab/presence-ui'
 import { usePresence } from '../collab/use-presence'
 import { ConflictDialog, LeaveDialog, PublishDialog } from '../dialogs'
 import { elementContext, kindInfo } from '../document-kind'
-import { globalKeys, useGlobalsQuery } from '../global-api'
+import { useGlobalsQuery } from '../global-api'
 import { referencedGlobals } from '../global-sections'
 import { EDIT_LOCALES } from '../inline-edit'
-import { publishInOrder, usePublishDependencies, withRun, type DependencyStatus, type PublishDependency } from '../publishing/dependencies'
 import { SubmitReviewDialog } from '../publishing/review-dialogs'
-import { formatStoreTime } from '../publishing/schedule-time'
-import { schedulePublish, submitForReview } from '../publishing-api'
+import { usePublishFlow } from '../publishing/use-publish-flow'
 import { mediaIds } from '../render-tree'
 import { useEditor, useEditorStoreApi } from '../store'
 import { SaveStatus } from '../toolbar'
@@ -53,8 +50,6 @@ type Props = {
   /** Tests: a different save / fetch. */
   autosaveOverrides?: { save?: typeof saveDraft; fetchDocument?: typeof fetchDocument; delay?: number }
 }
-
-const NO_RUN: { items: PublishDependency[]; status: Record<string, DependencyStatus> } = { items: [], status: {} }
 
 export function QuickEditor({ registry, canvasContext, onOpenFull, autosaveOverrides }: Props) {
   const t = useT()
@@ -210,126 +205,13 @@ export function QuickEditor({ registry, canvasContext, onOpenFull, autosaveOverr
     media,
     bangla: bangla ? (canvasContext.bootstrap.store.default_locale === 'bn' ? 'main' : 'extra') : undefined,
   })
-  const [publishOpen, setPublishOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [publishError, setPublishError] = useState<string | null>(null)
-  const [submitOpen, setSubmitOpen] = useState(false)
   const siteStyles = useSiteStyles()
-  const themeDraft = siteStyles.draft
-  const dependencies = usePublishDependencies({
-    open: publishOpen && canPublish,
-    kind: documentInfo.kind,
-    theme: themeDraft ? { changed: themeDraft.has_unpublished_changes === true, planned: siteStyles.schedule?.status === 'pending' } : null,
-    referenced: refs,
-  })
-  const [run, setRun] = useState(NO_RUN)
-  const shown = useMemo(() => withRun(dependencies, run.items), [dependencies, run.items])
-  const refreshList = () => {
-    void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
-    void queryClient.invalidateQueries({ queryKey: globalKeys.list })
-  }
+  const flow = usePublishFlow({ store, autosave, siteStyles, canPublish, noun: info.noun, timeZone })
   const openPublish = (submit: boolean) => {
-    setPublishError(null)
-    if (submit) setSubmitOpen(true)
-    else setPublishOpen(true)
+    if (submit) flow.submitDialog.show()
+    else flow.publishDialog.show()
     void check.runServer(store.getState().content)
   }
-  /** Saves the latest changes first; null when saved, else why not. */
-  const saveFirst = async (verb: 'publish' | 'schedule' | 'submit'): Promise<string | null> => {
-    if (await autosave.flush()) return null
-    const state = store.getState()
-    if (state.saveState.status === 'invalid') return translate(`builderEditor.save.invalid.${verb}` as const, { count: problemCount(state.errors) })
-    if (state.saveState.status === 'conflict') return translate('builderEditor.save.conflict')
-    if (state.saveState.status === 'locked' || state.readOnly) return translate('builderEditor.save.locked')
-    return translate('builderEditor.save.failed')
-  }
-  const refusal = (error: unknown, fallback: string): string => {
-    if (error instanceof ApiError && error.status === 422) {
-      if (error.code === 'DOCUMENT_INVALID') store.getState().setErrors(problemsByNode(error))
-      return error.code === 'DOCUMENT_EMPTY' ? translate('builderEditor.publish.emptyPublish', { noun: info.noun }) : errorMessage(error)
-    }
-    return error instanceof Error ? errorMessage(error) : fallback
-  }
-  /** B24b: the ticked items go live first, one by one; the first failure stops everything after it. */
-  const publishAlso = async (ids: readonly string[], note: string | null): Promise<boolean> => {
-    const chosen = shown.filter((item) => ids.includes(item.id))
-    if (chosen.length === 0) return true
-    setRun((r) => ({ ...r, items: withRun(chosen, r.items) }))
-    const result = await publishInOrder(
-      chosen,
-      async (item) => {
-        if (item.kind === 'theme') {
-          if (!(await siteStyles.publish(note))) throw new Error(translate('builderEditor.ss.publishFailed'))
-        } else await publishDocument(item.id, note)
-      },
-      (id, status) => setRun((r) => ({ ...r, status: { ...r.status, [id]: status } })),
-    )
-    refreshList()
-    if (result.ok) return true
-    setPublishError(translate('builderEditor.publish.alsoFailed', { reason: result.error instanceof Error ? errorMessage(result.error) : translate('builderEditor.publish.failed') }))
-    return false
-  }
-  const busy = async (work: () => Promise<void>, onError: (error: unknown) => void) => {
-    setPending(true)
-    setPublishError(null)
-    try {
-      await work()
-    } catch (error) {
-      onError(error)
-    } finally {
-      setPending(false)
-    }
-  }
-  const publish = (note: string | null, options: { cancelSchedule?: boolean } = {}, also: string[] = []) =>
-    busy(
-      async () => {
-        const unsaved = await saveFirst('publish')
-        if (unsaved) return void setPublishError(unsaved)
-        if (!(await publishAlso(also, note))) return
-        const detail = await publishDocument(documentInfo.id, note, options)
-        store.getState().setDocument({
-          published: detail.published,
-          preview_url: detail.preview_url ?? store.getState().document.preview_url,
-          ...('schedule' in detail ? { schedule: detail.schedule ?? null } : {}),
-          ...('review' in detail ? { review: detail.review ?? null } : {}),
-        })
-        setPublishOpen(false)
-        setRun(NO_RUN)
-        const head = detail.published ? translate('builderEditor.publish.headVersion', { number: String(detail.published.number) }) : translate('builderEditor.publish.head')
-        toast.success(detail.published ? translate('builderEditor.publish.live', { head }) : translate('builderEditor.publish.done'))
-        refreshList()
-      },
-      (error) => setPublishError(refusal(error, translate('builderEditor.publish.failed'))),
-    )
-  const scheduleLater = (publishAt: string, note: string | null, also: string[] = []) =>
-    busy(
-      async () => {
-        const unsaved = await saveFirst('schedule')
-        if (unsaved) return void setPublishError(unsaved)
-        if (!(await publishAlso(also, note))) return
-        const detail = await schedulePublish(documentInfo.id, { publish_at: publishAt, note })
-        const schedule = detail?.schedule ?? null
-        store.getState().setDocument({ schedule })
-        setPublishOpen(false)
-        setRun(NO_RUN)
-        toast.success(translate('builderEditor.schedule.done', { noun: info.noun, time: formatStoreTime(schedule?.publish_at ?? publishAt, timeZone) }))
-        refreshList()
-      },
-      (error) => setPublishError(refusal(error, translate('builderEditor.schedule.failed'))),
-    )
-  const submitReview = (note: string | null) =>
-    busy(
-      async () => {
-        const unsaved = await saveFirst('submit')
-        if (unsaved) return void setPublishError(unsaved)
-        const review = await submitForReview(documentInfo.id, note)
-        store.getState().setDocument({ review })
-        setSubmitOpen(false)
-        toast.success(translate('builderEditor.review.submitted'))
-        refreshList()
-      },
-      (error) => setPublishError(refusal(error, translate('builderEditor.review.submitFailed'))),
-    )
 
   return (
     <div className="flex min-h-svh flex-col bg-background" data-testid="quick-editor">
@@ -417,19 +299,27 @@ export function QuickEditor({ registry, canvasContext, onOpenFull, autosaveOverr
         bannerPicture={(id) => mediaUrl(bannerMedia(id))}
       />
       <PublishDialog
-        open={publishOpen}
-        onOpenChange={(next) => {
-          setPublishOpen(next)
-          if (!next) setRun(NO_RUN)
-        }}
-        pending={pending}
-        error={publishError}
-        onPublish={(note, options, also) => void publish(note, options, also)}
+        open={flow.publishDialog.open}
+        onOpenChange={flow.publishDialog.onOpenChange}
+        pending={flow.publishDialog.pending}
+        error={flow.publishDialog.error}
+        onPublish={(note, options, also) => void flow.publishDialog.publish(note, options, also)}
         check={check}
-        later={{ timeZone, current: documentInfo.schedule, onSchedule: (at, note, also) => void scheduleLater(at, note, also) }}
-        also={{ items: shown, status: run.status }}
+        later={{ timeZone, current: documentInfo.schedule, onSchedule: (at, note, also) => void flow.publishDialog.scheduleLater(at, note, also) }}
+        also={flow.publishDialog.also}
       />
-      {canSubmit && <SubmitReviewDialog open={submitOpen} onOpenChange={setSubmitOpen} pending={pending} error={publishError} onSubmit={(note) => void submitReview(note)} noun={info.noun} current={documentInfo.review} check={check} />}
+      {canSubmit && (
+        <SubmitReviewDialog
+          open={flow.submitDialog.open}
+          onOpenChange={flow.submitDialog.onOpenChange}
+          pending={flow.submitDialog.pending}
+          error={flow.submitDialog.error}
+          onSubmit={(note) => void flow.submitDialog.submit(note)}
+          noun={info.noun}
+          current={documentInfo.review}
+          check={check}
+        />
+      )}
       <ConflictDialog open={saveStatus === 'conflict'} pending={conflictPending} onChoose={chooseConflict} />
       <LeaveDialog
         open={leaveOpen}

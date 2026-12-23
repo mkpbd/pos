@@ -103,6 +103,17 @@ Not checked in a real browser.
 
 Not checked in a real browser.
 
+## After PB8 (one publish flow for computer and phone)
+
+| Check | Result |
+|---|---|
+| `quick-editor.test.tsx`: new test — after publishing on a phone, the success message and the warning about a global section the page uses that is not published; it fails on the old phone code (11 passed, 1 failed) and passes on the new | 12 passed |
+| Store-builder and storefront vitest (desktop publish, schedule, review, "Also publish" tests unchanged) | 1479 passed, 3 skipped (184 files), before the new test |
+| Full frontend vitest | 4590 passed, 3 skipped, 0 failed (596 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (one existing warning in `inspector/content-forms.tsx`, not changed here) · 0 |
+
+No backend change, so no backend tests were run. Not checked in a real browser.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

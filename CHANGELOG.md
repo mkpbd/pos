@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: one publish flow for computer and phone (PB8)
+
+#### Changed
+- The page builder on a phone now publishes exactly like the computer editor, because both use the same code (`publishing/use-publish-flow.ts`). On a phone this adds:
+  - after publishing, the warning when the page uses a global section that is not published yet (shoppers don't see it), and the popup / global section messages the computer shows;
+  - *Publish later* keeps the approval status in step, as on a computer;
+  - *Submit for review* has its own busy state and message, separate from the publish dialog;
+  - an empty page refused at *Publish later* or *Submit for review* says "Add something to the page first." (same words as the computer).
+- Nothing changes in the computer editor, the API or the database.
+
 ### Page builder: duplicate a global section (PB7)
 
 #### Added

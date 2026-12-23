@@ -39,7 +39,6 @@ import {
   discardDraft,
   fetchDocument,
   fetchDocuments,
-  publishDocument,
   renameDocument,
   restoreVersion,
   saveDraft,
@@ -48,14 +47,14 @@ import {
   type DocumentDetail,
   type ElementsMetadata,
 } from './api'
-import { cancelSchedule, schedulePublish, submitForReview, withdrawReview, type VersionEntry } from './publishing-api'
+import { cancelSchedule, withdrawReview, type VersionEntry } from './publishing-api'
 import { formatStoreTime } from './publishing/schedule-time'
 import { ReviewChip, ScheduleChip } from './publishing/status-chips'
 import { canvasSurroundings } from './publishing/surroundings'
 import { ProductPreviewPicker, type PreviewChoice } from './product-preview'
 import { entryTitle } from './publishing/version-names'
 import type { CompareSupport } from './publishing/versions-panel'
-import { Autosave, problemCount, problemsByNode } from './autosave'
+import { Autosave } from './autosave'
 import { CanvasFrame, type CanvasEditMessage, type CanvasHandle, type NodeUpload, type SpacingTarget } from './canvas-frame'
 import { useInsights } from './insights/use-insights'
 import { useExperimentsUi } from './experiments/experiments-context'
@@ -74,7 +73,7 @@ import { resetColumnWidth, resizeColumns, setColumnWidth } from './column-resize
 import { EditorUiContext, nodeLabel, nodeName, useCommands, useEditorUi, type EditorUi } from './commands'
 import { PhoneStacksProvider, phoneStacksIn, usePhoneStacks } from './phone-stacks'
 import { ElementIcon } from './element-icon'
-import { globalKeys, useGlobalEntries, useGlobalsQuery } from './global-api'
+import { globalKeys, useGlobalEntries } from './global-api'
 import { GlobalDocBar, GlobalDocPanel, GlobalRefPanel, GlobalSectionsPanel } from './global-panel'
 import { expandGlobals, globalContextFor, globalRefOf, isGlobalRef, mergedDeviceOrder, referencedGlobals } from './global-sections'
 import { documentTemplate, elementContext, isProductZone, kindInfo, productPreviewUrl } from './document-kind'
@@ -100,7 +99,7 @@ import { spacingGuides } from './snapping'
 import { useSiteStyles } from './use-site-styles'
 import { useAiSwitch } from './inspector/ai-writer-api'
 import { applyPageTranslations } from './inspector/ai-writer-page'
-import { publishInOrder, usePublishDependencies, withRun, type DependencyStatus, type PublishDependency } from './publishing/dependencies'
+import { usePublishFlow } from './publishing/use-publish-flow'
 import { Toolbar } from './toolbar'
 import { InspectorDock, LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
 import { isNarrowScreen, readInspectorFolded, writeInspectorFolded } from './panel-layout'
@@ -435,7 +434,6 @@ function livePath(doc: { kind: string; key: string; path: string | null; preview
 }
 
 /** B24b: no publish run of the dialog's dependencies yet. */
-const NO_RUN: { items: PublishDependency[]; status: Record<string, DependencyStatus> } = { items: [], status: {} }
 
 function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasContext, registry, queryClient }: LayoutProps) {
   const t = useT()
@@ -499,9 +497,6 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const showGlobalTab = !single && globalContextFor(context) !== null
   const showTemplatesTab = !single
   const templates = useTemplateInserter()
-  const [publishOpen, setPublishOpen] = useState(false)
-  const [publishPending, setPublishPending] = useState(false)
-  const [publishError, setPublishError] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
@@ -530,9 +525,6 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const ab = useExperimentsUi()
   const abAvailable = ab !== null && canHaveExperiments(documentInfo.kind)
   const abCount = useEditor((s) => experimentsOf(s.content).length)
-  const [submitOpen, setSubmitOpen] = useState(false)
-  const [submitPending, setSubmitPending] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
   const [reviewId, setReviewId] = useState<string | null>(null)
 
   /* ---------------------------------------------------------------- B16 presence & comments - */
@@ -572,19 +564,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   /* ---------------------------------------------------------------- site styles (B3) ------- */
   const siteStyles = useSiteStyles()
   const themeSettings = siteStyles.settings
-  // B24b: what the publish dialog offers to publish with the page (colours & fonts, header, footer, global sections).
-  const themeDraft = siteStyles.draft
-  const themeChanged = themeDraft !== undefined && (themeDraft.has_unpublished_changes === true || themeSettings !== themeDraft.settings)
-  const publishRefs = useMemo(() => referencedGlobals(content), [content])
-  const dependencies = usePublishDependencies({
-    open: publishOpen && canPublish,
-    kind: documentInfo.kind,
-    theme: themeDraft ? { changed: themeChanged, planned: siteStyles.schedule?.status === 'pending' } : null,
-    referenced: publishRefs,
-  })
-  // The last run while the dialog is open: what was tried (it stays listed with its result) and how each went.
-  const [dependencyRun, setDependencyRun] = useState<{ items: PublishDependency[]; status: Record<string, DependencyStatus> }>(NO_RUN)
-  const shownDependencies = useMemo(() => withRun(dependencies, dependencyRun.items), [dependencies, dependencyRun.items])
+  // G7: publish, publish later and send for approval (shared with the phone editor).
+  const flow = usePublishFlow({ store, autosave, siteStyles, canPublish, noun: info.noun, timeZone })
+  const { show: showPublish } = flow.publishDialog
+  const { show: showSubmit } = flow.submitDialog
 
   /* ---------------------------------------------------------------- B24b header & footer --- */
   // Pages (and product page layouts) are drawn inside the store's header and footer — the drafts the canvas context carries.
@@ -1185,11 +1168,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       .finally(() => setConflictPending(false))
   }
 
-  const refreshList = () => {
-    void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
-    void queryClient.invalidateQueries({ queryKey: globalKeys.list })
-  }
-  const globalsList = useGlobalsQuery(referencedGlobals(content).length > 0)
+  const refreshList = flow.refreshList
 
   const rename = async (title: string) => {
     try {
@@ -1230,119 +1209,6 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     openPreviewRef.current = openPreview
   })
 
-  /** Saves the latest changes first; null when saved, else why not (for the dialog). */
-  const saveFirst = async (verb: 'publish' | 'schedule' | 'submit'): Promise<string | null> => {
-    if (await autosave.flush()) return null
-    const state = store.getState()
-    const count = problemCount(state.errors)
-    if (state.saveState.status === 'invalid') return translate(`builderEditor.save.invalid.${verb}` as const, { count })
-    if (state.saveState.status === 'conflict') return translate('builderEditor.save.conflict')
-    if (state.saveState.status === 'locked' || state.readOnly) return translate('builderEditor.save.locked')
-    return translate('builderEditor.save.failed')
-  }
-
-  /** A 422 from publish, schedule or submit: problems go on the page, the message in the dialog. */
-  const refusal = (error: unknown, fallback: string): string => {
-    if (error instanceof ApiError && error.status === 422) {
-      if (error.code === 'DOCUMENT_INVALID') store.getState().setErrors(problemsByNode(error))
-      return error.code === 'DOCUMENT_EMPTY' ? translate('builderEditor.publish.empty', { noun: info.noun }) : errorMessage(error)
-    }
-    return error instanceof Error ? errorMessage(error) : fallback
-  }
-
-  /**
-   * B24b: the ticked dependencies go live first, one by one (theme, header, footer, global
-   * sections), each through its own publish; the first failure stops everything after it (the
-   * page too) and says so. Answers the ids published, or null when one failed.
-   */
-  const publishAlso = async (ids: readonly string[], note: string | null): Promise<Set<string> | null> => {
-    const done = new Set<string>()
-    const chosen = shownDependencies.filter((item) => ids.includes(item.id))
-    if (chosen.length === 0) return done
-    setDependencyRun((run) => ({ ...run, items: withRun(chosen, run.items) }))
-    const result = await publishInOrder(
-      chosen,
-      async (item) => {
-        if (item.kind === 'theme') {
-          if (!(await siteStyles.publish(note))) throw new Error(translate('builderEditor.ss.publishFailed'))
-        } else await publishDocument(item.id, note)
-      },
-      (id, status) => {
-        if (status === 'done') done.add(id)
-        setDependencyRun((run) => ({ ...run, status: { ...run.status, [id]: status } }))
-      },
-    )
-    refreshList()
-    if (result.ok) return done
-    setPublishError(translate('builderEditor.publish.alsoFailed', { reason: result.error instanceof Error ? errorMessage(result.error) : translate('builderEditor.publish.failed') }))
-    return null
-  }
-
-  const publish = async (note: string | null, options: { cancelSchedule?: boolean } = {}, also: string[] = []) => {
-    setPublishPending(true)
-    setPublishError(null)
-    try {
-      const unsaved = await saveFirst('publish')
-      if (unsaved) {
-        setPublishError(unsaved)
-        return
-      }
-      const publishedAlso = await publishAlso(also, note)
-      if (!publishedAlso) return
-      const detail = await publishDocument(documentInfo.id, note, options)
-      store.getState().setDocument({
-        published: detail.published,
-        preview_url: detail.preview_url ?? store.getState().document.preview_url,
-        ...('schedule' in detail ? { schedule: detail.schedule ?? null } : {}),
-        ...('review' in detail ? { review: detail.review ?? null } : {}),
-      })
-      setPublishOpen(false)
-      setDependencyRun(NO_RUN)
-      const state = store.getState()
-      const head = detail.published ? translate('builderEditor.publish.headVersion', { number: String(detail.published.number) }) : translate('builderEditor.publish.head')
-      // A popup is live only while it is switched on (B8b).
-      if (state.document.kind === 'popup' && !state.document.active) toast.success(translate('builderEditor.publish.popupOff', { head }))
-      else if (state.document.kind === 'global') {
-        const count = state.document.usage?.usage_count ?? 0
-        toast.success(count === 0 ? translate('builderEditor.publish.globalUnused', { head }) : translate('builderEditor.publish.globalUsed', { head, count }))
-      } else toast.success(detail.published ? translate('builderEditor.publish.live', { head }) : translate('builderEditor.publish.done'))
-      // B9: a page shows a global section only once the global itself is published.
-      const unpublished = (globalsList.data ?? []).filter((g) => !g.published && !publishedAlso.has(g.id) && referencedGlobals(state.content).includes(g.id))
-      if (unpublished.length > 0) toast.warning(translate('builderEditor.publish.globalsUnpublished', { count: unpublished.length, names: unpublished.map((g) => `“${g.title}”`).join(', ') }))
-      refreshList()
-    } catch (error) {
-      setPublishError(error instanceof ApiError && error.status === 422 && error.code === 'DOCUMENT_EMPTY' ? translate('builderEditor.publish.emptyPublish', { noun: info.noun }) : refusal(error, translate('builderEditor.publish.failed')))
-    } finally {
-      setPublishPending(false)
-    }
-  }
-
-  /** B11 "Publish later": the saved draft goes live at `publishAt` (it replaces a pending plan). */
-  const scheduleLater = async (publishAt: string, note: string | null, also: string[] = []) => {
-    setPublishPending(true)
-    setPublishError(null)
-    try {
-      const unsaved = await saveFirst('schedule')
-      if (unsaved) {
-        setPublishError(unsaved)
-        return
-      }
-      // B24b: what the owner ticked goes live now; the page at the time chosen.
-      if (!(await publishAlso(also, note))) return
-      const detail = await schedulePublish(documentInfo.id, { publish_at: publishAt, note })
-      const schedule = detail?.schedule ?? null
-      store.getState().setDocument({ schedule, ...('review' in (detail ?? {}) ? { review: detail.review ?? null } : {}) })
-      setPublishOpen(false)
-      setDependencyRun(NO_RUN)
-      toast.success(translate('builderEditor.schedule.done', { noun: info.noun, time: formatStoreTime(schedule?.publish_at ?? publishAt, timeZone) }))
-      refreshList()
-    } catch (error) {
-      setPublishError(refusal(error, translate('builderEditor.schedule.failed')))
-    } finally {
-      setPublishPending(false)
-    }
-  }
-
   const cancelPlanned = async () => {
     const planned = store.getState().document.schedule
     try {
@@ -1358,28 +1224,6 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         return
       }
       toast.error(error instanceof Error ? errorMessage(error) : translate('builderEditor.schedule.cancelFailed'))
-    }
-  }
-
-  /** B11: the saved draft is sent for approval. */
-  const submitReview = async (note: string | null) => {
-    setSubmitPending(true)
-    setSubmitError(null)
-    try {
-      const unsaved = await saveFirst('submit')
-      if (unsaved) {
-        setSubmitError(unsaved)
-        return
-      }
-      const review = await submitForReview(documentInfo.id, note)
-      store.getState().setDocument({ review })
-      setSubmitOpen(false)
-      toast.success(translate('builderEditor.review.submitted'))
-      refreshList()
-    } catch (error) {
-      setSubmitError(refusal(error, translate('builderEditor.review.submitFailed')))
-    } finally {
-      setSubmitPending(false)
     }
   }
 
@@ -1627,16 +1471,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     () => ({
       publish: canPublish && !readOnly
         ? () => {
-            setPublishError(null)
-            setPublishOpen(true)
+            showPublish()
             void runServerCheck(store.getState().content)
           }
         : null,
       submit:
         !canPublish && canSubmit && !readOnly
           ? () => {
-              setSubmitError(null)
-              setSubmitOpen(true)
+              showSubmit()
               void runServerCheck(store.getState().content)
             }
           : null,
@@ -1650,7 +1492,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       easy: { on: easy, set: setEasy },
       resetTips,
     }),
-    [canPublish, canSubmit, runServerCheck, store, documentInfo.preview_url, openCheck, readOnly, openMotionThemes, startTour, easy, setEasy, resetTips],
+    [canPublish, canSubmit, runServerCheck, showPublish, showSubmit, store, documentInfo.preview_url, openCheck, readOnly, openMotionThemes, startTour, easy, setEasy, resetTips],
   )
   const insightsShown = insights.open && !checkOpen
   const abShown = abAvailable && ab.open && !checkOpen && !insightsShown
@@ -1904,8 +1746,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           canPublish={canPublish}
           canSubmit={canSubmit}
           onSubmitReview={() => {
-            setSubmitError(null)
-            setSubmitOpen(true)
+            showSubmit()
             void runServerCheck(store.getState().content)
           }}
           status={
@@ -1916,8 +1757,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 canChange={canPublish}
                 onCancel={cancelPlanned}
                 onReschedule={() => {
-                  setPublishError(null)
-                  setPublishOpen(true)
+                  showPublish()
                 }}
               />
               <ReviewChip
@@ -1925,8 +1765,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 canPublish={canPublish}
                 onOpenReview={() => setReviewId(documentInfo.review?.id ?? null)}
                 onResubmit={() => {
-                  setSubmitError(null)
-                  setSubmitOpen(true)
+                  showSubmit()
                 }}
                 onWithdraw={withdraw}
               />
@@ -1935,8 +1774,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           onRename={rename}
           onPreview={() => void openPreview()}
           onPublish={() => {
-            setPublishError(null)
-            setPublishOpen(true)
+            showPublish()
             // B10: the server checks the content about to be published (errors never block it).
             void runServerCheck(store.getState().content)
           }}
@@ -2272,35 +2110,32 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           />
         )}
       </Later>
-      <Later when={publishOpen}>
+      <Later when={flow.publishDialog.open}>
         <PublishDialog
-          open={publishOpen}
-          onOpenChange={(next) => {
-            setPublishOpen(next)
-            if (!next) setDependencyRun(NO_RUN)
-          }}
-          pending={publishPending}
-          error={publishError}
-          onPublish={(note, options, also) => void publish(note, options, also)}
-          also={{ items: shownDependencies, status: dependencyRun.status }}
+          open={flow.publishDialog.open}
+          onOpenChange={flow.publishDialog.onOpenChange}
+          pending={flow.publishDialog.pending}
+          error={flow.publishDialog.error}
+          onPublish={(note, options, also) => void flow.publishDialog.publish(note, options, also)}
+          also={flow.publishDialog.also}
           popup={isPopup}
           usedOn={documentInfo.kind === 'global' ? (documentInfo.usage?.usage_count ?? 0) : null}
           check={check}
           onShowCheck={() => {
-            setPublishOpen(false)
+            flow.publishDialog.onOpenChange(false)
             setCheckOpen(true)
             setCollapsed(null)
           }}
-          later={canPublish ? { timeZone, current: documentInfo.schedule, onSchedule: (at, note, also) => void scheduleLater(at, note, also) } : undefined}
+          later={canPublish ? { timeZone, current: documentInfo.schedule, onSchedule: (at, note, also) => void flow.publishDialog.scheduleLater(at, note, also) } : undefined}
         />
       </Later>
-      <Later when={submitOpen}>
+      <Later when={flow.submitDialog.open}>
         <SubmitReviewDialog
-          open={submitOpen}
-          onOpenChange={setSubmitOpen}
-          pending={submitPending}
-          error={submitError}
-          onSubmit={(note) => void submitReview(note)}
+          open={flow.submitDialog.open}
+          onOpenChange={flow.submitDialog.onOpenChange}
+          pending={flow.submitDialog.pending}
+          error={flow.submitDialog.error}
+          onSubmit={(note) => void flow.submitDialog.submit(note)}
           noun={info.noun}
           current={documentInfo.review}
           check={check}

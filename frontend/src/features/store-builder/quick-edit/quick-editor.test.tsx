@@ -15,6 +15,11 @@ import { entryValue, htmlToPlain, plainToHtml, quickParts } from './quick-model'
 
 const uploads = vi.hoisted(() => ({ uploadPicture: vi.fn() }))
 vi.mock('../media-upload', async (importOriginal) => ({ ...(await importOriginal<typeof import('../media-upload')>()), uploadPicture: uploads.uploadPicture }))
+const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn() }))
+vi.mock('sonner', async (importOriginal) => {
+  const original = await importOriginal<typeof import('sonner')>()
+  return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, ...toasts }) }
+})
 
 type Listener = () => void
 
@@ -296,6 +301,20 @@ describe('quick editor on a phone (B24d)', () => {
     await user.click(within(dialog).getByRole('button', { name: /^Publish/ }))
     await waitFor(() => expect(posts(fetchMock).some((p) => p.path === `${DOC}/publish`)).toBe(true))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Publish this page?' })).toBeNull())
+  })
+
+  it('G7: after publishing it warns, like the desktop, about a global section that is not published', async () => {
+    const user = userEvent.setup()
+    const content = cloneSample()
+    content.sections.push({ id: 's_glob', type: 'global_section', ref: 'g-1', hidden: false, schedule: null } as never)
+    mockQuick({ content, extra: { [`POST ${DOC}/publish`]: ok({ ...detail(content, 4), published: { version_id: 'v-9', number: 9, published_at: '2026-12-06T08:00:00Z' } }) } })
+    await openQuick()
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Publish this page?' })
+    toasts.warning.mockReset()
+    await user.click(within(dialog).getByRole('button', { name: /^Publish/ }))
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith('Published — version 9 is live.'))
+    expect(toasts.warning).toHaveBeenCalledWith(expect.stringMatching(/^“Eid strip” isn’t published yet/))
   })
 
   it('people who may not publish submit the page for review', async () => {

@@ -13,6 +13,6 @@ The core editing workflow (the brief's P0: stable drag and drop, reliable save, 
 | MF1 | Media folders (G6, Media module) | M | Done 2026-12-23 |
 | PB6 | Duplicate for popups (G8) | S | Done 2026-12-23 |
 | PB7 | Duplicate for global sections (G8) | S | Done 2026-12-23 |
-| Later | Shared publish hook (G7) | S | On request |
+| PB8 | Shared publish hook (G7) | S | Done 2026-12-23 |
 
 Rules for each phase: one bounded slice, backend + frontend + tests + CHANGELOG / API docs, checkpoint with the owner before the next.
