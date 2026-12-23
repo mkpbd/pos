@@ -20,7 +20,7 @@ import { isFestivalTemplate } from '../templates/model'
 import type { RemoveRequest } from './builder-parts'
 import type { MessageKey } from './messages'
 import { lastEdited } from './page-helpers'
-import { EditLink, ListRow, PublishingBadges } from './page-rows'
+import { DuplicateButton, EditLink, ListRow, PublishingBadges } from './page-rows'
 import { useScreenText } from './screen-language'
 
 /*
@@ -49,7 +49,7 @@ function useTemplateWords() {
   }
 }
 
-function PopupRow({ summary, canManage, canPublish, onDelete }: { summary: DocumentSummary; canManage: boolean; canPublish: boolean; onDelete: () => void }) {
+function PopupRow({ summary, canManage, canPublish, onDelete, onDuplicate }: { summary: DocumentSummary; canManage: boolean; canPublish: boolean; onDelete: () => void; onDuplicate?: () => void }) {
   const { t, lang, date } = useScreenText()
   const setActive = useSetPopupActiveMutation()
   const switchId = useId()
@@ -125,6 +125,7 @@ function PopupRow({ summary, canManage, canPublish, onDelete }: { summary: Docum
           </a>
         </Button>
       )}
+      {canManage && onDuplicate && <DuplicateButton name={summary.title} hint={t('copy.popupHint')} onClick={onDuplicate} />}
       {canManage && (
         <Button variant="ghost" size="icon-sm" aria-label={t('popups.deleteAria', { name: summary.title })} title={t('popups.deleteHint')} onClick={onDelete}>
           <Trash2Icon />
@@ -288,7 +289,20 @@ function NewPopupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   )
 }
 
-export function PopupsCard({ documents, canManage, canPublish, onRemove }: { documents: DocumentSummary[]; canManage: boolean; canPublish: boolean; onRemove: (request: RemoveRequest) => void }) {
+export function PopupsCard({
+  documents,
+  canManage,
+  canPublish,
+  onRemove,
+  onDuplicate,
+}: {
+  documents: DocumentSummary[]
+  canManage: boolean
+  canPublish: boolean
+  onRemove: (request: RemoveRequest) => void
+  /** PB6: opens the Duplicate dialog for a popup. */
+  onDuplicate?: (summary: DocumentSummary) => void
+}) {
   const { t } = useScreenText()
   const [creating, setCreating] = useState(false)
   const popups = [...documents].sort((a, b) => a.title.localeCompare(b.title))
@@ -315,6 +329,7 @@ export function PopupsCard({ documents, canManage, canPublish, onRemove }: { doc
                 summary={summary}
                 canManage={canManage}
                 canPublish={canPublish}
+                onDuplicate={onDuplicate ? () => onDuplicate(summary) : undefined}
                 onDelete={() =>
                   onRemove({
                     summary,

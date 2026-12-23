@@ -765,6 +765,12 @@ Original questions:
 - **Measured before:** local `pos` DB 53 versions, 88 kB of content (largest document 9 versions, ~2 kB each).
 - **Tests:** `BuilderVersionRetentionPb4Test` (named and live kept, numbers not reused, review link cleared, checkpoint kept, removed id 404, activity text; long history cut at once, other documents and organizations untouched; theme).
 
+### As built — PB6 duplicate a popup (2026-12-23)
+
+- **API:** `POST documents/{id}/duplicate` accepts popups: `{title}` only; `DuplicateBuilderPage` copies the draft (A/B tests reset, custom HTML removed without permission, `fit(…, 'popup')`) and `ManageBuilderDocuments::createPopup($title, null, $content, $sourceId)` makes `popup:<uuid>` switched off; audit `from: copy`, `source_id`.
+- **UI:** `PopupsCard` row Duplicate button (`DuplicateButton` with a popup hint); `DuplicatePageDialog` hides the address for popups and uses popup texts.
+- **Tests:** `BuilderDuplicatePopupPb6Test` (settings and content copied, off and unpublished, key ignored, source unchanged and still served, copy publishes and switches on, custom HTML, title required, permission, isolation), `pb6-duplicate-popup.test.tsx`.
+
 ### As built — PB5 preferred address (canonical) and nofollow (2026-12-23)
 
 - **Schema:** `BuilderDocumentSchema::seo()` accepts `nofollow` (bool) and `canonical` (string), keeps each only when set; `canonicalAddress()` (≤ `SEO_CANONICAL_MAX` 2048, no whitespace / control characters, `/path` but not `//` or `/\`, or http(s) with a host) is shared by the shell. `BuilderJson::seo()` returns them before `translations` only when set.

@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: duplicate a popup or bar (PB6)
+
+#### Added
+- **Duplicate** on each popup and bar in *Popups & bars* (page builder start screen): asks for a name (suggested "<name> (copy)") and opens the copy in the editor. The copy has the same content and settings (layout, trigger, pages, schedule), is **switched off** and not published; the original does not change.
+- Custom HTML is left out of the copy for people without the custom HTML permission (the toast says how many items). English and Bangla.
+
+#### Notes
+- No database change. Same endpoint as *Duplicate page* (`POST /storefront/builder/documents/{id}/duplicate`); audited as created with `from: copy` and `source_id`.
+
 ### Media library: folders (MF1)
 
 #### Added

@@ -77,6 +77,19 @@ Not checked in a real browser or with a search engine's URL inspection tool.
 
 The migration ran on `pos_test` (RefreshDatabase) only, not on the local `pos` database. Not checked in a real browser.
 
+## After PB6 (duplicate a popup)
+
+| Check | Result |
+|---|---|
+| `BuilderDuplicatePopupPb6Test` (new): a live, switched-on popup copied with the same content and settings (bar layout, priority, label), the copy off and unpublished with a new `popup:` key (a sent `key` ignored), the source unchanged and still the only one served to shoppers, audit `from: copy` + `source_id`, the copy publishes and switches on; custom HTML kept for the admin and left out (counted) for an editor without the permission; title required; `storefront.view` only → 403; another store → 404 | 3 passed |
+| `BuilderDuplicatePagePb1Test` (PB1, re-run) | 5 passed |
+| `pb6-duplicate-popup.test.tsx` (new): popup row Duplicate with its hint, dialog without an address and with the popup texts, posts `{title}` only, opens the copy, reports left-out custom HTML; viewers get no button | 2 passed (store-builder pages: 94 passed) |
+| Backend: `php artisan test --filter='Builder\|StoreBuilder\|Homepage\|Theme\|Popup'` on `pos_test` | 773 passed, 0 failed (59 430 assertions) |
+| Full frontend vitest | 4587 passed, 3 skipped, 0 failed (596 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` · `vendor/bin/pint` | 0 · 0 · 0 · passed |
+
+Not checked in a real browser.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

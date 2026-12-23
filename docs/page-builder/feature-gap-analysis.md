@@ -11,7 +11,7 @@ Only gaps verified in code are listed. Everything else in the brief already exis
 | G5 | **SEO: no custom canonical or `nofollow`.** | `inspector/seo-panel-model.ts` has title, description, image, `noindex`. Canonical is automatic. | P2 | **Done in PB5** (preferred address: full URL or `/` path; nofollow switch; server and SPA head). |
 | G6 | **Media library has no folders.** | `media` table has no folder column; search by name / alt exists. | P2 | **Done in MF1** (Media module: one level of folders, move, picker filter). |
 | G7 | **Quick editor repeats the desktop publish orchestration.** | Noted as follow-up in STORE_BUILDER_PLAN §B24d. | P2 (debt) | Extract a shared hook when either side changes next. |
-| G8 | Popups and global sections cannot be duplicated from their lists. | Only templates and (now) pages have duplicate. | P2 | Same pattern as PB1 if asked. |
+| G8 | Popups and global sections cannot be duplicated from their lists. | Only templates and (now) pages have duplicate. | P2 | **Popups done in PB6.** Global sections still open (same pattern if asked). |
 
 Not gaps (intentional):
 

@@ -11,6 +11,7 @@ The core editing workflow (the brief's P0: stable drag and drop, reliable save, 
 | PB4 | Version retention policy (G3) — measure, then decide (e.g. keep the last N published versions plus every named one) | S + decision | Done 2026-12-23 (keep newest 50 + every named one) |
 | PB5 | Custom canonical / `nofollow` (G5) | S | Done 2026-12-23 |
 | MF1 | Media folders (G6, Media module) | M | Done 2026-12-23 |
-| Later | Duplicate for popups / globals (G8), shared publish hook (G7) | S each | On request |
+| PB6 | Duplicate for popups (G8) | S | Done 2026-12-23 |
+| Later | Duplicate for global sections (G8), shared publish hook (G7) | S each | On request |
 
 Rules for each phase: one bounded slice, backend + frontend + tests + CHANGELOG / API docs, checkpoint with the owner before the next.

@@ -405,7 +405,7 @@ function PagesScreen() {
               <ProductZonesCard documents={productZones} canManage={canManage} onRemove={setRemoving} />
             </Group>
             <Group {...group('group-popups')}>
-              <PopupsCard documents={popups} canManage={canManage} canPublish={canPublish} onRemove={setRemoving} />
+              <PopupsCard documents={popups} canManage={canManage} canPublish={canPublish} onRemove={setRemoving} onDuplicate={setDuplicating} />
             </Group>
             </>
           </PagesTabs>

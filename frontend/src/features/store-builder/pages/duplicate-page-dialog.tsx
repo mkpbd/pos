@@ -16,6 +16,7 @@ import { useScreenText } from './screen-language'
  * PB1: "Duplicate page" — the home page, a campaign page or a content page design copied into a
  * new campaign page (its draft only; nothing goes live). Name and address start as "<name> (copy)"
  * and "<address>-copy"; the editor opens on the copy. What the copy had to leave out is reported.
+ * PB6: a popup or bar too — name only (no address); the copy is a new popup, switched off.
  */
 
 export function DuplicatePageDialog({ source, onClose }: { source: DocumentSummary | null; onClose: () => void }) {
@@ -31,13 +32,14 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
   const { t, tc, lang } = useScreenText()
   const navigate = useNavigate()
   const duplicate = useDuplicateDocumentMutation()
+  const popup = source.kind === 'popup'
   const [title, setTitle] = useState(() => t('copy.defaultTitle', { name: source.title }).slice(0, 160))
   const [slug, setSlug] = useState(() => copyAddress(source))
   const [submitted, setSubmitted] = useState(false)
 
-  const titleProblem = title.trim() ? null : t('landing.titleProblem')
+  const titleProblem = title.trim() ? null : t(popup ? 'popups.nameProblem' : 'landing.titleProblem')
   const slugKey = slugProblemKey(slug)
-  const slugError = slugKey ? t(slugKey) : null
+  const slugError = !popup && slugKey ? t(slugKey) : null
   const serverError = duplicate.error instanceof ApiError ? duplicate.error : null
   const otherError = duplicate.error ? (serverError?.code === 'DOCUMENT_EXISTS' ? t('landing.exists') : errorMessage(duplicate.error)) : null
 
@@ -45,7 +47,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
     <DialogContent lang={lang} className="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>{t('copy.title', { name: source.title })}</DialogTitle>
-        <DialogDescription>{t('copy.text')}</DialogDescription>
+        <DialogDescription>{t(popup ? 'copy.popupText' : 'copy.text')}</DialogDescription>
       </DialogHeader>
       <form
         id="duplicate-page"
@@ -56,11 +58,11 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
           setSubmitted(true)
           if (titleProblem || slugError || duplicate.isPending) return
           duplicate.mutate(
-            { id: source.id, title: title.trim(), key: `landing:${slug}` },
+            { id: source.id, title: title.trim(), key: popup ? undefined : `landing:${slug}` },
             {
               onSuccess: (result) => {
                 const left = result.dropped_elements.reduce((sum, item) => sum + item.count, 0)
-                toast.success(t('copy.done'), left > 0 ? { description: tc('copy.dropped', left) } : undefined)
+                toast.success(t(popup ? 'copy.popupDone' : 'copy.done'), left > 0 ? { description: tc(popup ? 'copy.popupDropped' : 'copy.dropped', left) } : undefined)
                 onClose()
                 void navigate(`/storefront/builder/${result.document.id}`)
               },
@@ -69,7 +71,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="duplicate-title">{t('landing.titleLabel')}</Label>
+          <Label htmlFor="duplicate-title">{t(popup ? 'popups.nameLabel' : 'landing.titleLabel')}</Label>
           <Input
             id="duplicate-title"
             value={title}
@@ -84,6 +86,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
             </p>
           )}
         </div>
+        {!popup && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="duplicate-slug">{t('landing.addressLabel')}</Label>
           <Input
@@ -102,6 +105,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
           </p>
           {slugError && <p className="text-sm text-destructive">{slugError}</p>}
         </div>
+        )}
         {otherError && (
           <p role="alert" className="text-sm text-destructive">
             {otherError}

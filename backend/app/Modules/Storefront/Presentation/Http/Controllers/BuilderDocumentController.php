@@ -103,17 +103,21 @@ class BuilderDocumentController
      * out without storefront.custom_html; parts a campaign page cannot hold are left out. →
      * 201 `{document: summary, dropped_elements: [{type, count}]}`. 422 NOT_COPYABLE (other
      * kinds), 409 DOCUMENT_EXISTS (address taken).
+     *
+     * PB6: a popup or bar too — `{title}` only (the server makes the key); the copy is a new
+     * popup with the same settings, switched off and unpublished.
      */
     public function duplicate(Request $request, BuilderDocument $document, DuplicateBuilderPage $duplicate): JsonResponse
     {
+        $popup = $document->kind === BuilderDocument::KIND_POPUP;
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
-            'key' => ['required', 'string', 'regex:/^landing:[a-z0-9-]{2,60}$/', Rule::notIn(['landing:home'])],
+            ...($popup ? [] : ['key' => ['required', 'string', 'regex:/^landing:[a-z0-9-]{2,60}$/', Rule::notIn(['landing:home'])]]),
         ], [
             'key.regex' => 'The address is "landing:" followed by 2–60 lower-case letters, digits and dashes.',
             'key.not_in' => 'The address "home" is reserved for the home page.',
         ]);
-        $result = $duplicate($document, $data['key'], $data['title'], (bool) $request->user()?->can('storefront.custom_html'));
+        $result = $duplicate($document, $popup ? null : $data['key'], $data['title'], (bool) $request->user()?->can('storefront.custom_html'));
 
         return ApiResponse::created([
             'document' => BuilderPresenter::summary($result['document']->load('publishedVersion')),

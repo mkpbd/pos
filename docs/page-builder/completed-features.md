@@ -35,6 +35,10 @@
 - The server-written head and the storefront's in-app head both use them; with a preferred address the page drops its language alternates.
 - No database change; older pages keep their saved shape.
 
+## PB6 — Duplicate a popup or bar (2026-12-23)
+
+- *Popups & bars* rows have Duplicate: a new popup with the same content and settings, switched off and unpublished; the editor opens on it. Same endpoint and rules as PB1 (custom HTML needs its permission).
+
 ## MF1 — Media library folders (2026-12-23)
 
 - One level of folders in the media library (Media module): create, rename, delete (images are kept), move up to 100 images at a time, upload into the open folder; edited copies keep the folder.

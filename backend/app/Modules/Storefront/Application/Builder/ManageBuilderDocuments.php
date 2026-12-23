@@ -65,7 +65,7 @@ class ManageBuilderDocuments
     public function create(array $attributes, ?array $content = null): BuilderDocument
     {
         if (($attributes['kind'] ?? null) === BuilderDocument::KIND_POPUP) {
-            return $this->createPopup($attributes['title'], $attributes['template'] ?? null);
+            return $this->createPopup($attributes['title'], $attributes['template'] ?? null, $content, $attributes['source_id'] ?? null);
         }
         if (($attributes['kind'] ?? null) === BuilderDocument::KIND_GLOBAL) {
             return $this->createGlobal($attributes['title'], $attributes['context'], is_array($attributes['section'] ?? null) ? $attributes['section'] : null);
@@ -157,15 +157,21 @@ class ManageBuilderDocuments
      * B8b: a new popup (`popup:<uuid>`, switched off): blank with the default settings, or from a
      * built-in popup template (its photos imported and references resolved as when applying a
      * template). Audited like any new document (`from`: blank | template:<id>).
+     *
+     * PB6: `$content` (a duplicated popup's draft, validated here) with `$sourceId` → `from: copy`.
+     *
+     * @param  array<string, mixed>|null  $content
      */
-    private function createPopup(string $title, ?string $template): BuilderDocument
+    private function createPopup(string $title, ?string $template, ?array $content = null, ?string $sourceId = null): BuilderDocument
     {
         $key = BuilderDocument::POPUP_PREFIX.strtolower((string) Str::uuid());
 
-        return DB::transaction(function () use ($key, $title, $template) {
-            $content = $template === null
-                ? ($this->prepare)(BuilderDocumentSchema::blankPopup(), 'popup')
-                : ($this->prepare)($this->templates->popupContent($template)['content'], 'popup');
+        return DB::transaction(function () use ($key, $title, $template, $content, $sourceId) {
+            $content = match (true) {
+                $content !== null => ($this->prepare)($content, 'popup'),
+                $template === null => ($this->prepare)(BuilderDocumentSchema::blankPopup(), 'popup'),
+                default => ($this->prepare)($this->templates->popupContent($template)['content'], 'popup'),
+            };
 
             $document = BuilderDocument::query()->create([
                 'kind' => BuilderDocument::KIND_POPUP,
@@ -181,8 +187,8 @@ class ManageBuilderDocuments
             $this->audit->record('storefront.builder_created', $document, [], [
                 'key' => $document->key,
                 'title' => $document->title,
-                'from' => $template === null ? 'blank' : 'template:'.$template,
-            ]);
+                'from' => $sourceId !== null ? 'copy' : ($template === null ? 'blank' : 'template:'.$template),
+            ] + ($sourceId !== null ? ['source_id' => $sourceId] : []));
 
             return $document;
         });

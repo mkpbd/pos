@@ -68,3 +68,13 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 5. **Benefit:** images grouped the way the shop works (Eid sale, Logos, Banners); fewer pages to scroll in the picker.
 6. **Frontend:** `features/media/components/media-folders.tsx` (`FolderNav`, `FolderFilter`, `FolderNameDialog`, `MoveToFolderDialog`), library page, picker, upload zone, `api.ts` hooks; English and Bangla texts.
 7. **Backend:** `ManageMediaFolders`, `MoveMedia`, `MediaFolderController`, `GET /media?folder=`, `folder_id` on upload and on media payloads. **Database:** `media_folders`, `media.folder_id` (nullable, SET NULL).
+
+### PB6 — Duplicate a popup or bar (done)
+
+1. **Existing behavior:** a popup could be made blank or from a template; to make a variant (another offer, another page) people rebuilt it.
+2. **User difficulty:** seasonal popups differ in a line or a picture; rebuilding layout, trigger, pages and schedule each time is slow and error-prone.
+3. **Root cause:** duplicate existed only for pages (PB1) and templates.
+4. **Improvement:** a Duplicate button on each popup row; name only; the copy is switched off and unpublished, and the editor opens on it.
+5. **Benefit:** variants in seconds without risk to the live popup.
+6. **Frontend:** `popups-card.tsx`, `duplicate-page-dialog.tsx` (popup mode), `page-rows.tsx` (`DuplicateButton` hint), `api.ts`; English and Bangla.
+7. **Backend:** `DuplicateBuilderPage` and `ManageBuilderDocuments::createPopup` accept a popup copy; same endpoint. **Database:** none.

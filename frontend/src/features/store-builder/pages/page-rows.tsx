@@ -156,10 +156,10 @@ export function SortSelect({ id, value, onChange }: { id: string; value: PageSor
 }
 
 /** PB1: opens the "Duplicate page" dialog (./duplicate-page-dialog.tsx). */
-export function DuplicateButton({ name, onClick }: { name: string; onClick: () => void }) {
+export function DuplicateButton({ name, onClick, hint }: { name: string; onClick: () => void; hint?: string }) {
   const { t } = useScreenText()
   return (
-    <Button variant="ghost" size="icon-sm" aria-label={t('copy.aria', { name })} title={t('copy.hint')} onClick={onClick}>
+    <Button variant="ghost" size="icon-sm" aria-label={t('copy.aria', { name })} title={hint ?? t('copy.hint')} onClick={onClick}>
       <CopyIcon />
     </Button>
   )
