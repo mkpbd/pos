@@ -48,14 +48,15 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1 min and runs 16 steps:
+It takes about 1.5 min and runs 19 steps:
 
 1. **Layout checks that jsdom can't see:**
    - The floating toolbar must not sit on another item: heading, text, button, after Duplicate all, and after Ctrl+D on a section.
    - Right-click menus must show every item in full.
 2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, Style tab, the three devices, layers, the command box, the `?` sheet and the publish dialog.
+3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), then open the page list (`/admin/storefront/pages`).
 
-Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
+Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line and the API calls only the catch-all answered. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
 
 It was checked against the old bugs:
 - Without the menu's `w-max`, it fails with `menu items cut off`.
@@ -87,9 +88,16 @@ export default async ({ page, canvas, shot, expect, mod }) => {
 - `canvas` is the builder's page iframe (`[data-testid="builder-canvas"]`). Page elements live
   there; toolbars, menus and the inspector live on `page`.
 - `mod` is `Control`, or `Meta` on macOS, for Ctrl/Cmd+click multi-select.
-- `builder-mock.mjs` is a fake backend for the store builder: one page "Sweets" with heading,
-  text and button, and a second page "Eid offers". It is a port of
-  `frontend/e2e/store-builder-b12a.spec.ts`.
+- `builder-mock.mjs` is a fake backend for the store builder, a port of
+  `frontend/e2e/store-builder-b12a.spec.ts` and `store-builder.spec.ts`. It has:
+  - two pages: "Sweets" (heading, text, button) and "Eid offers";
+  - two section templates: "Welcome hero" and "Call-to-action band";
+  - a media library of two pictures, one in the folder "Shop front". `/favicon.svg` stands in for the files.
+
+  The object it returns holds the backend state:
+  - `content`: the saved draft;
+  - `instantiated`: the templates inserted;
+  - `unmocked`: calls only the catch-all answered, with an empty list. Look there first when a panel shows nothing.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
   covers them. Most specs carry their own `mock…(page)` helper.
 - Keep one-off scenarios outside the repo, for example in the session scratchpad, and import

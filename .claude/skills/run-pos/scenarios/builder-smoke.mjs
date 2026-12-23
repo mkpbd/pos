@@ -3,14 +3,15 @@
 //   node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 // Every step runs even if an earlier one failed; failed steps get a `fail-<step>.png` and the
 // scenario fails at the end with the list.
-import { DOC_ID, elementTypes, mockBuilder } from '../builder-mock.mjs'
+import { DOC_ID, MEDIA, elementTypes, mockBuilder } from '../builder-mock.mjs'
 
 const HEADING = 'Fresh sweets every morning'
 const TEXT = 'Baked by hand since 1998.'
 const BUTTON = 'Order now'
 
 // Every element type in the saved draft, all sections (elementTypes reads the first one only).
-const allTypes = (b) => b.content.sections.flatMap((s) => s.columns.flatMap((c) => c.elements.map((e) => e.type)))
+const allNodes = (b) => b.content.sections.flatMap((s) => s.columns.flatMap((c) => c.elements))
+const allTypes = (b) => allNodes(b).map((e) => e.type)
 
 const overlaps = (a, b) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
 
@@ -167,12 +168,46 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await page.keyboard.press('?')
     await expect(page.getByTestId('shortcut-sheet')).toBeVisible()
   })
+  // R3: the panels that need more of the backend (templates, media library, page list).
+  await step('template-insert', async () => {
+    await panel('Templates')
+    await page.getByTestId('templates-panel').getByRole('button', { name: 'Insert Welcome hero' }).click()
+    await expect(canvas.getByRole('heading', { name: 'Welcome to our kitchen' })).toBeVisible()
+    await expect.poll(() => backend.instantiated).toContain('neutral-hero')
+  })
+  await step('image-from-media-library', async () => {
+    await heading().click()
+    await panel('Add')
+    await page.getByPlaceholder('Search elements').fill('image')
+    await page.getByRole('button', { name: 'Add Image' }).first().click()
+    await page.getByRole('tab', { name: 'Content' }).click() // the inspector keeps the tab of the last item (Style, above)
+    await page.getByRole('button', { name: 'Choose image' }).first().click()
+    const picker = page.getByRole('dialog', { name: 'Choose an image' })
+    await expect(picker.locator('img')).toHaveCount(MEDIA.length)
+    await picker.getByRole('combobox').selectOption({ label: 'Shop front' })
+    await expect(picker.locator('img')).toHaveCount(1)
+    await picker.getByRole('button', { name: /Summer look/ }).click()
+    await picker.getByRole('button', { name: 'Use image' }).click()
+    await expect(canvas.locator('img[src="/favicon.svg"]')).toHaveCount(1)
+    await expect.poll(() => allNodes(backend).find((e) => e.type === 'image')?.props.media_id).toBe(MEDIA[0].id)
+    await page.getByPlaceholder('Search elements').fill('')
+    await shot('smoke-04-image')
+  })
   await step('publish-dialog', async () => {
     await page.getByRole('button', { name: 'Publish' }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await shot('smoke-04-publish')
+    await shot('smoke-05-publish')
+  })
+  await step('page-list', async () => {
+    await page.keyboard.press('Escape')
+    await page.goto('/admin/storefront/pages')
+    await expect(page.getByRole('heading', { name: 'Page builder' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('Sweets').first()).toBeVisible()
+    await expect(page.getByText('Eid offers').first()).toBeVisible()
+    await shot('smoke-06-page-list')
   })
 
   console.log('saved draft:', backend.content.sections.length, 'sections |', allTypes(backend).join(', '))
+  console.log('answered by the catch-all (empty list):', [...new Set(backend.unmocked)].join(' | ') || 'none')
   if (failed.length) throw new Error(`${failed.length} step(s) failed: ${failed.join(', ')}`)
 }

@@ -177,3 +177,16 @@ The backend tests read the stored document back through the API. They check the 
 | `builder-smoke.mjs` on the current code | 16 / 16 steps ok, about 1 min |
 | The same with the menu's `w-max` removed and the toolbar placed without item boxes (old G9–G11 behaviour), restored afterwards | 5 steps fail: `toolbar (425,90 356×32) covers text`, `menu items cut off: Duplicate Ctrl+D`, `toolbar (349,218 296×32) covers item 6 of section 1`, and others |
 | First draft | 2 steps failed, both in the scenario, not the product. `add-by-drag` read only the first section, but the drop makes a new section (the drag works). In the `?` step the body click was intercepted (the audit script had ignored that error); the step now blurs the focus instead |
+
+## R3 (wider mocked backend)
+
+| Check | Result |
+|---|---|
+| `builder-smoke.mjs` with the 3 new steps | 19 / 19 ok, about 1.5 min |
+| Template insert | "Welcome hero" inserted after the selected section; its heading on the canvas; `instantiated` = `neutral-hero` |
+| Image from the media library | the picker lists 2 pictures, and 1 with the folder "Shop front"; the picked picture is saved (`media_id`) and drawn on the canvas (`/favicon.svg`) |
+| Page list (`/admin/storefront/pages`) | loads; "Your pages 2" with Sweets and Eid offers |
+| `builder-right-click.mjs` on the new mock | passes |
+| Calls only the catch-all answers (empty list) | comments, presence, globals, page check, reviews, insights, theme presets, demo stores: no screen errors |
+| First draft | `image-from-media-library` failed: the inspector kept the Style tab from an earlier step, so "Choose image" was hidden. The step now opens the Content tab |
+| Seen on the screenshots | G13: a new Image's toolbar covers the heading or button above it (R6 proposed) |

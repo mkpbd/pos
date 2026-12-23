@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: wider mocked backend for browser checks (R3)
+
+#### Added
+- `.claude/skills/run-pos/builder-mock.mjs` adds the Image element, two section templates (the list and inserting one), a media library of two pictures in a folder, and picture URLs from `resolve`. It also logs the calls only its catch-all answered (`backend.unmocked`).
+- `builder-smoke.mjs` has 3 more steps: insert a template, pick a picture for a new Image from the media library (folder filter included), and open the page list. All 19 steps pass.
+
+#### Notes
+- No product code change. Found on the way: G13, the toolbar of a new Image covers the item above it (proposed fix: R6).
+
 ### Page builder: browser smoke check (R2)
 
 #### Added

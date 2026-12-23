@@ -2,6 +2,10 @@
 // Laravel server or database. Ported from frontend/e2e/store-builder-b12a.spec.ts: one page
 // ("Sweets") with a heading, a text and a button in one section, a second page ("Eid offers"),
 // and a draft endpoint that keeps whatever the editor saves in `backend.content`.
+// R3 (from frontend/e2e/store-builder.spec.ts): the Image element, two section templates
+// (Templates panel; inserting one is logged in `backend.instantiated`), a media library of two
+// pictures in a folder (the image picker; `/favicon.svg` stands in for the files), and the page
+// list (/admin/storefront/pages). Calls no route answers are logged in `backend.unmocked`.
 
 export const DOC_ID = '01a1c9d9-0000-7000-8000-0000000000c1'
 export const OTHER_ID = '01a1c9d9-0000-7000-8000-0000000000c2'
@@ -46,10 +50,33 @@ const ELEMENTS = [
   meta('divider', 'layout', 'Divider', [], { line: 'solid', thickness: 1, width: 100, color: 'theme:border', align: 'center' }),
   meta('spacer', 'layout', 'Spacer', [], {}),
   meta('inner_row', 'layout', 'Inner row', [], {}, 'columns'),
+  meta('image', 'content', 'Image', ['alt'], { media_id: null, alt: '', link: null, aspect: 'auto', fit: 'cover' }),
 ]
+
+// Templates panel: section templates for pages (no picture → the panel draws a placeholder).
+const PAGES = ['page']
+export const TEMPLATES = [
+  { id: 'neutral-hero', scope: 'section', preset: null, category: 'hero', name: 'Welcome hero', description: 'A big welcome with a call to action', thumbnail_url: null, allowed_in: PAGES, source: 'builtin' },
+  { id: 'neutral-cta', scope: 'section', preset: null, category: 'cta', name: 'Call-to-action band', description: 'A short message and a button', thumbnail_url: null, allowed_in: PAGES, source: 'builtin' },
+]
+
+// Media library: two pictures, one of them in the folder "Shop front".
+export const FOLDER_ID = '5a1e0000-0000-4000-8000-0000000000f1'
+const mediaItem = (id, alt, folder) => ({ id, url: '/favicon.svg', srcset: '/favicon.svg 1600w', width: 1600, height: 1000, alt, focal: null, folder_id: folder, original_name: `${alt}.jpg`, mime_type: 'image/jpeg', size: 1200, created_at: '2026-12-01T08:00:00+00:00' })
+export const MEDIA = [mediaItem('5a1e0000-0000-4000-8000-0000000000a1', 'Summer look', FOLDER_ID), mediaItem('5a1e0000-0000-4000-8000-0000000000b2', 'Market stall', null)]
 
 const VIS = { desktop: true, tablet: true, mobile: true }
 const node = (id, type, props, extra = {}) => ({ id, type, props, style: {}, visibility: VIS, hidden: false, schedule: null, translations: {}, ...extra })
+
+// Fresh nodes for an inserted template (the server gives new ids each time).
+let tplSeq = 0
+const templateNodes = (id) => {
+  const n = ++tplSeq
+  const elements = id === 'neutral-cta'
+    ? [node(`e_tc${n}`, 'heading', { text: 'Ready for the weekend?', level: 2, link: null }), node(`e_tb${n}`, 'button', { label: 'See offers', link: { url: '/shop' }, variant: 'primary', size: 'md', full_width: false })]
+    : [node(`e_th${n}`, 'heading', { text: 'Welcome to our kitchen', level: 1, link: null }), node(`e_tt${n}`, 'text', { html: '<p>Sweets made fresh every day.</p>' })]
+  return [node(`s_tpl${n}`, 'section', { layout: 'boxed', anchor: null }, { columns: [{ id: `c_tpl${n}`, type: 'column', width: { base: 100 }, style: {}, elements }] })]
+}
 
 const draft = () => ({
   schema_version: 1,
@@ -74,14 +101,18 @@ const draft = () => ({
 
 /** Installs the routes on `page` and returns the live backend state (`backend.content` is the saved draft). */
 export async function mockBuilder(page) {
-  const b = { revision: 1, content: draft(), copies: [] }
+  const b = { revision: 1, content: draft(), copies: [], instantiated: [], unmocked: [] }
   const summary = () => ({
     id: DOC_ID, kind: 'page', key: 'landing:sweets', title: 'Sweets', schema_version: 1, draft_revision: b.revision, has_unpublished_changes: true,
     draft_updated_at: '2026-11-14T08:00:00+00:00', published: null, path: '/p/sweets', preview_url: null, context: null,
   })
   const other = { id: OTHER_ID, kind: 'page', key: 'landing:eid', title: 'Eid offers', schema_version: 1, draft_revision: 4, has_unpublished_changes: false, draft_updated_at: null, published: null, path: '/p/eid', preview_url: null }
   // Catch-all first: Playwright tries the most recently added route first, so the specific ones below win.
-  await page.route('**/api/v1/**', (route) => route.fulfill({ json: page1([]) }))
+  await page.route('**/api/v1/**', (route) => {
+    const url = new URL(route.request().url())
+    b.unmocked.push(`${route.request().method()} ${url.pathname.replace('/api/v1', '')}`)
+    return route.fulfill({ json: page1([]) })
+  })
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204, headers: { 'Set-Cookie': 'XSRF-TOKEN=run; Path=/' } }))
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: envelope(me) }))
   await page.route('**/api/v1/notifications/unread-count', (route) => route.fulfill({ json: envelope({ count: 0 }) }))
@@ -91,7 +122,29 @@ export async function mockBuilder(page) {
   await page.route('**/api/v1/storefront/theme', (route) => route.fulfill({ json: envelope({ settings: themeSettings, custom_css: null, has_custom_css: false, updated_at: null }) }))
   await page.route('**/api/v1/storefront/builder/elements', (route) => route.fulfill({ json: envelope({ types: ELEMENTS, limits: {}, enums: {} }) }))
   await page.route('**/api/v1/storefront/builder/canvas-context*', (route) => route.fulfill({ json: envelope({ bootstrap, store_url: 'https://greenbasket.com.bd', locales: ['en'] }) }))
-  await page.route('**/api/v1/storefront/builder/resolve', (route) => route.fulfill({ json: envelope({ data: {}, media: {}, errors: {} }) }))
+  await page.route('**/api/v1/storefront/builder/resolve', (route) => {
+    const ids = route.request().postDataJSON()?.media_ids ?? []
+    const media = Object.fromEntries(ids.map((id) => [id, { url: '/favicon.svg', srcset: '/favicon.svg 1600w', width: 1600, height: 1000, alt: null }]))
+    return route.fulfill({ json: envelope({ data: {}, media, errors: {} }) })
+  })
+  await page.route('**/api/v1/storefront/builder/templates*', (route) => {
+    const scope = new URL(route.request().url()).searchParams.get('scope')
+    return route.fulfill({ json: envelope(scope && scope !== 'section' ? [] : TEMPLATES) })
+  })
+  await page.route('**/api/v1/storefront/builder/templates/*/instantiate', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/templates/')[1].split('/')[0]
+    b.instantiated.push(id)
+    return route.fulfill({ json: envelope({ context: 'page', nodes: templateNodes(id), imported: { media: 0, banners: 0, banners_reused: 0 } }) })
+  })
+  await page.route((url) => url.pathname.endsWith('/api/v1/media'), (route) => {
+    const q = new URL(route.request().url()).searchParams
+    const ids = q.get('ids')?.split(',')
+    const folder = q.get('folder')
+    const search = q.get('search')?.toLowerCase()
+    const items = MEDIA.filter((m) => (!ids || ids.includes(m.id)) && (!folder || (folder === 'none' ? m.folder_id === null : m.folder_id === folder)) && (!search || m.alt.toLowerCase().includes(search)))
+    return route.fulfill({ json: page1(items) })
+  })
+  await page.route('**/api/v1/media/folders', (route) => route.fulfill({ json: envelope([{ id: FOLDER_ID, name: 'Shop front', media_count: 1 }], { unfiled_count: 1, total_count: MEDIA.length }) }))
   await page.route((url) => url.pathname.endsWith('/storefront/builder/documents'), (route) => route.fulfill({ json: envelope([summary(), other]) }))
   await page.route('**/api/v1/storefront/builder/sections/copy', (route) => {
     const body = route.request().postDataJSON()
