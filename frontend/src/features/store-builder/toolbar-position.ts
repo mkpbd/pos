@@ -26,7 +26,9 @@ export function leafRects(rects: Record<string, Box>, ink: Record<string, Box> =
  * `items` (from leafRects, canvas pixels): how much of each item the toolbar would hide, counted
  * as shares of each item (a strip of a wide heading counts less than a whole small button).
  * - Above hides part of another item and below hides less than half as much — the copies just
- *   made by Duplicate sit right under their originals — it goes below.
+ *   made by Duplicate sit right under their originals — it goes below. R5: the R1 spot, right of
+ *   the node's own words in its top row, is weighed too when it fits inside the node; whichever
+ *   hides less wins, below on a tie.
  * - R1: no room above (the page's first item) and below hides part of the next item, while the
  *   node's top row, right of its own content (a left-aligned heading's empty right side, or the
  *   margin beside it), hides none of the node's content and less than half as much of the
@@ -58,17 +60,26 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
       // How much of each item it hides, not pixels: a whole small button counts more than a strip of a wide heading.
       return dx > 0 && dy > 0 ? sum + (dx * dy) / (r.w * r.h * scale * scale) : sum
     }, 0)
-  if (items.length > 0 && fitsAbove && fitsBelow) {
+  // Never over the node's own content (what is being edited): the corner only when it is empty there.
+  const side = () => {
+    const others = covered(corner)
+    return covered(corner, true) - others < 0.01 ? others : Infinity
+  }
+  if (items.length > 0 && fitsAbove) {
     const up = covered(above)
-    if (up > 0 && covered(below) < up / 2) return below
+    if (up > 0) {
+      // R5: below or beside the node's words, whichever hides less (below on a tie).
+      const down = fitsBelow ? covered(below) : Infinity
+      // Only beside words in the node's top row, and inside the node — not off in the margin, apart from it.
+      const beside = ownRight > -Infinity && corner.left + toolbarWidth <= x + w + 0.5 ? side() : Infinity
+      if (Math.min(down, beside) < up / 2) return down <= beside ? below : corner
+    }
   }
   if (fitsAbove) return above
   if (fitsBelow) {
     if (items.length > 0) {
       const down = covered(below)
-      const others = covered(corner)
-      // Never over the node's own content (what is being edited): the corner only when it is empty there.
-      if (down > 0 && covered(corner, true) - others < 0.01 && others < down / 2) return corner
+      if (down > 0 && side() < down / 2) return corner
     }
     return below
   }

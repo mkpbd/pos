@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: toolbar beside the words for any item (R5)
+
+#### Changed
+- When the floating toolbar above an item would hide part of the item before it (the text under a heading hid most of the heading's words), the builder now also weighs the spot in the item's own top row, just right of its words, next to the spot below. The one that hides less wins, if it hides less than half as much; below wins a tie. That spot is used only when there are words in the item's top row, the toolbar fits inside the item there, and it covers none of the item's own content.
+- So after Ctrl+D on a section, the toolbar sits in the copy's top row beside its heading, instead of under the copy.
+
+#### Notes
+- Frontend only (`toolbar-position.ts`); no API or saved-page change.
+
 ### Page builder: toolbar beside the first item's words (R1)
 
 #### Changed

@@ -5,7 +5,7 @@ Open, in proposed order. Details and evidence: [feature-gap-analysis.md](feature
 Round 1 (G1–G8 and the PB3 follow-up, PB9) is done. Round 2 proposals, waiting for approval, in order of user benefit:
 
 1. **R1 — toolbar at the top of the page (G11).** Done (owner chose the corner): the toolbar sits in the first item's top row, right of its words, when that hides none of the item and clearly less of the others.
-   - **R5 (new, proposed):** the same spot for any item whose toolbar above would hide the item before it (seen: selecting the text under the top heading hides most of the heading's words; below would hide the button as much). Changes where the toolbar usually sits, so it needs approval.
+   - **R5:** Done (owner asked for it): the same spot for any item whose toolbar above would hide the item before it (seen: selecting the text under the top heading hid most of the heading's words; below would hide the button as much). Only beside words in the item's top row and inside the item; below wins a tie.
 2. **R2 — browser smoke scenario (G12).** Keep the round-2 walk (library search, add, drag, edit, undo / redo, devices, layers, duplicate, publish dialog) as `scenarios/builder-smoke.mjs` in the run-pos skill, run before each page-builder commit. No product code.
 3. **R3 — wider mocked backend.** Add templates, media and page-list routes to `builder-mock.mjs` so those panels can be checked in the browser too.
 4. **R4 — saved pages on the storefront.** Today saved pages are checked against the server's save rules (25 / 25 pass, see testing-report). Add a read-only check that each published page also renders in the storefront without errors.

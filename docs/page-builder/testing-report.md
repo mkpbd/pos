@@ -157,3 +157,15 @@ The backend tests read the stored document back through the API. They check the 
 | Browser: text and button selected; Duplicate all; Ctrl+D with a spacer section below | unchanged (above; below the button; under the copies; under the copied section) |
 | Store-builder + storefront vitest | 2493 passed, 3 skipped (247 files) |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |
+
+## After R5 (toolbar beside the words for any item)
+
+| Check | Result |
+|---|---|
+| `canvas-frame.test.tsx`: new test — the text under the heading gets the spot right of its words; without ink (words fill the box) it stays above | 28 passed |
+| Existing placement tests (PB9 below after Duplicate, spacer section, R1, stays-above) | pass unchanged; a first version that let the spot sit outside the item (right margin) or in a section's empty top row failed 4 of them, so the spot now needs words in the top row and must fit inside the item |
+| Browser (run-pos): text under the top heading selected | toolbar x 830–1186, y 101–133: right of "Baked by hand since 1998.", heading words visible (before: x 425–781, y 65–97, over the heading) |
+| Browser: heading; button; Duplicate all | unchanged (right of the heading's words; below the button; under the copies) |
+| Browser: Ctrl+D on a section with a spacer section below | toolbar y 159–191 in the copy's top row beside its heading (before: under the copy); off the original |
+| Store-builder + storefront vitest | 2494 passed, 3 skipped (247 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |

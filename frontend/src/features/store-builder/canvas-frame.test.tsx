@@ -236,6 +236,12 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top))).toEqual({ left: 100, top: 50 })
   })
 
+  it('R5: the text under the heading gets the spot right of its words — above hides the heading, below the button', () => {
+    expect(toolbarPosition(top.text, 1, area, 300, leafRects(top, words))).toEqual({ left: 598, top: 66 })
+    // No ink (words fill the box): no free spot beside them, so above as before.
+    expect(toolbarPosition(top.text, 1, area, 300, leafRects(top))).toEqual({ left: 100, top: 30 })
+  })
+
   it('stays above when below would cover about as much', () => {
     const footer = { x: 100, y: 214, w: 600, h: 40 }
     expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 100, top: 86 })
