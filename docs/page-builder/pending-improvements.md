@@ -50,7 +50,7 @@ Round 5 proposals (2026-12-23), waiting for approval:
 
 Round 6 proposals (2026-12-24), waiting for approval:
 
-16. **R18 — toolbar of the first heading on a laptop (G26).** When there is no room above and the spot below hides part of the next item, the toolbar first tries the spot below on the node's right edge (as R12 does above): the next item's words usually end on the left, so it hides none of them. Smoke steps for the heading, text and button toolbars also run at a 1366 × 768 window.
+16. **R18 — toolbar of the first heading on a laptop (G26).** Done: when there is no room above, the spot below hides part of the next item and neither the spot beside the words nor R7's own corner helps (the item is thinner than the toolbar), the toolbar stays below but slides to the item's right edge (`toolbar-position.ts`, as R12 does above), when that hides less than half as much. The next item's words usually end on the left, so it hides none of them. R7 still comes first for a taller item (the owner's choice for G14). Measured: at 1280, 1366 and 1440 (Desktop) and 1366 (Tablet) no item's toolbar covers another item's words, and a click on the text's words selects the text. The smoke scenario's new `laptop-window` step checks each item of the first section at 1366 × 768.
 
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 

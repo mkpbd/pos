@@ -298,6 +298,31 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(rule.divider, 1, area, 300, leafRects(rule, ink))).toEqual({ left: 100, top: 36 })
   })
 
+  // R18: the first heading on a laptop (one line, thinner than the toolbar, words filling most of the
+  // row), the text and button tight under it; each draws its words on the left.
+  const lap = {
+    s: { x: 0, y: 0, w: 900, h: 100 },
+    c: { x: 100, y: 0, w: 800, h: 100 },
+    heading: { x: 100, y: 0, w: 800, h: 30 },
+    text: { x: 100, y: 40, w: 800, h: 16 },
+    button: { x: 100, y: 64, w: 70, h: 24 },
+  }
+  const lapInk = { heading: { x: 100, y: 2, w: 700, h: 26 }, text: { x: 100, y: 40, w: 250, h: 16 } }
+
+  it('R18: the first heading on a laptop gets its toolbar below on the right, clear of the text and the button', () => {
+    expect(toolbarPosition(lap.heading, 1, { w: 900, h: 800 }, 300, leafRects(lap, lapInk))).toEqual({ left: 600, top: 32 })
+  })
+
+  it('R18: stays below on the left when the right hides about as much (no words known: the text box runs across)', () => {
+    expect(toolbarPosition(lap.heading, 1, { w: 900, h: 800 }, 300, leafRects(lap))).toEqual({ left: 100, top: 32 })
+  })
+
+  it('R18: R7 keeps a heading taller than the toolbar in its own corner', () => {
+    const tall = { ...lap, heading: { x: 100, y: 0, w: 800, h: 40 }, text: { x: 100, y: 50, w: 800, h: 16 }, button: { x: 100, y: 74, w: 70, h: 24 } }
+    const ink = { heading: { x: 100, y: 2, w: 700, h: 36 }, text: { x: 100, y: 50, w: 250, h: 16 } }
+    expect(toolbarPosition(tall.heading, 1, { w: 900, h: 800 }, 300, leafRects(tall, ink))).toEqual({ left: 598, top: 2 })
+  })
+
   it('stays above a text between a wide heading and a small button: a strip of the heading, not the whole button', () => {
     const items = [{ x: 100, y: 20, w: 800, h: 50 }, { x: 100, y: 80, w: 800, h: 20 }, { x: 100, y: 110, w: 120, h: 40 }]
     expect(toolbarPosition(items[1]!, 1, area, 300, items)).toEqual({ left: 100, top: 46 })

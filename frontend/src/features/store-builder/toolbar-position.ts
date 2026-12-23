@@ -46,6 +46,10 @@ export function leafRects(rects: Record<string, Box>, ink: Record<string, Box> =
  * - R12: above hides part of another item and neither the R5 nor the R6 spot helps (a thin item such as a
  *   Divider has no words to sit beside and no height to sit over) — it stays above but slides to the
  *   node's right edge, when that hides less than half as much (a short heading's words end on the left).
+ * - R18: no room above, below hides part of the next item, and neither the spot beside the words nor
+ *   R7's corner helps (a one-line heading at the canvas's top edge on a laptop: its words fill too much
+ *   of the row, and it is thinner than the toolbar) — it stays below but slides to the node's right
+ *   edge, when that hides less than half as much (the next item's words end on the left).
  * Items holding the node never count; the node's own content only decides whether the corner is free.
  */
 export function toolbarPosition(node: Box, scale: number, area: { w: number; h: number }, toolbarWidth: number, items: readonly Box[] = [], words?: readonly Box[]) {
@@ -109,6 +113,9 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
       // over the node's own top-right corner rather than the next item, if the node is taller than the toolbar.
       const over = { left: clampLeft(x + w - toolbarWidth - 2), top: cornerTop }
       if (down > 0 && h >= TOOLBAR_HEIGHT + 4 && covered(over) < down / 2) return over
+      // R18: still below, slid to the node's right edge (the first heading on a laptop: the text's words end on the left).
+      const belowRight = { left: clampLeft(x + w - toolbarWidth), top: below.top }
+      if (down > 0 && belowRight.left > below.left && covered(belowRight) < down / 2) return belowRight
     }
     return below
   }

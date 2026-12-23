@@ -98,6 +98,46 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await button().click()
     await toolbarClearOf({ heading: heading(), text: text() })
   })
+  await step('laptop-window', async () => {
+    // R18 (G26): on a 1366 × 768 laptop the toolbar of each item of the first section (the first heading
+    // included: no room above it) keeps off the other items' words, so a click on them selects them.
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.reload()
+    await expect(canvas.getByRole('heading').first()).toBeVisible({ timeout: 30_000 })
+    const items = Object.values(await itemsOfSection(0))
+    // Each item's words: its text nodes only (a button: its whole box), in page pixels.
+    const frame = await page.getByTestId('builder-canvas').boundingBox()
+    const scale = frame.width / (await canvas.locator('html').evaluate(() => window.innerWidth))
+    const inkOf = async (item) => {
+      const rects = await item.evaluate((el) => {
+        if (el.tagName === 'A' || el.querySelector('a')) { const k = (el.querySelector('a') ?? el).getBoundingClientRect(); return [{ x: k.x, y: k.y, w: k.width, h: k.height }] }
+        const out = []
+        const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.data.trim()) continue
+          const r = el.ownerDocument.createRange()
+          r.selectNodeContents(n)
+          for (const k of r.getClientRects()) out.push({ x: k.x, y: k.y, w: k.width, h: k.height })
+        }
+        return out
+      })
+      return rects.map((k) => ({ x: frame.x + k.x * scale, y: frame.y + k.y * scale, width: k.w * scale, height: k.h * scale }))
+    }
+    await items[0].click({ position: { x: 4, y: 4 } })
+    for (let i = 0; i < items.length; i++) {
+      await page.waitForTimeout(400)
+      const bar = await page.getByTestId('mini-toolbar').boundingBox()
+      if (!bar) throw new Error(`no toolbar for item ${i + 1}`)
+      for (let j = 0; j < items.length; j++) {
+        if (j !== i && (await inkOf(items[j])).some((words) => overlaps(bar, words))) throw new Error(`toolbar of item ${i + 1} (${Math.round(bar.x)},${Math.round(bar.y)}) covers the words of item ${j + 1}`)
+      }
+      if (i === 0) await shot('smoke-12-laptop-heading')
+      await page.keyboard.press('ArrowDown')
+    }
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    await page.reload()
+    await expect(heading()).toBeVisible({ timeout: 30_000 })
+  })
   // R7 (G14): the top heading's words fill its top row (narrower frame, or a long heading).
   for (const device of ['Tablet', 'Mobile']) {
     await step(`toolbar-heading-${device.toLowerCase()}`, async () => {

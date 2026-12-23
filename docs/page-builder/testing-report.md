@@ -409,3 +409,17 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 
 No product code changed in round 6. A first probe read the saved draft before autosave had sent it, and its clicks on the text landed on the heading's toolbar; re-measured through the canvas and with arrow-key selection.
 
+## R18 (toolbar of the first heading on a laptop, G26)
+
+| Check | Result |
+|---|---|
+| `canvas-frame.test.tsx`: the first heading on a laptop gets the spot below on the right; stays below on the left when the right hides about as much (no words known); a heading taller than the toolbar keeps R7's own corner | 3 new tests pass (36 in the file) |
+| Same with the old `toolbar-position.ts` | fails the first new test |
+| Browser, each item's toolbar against the other items' words, 1280 / 1366 / 1440 Desktop, 1366 / 1600 Tablet and Mobile | no item's toolbar covers another's words, except the Mobile text over the heading's last line (no free spot, as in round 6) |
+| Browser, a click on the text's words after selecting the heading, 1280 / 1366 / 1440 | selects the text (before: the heading's toolbar took the click) |
+| `builder-smoke.mjs`, new `laptop-window` step (1366 × 768, each item of the first section, words measured from text nodes) | 30 / 30 ok |
+| Same with the old `toolbar-position.ts`, restored afterwards | fails `laptop-window`: `toolbar of item 1 (406,82) covers the words of item 2`, and `toolbar-heading-tablet`; two later steps time out after it |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4703 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+

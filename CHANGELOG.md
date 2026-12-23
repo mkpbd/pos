@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the first heading's toolbar keeps off the text on laptops (R18)
+
+#### Fixed
+- On laptop-sized screens (about 1280–1440 px wide), selecting the page's first heading put its toolbar over the text under it, so a click on that text hit a toolbar button (Delete, colours) instead of selecting it. The toolbar now sits below the heading on the right, clear of the text's words.
+
+#### Notes
+- Frontend only. The page-builder smoke scenario checks a 1366 × 768 window.
+
 ### COD remittances: courier money, statement paste, fee helper and print (CR1)
 
 #### Added
