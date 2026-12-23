@@ -134,6 +134,12 @@ class BuilderActivity
         ];
     }
 
+    /** PB4: "an old published version" / "3 old published versions". */
+    private static function versions(int $count): string
+    {
+        return $count === 1 ? 'an old published version' : $count.' old published versions';
+    }
+
     /**
      * @param  array<string, mixed>  $old
      * @param  array<string, mixed>  $new
@@ -168,6 +174,10 @@ class BuilderActivity
                 : ['Restored version '.$number.' into the draft', ['version_id' => $new['version_id'] ?? null, 'version_number' => $number, 'kind' => 'version']],
             'checkpoint_saved' => [($new['name'] ?? null) === null ? 'Saved a checkpoint of the draft' : 'Saved the checkpoint '.$quote($new['name']), ['version_id' => $new['version_id'] ?? null, 'name' => $new['name'] ?? null]],
             'checkpoint_deleted' => ['Deleted the checkpoint '.$quote($old['name'] ?? 'without a name'), ['name' => $old['name'] ?? null]],
+            'versions_pruned' => [
+                'Removed '.self::versions((int) ($old['count'] ?? 0)).' (the newest '.($context['kept'] ?? 50).' and every named version are kept)',
+                array_filter(['count' => $old['count'] ?? null, 'numbers' => $old['numbers'] ?? null]),
+            ],
             'version_renamed' => [($new['name'] ?? null) === null ? 'Removed a version’s name' : 'Named '.(($context['kind'] ?? null) === 'checkpoint' ? 'a checkpoint' : 'version '.($context['number'] ?? '')).' '.$quote($new['name']), ['version_id' => $context['version_id'] ?? null, 'version_number' => $context['number'] ?? null, 'name' => $new['name'] ?? null]],
             'publish_scheduled' => ['Scheduled publishing', array_filter(['publish_at' => $new['publish_at'] ?? null, 'note' => $context['note'] ?? null])],
             'schedule_cancelled' => [($context['reason'] ?? null) === 'published_now' ? 'Cancelled the scheduled publish (published now instead)' : 'Cancelled the scheduled publish', array_filter(['publish_at' => $context['publish_at'] ?? null, 'reason' => $context['reason'] ?? null])],

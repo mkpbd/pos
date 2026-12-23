@@ -40,6 +40,17 @@ All runs on the Windows dev box. The backend ran on PostgreSQL `pos_test`, not S
 
 Not checked in a real browser: the menu's position over the scaled canvas, and the browser's own handling of the menu key inside the iframe.
 
+## After PB4
+
+| Check | Result |
+|---|---|
+| `BuilderVersionRetentionPb4Test` (new): with 50 versions nothing goes; the 52nd publish removes version 2 but keeps the named version 1; a named version 3 is skipped; a finished review's link to a removed version is cleared and the review stays; a saved copy stays; a removed version's restore is 404, named ones still render; the activity line; a 120-version history is cut to 50 at the next publish (71 removed, one audit row), another page and another organization untouched, numbers not reused; the theme keeps its newest 50 (`theme_versions_pruned`) | 3 passed (69 assertions) |
+| Backend: `php artisan test --filter='Builder\|StoreBuilder\|Homepage\|Theme'` on `pos_test` | 765 passed, 0 failed (59 240 assertions) |
+| Full frontend vitest (history texts, i18n parity) | 4571 passed, 3 skipped, 0 failed (592 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` · `vendor/bin/pint` | 0 · 0 (no warnings in changed files) · 0 · passed |
+
+An earlier backend run stopped part way (exit 4, no test output) when the session was interrupted; it was run again in full with the result above.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

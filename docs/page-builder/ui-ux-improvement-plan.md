@@ -38,3 +38,13 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 5. **Benefit:** one gesture to every action of an item, the same list in both places.
 6. **Frontend:** `node-menu.tsx` (`NodeMenuItems`, `NodeContextMenu`), `node-menu-context.ts`, `canvas-app.tsx` listener, `canvas-frame.tsx` `onContextMenu` + `menuPoint`, editor wiring, Layers row handler; mini toolbar ⋯ uses the shared items.
 7. **Backend / database:** none.
+
+### PB4 — Keep the newest 50 published versions (done)
+
+1. **Existing behavior:** every publish stored a full copy forever; *Version history* said "Every publish is kept".
+2. **User difficulty:** none today (local data is small), but a busy shop's history list and storage grow without end.
+3. **Root cause:** no retention for published versions (saved copies already had a limit of 20).
+4. **Improvement (owner decision):** each publish keeps the newest 50 published versions, every named one and the live one; the history text says so and tells people that naming a version keeps it.
+5. **Benefit:** bounded history with a clear way to keep important versions.
+6. **Frontend:** `VERSION_LIMIT` in `publishing-api.ts`; history texts (page and theme) in English and Bangla; an activity label.
+7. **Backend:** `Publishing/BuilderVersionRetention`, called from both publish paths; audited. **Database:** none.

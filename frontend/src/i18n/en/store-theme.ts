@@ -505,7 +505,7 @@ export const storeTheme = {
   'storeTheme.conflict.theirs': 'Load their version',
   'storeTheme.conflict.mine': 'Keep mine',
   'storeTheme.history.title': 'Theme history',
-  'storeTheme.history.description': 'Every publish is kept. Restoring copies a version into your draft; the store changes only when you publish.',
+  'storeTheme.history.description': 'The newest {limit} publishes are kept. Restoring copies a version into your draft; the store changes only when you publish.',
   'storeTheme.history.loading': 'Loading versions',
   'storeTheme.history.loadFailed': 'Could not load the versions',
   'storeTheme.history.empty': 'Nothing published yet. Your first publish appears here.',

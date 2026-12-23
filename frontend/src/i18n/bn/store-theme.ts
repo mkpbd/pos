@@ -499,7 +499,7 @@ export const storeTheme: Translations<typeof en> = {
   'storeTheme.conflict.theirs': 'তাদের সংস্করণ লোড করুন',
   'storeTheme.conflict.mine': 'আমারটি রাখুন',
   'storeTheme.history.title': 'থিমের ইতিহাস',
-  'storeTheme.history.description': 'প্রতিটি পাবলিশ রাখা থাকে। ফিরিয়ে আনলে একটি সংস্করণ আপনার খসড়ায় কপি হয়; পাবলিশ করলেই কেবল স্টোর বদলায়।',
+  'storeTheme.history.description': 'সবশেষ {limit}টি পাবলিশ রাখা থাকে। ফিরিয়ে আনলে একটি সংস্করণ আপনার খসড়ায় কপি হয়; পাবলিশ করলেই কেবল স্টোর বদলায়।',
   'storeTheme.history.loading': 'সংস্করণ লোড হচ্ছে',
   'storeTheme.history.loadFailed': 'সংস্করণগুলো লোড করা যায়নি',
   'storeTheme.history.empty': 'এখনো কিছু পাবলিশ হয়নি। আপনার প্রথম পাবলিশ এখানে দেখাবে।',

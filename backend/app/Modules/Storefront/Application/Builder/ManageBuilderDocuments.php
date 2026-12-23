@@ -9,6 +9,7 @@ use App\Modules\Shared\Application\Support\StaffActor;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Storefront\Application\Builder\Collaboration\BuilderEditLock;
+use App\Modules\Storefront\Application\Builder\Publishing\BuilderVersionRetention;
 use App\Modules\Storefront\Application\Builder\Templates\ManageBuilderTemplates;
 use App\Modules\Storefront\Application\Builder\Templates\StorePageStarters;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
@@ -44,6 +45,7 @@ class ManageBuilderDocuments
         private readonly BuilderReferences $references,
         private readonly StorePageStarters $starters,
         private readonly BuilderEditLock $editLock,
+        private readonly BuilderVersionRetention $retention,
     ) {}
 
     /**
@@ -443,6 +445,8 @@ class ManageBuilderDocuments
             'published_version_id' => $version->id,
             'number' => $version->number,
         ], ['note' => $version->note] + ($via === BuilderVersion::VIA_MANUAL ? [] : ['via' => $via]) + $context);
+        // PB4: the newest published versions (and every named one) are kept.
+        $this->retention->prune($locked);
 
         return $locked;
     }

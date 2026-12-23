@@ -21,6 +21,7 @@ import { translate, useT } from '@/i18n/use-i18n'
 import { formatStoreTime } from './schedule-time'
 import {
   CHECKPOINT_LIMIT,
+  VERSION_LIMIT,
   deleteCheckpoint,
   fetchCompare,
   fetchLiveRender,
@@ -251,7 +252,7 @@ export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersi
             <DialogTitle className="flex items-center gap-2">
               <HistoryIcon className="size-5" aria-hidden /> {t('builderPanels.versions.title')}
             </DialogTitle>
-            <DialogDescription>{t('builderPanels.versions.text')}</DialogDescription>
+            <DialogDescription>{t('builderPanels.versions.text', { limit: String(VERSION_LIMIT) })}</DialogDescription>
           </DialogHeader>
           <VersionTabs activity={activity} tab={tab} onTab={setTab} activityPanel={<ActivityList documentId={documentId} enabled={open && tab === 'activity'} timeZone={timeZone} onShowVersion={showVersion} />}>
           {canManage && <CheckpointForm documentId={documentId} count={checkpoints} flush={flush} />}

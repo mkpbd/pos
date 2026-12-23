@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: keep the newest 50 published versions (PB4)
+
+#### Changed
+- Publishing a page (or a header, footer, popup, global section, store page design, or the theme) now keeps the **newest 50 published versions**. Older ones are removed at that moment, except versions you **named** in *Version history* and the live one. Saved copies (named drafts) are not affected; they keep their own limit of 20.
+- *Version history* says so ("The newest 50 publishes are kept, and so is every version you name…"), in English and Bangla; the theme's history too.
+- The page's activity shows "Removed N old published versions…" when it happens.
+
+#### Notes
+- No database change. Version numbers are never reused. A removed version can no longer be viewed, compared or restored, and page insights stop accepting visitor events sent for its number. Finished reviews and schedules that produced it keep their record (their link to it is cleared).
+- Audited as `storefront.builder_versions_pruned` / `storefront.theme_versions_pruned` with the removed numbers.
+- Pages with a long history are cut back at their next publish.
+
 ### Page builder: right-click menu (PB3)
 
 #### Added

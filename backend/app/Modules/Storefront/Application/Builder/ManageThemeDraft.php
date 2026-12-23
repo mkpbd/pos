@@ -6,6 +6,7 @@ use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Support\StaffActor;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Storefront\Application\Actions\SaveTheme;
+use App\Modules\Storefront\Application\Builder\Publishing\BuilderVersionRetention;
 use App\Modules\Storefront\Application\Queries\CustomFonts;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Storefront\Domain\ThemePresets;
@@ -40,6 +41,7 @@ class ManageThemeDraft
         private readonly SaveTheme $save,
         private readonly AuditTrail $audit,
         private readonly CustomFonts $fonts,
+        private readonly BuilderVersionRetention $retention,
     ) {}
 
     /**
@@ -176,6 +178,8 @@ class ManageThemeDraft
             'published_version_id' => $version->id,
             'number' => $version->number,
         ], ['note' => $version->note] + ($via === BuilderVersion::VIA_MANUAL ? [] : ['via' => $via]) + $context);
+        // PB4: the newest published versions (and every named one) are kept.
+        $this->retention->prune($document, 'storefront.theme_versions_pruned');
 
         return $document->load('publishedVersion');
     }

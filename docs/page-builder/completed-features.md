@@ -23,4 +23,10 @@
 - The mini toolbar ⋯ menu now renders the same shared item list (`node-menu.tsx`).
 - Frontend only; one additive canvas message (`context-menu`).
 
+## PB4 — Keep the newest 50 published versions (2026-12-23)
+
+- Decided with the owner: automatic retention. Each publish keeps the newest 50 published versions of that page (or the theme), every named version and the live one; older ones are removed and audited.
+- Version history says so in English and Bangla; the activity log shows the removal.
+- No database change; saved copies keep their own limit of 20.
+
 Earlier builder phases (B1–B24d) are listed in [STORE_BUILDER_PLAN.md](../ecommerce/STORE_BUILDER_PLAN.md).

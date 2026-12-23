@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useThemeVersionsQuery, type ThemeVersion } from '@/features/storefront/api'
 import { useI18n, useT } from '@/i18n/use-i18n'
+import { VERSION_LIMIT } from '@/features/store-builder/publishing-api'
 import { PublishWhenFields } from '@/features/store-builder/publishing/publish-when'
 import { usePublishWhen, type PublishLater } from '@/features/store-builder/publishing/use-publish-when'
 
@@ -129,7 +130,7 @@ export function ThemeVersionsDialog({ open, onOpenChange, liveNumber, canRestore
             <DialogTitle className="flex items-center gap-2">
               <HistoryIcon className="size-5" aria-hidden /> {t('storeTheme.history.title')}
             </DialogTitle>
-            <DialogDescription>{t('storeTheme.history.description')}</DialogDescription>
+            <DialogDescription>{t('storeTheme.history.description', { limit: String(VERSION_LIMIT) })}</DialogDescription>
           </DialogHeader>
           {versions.isPending ? (
             <LoadingState rows={3} label={t('storeTheme.history.loading')} />

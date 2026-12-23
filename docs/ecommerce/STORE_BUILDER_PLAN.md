@@ -755,3 +755,12 @@ Original questions:
 - **Items:** `NodeMenuItems` (`node-menu.tsx`) is the mini toolbar ⋯ list; `full` adds the toolbar's buttons as items (edit text, replace picture, move / duplicate, column earlier / later / add) and Delete last. *Show until…* opens `ShowUntilPanel` in a popover at the same point.
 - **Not done (YAGNI):** a group menu for several selected items (the group toolbar has those actions); a right-click menu in the phone editor.
 - **Tests:** `pb3-node-menu.test.tsx` (canvas right-click selects one and lists the actions, Delete asks, Duplicate, Esc, section items, Layers row, Show until, menu key), `canvas.test.tsx` (message read, posted on right-click, suppressed outside nodes, keys forwarded).
+
+### As built — PB4 version retention (2026-12-23)
+
+- **Decision (owner, 2026-12-23):** automatic; keep the newest 50 published versions per document, plus every named version and the live one.
+- **How:** `Publishing/BuilderVersionRetention::prune()` runs at the end of `ManageBuilderDocuments::publishLocked` (manual, scheduled and review publishes) and `ManageThemeDraft::publishSettings`, inside the publish transaction (document row locked for pages). It finds the 51st newest version number and deletes the unnamed, non-live versions at or below it. Checkpoints are not touched.
+- **Effects:** FKs from `builder_reviews.version_id` / `builder_schedules.version_id` are SET NULL; page insights (`BuilderInsightDocuments`) drop events for removed numbers; media / blog / banner usage no longer counts removed versions (so files only they used can be deleted).
+- **Audit / activity:** `storefront.builder_versions_pruned` (`old_values: {numbers, count}`, `context: {kept: 50}`), shown in the activity as "Removed N old published versions…"; theme: `storefront.theme_versions_pruned`.
+- **Measured before:** local `pos` DB 53 versions, 88 kB of content (largest document 9 versions, ~2 kB each).
+- **Tests:** `BuilderVersionRetentionPb4Test` (named and live kept, numbers not reused, review link cleared, checkpoint kept, removed id 404, activity text; long history cut at once, other documents and organizations untouched; theme).

@@ -136,6 +136,9 @@ export const VERSION_NAME_MAX = 80
 /** Checkpoints kept per document (the oldest unnamed go first; all named → 422 CHECKPOINT_LIMIT). */
 export const CHECKPOINT_LIMIT = 20
 
+/** PB4: published versions kept per document (older ones go after a publish, except named ones and the live one). */
+export const VERSION_LIMIT = 50
+
 export const publishingKeys = {
   versions: (id: string) => ['store-builder', 'documents', id, 'versions', 'with-checkpoints'] as const,
   render: (id: string, versionId: string) => ['store-builder', 'documents', id, 'versions', versionId, 'render'] as const,
