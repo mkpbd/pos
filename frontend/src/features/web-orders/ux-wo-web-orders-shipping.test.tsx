@@ -213,14 +213,16 @@ describe('Bulk confirm asks once first (UX-WO-04)', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select all orders on this page' }))
     const toolbar = screen.getByRole('toolbar', { name: 'Selected orders' })
-    await user.click(within(toolbar).getByRole('button', { name: 'Confirm (2)' }))
+    await user.click(within(toolbar).getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Confirm (2)' }))
     let ask = await screen.findByRole('alertdialog', { name: 'Confirm 2 orders?' })
     expect(ask).toHaveTextContent('Only orders whose customers you have spoken with')
     await user.click(within(ask).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(sent).toEqual([])
 
-    await user.click(within(toolbar).getByRole('button', { name: 'Confirm (2)' }))
+    await user.click(within(toolbar).getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Confirm (2)' }))
     ask = await screen.findByRole('alertdialog', { name: 'Confirm 2 orders?' })
     await user.click(within(ask).getByRole('button', { name: 'Confirm 2' }))
     await waitFor(() => expect(sent).toEqual([{ ids: ['wo-1', 'wo-2'] }]))

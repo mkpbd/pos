@@ -282,7 +282,8 @@ describe('web orders list', () => {
     // Only held orders are confirmed; "Confirm" counts them.
     await user.click(screen.getByRole('checkbox', { name: 'Select all orders on this page' }))
     const toolbar = screen.getByRole('toolbar', { name: 'Selected orders' })
-    await user.click(within(toolbar).getByRole('button', { name: 'Confirm (2)' }))
+    await user.click(within(toolbar).getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Confirm (2)' }))
     // UX-WO-04: the batch asks once first.
     await user.click(within(await screen.findByRole('alertdialog', { name: 'Confirm 2 orders?' })).getByRole('button', { name: 'Confirm 2' }))
     const dialog = await screen.findByRole('dialog', { name: 'Confirm orders' })

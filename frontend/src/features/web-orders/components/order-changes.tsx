@@ -1,7 +1,26 @@
-import { Fragment, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { BanIcon, Loader2Icon, MoreHorizontalIcon, PackageIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowUpRightIcon,
+  BanIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  HandCoinsIcon,
+  Loader2Icon,
+  MoreHorizontalIcon,
+  PackageCheckIcon,
+  PackageIcon,
+  PanelRightIcon,
+  PencilIcon,
+  PhoneCallIcon,
+  PrinterIcon,
+  StoreIcon,
+  Trash2Icon,
+  TruckIcon,
+  Undo2Icon,
+  type LucideIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -10,19 +29,23 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Textarea } from '@/components/ui/textarea'
+import { useCan } from '@/features/auth/use-auth'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import {
-  useBulkProcessMutation,
   useBulkReasonMutation,
   useDeleteOrderPermanentlyMutation,
   useOrderPurgeCheckQuery,
+  useWebOrderQuery,
   webOrderKeys,
   type BulkReasonAction,
   type BulkResult,
+  type WebOrderAction,
+  type WebOrderRow,
 } from '@/features/web-orders/api'
-import { bulkChangeErrorLabel, bulkErrorLabel, rowChanges, type RowChange } from '@/features/web-orders/orders'
+import { OrderActionDialog } from '@/features/web-orders/components/order-action-dialog'
+import { actionLabel, bulkChangeErrorLabel, orderMenuSteps, printPath, type MenuStep } from '@/features/web-orders/orders'
 import { errorMessage } from '@/i18n/api-errors'
-import { useT } from '@/i18n/use-i18n'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 
@@ -184,78 +207,153 @@ export function DeleteOrderDialog({ order, onClose, onDeleted }: { order: OrderR
   )
 }
 
-const CHANGE_ICONS: Record<RowChange, typeof PackageIcon> = { process: PackageIcon, back_to_pending: Undo2Icon, cancel: BanIcon, delete: Trash2Icon }
+const STEP_ICONS: Record<MenuStep, LucideIcon> = {
+  confirm: PhoneCallIcon,
+  confirm_payment: CheckIcon,
+  process: PackageIcon,
+  ship: TruckIcon,
+  ready: StoreIcon,
+  deliver: PackageCheckIcon,
+  record_cod_payment: HandCoinsIcon,
+  back_to_pending: Undo2Icon,
+  cancel: BanIcon,
+  edit: PencilIcon,
+}
+
+/** A menu entry that cannot be used now: greyed, with the reason under its name. */
+function BlockedItem({ icon: Icon, label, reason }: { icon: LucideIcon; label: string; reason: string }) {
+  return (
+    <DropdownMenuItem disabled className="items-start" title={reason}>
+      <Icon className="mt-0.5" />
+      <span className="flex flex-col">
+        <span>{label}</span>
+        <span className="max-w-64 text-xs text-muted-foreground">{reason}</span>
+      </span>
+    </DropdownMenuItem>
+  )
+}
+
+type RowMenuProps = {
+  row: Pick<WebOrderRow, 'id' | 'number' | 'status' | 'fulfilment'>
+  /** What the order page needs to come back to the list. */
+  listState?: unknown
+  onQuickView: (id: string) => void
+}
 
 /**
- * WO1: a list row's ⋯ menu: Start processing, Back to pending, Cancel (unpaid) and Delete permanently
- * (cancelled). Renders nothing when the row offers none of them.
+ * WO1/WO2: a list row's ⋯ menu: open or quick-view the order, every step the order page offers
+ * (loaded with the order when the menu opens; the main steps not reached yet are greyed with the
+ * reason), edit, print, and delete for good (cancelled orders). Each step opens the order page's
+ * own dialog, so the same checks, refunds and safe retries apply; the list updates by itself.
  */
-export function OrderRowMenu({ row }: { row: OrderRef & Parameters<typeof rowChanges>[0] }) {
-  const t = useT()
-  const changes = rowChanges(row)
-  const process = useBulkProcessMutation()
-  const idempotency = useIdempotencyKey()
-  const [asking, setAsking] = useState<BulkReasonAction | null>(null)
+export function OrderRowMenu({ row, listState, onQuickView }: RowMenuProps) {
+  const { t } = useI18n()
+  const can = useCan()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  // Loaded on first opening and kept, so a dialog keeps its order after the menu closes.
+  const [wanted, setWanted] = useState(false)
+  const detail = useWebOrderQuery(wanted ? row.id : undefined)
+  const [action, setAction] = useState<WebOrderAction | null>(null)
   const [deleting, setDeleting] = useState(false)
-  if (changes.length === 0) return null
+  const order = detail.data
+  const steps = order ? orderMenuSteps(order, { manage: can('web_orders.manage'), edit: can('web_orders.edit'), refund: can('web_orders.refund') }) : []
+  const fulfilment = order?.fulfilment ?? row.fulfilment
 
-  const startProcessing = () => {
-    if (process.isPending) return
-    const orderIds = [row.id]
-    process.mutate(
-      { orderIds, idempotencyKey: idempotency.keyFor({ process: orderIds }) },
-      {
-        onSuccess: (results) => {
-          idempotency.settle()
-          const r = results[0]
-          if (r?.ok) toast.success(t('webOrders.do.process.success', { number: row.number }))
-          else toast.error(t('webOrders.bulk.notChanged', { reason: bulkErrorLabel(r?.error_code, r?.message) }))
-        },
-        onError: (e) => {
-          idempotency.settle(e)
-          toast.error(errorMessage(e))
-        },
-      },
-    )
-  }
-
-  const answered = (action: BulkReasonAction) => (results: BulkResult[]) => {
-    setAsking(null)
-    const r = results[0]
-    if (r?.ok) toast.success(action === 'cancel' ? t('webOrders.do.cancel.success', { number: row.number }) : t('webOrders.do.backToPending.success', { number: row.number }))
-    else toast.error(t('webOrders.bulk.notChanged', { reason: bulkChangeErrorLabel(r?.error_code, r?.message) }))
-  }
-
-  const label = (c: RowChange) => (c === 'delete' ? t('webOrders.purge.button') : t(`webOrders.action.${c}`))
-  const run = (c: RowChange) => {
-    if (c === 'process') startProcessing()
-    else if (c === 'delete') setDeleting(true)
-    else setAsking(c === 'cancel' ? 'cancel' : 'back-to-pending')
+  const pick = (step: MenuStep) => {
+    if (step === 'edit') void navigate(`/web-orders/${row.id}/edit`, { state: listState })
+    else setAction(step)
   }
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={(o) => { setOpen(o); if (o) setWanted(true) }}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={t('webOrders.rowMenu', { number: row.number })} title={t('webOrders.rowMenu', { number: row.number })} disabled={process.isPending}>
-            {process.isPending ? <Loader2Icon className="animate-spin" /> : <MoreHorizontalIcon />}
+          <Button variant="ghost" size="icon-sm" aria-label={t('webOrders.rowMenu', { number: row.number })} title={t('webOrders.rowMenu', { number: row.number })}>
+            <MoreHorizontalIcon />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-max">
-          {changes.map((c, i) => {
-            const Icon = CHANGE_ICONS[c]
-            const risky = c === 'cancel' || c === 'delete'
-            return (
-              <Fragment key={c}>
-                {risky && i > 0 && !(c === 'delete' && changes[i - 1] === 'cancel') && <DropdownMenuSeparator />}
-                <DropdownMenuItem variant={risky ? 'destructive' : 'default'} onSelect={() => run(c)}><Icon /> {label(c)}</DropdownMenuItem>
-              </Fragment>
+        <DropdownMenuContent align="end" className="w-max min-w-52">
+          <DropdownMenuItem asChild>
+            <Link to={`/web-orders/${row.id}`} state={listState}><ArrowUpRightIcon /> {t('webOrders.menu.open')}</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onQuickView(row.id)}><PanelRightIcon /> {t('webOrders.menu.quickView')}</DropdownMenuItem>
+          {detail.isPending ? (
+            <DropdownMenuItem disabled><Loader2Icon className="animate-spin" /> {t('webOrders.menu.loading')}</DropdownMenuItem>
+          ) : detail.error ? (
+            <DropdownMenuItem disabled className="text-destructive">{errorMessage(detail.error)}</DropdownMenuItem>
+          ) : (
+            steps.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                {steps.map(({ step, blocked }) => {
+                  const Icon = STEP_ICONS[step]
+                  const label = step === 'edit' ? t('webOrders.detail.edit') : actionLabel(step, fulfilment)
+                  if (blocked) return <BlockedItem key={step} icon={Icon} label={label} reason={blocked} />
+                  return (
+                    <DropdownMenuItem key={step} variant={step === 'cancel' ? 'destructive' : 'default'} onSelect={() => pick(step)}>
+                      <Icon /> {label}
+                    </DropdownMenuItem>
+                  )
+                })}
+              </>
             )
-          })}
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void navigate(printPath([row.id], 'packing_slip'))}><PrinterIcon /> {t('webOrders.menu.packingSlip')}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void navigate(printPath([row.id], 'invoice'))}><PrinterIcon /> {t('webOrders.menu.invoice')}</DropdownMenuItem>
+          {row.status === 'cancelled' && can('web_orders.manage') && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><Trash2Icon /> {t('webOrders.purge.button')}</DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {asking && <ReasonDialog action={asking} orders={[row]} onClose={() => setAsking(null)} onDone={answered(asking)} />}
+      {action && order && <OrderActionDialog key={action} order={order} action={action} onClose={() => setAction(null)} />}
       <DeleteOrderDialog order={deleting ? row : null} onClose={() => setDeleting(false)} onDeleted={() => setDeleting(false)} />
     </>
+  )
+}
+
+/** WO2: the steps the selected orders' Actions menu offers. */
+export type BulkStep = 'confirm' | 'process' | 'pickup' | 'back_to_pending' | 'cancel'
+const BULK_STEPS: BulkStep[] = ['confirm', 'process', 'pickup', 'back_to_pending', 'cancel']
+const BULK_ICONS: Record<BulkStep, LucideIcon> = { confirm: PhoneCallIcon, process: PackageIcon, pickup: TruckIcon, back_to_pending: Undo2Icon, cancel: BanIcon }
+const BULK_LABELS = {
+  confirm: 'webOrders.bulk.confirmButton',
+  process: 'webOrders.bulkMenu.process',
+  pickup: 'webOrders.pickup.button',
+  back_to_pending: 'webOrders.bulk.pendingButton',
+  cancel: 'webOrders.bulk.cancelButton',
+} as const
+
+/**
+ * WO2: one Actions menu for the selected orders: each step with the number of selected orders it can
+ * take; a step none of them can take is greyed with why. `pickup` only with an API-linked courier.
+ */
+export function BulkActionsMenu({ ids, canPickup, busy, onStep }: { ids: Record<BulkStep, string[]>; canPickup: boolean; busy: boolean; onStep: (step: BulkStep) => void }) {
+  const t = useT()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" disabled={busy}>
+          {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />} {t('webOrders.bulkMenu.button')} <ChevronDownIcon data-icon="inline-end" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-max min-w-56">
+        {BULK_STEPS.filter((s) => s !== 'pickup' || canPickup).map((step) => {
+          const count = ids[step].length
+          const Icon = BULK_ICONS[step]
+          const label = t(BULK_LABELS[step], { count })
+          if (count === 0) return <BlockedItem key={step} icon={Icon} label={label} reason={t(`webOrders.bulkMenu.none.${step}`)} />
+          return (
+            <DropdownMenuItem key={step} variant={step === 'cancel' ? 'destructive' : 'default'} onSelect={() => onStep(step)}>
+              <Icon /> {label}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Loader2Icon, TruckIcon } from 'lucide-react'
+import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -58,20 +58,20 @@ export function CourierPickupResultDialog({ courier, results, onClose }: { couri
 type Props = {
   /** The selected orders a pickup request can take (pickupRequestIds in orders.ts). */
   ids: string[]
+  onClose: () => void
   onDone: (courier: string, results: CourierBookingResult[]) => void
 }
 
 /**
  * SHIP1: "Send to courier" for the selected processing orders: books each one with an API-linked
- * courier (Steadfast, Pathao) and ships it. Shown only when such a courier exists. Selections above the
+ * courier (Steadfast, Pathao) and ships it. Offered only when such a courier exists. Selections above the
  * server's limit go in batches of 20, one after another, so every order reports back.
+ * WO2: opened from the selected orders' Actions menu.
  */
-export function CourierPickupButton({ ids, onDone }: Props) {
+export function CourierPickupDialog({ ids, onClose, onDone }: Props) {
   const t = useT()
-  const couriers = useCouriersQuery()
-  const options = bookableCouriers(couriers.data)
+  const options = bookableCouriers(useCouriersQuery().data)
   const book = useBulkCourierBookingMutation()
-  const [open, setOpen] = useState(false)
   const [courierId, setCourierId] = useState('')
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const chosen = options.find((c) => c.id === courierId) ?? (options.length === 1 ? options[0] : undefined)
@@ -94,19 +94,11 @@ export function CourierPickupButton({ ids, onDone }: Props) {
     } finally {
       setProgress(null)
     }
-    if (results.length > 0) {
-      setOpen(false)
-      onDone(chosen.name, results)
-    }
+    if (results.length > 0) onDone(chosen.name, results)
   }
 
   return (
-    <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <TruckIcon data-icon="inline-start" /> {t('webOrders.pickup.button', { count: ids.length })}
-      </Button>
-      {open && (
-        <Dialog open onOpenChange={(o) => { if (!o && !busy) setOpen(false) }}>
+        <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose() }}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('webOrders.pickup.title', { count: ids.length })}</DialogTitle>
@@ -127,7 +119,7 @@ export function CourierPickupButton({ ids, onDone }: Props) {
             )}
             {progress && <p role="status" className="text-sm text-muted-foreground">{t('webOrders.pickup.progress', { done: progress.done, total: progress.total })}</p>}
             <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>{t('common.back')}</Button>
+              <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.back')}</Button>
               <Button onClick={() => void send()} disabled={busy || !chosen}>
                 {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
                 {t('webOrders.pickup.submit')}
@@ -135,7 +127,5 @@ export function CourierPickupButton({ ids, onDone }: Props) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      )}
-    </>
   )
 }

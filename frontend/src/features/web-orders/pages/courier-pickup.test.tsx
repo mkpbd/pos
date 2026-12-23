@@ -65,7 +65,8 @@ describe('pickup requests (SHIP1)', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select all orders on this page' }))
     const toolbar = screen.getByRole('toolbar', { name: 'Selected orders' })
-    await user.click(within(toolbar).getByRole('button', { name: 'Send to courier (2)' }))
+    await user.click(within(toolbar).getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Send to courier (2)' }))
     const dialog = await screen.findByRole('dialog', { name: 'Send 2 orders to the courier' })
     expect(dialog).toHaveTextContent('Courier: Steadfast')
     await user.click(within(dialog).getByRole('button', { name: 'Send pickup request' }))
@@ -92,7 +93,9 @@ describe('pickup requests (SHIP1)', () => {
     renderRoutes(routes, '/web-orders')
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select all orders on this page' }))
-    expect(within(screen.getByRole('toolbar', { name: 'Selected orders' })).queryByRole('button', { name: /Send to courier/ })).not.toBeInTheDocument()
+    await user.click(within(screen.getByRole('toolbar', { name: 'Selected orders' })).getByRole('button', { name: 'Actions' }))
+    expect(screen.getByRole('menuitem', { name: /Start processing/ })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Send to courier/ })).not.toBeInTheDocument()
   })
 
   it('ships one order as a pickup request when the courier is API-linked', async () => {

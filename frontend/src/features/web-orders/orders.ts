@@ -1,4 +1,4 @@
-import { BULK_MAX, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
+import { BULK_MAX, WEB_ORDER_ACTIONS, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
 import { errorMessage, hasErrorMessage } from '@/i18n/api-errors'
 import { en } from '@/i18n/en'
 import { methodLabel } from '@/i18n/labels'
@@ -280,6 +280,68 @@ export function rowChanges(row: Pick<WebOrderRow, 'status' | 'payment_status'>):
 export function changeableIds(selected: string[], rows: Pick<WebOrderRow, 'id' | 'status' | 'payment_status'>[], change: RowChange): string[] {
   const fit = new Set(rows.filter((r) => rowChanges(r).includes(change)).map((r) => r.id))
   return selected.filter((id) => fit.has(id))
+}
+
+// ── WO2: a row's menu of steps ───────────────────────────────────────────────
+
+/** A step in a row's menu: the order page's actions, plus `edit` (web_orders.edit). */
+export type MenuStep = WebOrderAction | 'edit'
+export type MenuEntry = { step: MenuStep; blocked: string | null }
+
+/** Where each status stands on the way to delivery (-1 = off the way). */
+const STAGE: Record<WebOrderStatus, number> = { pending_payment: 0, pending_confirmation: 0, confirmed: 1, processing: 2, shipped: 3, delivered: 4, cancelled: -1, failed: -1 }
+/** The status each main step starts from. */
+const STEP_STAGE: Partial<Record<WebOrderAction, number>> = { process: 1, ship: 2, ready: 2, deliver: 3 }
+
+type MenuOrder = Pick<WebOrder, 'status' | 'fulfilment' | 'allowed_actions' | 'payment_status'>
+
+function notYet(order: MenuOrder): string {
+  if (order.status === 'pending_payment') return translate('webOrders.why.awaitingPayment')
+  if (order.status === 'pending_confirmation') return translate('webOrders.why.confirmFirst')
+  if (order.status === 'confirmed') return translate('webOrders.why.processFirst')
+  return translate(order.fulfilment === 'pickup' ? 'webOrders.why.readyFirst' : 'webOrders.why.shipFirst')
+}
+
+function cancelBlocked(order: MenuOrder, canRefund: boolean): string {
+  if (order.status === 'shipped') return translate('webOrders.why.shipped')
+  if (order.payment_status !== 'unpaid' && !canRefund) return translate('webOrders.why.refundPermission')
+  return translate('webOrders.why.notNow')
+}
+
+/**
+ * WO2: the steps a row's menu offers for an order (its full view): the ones the server allows, and
+ * while the order is still on its way, the main steps it has not reached (greyed, with the reason).
+ */
+export function orderMenuSteps(order: MenuOrder, can: { manage: boolean; edit: boolean; refund: boolean }): MenuEntry[] {
+  const out: MenuEntry[] = []
+  const stage = STAGE[order.status]
+  const open = stage >= 0 && stage < 4
+  if (can.manage) {
+    for (const step of WEB_ORDER_ACTIONS) {
+      if (step === (order.fulfilment === 'pickup' ? 'ship' : 'ready')) continue
+      if (order.allowed_actions.includes(step)) out.push({ step, blocked: null })
+      else if (!open) continue
+      else if (STEP_STAGE[step] !== undefined && stage < STEP_STAGE[step]!) out.push({ step, blocked: notYet(order) })
+      else if (step === 'deliver' && order.status === 'shipped') out.push({ step, blocked: translate('webOrders.why.parcelBack') })
+      else if (step === 'cancel') out.push({ step, blocked: cancelBlocked(order, can.refund) })
+    }
+  }
+  if (can.edit) {
+    if (order.allowed_actions.includes('edit')) out.push({ step: 'edit', blocked: null })
+    else if (open) out.push({ step: 'edit', blocked: translate('webOrders.why.edit') })
+  }
+  return out
+}
+
+/** WO2: the selected orders each bulk step can take, from the rows on the page. */
+export function bulkStepIds(selected: string[], rows: Pick<WebOrderRow, 'id' | 'status' | 'payment_status' | 'fulfilment'>[]) {
+  return {
+    confirm: selected.filter((id) => rows.some((r) => r.id === id && r.status === 'pending_confirmation')),
+    process: changeableIds(selected, rows, 'process'),
+    pickup: pickupRequestIds(selected, rows),
+    back_to_pending: changeableIds(selected, rows, 'back_to_pending'),
+    cancel: changeableIds(selected, rows, 'cancel'),
+  }
 }
 
 /** WO1: why an order of a bulk cancel / back to pending was not changed. */

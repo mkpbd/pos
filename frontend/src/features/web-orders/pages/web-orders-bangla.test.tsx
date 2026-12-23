@@ -50,10 +50,13 @@ describe('Web orders in Bangla (BN2a)', () => {
     expect(row).toHaveTextContent('৳1,560.00')
     expect(englishLeftovers(screenText(screen.getByRole('main')))).toEqual([])
 
-    await user.click(screen.getByRole('checkbox', { name: 'WEB-000001 বাছাই করুন' }))
+    await user.click(screen.getByRole('checkbox', { name: 'WEB-000002 বাছাই করুন' }))
     const toolbar = screen.getByRole('toolbar', { name: 'বাছাই করা অর্ডার' })
     expect(englishLeftovers(screenText(toolbar))).toEqual([])
-    await user.click(within(toolbar).getByRole('button', { name: 'প্রসেসিং-এ নিন' }))
+    // WO2: the steps sit in one "কাজ" menu, in Bangla too.
+    await user.click(within(toolbar).getByRole('button', { name: 'কাজ' }))
+    expect(englishLeftovers(screenText(screen.getByRole('menu')))).toEqual([])
+    await user.click(screen.getByRole('menuitem', { name: 'প্রসেসিং শুরু (1)' }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(bn['errors.PAYMENT_CLAIM_PENDING']))
   })
 

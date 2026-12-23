@@ -148,8 +148,7 @@ describe('web orders board', () => {
         if (keys.length === 1) return fail(503, 'SERVICE_UNAVAILABLE', 'Try again')
         return ok([
           { id: 'wo-1', number: 'WEB-000001', ok: true },
-          { id: 'wo-2', number: 'WEB-000002', ok: true },
-          { id: 'wo-3', number: 'WEB-000003', ok: false, error_code: 'INVALID_STATUS_TRANSITION' },
+          { id: 'wo-2', number: 'WEB-000002', ok: false, error_code: 'INVALID_STATUS_TRANSITION' },
         ])
       },
     })
@@ -158,21 +157,27 @@ describe('web orders board', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Select all orders on this page' }))
     const toolbar = screen.getByRole('toolbar', { name: 'Selected orders' })
     expect(toolbar).toHaveTextContent('3 selected')
-    await user.click(within(toolbar).getByRole('button', { name: 'Mark processing' }))
+    // WO2: one Actions menu; each step counts the selected orders it can take.
+    await user.click(within(toolbar).getByRole('button', { name: 'Actions' }))
+    expect(screen.getByRole('menuitem', { name: /Confirm \(0\)/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: /Confirm \(0\)/ })).toHaveTextContent('None of them is awaiting confirmation')
+    await user.click(screen.getByRole('menuitem', { name: 'Start processing (2)' }))
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('Try again'))
-    await user.click(within(toolbar).getByRole('button', { name: 'Mark processing' }))
+    await user.click(within(toolbar).getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Start processing (2)' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Mark processing' })
     expect(keys).toHaveLength(2)
     expect(keys[0]).toBe(keys[1])
-    expect(body).toEqual({ order_ids: ['wo-1', 'wo-2', 'wo-3'] })
-    expect(dialog).toHaveTextContent('2 orders moved to Processing; 1 not changed.')
+    // Only the confirmed ones are sent.
+    expect(body).toEqual({ order_ids: ['wo-1', 'wo-2'] })
+    expect(dialog).toHaveTextContent('1 order moved to Processing; 1 not changed.')
     const results = within(dialog).getAllByRole('listitem')
-    expect(results[2]).toHaveTextContent('WEB-000003')
-    expect(results[2]).toHaveTextContent('Not changed: not confirmed')
+    expect(results[1]).toHaveTextContent('WEB-000002')
+    expect(results[1]).toHaveTextContent('Not changed: not confirmed')
     await user.click(within(dialog).getByRole('button', { name: 'Done' }))
-    // The refused order stays selected for a second look.
-    expect(screen.getByRole('toolbar', { name: 'Selected orders' })).toHaveTextContent('1 selected')
+    // The refused order (and the one not sent) stay selected for a second look.
+    expect(screen.getByRole('toolbar', { name: 'Selected orders' })).toHaveTextContent('2 selected')
   })
 
   it('opens the print view for the selected orders; viewers cannot bulk-process', async () => {
@@ -188,7 +193,7 @@ describe('web orders board', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Select WEB-000002' }))
     await user.click(screen.getByRole('checkbox', { name: 'Select WEB-000001' }))
     const toolbar = screen.getByRole('toolbar', { name: 'Selected orders' })
-    expect(within(toolbar).queryByRole('button', { name: 'Mark processing' })).not.toBeInTheDocument()
+    expect(within(toolbar).queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument()
     await user.click(within(toolbar).getByRole('button', { name: 'Print invoices' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/web-orders/print'))
     expect(router.state.location.search).toBe('?ids=wo-2%2Cwo-1&kind=invoice')

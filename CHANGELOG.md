@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders: every step from the list, one Actions menu, quick view (WO2)
+
+#### Added
+- **A row's ⋯ menu offers what the order page offers**: *Open order*, *Quick view*, then the order's steps: Confirm, Confirm payment, Start processing, Ship (or Ready for pickup), Mark delivered, Record COD payment, Back to pending, Cancel order (a paid one with its refund), *Edit order*, *Print packing slip / invoice*, and *Delete permanently* for a cancelled order. The menu loads the order when it opens. While the order is on its way, the main steps it has not reached show greyed with why ("Start processing first", "It is with the courier already", "It is paid: cancelling refunds it, which needs the refund permission"). Each step opens the order page's own dialog, so the same checks, refunds, courier pickup requests and safe retries apply. The list shows the new status without a reload; tab, filters, search and page stay.
+- **Quick view**: a side drawer with the order's items, totals, customer, delivery, payments and history, and the same step buttons, *Edit order* and *Open order*. The list stays where it was.
+
+#### Changed
+- **Selected orders: one Actions menu** instead of a row of buttons: *Confirm (n)*, *Start processing (n)*, *Send to courier (n)* (with an API-linked courier), *Back to pending (n)*, *Cancel (n)*. Each counts the selected orders it can take and sends only those; a step none of them can take is greyed with why ("None of them is confirmed"). Before, *Mark processing* sent every selected order and the server refused the ones that were not confirmed. Pick list, the print buttons and Clear selection stay as buttons.
+- Viewers (no `web_orders.manage`) get *Open order*, *Quick view* and the print entries in a row's menu.
+
+#### Notes
+- Frontend only: no API or database change; the steps use the existing endpoints. Tests: `wo1-order-changes.test.tsx` and the board, COD check, courier pickup and Bangla tests (updated for the Actions menu); the e2e spec `web-orders-admin.spec.ts` is updated, not run.
+
 ### Page builder: buttons that can't be used yet still say what they are (R11)
 
 #### Fixed

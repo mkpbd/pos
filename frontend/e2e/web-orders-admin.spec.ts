@@ -200,7 +200,9 @@ test('works the board: status tabs, bulk Mark processing with per-order results,
   const toolbar = page.getByRole('toolbar', { name: 'Selected orders' })
   await expect(toolbar).toContainText('2 selected')
   const bulk = page.waitForRequest((r: Request) => r.url().endsWith('/api/v1/web-orders/bulk/process'))
-  await toolbar.getByRole('button', { name: 'Mark processing' }).click()
+  // WO2: the bulk steps sit in one Actions menu, each with its count.
+  await toolbar.getByRole('button', { name: 'Actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Start processing (2)' }).click()
   const request = await bulk
   expect(request.postDataJSON()).toEqual({ order_ids: ['wo-1', 'wo-2'] })
   expect(request.headers()['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/)

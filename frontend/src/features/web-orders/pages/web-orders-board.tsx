@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BanIcon, BanknoteIcon, Loader2Icon, MegaphoneIcon, PackageIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, Undo2Icon, XIcon } from 'lucide-react'
+import { BanknoteIcon, MegaphoneIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -20,15 +20,14 @@ import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCouriersQuery, useDistrictsQuery } from '@/features/shipping/api'
-import { sortCouriers } from '@/features/shipping/shipping'
+import { bookableCouriers, sortCouriers } from '@/features/shipping/shipping'
 import { useBulkProcessMutation, useWebOrdersQuery, type BulkReasonAction, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
 import {
   boardTabCount,
   boardTabLabel,
   bulkErrorLabel,
-  pickupRequestIds,
+  bulkStepIds,
   bulkSummary,
-  changeableIds,
   filtersFromSearchParams,
   filtersToSearchParams,
   formatDateTime,
@@ -44,12 +43,12 @@ import {
   type WebOrderFilters,
   visibleBoardTabs,
 } from '@/features/web-orders/orders'
-import { BulkConfirmButton, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
-import { CourierPickupButton, CourierPickupResultDialog } from '@/features/web-orders/components/courier-pickup'
-import { ChangeResultDialog, OrderRowMenu, ReasonDialog } from '@/features/web-orders/components/order-changes'
+import { BulkConfirmDialog, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
+import { CourierPickupDialog, CourierPickupResultDialog } from '@/features/web-orders/components/courier-pickup'
+import { BulkActionsMenu, ChangeResultDialog, OrderRowMenu, ReasonDialog, type BulkStep } from '@/features/web-orders/components/order-changes'
+import { OrderQuickView } from '@/features/web-orders/components/order-quick-view'
 import { PickListButton } from '@/features/web-orders/components/pick-list'
 import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
-import { confirmableIds } from '@/features/web-orders/risk'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
@@ -142,6 +141,9 @@ export function WebOrdersPage() {
   // WO1: the bulk cancel / back to pending asked for (with its reason) and its outcome.
   const [asking, setAsking] = useState<BulkReasonAction | null>(null)
   const [changeResults, setChangeResults] = useState<{ action: BulkReasonAction; results: BulkResult[] } | null>(null)
+  // WO2: the bulk step whose dialog is open, and the order shown in the quick view.
+  const [bulkStep, setBulkStep] = useState<'confirm' | 'pickup' | null>(null)
+  const [quickView, setQuickView] = useState<string | null>(null)
 
   // Selection belongs to one page of one list: changing the tab, a filter or the page starts over.
   const listKey = JSON.stringify(params)
@@ -162,9 +164,9 @@ export function WebOrdersPage() {
 
   const toggle = (row: WebOrderRow, on: boolean) => setSelected(on ? [...selected, row.id] : selected.filter((id) => id !== row.id))
 
-  const markProcessing = () => {
-    if (bulk.isPending || selected.length === 0) return
-    const orderIds = [...selected]
+  const markProcessing = (ids: string[]) => {
+    if (bulk.isPending || ids.length === 0) return
+    const orderIds = [...ids]
     bulk.mutate(
       { orderIds, idempotencyKey: idempotency.keyFor({ orderIds }) },
       {
@@ -182,9 +184,15 @@ export function WebOrdersPage() {
     )
   }
 
-  const pendingIds = changeableIds(selected, rows, 'back_to_pending')
-  const cancelIds = changeableIds(selected, rows, 'cancel')
-  const askingIds = asking === 'cancel' ? cancelIds : pendingIds
+  const stepIds = bulkStepIds(selected, rows)
+  const askingIds = asking === 'cancel' ? stepIds.cancel : stepIds.back_to_pending
+  const dropDone = (res: BulkResult[]) => setSelected(selected.filter((id) => !res.some((r) => r.id === id && r.ok)))
+  const runStep = (step: BulkStep) => {
+    if (step === 'process') markProcessing(stepIds.process)
+    else if (step === 'back_to_pending') setAsking('back-to-pending')
+    else if (step === 'cancel') setAsking('cancel')
+    else setBulkStep(step)
+  }
 
   const courierList = sortCouriers(couriers.data ?? [])
   const districtList = [...(districts.data ?? [])].sort((a, b) => a.name.localeCompare(b.name))
@@ -299,35 +307,7 @@ export function WebOrdersPage() {
       {selected.length > 0 && (
         <div role="toolbar" aria-label={t('webOrders.board.selectedOrders')} className="sticky top-topbar z-10 flex items-center gap-2 overflow-x-auto rounded-md border bg-card p-2 shadow-sm sm:flex-wrap">
           <span className="px-1 text-sm font-medium whitespace-nowrap" aria-live="polite">{t('webOrders.board.selected', { count: selected.length })}</span>
-          {canManage && (
-            <BulkConfirmButton
-              ids={confirmableIds(selected, rows)}
-              onDone={(res) => {
-                setConfirmResults(res)
-                setSelected(selected.filter((id) => !res.some((r) => r.id === id && r.ok)))
-              }}
-            />
-          )}
-          {canManage && (
-            <CourierPickupButton
-              ids={pickupRequestIds(selected, rows)}
-              onDone={(courier, res) => {
-                setPickupResults({ courier, results: res })
-                setSelected(selected.filter((id) => !res.some((r) => r.id === id && r.ok)))
-              }}
-            />
-          )}
-          {canManage && (
-            <Button size="sm" onClick={markProcessing} disabled={bulk.isPending}>
-              {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackageIcon data-icon="inline-start" />} {t('webOrders.board.markProcessing')}
-            </Button>
-          )}
-          {canManage && pendingIds.length > 0 && (
-            <Button size="sm" variant="outline" onClick={() => setAsking('back-to-pending')}><Undo2Icon data-icon="inline-start" /> {t('webOrders.bulk.pendingButton', { count: pendingIds.length })}</Button>
-          )}
-          {canManage && cancelIds.length > 0 && (
-            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setAsking('cancel')}><BanIcon data-icon="inline-start" /> {t('webOrders.bulk.cancelButton', { count: cancelIds.length })}</Button>
-          )}
+          {canManage && <BulkActionsMenu ids={stepIds} canPickup={bookableCouriers(couriers.data).length > 0} busy={bulk.isPending} onStep={runStep} />}
           <PickListButton orderIds={selected} canManage={canManage} />
           <Button size="sm" variant="outline" onClick={() => navigate(printPath(selected, 'packing_slip'))}><PrinterIcon data-icon="inline-start" /> {t('webOrders.board.printPackingSlips')}</Button>
           <Button size="sm" variant="outline" onClick={() => navigate(printPath(selected, 'invoice'))}><PrinterIcon data-icon="inline-start" /> {t('webOrders.board.printInvoices')}</Button>
@@ -363,7 +343,7 @@ export function WebOrdersPage() {
                   <TableHead className="max-md:hidden">{t('webOrders.col.payment')}</TableHead>
                   <TableHead className="text-right max-md:hidden">{t('webOrders.col.total')}</TableHead>
                   <TableHead className="max-md:hidden">{t('webOrders.col.status')}</TableHead>
-                  {canManage && <TableHead className="w-10 max-md:hidden"><span className="sr-only">{t('webOrders.col.actions')}</span></TableHead>}
+                  <TableHead className="w-10 max-md:hidden"><span className="sr-only">{t('webOrders.col.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="max-md:block">
@@ -401,11 +381,9 @@ export function WebOrdersPage() {
                         )}
                         {o.courier_name && <div className="mt-0.5 text-xs text-muted-foreground">{o.courier_name}</div>}
                       </TableCell>
-                      {canManage && (
-                        <TableCell className="max-md:self-start max-md:p-0">
-                          <OrderRowMenu row={o} />
-                        </TableCell>
-                      )}
+                      <TableCell className="max-md:self-start max-md:p-0">
+                        <OrderRowMenu row={o} listState={listState} onQuickView={setQuickView} />
+                      </TableCell>
                     </TableRow>
                   )
                 })}
@@ -426,10 +404,31 @@ export function WebOrdersPage() {
           onDone={(res) => {
             setChangeResults({ action: asking, results: res })
             setAsking(null)
-            setSelected(selected.filter((id) => !res.some((r) => r.id === id && r.ok)))
+            dropDone(res)
           }}
         />
       )}
+      <BulkConfirmDialog
+        ids={stepIds.confirm}
+        open={bulkStep === 'confirm'}
+        onOpenChange={(open) => !open && setBulkStep(null)}
+        onDone={(res) => {
+          setConfirmResults(res)
+          dropDone(res)
+        }}
+      />
+      {bulkStep === 'pickup' && (
+        <CourierPickupDialog
+          ids={stepIds.pickup}
+          onClose={() => setBulkStep(null)}
+          onDone={(courier, res) => {
+            setBulkStep(null)
+            setPickupResults({ courier, results: res })
+            dropDone(res)
+          }}
+        />
+      )}
+      <OrderQuickView orderId={quickView} listState={listState} onClose={() => setQuickView(null)} />
       {changeResults && <ChangeResultDialog action={changeResults.action} results={changeResults.results} onClose={() => setChangeResults(null)} />}
       {pickupResults && <CourierPickupResultDialog courier={pickupResults.courier} results={pickupResults.results} onClose={() => setPickupResults(null)} />}
     </div>
