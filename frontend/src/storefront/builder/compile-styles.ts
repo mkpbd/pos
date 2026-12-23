@@ -48,6 +48,11 @@ export type CompileOptions = {
    * instead of stacking — the header's phone layout (a logo, menu and cart row stays one row).
    */
   keepPhoneColumns?: boolean
+  /**
+   * R15: the editor canvas draws a node that is not shown on the device in view faded and outlined
+   * (the editor tags it) instead of leaving it out, so it can still be found and selected there.
+   */
+  markHidden?: boolean
 }
 
 const SCOPE = /^[a-z][a-z0-9-]{0,31}$/
@@ -810,8 +815,9 @@ function rulesCss(rules: Rule[]): string[] {
   return rules.map((rule) => `${rule.selector}{${rule.declarations.join(';')}}`)
 }
 
-function hideCss(selectors: string[]): string[] {
-  return selectors.length > 0 ? [`${selectors.join(',')}{display:none}`] : []
+function hideCss(selectors: string[], mark = false): string[] {
+  if (selectors.length === 0) return []
+  return [mark ? `${selectors.join(',')}{opacity:.4;outline:2px dashed var(--sf-sale,#c2410c);outline-offset:-2px}` : `${selectors.join(',')}{display:none}`]
 }
 
 function emptyOutput(): Output {
@@ -857,9 +863,9 @@ export function compileStyles(sections: readonly unknown[], compileOptions: Comp
   return [
     ...rulesCss(out.base),
     ...block(TABLET_QUERY, rulesCss(out.tablet)),
-    ...block(MOBILE_QUERY, [...rulesCss(out.mobile), ...hideCss(out.hideMobile)]),
-    ...block(DESKTOP_ONLY, hideCss(out.hideDesktop)),
-    ...block(TABLET_ONLY, hideCss(out.hideTablet)),
+    ...block(MOBILE_QUERY, [...rulesCss(out.mobile), ...hideCss(out.hideMobile, compileOptions.markHidden)]),
+    ...block(DESKTOP_ONLY, hideCss(out.hideDesktop, compileOptions.markHidden)),
+    ...block(TABLET_ONLY, hideCss(out.hideTablet, compileOptions.markHidden)),
     ...block('(prefers-reduced-motion: reduce)', rulesCss(out.reducedMotion)),
     ...block('(prefers-reduced-motion: no-preference)', rulesCss(out.motion)),
     ...block('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', rulesCss(out.pointer)),

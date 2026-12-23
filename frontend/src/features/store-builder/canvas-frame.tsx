@@ -19,6 +19,7 @@ import { HeatOverlay, type HeatLayer } from './insights/heat-overlay'
 import { ArmSwitchers, type ArmSwitchLayer } from './experiments/arm-switchers'
 import type { PreviewContext } from '@/storefront/builder/audience/types'
 import { AudienceCanvasBadges } from './audience/audience-badge'
+import { DeviceHiddenBadges } from './device-hidden'
 import type { CanvasAudienceBadge } from './audience/badges'
 import type { StorePageContext, StorePageSample } from '@/storefront/builder/templates/types'
 import { CommentPins, type CommentPinLayer } from './collab/comment-pins'
@@ -142,6 +143,8 @@ export type CanvasFrameProps = {
   previewAs?: PreviewContext | null
   /** B13: "Who sees this" badges drawn on the nodes that have rules. */
   audienceBadges?: CanvasAudienceBadge[]
+  /** R15: the nodes not shown on the device in view (drawn faded by the canvas), tagged in the overlay. */
+  deviceHidden?: readonly string[]
   /**
    * B14: the page context live text and the store page main parts draw with (the toolbar's
    * sample; a normal page: the store's own fields), and the data the main part draws. Undefined =
@@ -176,7 +179,7 @@ const BEZEL = 10
 const STATUS_BAR = 24
 
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
+  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, deviceHidden, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
   const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -490,6 +493,8 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const others = (selectedIds ?? []).filter((id) => id !== selection)
   const group = others.length > 0 ? unionRect([selection, ...others].map((id) => (id ? rects[id] : undefined))) : undefined
   const selected = group ?? (selection ? rects[selection] : undefined)
+  // R15: a device tag goes under a "Who sees this" badge in the same corner.
+  const audienceIds = useMemo(() => new Set((audienceBadges ?? []).map((badge) => badge.id)), [audienceBadges])
   // The items the toolbar tries not to cover (Duplicate puts the copies right under the originals).
   const items = useMemo(() => leafRects(rects, ink), [rects, ink])
   const wordBoxes = useMemo(() => (words ? Object.values(words) : undefined), [words])
@@ -535,6 +540,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
         >
           {!dragging && heat && <HeatOverlay layer={heat} rects={rects} scale={scale} />}
           {!dragging && audienceBadges && audienceBadges.length > 0 && <AudienceCanvasBadges badges={audienceBadges} rects={rects} scale={scale} hide={editingNow ? editing : null} />}
+          {!dragging && deviceHidden && deviceHidden.length > 0 && <DeviceHiddenBadges ids={deviceHidden} device={device} rects={rects} scale={scale} hide={editingNow ? editing : null} below={audienceIds} />}
           {!dragging && !editingNow && arms && <ArmSwitchers layer={arms} rects={rects} scale={scale} height={frameHeight * scale} />}
           {!dragging && hovered && hover && hovered.h > 0 && (
             <span className="absolute rounded-sm bg-builder-accent px-1.5 py-0.5 text-xs font-medium text-builder-accent-foreground" style={{ left: Math.max(0, hovered.x * scale), top: Math.max(0, hovered.y * scale) }}>

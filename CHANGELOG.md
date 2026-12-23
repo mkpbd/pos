@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: items hidden on a device stay findable (R15)
+
+#### Changed
+- In the page builder, an item set not to show on phones (or tablets, or computers) under **Advanced → Show on** no longer disappears from the editor in that device's view. It stays on the page faded, with a dashed outline and a small "Not on phones" tag, and its Layers row is marked the same way, so it can still be found, selected and changed there. Shoppers, Preview and the published page still leave it out on that device, as before.
+
+#### Notes
+- Frontend only; saved pages are unchanged. The page-builder smoke scenario checks it.
+
 ### Page builder: the command box opens at once (R14)
 
 #### Fixed

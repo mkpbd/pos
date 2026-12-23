@@ -23,6 +23,7 @@ import { ArmGroupHeader, ArmTag } from './experiments/layers-arms'
 import { armGroupStarts } from './experiments/experiments-model'
 import { useExperimentsUi } from './experiments/experiments-context'
 import { LayerAudienceBadge } from './audience/audience-badge'
+import { DeviceHiddenMark } from './device-hidden'
 import type { Audience } from '@/storefront/builder/audience/types'
 import { flattenLayers, LAYER_ROW_HEIGHT, layerDropSpot, layerOffsets, layerRange, layerWindow, visibleLayers, type LayerRow, type LayerTreeInfo } from './layers'
 import { searchLayers } from './layers-search'
@@ -243,6 +244,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           <ElementIcon type={node.type} className="size-3.5 shrink-0 text-muted-foreground" />
           <span className={cn('shrink-0', kind === 'section' && 'font-medium', hidden && 'line-through')}>{label}</span>
           {kind !== 'column' && <LayerAudienceBadge node={node as { id: string; audience?: Audience | null }} />}
+          {kind !== 'column' && <DeviceHiddenMark node={node as { visibility?: Partial<Record<Device, unknown>> | null }} device={device} />}
           {summary && <span className="min-w-0 truncate text-xs text-muted-foreground">{summary}</span>}
           {kind === 'column' && <OrderBadge device={device} order={order} containerId={node.id} />}
           {kind === 'section' && <ArmTag nodeId={node.id} />}

@@ -27,6 +27,7 @@ const ALLOWED: Record<string, { classes?: string[]; reason: string }> = {
   'features/store-builder/insights/heat-overlay.tsx': { reason: 'drawn over the store canvas' },
   'features/store-builder/collab/comment-pins.tsx': { classes: ['bg-neutral-800'], reason: 'pin over the store canvas: solid chip, white text' },
   'features/store-builder/audience/audience-badge.tsx': { classes: ['bg-neutral-700'], reason: 'badge over the store canvas: solid chip, white text' },
+  'features/store-builder/device-hidden.tsx': { classes: ['bg-neutral-700'], reason: 'R15 tag over the store canvas: solid chip, white text (as the audience badge)' },
   'features/store-builder/experiments/arm-switchers.tsx': { classes: ['bg-white'], reason: 'segment of a solid violet pill over the canvas' },
   'features/store-builder/inspector/hotspot-editor.tsx': { classes: ['bg-neutral-900'], reason: 'hotspot dot over a photo' },
   'features/media/components/image-editor-dialog.tsx': { classes: ['bg-white'], reason: 'crop handle over a photo' },

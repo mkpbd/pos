@@ -103,6 +103,7 @@ import { usePublishFlow } from './publishing/use-publish-flow'
 import { Toolbar } from './toolbar'
 import { InspectorDock, LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
 import { isNarrowScreen, isTabletWindow, readInspectorFolded, writeInspectorFolded } from './panel-layout'
+import { hiddenOnDevice } from './device-hidden'
 import { PanelHeader } from './panel-header'
 import { findNode, setColumnPreset, setNode, type DropTarget } from './tree'
 import { useTemplateInserter, type TemplateInserter } from './templates/use-insert-template'
@@ -651,6 +652,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   // B13: "Preview as" (null = show everything) and the "Who sees this" badges on the canvas.
   const previewContext = usePreviewContext()
   const audience = useAudienceBadges(expanded.content, previewContext)
+  // R15: what the device in view doesn't show (the canvas draws it faded; the overlay tags it).
+  const deviceHidden = useMemo(() => hiddenOnDevice(expanded.content.sections, device), [expanded.content.sections, device])
   // B18 (editor A): "Preview motion" runs loops and text effects on the canvas; "▶ Play page" plays every entrance in order.
   const previewMotion = useEditor((s) => s.previewMotion)
   const playPage = () => onCanvas(canvas, (handle) => handle.playMotion(store.getState().content.sections[0]?.id ?? '', 'page'))
@@ -1983,6 +1986,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               previewAs={previewContext}
               previewMotion={previewMotion}
               audienceBadges={audience.badges}
+              deviceHidden={deviceHidden}
               arms={canvasArms.layer}
               pageContext={livesText ? templateSample.context : undefined}
               pageSample={templateSample.sample}

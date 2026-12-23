@@ -273,6 +273,11 @@ export const builderEditor = {
   'builderEditor.layers.show': 'Show {name}',
   'builderEditor.layers.hide': 'Hide {name}',
   'builderEditor.layers.hiddenTitle': 'Hidden from shoppers — click to show',
+  // device-hidden.tsx (R15)
+  'builderEditor.deviceHidden.desktop': 'Not on computers',
+  'builderEditor.deviceHidden.tablet': 'Not on tablets',
+  'builderEditor.deviceHidden.mobile': 'Not on phones',
+  'builderEditor.deviceHidden.hint': 'Shoppers on this device don’t see it; the editor shows it faded. Change it under Advanced → Show on.',
   'builderEditor.layers.hideTitle': 'Hide from shoppers',
   'builderEditor.layers.moreFor': 'More actions for {name}',
   'builderEditor.layers.more': 'More actions',

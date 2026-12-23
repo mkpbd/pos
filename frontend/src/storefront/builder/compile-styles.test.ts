@@ -140,6 +140,14 @@ describe('compileStyles', () => {
     expect(compileStyles(docWith({}))).not.toContain('display:none')
   })
 
+  it('R15: markHidden (the editor canvas) fades and outlines a node in the range it is hidden in instead of removing it', () => {
+    const css = compileStyles(docWith({}, { visibility: { desktop: true, tablet: true, mobile: false } }), { markHidden: true })
+    expect(css).toContain('@media (max-width: 639px){\n  [data-b="e_one"]{opacity:.4;outline:2px dashed var(--sf-sale,#c2410c);outline-offset:-2px}\n}')
+    expect(css).not.toContain('display:none')
+    // Shoppers' pages (no option) still leave it out.
+    expect(compileStyles(docWith({}, { visibility: { desktop: true, tablet: true, mobile: false } }))).toContain('[data-b="e_one"]{display:none}')
+  })
+
   it('adds hover and focus rules with a transition that reduced motion turns off', () => {
     const css = compileStyles(sampleDocument.sections)
     expect(css).toContain('[data-b="e_button"]:hover,[data-b="e_button"]:focus-visible{color:var(--sf-accent-foreground);background-color:var(--sf-accent);transform:translateY(-2px)}')

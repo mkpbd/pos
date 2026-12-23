@@ -222,6 +222,26 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await page.getByRole('button', { name: /Desktop/ }).first().click()
     await expect.poll(width).toBe(desktop)
   })
+  await step('device-hidden', async () => {
+    // R15: an item set not to show on phones stays on the canvas in Mobile view, faded and tagged.
+    const text = canvas.getByText('Baked by hand since 1998.').first()
+    const opacity = () => text.evaluate((e) => Number(getComputedStyle(e.closest('[data-b]')).opacity))
+    await text.click()
+    await page.getByRole('tab', { name: 'Advanced' }).click()
+    const showOnMobile = page.getByRole('button', { name: /Show on mobile/ })
+    await showOnMobile.click()
+    await expect.poll(() => backend.content.sections[0].columns[0].elements.find((e) => e.type === 'text')?.visibility?.mobile, { timeout: 10_000 }).toBe(false)
+    await expect(page.locator('[data-testid^="device-hidden-"]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Mobile view' }).click()
+    await expect(text).toBeVisible()
+    await expect.poll(opacity).toBeLessThan(0.5)
+    await expect(page.locator('[data-testid^="device-hidden-"]')).toHaveText(['Not on phones'])
+    await shot('smoke-10-device-hidden')
+    await showOnMobile.click()
+    await expect(page.locator('[data-testid^="device-hidden-"]')).toHaveCount(0)
+    await expect.poll(opacity).toBe(1)
+    await page.getByRole('button', { name: 'Desktop view' }).click()
+  })
   await step('layers-section-duplicate', async () => {
     await panel('Layers')
     const before = backend.content.sections.length

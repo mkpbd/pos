@@ -353,3 +353,17 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront vitest | 2515 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+## R15 (items hidden on a device, G23)
+
+| Check | Result |
+|---|---|
+| `compile-styles.test.ts`: `markHidden` writes the faded, outlined rule in the device's range instead of `display:none`; without it, `display:none` as before | passes |
+| New `editor-r15.test.tsx`: `hiddenOnDevice` (outermost only); in Mobile view the text set off on phones gets the canvas tag "Not on phones" and a Layers mark (the sample's spacer, already off on phones, too); none on desktop or tablet | passes |
+| Same with the editor not passing the hidden list / without the Layers mark | fails (`Unable to find … device-hidden-e_text` / `… layer-device-hidden`) |
+| `builder-smoke.mjs`, new `device-hidden` step: Advanced → Show on mobile off; Mobile view: the text is visible at opacity < 0.5 with the tag; turning it back on removes the tag | 28 / 28 ok |
+| Same with the canvas not marking (`markHidden: false`), restored afterwards | fails `device-hidden` (the text is not visible) and, from the state it leaves, `layers-section-duplicate` |
+| Browser look (screenshot `smoke-10-device-hidden`) | tag at the item's top-right, clear of its words; the item selectable, inspector and toolbar shown; tablet and desktop views unchanged; saved `visibility` `{desktop:true, tablet:true, mobile:false}` |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront + i18n + dark-mode guard vitest | 2538 passed, 4 skipped (the tag's `bg-neutral-700` is allow-listed as the audience badge's is) |
+| `npm run typecheck` · `npm run lint` · `vite build` | R15's files: no type errors · 0 errors · builds. `tsc -b` as a whole currently stops on another session's unfinished web-returns files, not on R15 |

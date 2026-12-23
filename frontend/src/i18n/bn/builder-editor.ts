@@ -269,6 +269,11 @@ export const builderEditor: Translations<typeof en> = {
   'builderEditor.layers.show': '{name} দেখান',
   'builderEditor.layers.hide': '{name} লুকান',
   'builderEditor.layers.hiddenTitle': 'ক্রেতাদের কাছ থেকে লুকানো — দেখাতে ক্লিক করুন',
+  // device-hidden.tsx (R15)
+  'builderEditor.deviceHidden.desktop': 'কম্পিউটারে দেখায় না',
+  'builderEditor.deviceHidden.tablet': 'ট্যাবলেটে দেখায় না',
+  'builderEditor.deviceHidden.mobile': 'ফোনে দেখায় না',
+  'builderEditor.deviceHidden.hint': 'এই ডিভাইসে ক্রেতারা এটা দেখেন না; এডিটরে ঝাপসা দেখায়। বদলাতে: অ্যাডভান্সড → যেখানে দেখাবে।',
   'builderEditor.layers.hideTitle': 'ক্রেতাদের কাছ থেকে লুকান',
   'builderEditor.layers.moreFor': '{name}-এর আরও কাজ',
   'builderEditor.layers.more': 'আরও কাজ',

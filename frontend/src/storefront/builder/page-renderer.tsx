@@ -538,7 +538,11 @@ export function PageRenderer({
   const noScroll = useMemo(() => new Set(priorityImage ? [priorityImage] : []), [priorityImage])
   // RP: the header's phone layout keeps its columns side by side (no phone stacking).
   const keepPhoneColumns = useContext(PhoneHeaderCtx)
-  const css = useMemo(() => compileStyles(sections, { media: page.media ?? {}, scope: validScope, noScroll, keepPhoneColumns }), [sections, page.media, validScope, noScroll, keepPhoneColumns])
+  // R15: the editor canvas keeps nodes hidden on the device in view, faded (the editor tags them).
+  const css = useMemo(
+    () => compileStyles(sections, { media: page.media ?? {}, scope: validScope, noScroll, keepPhoneColumns, markHidden: canvas }),
+    [sections, page.media, validScope, noScroll, keepPhoneColumns, canvas],
+  )
   // B22c: a page whose sections alone changed (an edit on the editor canvas) keeps the context, so
   // the memoized sections that didn't change skip drawing; any other change gives a new context.
   const [contextPage, setContextPage] = useState(page)
