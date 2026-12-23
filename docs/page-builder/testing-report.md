@@ -288,3 +288,16 @@ No product code changed in round 4. First-pass script misses, re-checked with ta
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
 
 First version of the smoke check sat in the `edit-on-page-esc` step and passed against the old code: by then earlier steps had put a divider between the heading and the text. It now runs on the untouched page.
+
+## R11 (named disabled buttons, G19)
+
+| Check | Result |
+|---|---|
+| `editor.test.tsx` (header, no address) | Preview draft: `aria-disabled`, not `disabled`, description "Preview needs a store address…", no wrapper with a tabindex |
+| `editor-b16.test.tsx` (someone else editing) | Publish: `aria-disabled`, description "Someone else is editing this page"; pressing it shows that and opens nothing; after Take over no `aria-disabled` |
+| `builder-smoke.mjs`, new step `disabled-buttons-named` | 26 / 26 ok: Preview draft and Preview on your phone are `aria-disabled` with "store address" in their description; no tab stop in the top bar without a role and a name |
+| Same with the old `toolbar.tsx`, restored afterwards | fails `disabled-buttons-named` |
+| Browser: hover Preview draft; Enter on the phone preview | tooltip with the reason; toast "Needs a store address — add a domain under Settings & domains", no dialog |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2505 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |

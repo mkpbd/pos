@@ -123,6 +123,12 @@ describe('store builder editor: document kinds (B4)', () => {
     expect(types).not.toContain('add-copyright')
     expect(types).not.toContain('add-faq_list')
     expect(screen.getByRole('complementary', { name: 'Inspector' })).toHaveTextContent('Header')
+    // R11: no store address — Preview stays a focusable, named button that says why (no unnamed wrapper tab stop).
+    const preview = screen.getByRole('button', { name: 'Preview draft' })
+    expect(preview).toHaveAttribute('aria-disabled', 'true')
+    expect(preview).not.toBeDisabled()
+    expect(preview).toHaveAccessibleDescription('Preview needs a store address — add a domain under Settings & domains')
+    expect(preview.parentElement?.getAttribute('tabindex')).toBeNull()
   })
 
   it('a footer offers copyright and payment icons; a zone explains where it shows', async () => {

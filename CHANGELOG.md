@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: buttons that can't be used yet still say what they are (R11)
+
+#### Fixed
+- In the page builder's top bar, **Preview**, **Preview on your phone** (no store address yet) and **Publish** (someone else is editing, or no permission) used to sit inside an extra, unnamed tab stop so their tooltip would show. Screen readers said nothing there. They are now focusable buttons with their own names, marked unavailable with the reason as their description; they look dimmed, their tooltip gives the reason, and pressing one shows the reason instead of acting.
+
+#### Notes
+- Frontend only; no API change. The page-builder smoke scenario checks it.
+
 ### Page builder: text format bar stays off the item above (R10)
 
 #### Changed

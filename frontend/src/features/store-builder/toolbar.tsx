@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { Link } from 'react-router'
 import { SamplePicker } from './template-sample'
 import {
@@ -71,6 +72,31 @@ function Hint({ label, children }: { label: string; children: ReactNode }) {
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
+  )
+}
+
+/**
+ * R11: a toolbar button that can't be used now (`reason`) stays focusable itself — no wrapper tab
+ * stop without a name. It keeps its name, is `aria-disabled` with the reason as its description,
+ * and pressing it shows the reason. The tooltip around it keeps working.
+ */
+function ReasonButton({ reason, onClick, className, children, ...props }: ComponentProps<typeof Button> & { reason: string | null }) {
+  const id = useId()
+  return (
+    <Button
+      {...props}
+      aria-disabled={reason ? true : undefined}
+      aria-describedby={reason ? id : undefined}
+      onClick={reason ? () => toast.info(reason) : onClick}
+      className={[className, reason ? 'cursor-not-allowed opacity-50' : ''].filter(Boolean).join(' ') || undefined}
+    >
+      {children}
+      {reason && (
+        <span id={id} hidden>
+          {reason}
+        </span>
+      )}
+    </Button>
   )
 }
 
@@ -382,11 +408,9 @@ function PhonePreviewButton({ documentId, enabled }: { documentId: string; enabl
   return (
     <>
       <Hint label={enabled ? t('builderEditor.phone.hint') : t('builderEditor.phone.noAddress')}>
-        <span tabIndex={enabled ? undefined : 0}>
-          <Button type="button" variant="outline" size="icon" disabled={!enabled} onClick={() => setOpen(true)} aria-label={t('builderEditor.phone.label')} data-testid="phone-preview-button">
-            <QrCodeIcon />
-          </Button>
-        </span>
+        <ReasonButton type="button" variant="outline" size="icon" reason={enabled ? null : t('builderEditor.phone.noAddress')} onClick={() => setOpen(true)} aria-label={t('builderEditor.phone.label')} data-testid="phone-preview-button">
+          <QrCodeIcon />
+        </ReasonButton>
       </Hint>
       {open && <PhonePreviewDialog documentId={documentId} onClose={() => setOpen(false)} />}
     </>
@@ -468,12 +492,9 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
         </Hint>
         {status}
         <Hint label={document.preview_url ? (isPopup ? t('builderEditor.preview.popupHint') : t('builderEditor.cmd.previewHint')) : t('builderEditor.preview.noAddress')}>
-          {/* A span keeps the tooltip working on the disabled button. */}
-          <span tabIndex={document.preview_url ? undefined : 0}>
-            <Button type="button" variant="outline" disabled={!document.preview_url} onClick={onPreview} aria-label={isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.preview.draft')}>
-              <ExternalLinkIcon /> <span className="max-[1439px]:sr-only">{isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.cmd.preview')}</span>
-            </Button>
-          </span>
+          <ReasonButton type="button" variant="outline" reason={document.preview_url ? null : t('builderEditor.preview.noAddress')} onClick={onPreview} aria-label={isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.preview.draft')}>
+            <ExternalLinkIcon /> <span className="max-[1439px]:sr-only">{isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.cmd.preview')}</span>
+          </ReasonButton>
         </Hint>
         {PHONE_PREVIEW_KINDS.has(document.kind) && <PhonePreviewButton documentId={document.id} enabled={!!document.preview_url} />}
         {!canPublish && canSubmit ? (
@@ -484,11 +505,9 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
           </Hint>
         ) : (
           <Hint label={readOnly ? t('builderEditor.readOnly') : canPublish ? t('builderEditor.publish.hint') : t('builderEditor.publish.noPermission')}>
-            <span tabIndex={canPublish && !readOnly ? undefined : 0}>
-              <Button type="button" disabled={!canPublish || readOnly} onClick={onPublish} data-tour="publish">
-                <RocketIcon /> {t('builderEditor.cmd.publish')}
-              </Button>
-            </span>
+            <ReasonButton type="button" reason={readOnly ? t('builderEditor.readOnly') : canPublish ? null : t('builderEditor.publish.noPermission')} onClick={onPublish} data-tour="publish">
+              <RocketIcon /> {t('builderEditor.cmd.publish')}
+            </ReasonButton>
           </Hint>
         )}
         <DropdownMenu>

@@ -165,7 +165,7 @@ describe('store builder editor (B16): presence & the edit lock', () => {
     expect(await screen.findByTestId('presence-avatars')).toHaveAccessibleName('Also on this page: Zahid Khan (viewing)')
     expect(calls.find((c) => c.path === 'presence')?.body).toEqual({ editing: true })
     expect(screen.queryByTestId('presence-banner')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Publish' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('turns the editor read-only while someone else edits, refreshes the draft and lets me ask or take over', async () => {
@@ -179,7 +179,13 @@ describe('store builder editor (B16): presence & the edit lock', () => {
     const banner = await screen.findByTestId('presence-banner')
     expect(banner).toHaveTextContent('Rima Akter is editing this page. You can look and comment.')
     expect(screen.getByTestId('presence-rima'.replace('rima', 'u-2'))).toHaveAccessibleName('Rima Akter, editing')
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    // R11: Publish stays focusable and says why it can't be used; pressing it only says so again.
+    const publish = screen.getByRole('button', { name: 'Publish' })
+    expect(publish).toHaveAttribute('aria-disabled', 'true')
+    expect(publish).toHaveAccessibleDescription('Someone else is editing this page')
+    await user.click(publish)
+    expect(toasts.info).toHaveBeenCalledWith('Someone else is editing this page')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
     expect(screen.getByRole('heading', { name: 'Home', level: 1 })).toBeInTheDocument()
 
@@ -207,7 +213,7 @@ describe('store builder editor (B16): presence & the edit lock', () => {
     await user.click(within(banner).getByRole('button', { name: 'Take over' }))
     await waitFor(() => expect(screen.queryByTestId('presence-banner')).not.toBeInTheDocument())
     expect(calls.some((c) => c.path === 'take-over')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Publish' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('B22a: switching to read-only and back keeps the drag sensors stable (no React hook warning)', async () => {

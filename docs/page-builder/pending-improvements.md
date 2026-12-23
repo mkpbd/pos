@@ -37,7 +37,7 @@ Round 4 proposals (2026-12-23), waiting for approval:
 
 7. **R9 — Esc while editing text (G17).** Done (owner chose (a)): Esc keeps the typing and finishes, as Tab and a click outside do; Ctrl+Z takes it back. Esc with nothing typed changes nothing. The shortcut sheet lists Esc and Tab as "Finish editing — your typing is kept (Ctrl+Z takes it back)" in English and Bangla; the field's screen-reader label says "Tab or Escape saves". Not done: (b), Esc that cancels.
 8. **R10 — format bar off the item above (G18).** Done: the bar tries four spots — above on the left, above on the right, below on the left, below on the right — and takes the first that hides the least of the other items, counted on what each draws (a heading's words, not its full-width box). Desktop: above, right of the heading's words; phone: below, beside the button.
-9. **R11 — named disabled buttons (G19).** The wrapper span of a disabled Preview / phone-preview button gets the button's name and its reason ("Preview — this page has no address yet"), or the button becomes `aria-disabled` and stays focusable itself.
+9. **R11 — named disabled buttons (G19).** Done: the wrapper spans are gone. Preview, the phone preview and Publish (another person editing, no permission) stay focusable buttons with their own names. They are `aria-disabled`, carry the reason as their description, look dimmed, show the reason in their tooltip, and pressing one shows the reason instead of acting.
 
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 

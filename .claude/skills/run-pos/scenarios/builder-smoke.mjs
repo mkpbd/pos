@@ -258,6 +258,24 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await page.getByPlaceholder('Search elements').fill('')
     await shot('smoke-04-image')
   })
+  // R11 (G19): the mock page has no address — Preview and the phone preview say why, and Tab never
+  // stops on something without a name in the editor's top bar.
+  await step('disabled-buttons-named', async () => {
+    const bar = page.getByRole('banner', { name: 'Editor toolbar' })
+    for (const name of ['Preview draft', 'Preview on your phone']) {
+      const b = bar.getByRole('button', { name, exact: true })
+      await expect(b).toHaveAttribute('aria-disabled', 'true')
+      await expect(b).toHaveAccessibleDescription(/store address/)
+    }
+    const unnamed = await bar.evaluate((el) =>
+      [...el.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')]
+        .filter((x) => !x.hasAttribute('disabled') && x.offsetParent)
+        // A tab stop must be a control (button, link, field or an element with a role) and have a name.
+        .filter((x) => !(['BUTTON', 'A', 'INPUT'].includes(x.tagName) || x.hasAttribute('role')) || !(x.getAttribute('aria-label') || x.textContent.trim()))
+        .map((x) => x.outerHTML.slice(0, 80)),
+    )
+    if (unnamed.length) throw new Error(`tab stops without a name: ${unnamed.join(' | ')}`)
+  })
   // R8: version history on the mocked versions — list, a named copy, compare, restore.
   await step('version-history', async () => {
     await page.getByRole('banner', { name: 'Editor toolbar' }).getByRole('button', { name: 'More page actions' }).click()
