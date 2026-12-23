@@ -301,3 +301,15 @@ First version of the smoke check sat in the `edit-on-page-esc` step and passed a
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront vitest | 2505 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+## Round 5 audit (2026-12-23)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenarios): Add panel, command box, undo / redo, links, image picker, drag, Show on, column layouts, tablet windows, leaving unsaved | All work except G20–G25 |
+| Command box, first open, local dev server | input ready after 365 ms (second open 161 ms); with the code 600 ms slow, fast typing goes to the page (G22) |
+| Editor at 820 × 1180 / 1024 × 768 / 1280 × 800 | canvas 135 / 339 / 595 px, zoom 10 / 25 / 44 % (G21) |
+| Unsafe link addresses (`javascript:alert(1)`, `shop`) | field marked invalid; link box for words refuses `javascript:` |
+| `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
+
+No product code changed in round 5. First-pass script misses, re-checked with targeted probes and not counted as findings: the image step (the Add panel button toggled the panel shut), the steps after it (the media dialog was still open), the first undo / redo readings (autosave was read before it had saved), the command box test that did not wait for the box.

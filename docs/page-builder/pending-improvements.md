@@ -39,6 +39,15 @@ Round 4 proposals (2026-12-23), waiting for approval:
 8. **R10 — format bar off the item above (G18).** Done: the bar tries four spots — above on the left, above on the right, below on the left, below on the right — and takes the first that hides the least of the other items, counted on what each draws (a heading's words, not its full-width box). Desktop: above, right of the heading's words; phone: below, beside the button.
 9. **R11 — named disabled buttons (G19).** Done: the wrapper spans are gone. Preview, the phone preview and Publish (another person editing, no permission) stay focusable buttons with their own names. They are `aria-disabled`, carry the reason as their description, look dimmed, show the reason in their tooltip, and pressing one shows the reason instead of acting.
 
+Round 5 proposals (2026-12-23), waiting for approval:
+
+10. **R12 — toolbar of a thin item (G20).** When the spot above the item hides part of another item, also try the spots above and below on the item's right edge, and take whichever hides least, as R10 does for the format bar. A Divider under a short heading then gets its toolbar above on the right, clear of the words. Frontend only (`toolbar-position.ts`), with a smoke step.
+11. **R13 — tablet-sized windows (G21).** When the editor opens in a window narrower than 1280 px, it starts with the left panel closed; the rail stays and opens a panel when asked. At 820 px the canvas then gets about 455 px (about 39 %) instead of 135 px. Wider windows keep today's layout. Frontend only.
+12. **R14 — command box ready at once (G22).** Load the command box's code while the editor is idle after it opens (`CommandBox.preload()`), so the first Ctrl+K opens it straight away and no typed key reaches the page. Frontend only.
+13. **R15 — items hidden on a device (G23).** In the editor only, an item that does not show on the current device stays on the canvas faded, with a small "Not on phones" (or tablets / computers) tag, as "Hide from visitors" does; its Layers row gets the matching mark and title. Shoppers' pages do not change.
+14. **R16 — Ctrl+K for a link while editing text (G24).** With words selected in the text being edited, Ctrl+K opens the same link box as the format bar's Link button; the shortcut sheet's Text group and the Link button's tooltip show the key.
+15. **R17 — Add panel search words (G25).** The Add panel's search also matches the command box's words for each element (Bangla names and synonyms), so both find the same elements.
+
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 
 Not verified: PB1–PB9 and MF1 were not exercised in a real browser (no Playwright run, per the project's default); coverage is unit / feature tests only.

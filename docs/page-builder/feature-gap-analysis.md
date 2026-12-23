@@ -72,3 +72,28 @@ Checked and working (no change):
 - A 40-section page (161 layers, 38 KB draft): load 1.2 s, select 161 ms, edit to canvas 69 ms, Ctrl+D 78 ms, Layers 259 ms. No console errors.
 - An item scrolled to the top edge has its toolbar clear (R7).
 - Local `pos` live pages: `storefront:builder-check-live` 17 / 17 pass.
+
+## Round 5 — found in a real browser (2026-12-23)
+
+Walk: the Add panel (search, add by click), the command box, several undos and redos, links (custom link on a button, a link on selected words, unsafe addresses), an image from the media library, drag to reorder, hiding an item on one device, section column layouts, tablet-sized windows, leaving with unsaved changes. Mocked backend, Chromium.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G20 | A thin item (a new Divider) under a heading: the toolbar sits above it on the left, over the heading's words, although the heading's words end well before the right edge and the spot above on the right hides nothing | screenshot `r5-add-click`; `toolbarPosition` has no words to sit beside and no height to sit over, so it falls back to above-left | P2 | Proposed: R12 |
+| G21 | A tablet-sized window (768–1279 px) opens the full editor with the Add panel and the inspector open. At 820 × 1180 (an iPad upright) the canvas is 135 px wide at 10 % and the heading's toolbar is wider than the canvas; 1024 × 768 gives 25 %, 1280 × 800 gives 44 % | screenshots `r5e-820`, `r5e-1024`; the quick editor starts only below 768 px | P2 | Proposed: R13 |
+| G22 | The command box loads the first time it opens. Keys typed straight after the first Ctrl+K reach the page; the "c" in "spacer" is the add-comment key, so the comment box opens and takes the rest of the typing | first open 365 ms on the local dev server; with the box's code 600 ms slow and typing at 60 ms a key: empty search, comment box open (screenshot `r5d-fast-typing`) | P3 | Proposed: R14 |
+| G23 | An item set not to show on phones (Advanced → Show on) disappears from the canvas in the Mobile view, as it does for shoppers. Nothing marks it there or in Layers; selecting it in Layers shows no outline and no toolbar. "Hide from visitors" instead keeps the item on the canvas, faded | screenshot `r5c-mobile-hidden`; `compileVisibility` writes `display:none` for the canvas too | P3 | Proposed: R15 |
+| G24 | While text is edited on the page, Ctrl+K does nothing: no link box and no command box. The shortcut sheet lists Ctrl+K under "Anywhere", and the format bar's Link button has no key | probe: words selected, Ctrl+K → no dialog | P3 | Proposed: R16 |
+| G25 | The Add panel's search finds only the shown name and hint. The command box also knows Bangla and other words for each element, so "ছবি" or "photo" finds Image in Ctrl+K but nothing in the Add panel (English admin) | probe: Add panel "ছবি" → nothing; `add-panel.tsx` does not use `ELEMENT_WORDS` | P3 | Proposed: R17 |
+
+Checked and working (no change):
+- Add panel: "spac" finds Spacer; "zzz" says "No element matches “zzz”."; a click adds the element after the selection and selects it.
+- Undo and redo over several steps (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y) go back and forward correctly.
+- A custom button link `javascript:alert(1)` or `shop` is marked invalid on the field ("Use a site path such as /sale or an http(s) URL."). The server refuses it on save (`LinkTarget::isSafeElementLink`), and the storefront draws only safe addresses (`safeUrl`).
+- The link box for selected words refuses `javascript:` and saves `/shop` as a link.
+- The image picker lists the media with folders; "Use image" sets the picture and the inspector offers Change / Remove and alt text.
+- Dragging an item to the top edge of the canvas shows a full-width line and drops it into a new section above.
+- Show on: Mobile off strikes the Mobile button and says "Only on desktop and tablet."
+- Section → Content lists the column layouts (one, two equal, narrow and wide, …).
+- Leaving with unsaved changes (saving fails) asks "Leave without saving?" with Cancel / Leave anyway.
+- Local `pos` live pages: `storefront:builder-check-live` 17 / 17 pass.
