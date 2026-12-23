@@ -35,6 +35,10 @@
 - The server-written head and the storefront's in-app head both use them; with a preferred address the page drops its language alternates.
 - No database change; older pages keep their saved shape.
 
+## PB9 — Right-click menu for several selected items (2026-12-23)
+
+- With several items selected, a right-click on one of them (canvas, Layers row, menu key) keeps the selection and lists the group toolbar's actions, Delete all last; items that can't be used say why. No API or database change.
+
 ## PB8 — One publish flow for computer and phone (2026-12-23)
 
 - The phone editor and the computer editor publish, publish later and submit for review through one shared hook; the phone gains the computer's messages (unpublished global sections, popup / global texts) and keeps approval status in step when planning a publish. No API or database change.

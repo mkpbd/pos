@@ -819,14 +819,18 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /* ---------------------------------------------------------------- PB3 right-click menu --- */
   const [nodeMenu, setNodeMenu] = useState<NodeMenuState | null>(null)
-  /** Selects the node (only it) and opens its actions menu at `at`; read only: selects it. */
+  /**
+   * Selects the node (only it) and opens its actions menu at `at`; read only: selects it. PB9: on
+   * an item of a selection of several, the selection stays and the menu acts on all of them.
+   */
   const openNodeMenu = useCallback(
     (id: string, at: MenuPoint) => {
       const state = store.getState()
       if (!findNode(state.content, id)) return
-      state.select(id)
+      const ids = state.selectedIds.length > 1 && state.selectedIds.includes(id) ? [...state.selectedIds] : undefined
+      if (!ids) state.select(id)
       if (state.readOnly) return
-      setNodeMenu({ id, x: at.x, y: at.y, returnTo: document.activeElement instanceof HTMLElement ? document.activeElement : null })
+      setNodeMenu({ id, ids, x: at.x, y: at.y, returnTo: document.activeElement instanceof HTMLElement ? document.activeElement : null })
     },
     [store, setNodeMenu],
   )
@@ -1036,8 +1040,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         return true
       }
       if (mod) return false
-      // PB3: the menu key or Shift+F10 opens the selected node's actions menu at the node.
-      if ((k === 'contextmenu' || (k === 'f10' && key.shift)) && state.selection && !several) {
+      // PB3: the menu key or Shift+F10 opens the selected node's actions menu at the node (PB9: the group's, when several).
+      if ((k === 'contextmenu' || (k === 'f10' && key.shift)) && state.selection) {
         const at = canvas.current?.menuPoint(state.selection)
         if (at) openNodeMenu(state.selection, at)
         return true

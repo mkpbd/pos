@@ -39,6 +39,16 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 6. **Frontend:** `node-menu.tsx` (`NodeMenuItems`, `NodeContextMenu`), `node-menu-context.ts`, `canvas-app.tsx` listener, `canvas-frame.tsx` `onContextMenu` + `menuPoint`, editor wiring, Layers row handler; mini toolbar ⋯ uses the shared items.
 7. **Backend / database:** none.
 
+### PB9 — Right-click menu for several selected items (done)
+
+1. **Existing behavior:** with several items selected, a right-click selected only the clicked item, so the group was lost.
+2. **User difficulty:** after building a selection, the natural right-click undid it; the group actions sat only in the small "N selected" toolbar.
+3. **Root cause:** PB3 left the group menu out (YAGNI) and always selected one item.
+4. **Improvement:** a right-click (or the menu key, or a Layers row) on an item of the selection keeps it and lists the group actions; disabled items say why; outside the selection it behaves as before.
+5. **Benefit:** the selection survives the gesture people reach for first; one list for one item or many.
+6. **Frontend:** `group-menu.tsx` (`GroupMenuItems`), `use-group-checks.ts` (`useGroupChecks`), `node-menu.tsx` (group branch), `mini-toolbar.tsx` (shared checks), `editor.tsx` (`openNodeMenu`, menu key). No new texts.
+7. **Backend / database:** none.
+
 ### PB4 — Keep the newest 50 published versions (done)
 
 1. **Existing behavior:** every publish stored a full copy forever; *Version history* said "Every publish is kept".

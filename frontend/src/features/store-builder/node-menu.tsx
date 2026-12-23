@@ -13,6 +13,7 @@ import { firstInlineField } from './inline-edit'
 import { BREAKPOINT } from './inspector/style-model'
 import { canMoveInDeviceOrder } from './device-order-edit'
 import { moveLabels } from './group-ops'
+import { GroupMenuItems } from './group-menu'
 import { useEditor, useEditorStoreApi } from './store'
 import { findNode, setNode } from './tree'
 import { dropTargetOf } from './media-upload'
@@ -180,7 +181,13 @@ function DeleteItem({ id }: { id: string }) {
   )
 }
 
-export type NodeMenuState = { id: string; /** Focused when it opened: gets the focus back. */ returnTo?: HTMLElement | null } & MenuPoint
+export type NodeMenuState = {
+  id: string
+  /** PB9: right-clicked inside a selection of several items — the menu acts on all of them. */
+  ids?: string[]
+  /** Focused when it opened: gets the focus back. */
+  returnTo?: HTMLElement | null
+} & MenuPoint
 
 /**
  * PB3: the right-click menu of a canvas node or a Layers row, opened at the pointer (or, from the
@@ -199,6 +206,7 @@ export function NodeContextMenu({ menu, onClose, onEditText, onReplacePicture }:
     if (menu) returnFocus.current = menu.returnTo ?? null
   }, [menu])
   const node = menu ? findNode(content, menu.id)?.node : undefined
+  const group = menu?.ids && menu.ids.length > 1 ? menu.ids : null
   const untilNode = until ? (findNode(content, until.id)?.node as Section | Element | undefined) : undefined
   const changeShown = (next: Section | Element, coalesceKey?: string) => store.getState().apply((c) => setNode(c, next), { coalesceKey })
 
@@ -227,7 +235,7 @@ export function NodeContextMenu({ menu, onClose, onEditText, onReplacePicture }:
             className="max-w-72"
             // Named after the node (the hidden anchor it opens from has no name).
             aria-labelledby={undefined}
-            aria-label={t('builderEditor.mini.actions', { label: nodeName(node, registry, globals) })}
+            aria-label={group ? t('builderEditor.groupbar.label', { count: group.length }) : t('builderEditor.mini.actions', { label: nodeName(node, registry, globals) })}
             data-testid="node-context-menu"
             // The menu key's own contextmenu event lands here once the menu has the focus.
             onContextMenu={(event) => event.preventDefault()}
@@ -243,16 +251,20 @@ export function NodeContextMenu({ menu, onClose, onEditText, onReplacePicture }:
               if (back?.isConnected && (document.activeElement === document.body || document.activeElement === null)) back.focus()
             }}
           >
-            <NodeMenuItems
-              id={menu.id}
-              full
-              onEditText={onEditText}
-              onReplacePicture={onReplacePicture}
-              onOpenUntil={() => {
-                openingUntil.current = true
-                setUntil(menu)
-              }}
-            />
+            {group ? (
+              <GroupMenuItems ids={group} />
+            ) : (
+              <NodeMenuItems
+                id={menu.id}
+                full
+                onEditText={onEditText}
+                onReplacePicture={onReplacePicture}
+                onOpenUntil={() => {
+                  openingUntil.current = true
+                  setUntil(menu)
+                }}
+              />
+            )}
           </DropdownMenuContent>
         )}
       </DropdownMenu>

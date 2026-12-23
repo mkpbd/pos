@@ -114,6 +114,18 @@ Not checked in a real browser.
 
 No backend change, so no backend tests were run. Not checked in a real browser.
 
+## After PB9 (right-click menu for several selected items)
+
+| Check | Result |
+|---|---|
+| `pb3-node-menu.test.tsx`: 3 new tests — a right-click on one of two selected items keeps both selected and opens "2 selected items: actions" with the group actions, Delete all last; Duplicate all adds one copy of each; Delete all asks first; a right-click outside the selection selects only that item; the menu key and a Layers row in the selection open the group menu; Duplicate all on items in two columns is off and says why. With the old editor wiring the 3 fail; with the new all 8 pass (3 runs in a row) | 8 passed |
+| `editor-b12.test.tsx` (group toolbar, now on the shared checks) | passed (13 with the file above) |
+| Store-builder vitest | 1245 passed, 3 skipped (144 files) |
+| Full frontend vitest | 4593 passed, 3 skipped, 0 failed (596 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning in `inspector/content-forms.tsx`) · 0 |
+
+No backend change, so no backend tests were run. Not checked in a real browser.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

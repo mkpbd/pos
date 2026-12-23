@@ -18,8 +18,8 @@ import { QuickBar, type QuickTheme } from './quick-bar'
 import { QUICK_TEXT_TYPES, setNodeStyleValue } from './quick-style'
 import { BREAKPOINT } from './inspector/style-model'
 import { canMoveInDeviceOrder } from './device-order-edit'
-import { canMoveGroup, canWrapInInnerRow, canWrapInSection, deletableNodes, groupHides, moveLabels } from './group-ops'
-import { notSiblingsReason, siblingGroup } from './selection'
+import { moveLabels } from './group-ops'
+import { useGroupChecks } from './use-group-checks'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
 import { findNode, setNode } from './tree'
 import { dropTargetOf } from './media-upload'
@@ -195,29 +195,9 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
 function GroupToolbar({ ids }: { ids: string[] }) {
   const t = useT()
   const store = useEditorStoreApi()
-  const content = useEditor((s) => s.content)
-  const device = useEditor((s) => s.device)
-  const { single = false } = useEditorUi()
   const commands = useCommands()
   const count = ids.length
-  const group = siblingGroup(content, ids)
-  const moves = moveLabels(content, device, ids)
-  const atTop = t('builderEditor.group.atTop')
-  const atBottom = t('builderEditor.group.atBottom')
-  const moveReason = (direction: -1 | 1) => {
-    if (!moves.deviceOnly) return canMoveGroup(content, ids, direction)
-    if (!group) return notSiblingsReason()
-    return canMoveInDeviceOrder(content, device, ids, direction) ? null : direction === -1 ? atTop : atBottom
-  }
-  const upReason = moveReason(-1)
-  const downReason = moveReason(1)
-  const atEnd = (reason: string | null) => reason === atTop || reason === atBottom
-  const siblingReason = group && group.kind !== 'column' ? null : group ? t('builderEditor.group.dupColumns') : t('builderEditor.group.dupNotSiblings')
-  const deletable = deletableNodes(content, ids).length
-  const hides = groupHides(content, ids)
-  const innerReason = canWrapInInnerRow(content, ids)
-  const sectionReason = canWrapInSection(content, ids, single)
-  const canPasteStyle = commands.canPasteStyleToMany(ids)
+  const { moves, upReason, downReason, atEnd, siblingReason, deletable, hides, innerReason, sectionReason, canPasteStyle } = useGroupChecks(ids)
   const primary = store.getState().selection
 
   return (

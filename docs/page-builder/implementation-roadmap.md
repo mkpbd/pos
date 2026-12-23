@@ -14,5 +14,6 @@ The core editing workflow (the brief's P0: stable drag and drop, reliable save, 
 | PB6 | Duplicate for popups (G8) | S | Done 2026-12-23 |
 | PB7 | Duplicate for global sections (G8) | S | Done 2026-12-23 |
 | PB8 | Shared publish hook (G7) | S | Done 2026-12-23 |
+| PB9 | Right-click menu for several selected items (PB3 follow-up) | S | Done 2026-12-23 |
 
 Rules for each phase: one bounded slice, backend + frontend + tests + CHANGELOG / API docs, checkpoint with the owner before the next.

@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: right-click menu for several selected items (PB9)
+
+#### Added
+- With several items selected (Ctrl/Cmd-click or Shift-click), a right-click on one of them keeps the whole selection and opens a menu for all of them: move up / down, duplicate all, copy all, hide / show all, copy style of the last picked, paste style to all, wrap in an inner row, wrap in a new section, clear the selection, and delete all (asks first, last in the list).
+- Works on the canvas, on a Layers row and with the menu key / Shift+F10. An action that can't be used now is greyed out and says why, with the same reasons as the group toolbar.
+- A right-click on an item outside the selection still selects only that item and opens its own menu, as before.
+
+#### Notes
+- No API or database change. The group toolbar and the menu share one set of checks (`use-group-checks.ts`).
+
 ### Page builder: one publish flow for computer and phone (PB8)
 
 #### Changed

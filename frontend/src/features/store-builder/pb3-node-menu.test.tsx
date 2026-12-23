@@ -143,4 +143,67 @@ describe('store builder editor (PB3 right-click menu)', () => {
     fromCanvas({ type: 'key', key: 'ContextMenu', ctrl: false, shift: false, meta: false })
     expect(itemNames(await menu())).toContain('Duplicate' + 'Ctrl+D')
   })
+
+  it('PB9: a right-click on one of several selected items keeps them all and opens the group menu', async () => {
+    const user = userEvent.setup()
+    mockEditor()
+    const { fromCanvas } = await openEditor()
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    fromCanvas({ type: 'click', id: 'e_text', ctrl: false, shift: false, meta: false })
+    fromCanvas({ type: 'click', id: 'e_button', ctrl: true, shift: false, meta: false })
+    expect(await screen.findByTestId('group-toolbar')).toBeInTheDocument()
+
+    fromCanvas({ type: 'context-menu', id: 'e_text', x: 40, y: 380 })
+    const m = await screen.findByRole('menu', { name: '2 selected items: actions' })
+    const selected = screen.getAllByRole('treeitem', { hidden: true }).filter((row) => row.getAttribute('aria-selected') === 'true')
+    expect(selected.map((row) => row.getAttribute('aria-label')?.split(':')[0])).toEqual(['Text', 'Button'])
+    const names = itemNames(m)
+    expect(names).toEqual(expect.arrayContaining(['Duplicate all', 'Copy all (paste them on any page)', 'Hide all', 'Paste style to all', 'Clear the selection' + 'Esc']))
+    expect(names.at(-1)).toBe('Delete all (2)' + 'Del')
+    expect(within(m).getByRole('menuitem', { name: /^Wrap in an inner row/ })).not.toHaveAttribute('aria-disabled')
+
+    const count = (kind: string) => screen.getAllByRole('treeitem', { hidden: true }).filter((row) => row.getAttribute('aria-label')?.startsWith(kind)).length
+    const before = { text: count('Text'), button: count('Button') }
+    await user.click(within(m).getByRole('menuitem', { name: 'Duplicate all' }))
+    await waitFor(() => expect(count('Button')).toBe(before.button + 1))
+    expect(count('Text')).toBe(before.text + 1)
+  })
+
+  it('PB9: Delete all from the group menu asks first; a right-click outside the selection selects only that item', async () => {
+    const user = userEvent.setup()
+    mockEditor()
+    const { fromCanvas } = await openEditor()
+    fromCanvas({ type: 'click', id: 'e_text', ctrl: false, shift: false, meta: false })
+    fromCanvas({ type: 'click', id: 'e_button', ctrl: true, shift: false, meta: false })
+    fromCanvas({ type: 'context-menu', id: 'e_button', x: 30, y: 470 })
+    await user.click(within(await screen.findByRole('menu', { name: '2 selected items: actions' })).getByRole('menuitem', { name: /^Delete all \(2\)/ }))
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+    fromCanvas({ type: 'context-menu', id: 'e_heading', x: 40, y: 330 })
+    expect(await screen.findByRole('menu', { name: 'Heading: Made fresh every morning actions' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('group-toolbar')).not.toBeInTheDocument())
+  })
+
+  it('PB9: the menu key and a Layers row in the selection open the group menu too', async () => {
+    const user = userEvent.setup()
+    mockEditor()
+    const { fromCanvas } = await openEditor()
+    fromCanvas({ type: 'click', id: 'e_heading', ctrl: false, shift: false, meta: false })
+    fromCanvas({ type: 'click', id: 'e_image', ctrl: true, shift: false, meta: false })
+    fromCanvas({ type: 'key', key: 'ContextMenu', ctrl: false, shift: false, meta: false })
+    const m = await screen.findByRole('menu', { name: '2 selected items: actions' })
+    // Not side by side (two columns): Duplicate all is off and says why, as on the group toolbar.
+    const duplicate = within(m).getByRole('menuitem', { name: /^Duplicate all/ })
+    expect(duplicate).toHaveAttribute('aria-disabled', 'true')
+    expect(duplicate).toHaveTextContent('Pick items that sit side by side')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu', { name: /actions$/ })).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Layers' }))
+    const row = screen.getByRole('treeitem', { name: 'Heading: Made fresh every morning' })
+    await user.pointer({ keys: '[MouseRight]', target: within(row).getByText('Made fresh every morning') })
+    expect(await screen.findByRole('menu', { name: '2 selected items: actions' })).toBeInTheDocument()
+  })
 })

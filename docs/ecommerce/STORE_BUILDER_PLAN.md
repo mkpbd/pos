@@ -753,7 +753,7 @@ Original questions:
 - **Frame:** `canvas-frame.tsx` maps the point to window px (`onContextMenu(id, at)`); the handle gains `menuPoint(id)` (a point near the node's top left, for the keyboard).
 - **Editor:** `openNodeMenu(id, at)` selects only the node (`ownerOf` first, so globals and ghost template sections behave as on click) and opens `NodeContextMenu` — a controlled Radix `DropdownMenu` anchored to a fixed 0×0 span at the point. Read only: selects, no menu. `OpenNodeMenuContext` lets Layers rows open it; the menu key / Shift+F10 in `handleKey` opens it at `menuPoint`. Focus goes back to what had it unless an item opened a dialog.
 - **Items:** `NodeMenuItems` (`node-menu.tsx`) is the mini toolbar ⋯ list; `full` adds the toolbar's buttons as items (edit text, replace picture, move / duplicate, column earlier / later / add) and Delete last. *Show until…* opens `ShowUntilPanel` in a popover at the same point.
-- **Not done (YAGNI):** a group menu for several selected items (the group toolbar has those actions); a right-click menu in the phone editor.
+- **Not done (YAGNI):** a right-click menu in the phone editor. (A group menu for several selected items came in PB9.)
 - **Tests:** `pb3-node-menu.test.tsx` (canvas right-click selects one and lists the actions, Delete asks, Duplicate, Esc, section items, Layers row, Show until, menu key), `canvas.test.tsx` (message read, posted on right-click, suppressed outside nodes, keys forwarded).
 
 ### As built — PB4 version retention (2026-12-23)
@@ -764,6 +764,13 @@ Original questions:
 - **Audit / activity:** `storefront.builder_versions_pruned` (`old_values: {numbers, count}`, `context: {kept: 50}`), shown in the activity as "Removed N old published versions…"; theme: `storefront.theme_versions_pruned`.
 - **Measured before:** local `pos` DB 53 versions, 88 kB of content (largest document 9 versions, ~2 kB each).
 - **Tests:** `BuilderVersionRetentionPb4Test` (named and live kept, numbers not reused, review link cleared, checkpoint kept, removed id 404, activity text; long history cut at once, other documents and organizations untouched; theme).
+
+### As built — PB9 right-click menu for several selected items (2026-12-23)
+
+- **Editor:** `openNodeMenu(id, at)` keeps the selection when `id` is one of several selected items and passes `ids` to `NodeMenuState`; otherwise it selects only `id` (PB3). The menu key / Shift+F10 now also opens the menu when several are selected (at the primary item).
+- **Menu:** `NodeContextMenu` renders `GroupMenuItems` (`group-menu.tsx`) for a group, named "N selected items: actions": move up / down, duplicate all, copy all, hide / show all, copy style of the last picked, paste style to all, wrap in an inner row / a new section, clear the selection, delete all (asks; last). Items that can't be used are disabled with their reason under the label.
+- **Shared checks:** `useGroupChecks(ids)` (move reasons, sibling / delete / wrap reasons, hide state, paste-style) (`use-group-checks.ts`) is used by `GroupToolbar` and the menu; no new texts.
+- **Tests:** `pb3-node-menu.test.tsx` (+3: group kept and its menu, Duplicate all as one step, Delete all asks, right-click outside the selection selects one, menu key and Layers row in a group, a disabled item says why).
 
 ### As built — PB8 one publish flow for computer and phone (2026-12-23)
 
