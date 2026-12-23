@@ -133,7 +133,8 @@ Deviations from the original sketch, by design: no `payment_methods` table (meth
 Full e-commerce schema plan: `docs/ecommerce/DATABASE_CHANGE_PLAN.md`.
 
 Media module:
-- `media` — disk, path, original_name, mime_type, size, width, height, alt, renditions jsonb (`{"320": path, …}`), checksum (sha-256; unique per organization, so identical uploads are stored once), created_by/updated_by.
+- `media` — disk, path, original_name, mime_type, size, width, height, alt, renditions jsonb (`{"320": path, …}`), checksum (sha-256; unique per organization, so identical uploads are stored once), created_by/updated_by. MF1: folder_id → media_folders (nullable, `SET NULL` on folder delete); index `(organization_id, folder_id, created_at)`.
+- `media_folders` (MF1) — organization (`RESTRICT`), name varchar(60), created_by/updated_by, timestamps. Unique index `media_folders_organization_name_unique` on `(organization_id, lower(name))`. One level; admin-only.
 
 Storefront module:
 - `storefront_settings` — one row per organization (unique): is_enabled, site_name, meta_description.

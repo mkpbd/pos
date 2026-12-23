@@ -10,8 +10,9 @@ import { cn } from '@/lib/utils'
 /**
  * Drop zone plus file button. Files are checked locally, then uploaded one by one;
  * the API answers an identical file with the existing item, which is fine here.
+ * MF1: `folderId` files new pictures in that folder.
  */
-export function UploadZone({ onUploaded, compact = false }: { onUploaded?: (items: MediaItem[]) => void; compact?: boolean }) {
+export function UploadZone({ onUploaded, compact = false, folderId }: { onUploaded?: (items: MediaItem[]) => void; compact?: boolean; folderId?: string }) {
   const t = useT()
   const upload = useUploadMediaMutation()
   const input = useRef<HTMLInputElement>(null)
@@ -26,7 +27,7 @@ export function UploadZone({ onUploaded, compact = false }: { onUploaded?: (item
         continue
       }
       try {
-        uploaded.push(await upload.mutateAsync({ file }))
+        uploaded.push(await upload.mutateAsync({ file, folderId }))
       } catch (e) {
         toast.error(`${file.name}: ${e instanceof Error ? errorMessage(e) : t('media.upload.failed')}`)
       }

@@ -97,6 +97,8 @@ class EditMedia
                     'focal_x' => $focal['x'] ?? null,
                     'focal_y' => $focal['y'] ?? null,
                     'edited_from_id' => $media->id,
+                    // MF1: the copy goes in the original's folder.
+                    'folder_id' => $media->folder_id,
                 ]);
                 $copy->id = $id;
                 $copy->save();

@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useCan } from '@/features/auth/use-auth'
-import { isEditable, useCanBrowseMedia, useMediaLookup, useMediaQuery, type MediaItem } from '@/features/media/api'
+import { isEditable, NO_FOLDER, useCanBrowseMedia, useMediaFoldersQuery, useMediaLookup, useMediaQuery, type MediaItem } from '@/features/media/api'
 import { ImageEditorDialog } from '@/features/media/components/image-editor-dialog'
+import { FolderFilter } from '@/features/media/components/media-folders'
 import { UploadZone } from '@/features/media/components/upload-zone'
 import { useT } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
@@ -34,7 +35,11 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
   const debounced = useDebouncedValue(search, 300)
   const [chosen, setChosen] = useState<string[]>(selected)
   const [wasOpen, setWasOpen] = useState(open)
-  const media = useMediaQuery({ page, search: debounced || undefined, per_page: 24 })
+  // MF1: filter by folder once the library has folders; uploads go into the chosen folder.
+  const [folder, setFolder] = useState<string | undefined>(undefined)
+  const folders = useMediaFoldersQuery()
+  const folderList = folders.data?.folders ?? []
+  const media = useMediaQuery({ page, search: debounced || undefined, per_page: 24, folder })
 
   // Re-seed the selection each time the dialog opens.
   if (open !== wasOpen) {
@@ -72,20 +77,32 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
           <DialogDescription>{multiple ? (max ? t('media.picker.selectUpTo', { max }) : t('media.picker.selectMany')) : t('media.picker.selectOne')}</DialogDescription>
         </DialogHeader>
 
-        {canManage && <UploadZone compact onUploaded={onUploaded} />}
+        {canManage && <UploadZone compact onUploaded={onUploaded} folderId={folder && folder !== NO_FOLDER ? folder : undefined} />}
 
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-8"
-            placeholder={t('media.search.placeholder')}
-            aria-label={t('media.search.label')}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
-            }}
-          />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-48 flex-1">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-8"
+              placeholder={t('media.search.placeholder')}
+              aria-label={t('media.search.label')}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+          {folderList.length > 0 && (
+            <FolderFilter
+              folders={folderList}
+              value={folder}
+              onChange={(next) => {
+                setFolder(next)
+                setPage(1)
+              }}
+            />
+          )}
         </div>
 
         {media.isPending ? (
@@ -93,7 +110,7 @@ export function MediaPicker({ open, onOpenChange, title, multiple = false, selec
         ) : media.error ? (
           <ErrorState error={media.error} onRetry={() => media.refetch()} />
         ) : !media.data.items.length ? (
-          <EmptyState title={t('media.empty.none')} description={canManage ? t('media.picker.emptyHint') : undefined} />
+          <EmptyState title={folder ? t('media.empty.folder') : t('media.empty.none')} description={canManage ? t('media.picker.emptyHint') : undefined} />
         ) : (
           <>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6" aria-label={t('media.images')}>

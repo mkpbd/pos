@@ -35,4 +35,10 @@
 - The server-written head and the storefront's in-app head both use them; with a preferred address the page drops its language alternates.
 - No database change; older pages keep their saved shape.
 
+## MF1 — Media library folders (2026-12-23)
+
+- One level of folders in the media library (Media module): create, rename, delete (images are kept), move up to 100 images at a time, upload into the open folder; edited copies keep the folder.
+- The builder's picture picker filters by folder and uploads into it.
+- Migration: `media_folders` + nullable `media.folder_id` (additive).
+
 Earlier builder phases (B1–B24d) are listed in [STORE_BUILDER_PLAN.md](../ecommerce/STORE_BUILDER_PLAN.md).

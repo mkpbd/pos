@@ -26,8 +26,9 @@ use Illuminate\Support\Facades\Storage;
  * @property ?int $focal_x
  * @property ?int $focal_y
  * @property ?string $edited_from_id
+ * @property ?string $folder_id
  */
-#[Fillable(['organization_id', 'disk', 'path', 'original_name', 'mime_type', 'size', 'width', 'height', 'alt', 'renditions', 'checksum', 'focal_x', 'focal_y', 'edited_from_id'])]
+#[Fillable(['organization_id', 'disk', 'path', 'original_name', 'mime_type', 'size', 'width', 'height', 'alt', 'renditions', 'checksum', 'focal_x', 'focal_y', 'edited_from_id', 'folder_id'])]
 class Media extends Model
 {
     use BelongsToOrganization, ChangesStorefrontContent, HasUuids, TracksAuthor;
@@ -48,6 +49,19 @@ class Media extends Model
             'focal_x' => 'integer',
             'focal_y' => 'integer',
         ];
+    }
+
+    /**
+     * MF1: filing a picture in a folder changes nothing shoppers see, so it does not bump the
+     * storefront content version (uploads, edits and deletes still do).
+     */
+    protected function affectsStorefront(): bool
+    {
+        if (! $this->exists || $this->wasRecentlyCreated) {
+            return true;
+        }
+
+        return array_diff(array_keys($this->getChanges()), ['folder_id', 'updated_at', 'updated_by']) !== [];
     }
 
     /**

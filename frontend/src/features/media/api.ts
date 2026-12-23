@@ -14,6 +14,8 @@ export type MediaItem = {
   focal?: MediaFocal | null
   /** B11: the picture an edited copy was made from. */
   edited_from_id?: string | null
+  /** MF1: the folder it is filed in; null = no folder. Optional for older fixtures. */
+  folder_id?: string | null
   original_name: string
   mime_type: string
   size: number
@@ -39,6 +41,15 @@ export type MediaEditInput = {
 
 export type MediaUsage = { in_use: boolean; places: string[] }
 
+/** MF1: a folder of the library (one level). */
+export type MediaFolder = { id: string; name: string; media_count: number }
+export type MediaFolders = { folders: MediaFolder[]; unfiled: number; total: number }
+/** MF1: list filter — a folder id, `none` (pictures in no folder) or undefined (all). */
+export const NO_FOLDER = 'none'
+export const MEDIA_FOLDER_NAME_MAX = 60
+/** `POST /media/move` takes at most this many pictures at once. */
+export const MEDIA_MOVE_MAX = 100
+
 /** GIFs may be animated and are not edited. */
 export const isEditable = (item: Pick<MediaItem, 'mime_type'>) => ['image/jpeg', 'image/png', 'image/webp'].includes(item.mime_type)
 
@@ -59,10 +70,13 @@ export function useCanBrowseMedia(): boolean {
 
 export const mediaKeys = {
   all: ['media'] as const,
-  list: (params: { page: number; search?: string; per_page?: number }) => ['media', 'list', params] as const,
+  list: (params: MediaListParams) => ['media', 'list', params] as const,
+  folders: ['media', 'folders'] as const,
 }
 
-export function useMediaQuery(params: { page: number; search?: string; per_page?: number }) {
+type MediaListParams = { page: number; search?: string; per_page?: number; folder?: string }
+
+export function useMediaQuery(params: MediaListParams) {
   const canBrowse = useCanBrowseMedia()
   return useQuery({
     queryKey: mediaKeys.list(params),
@@ -93,10 +107,11 @@ export function useUploadMediaMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ file, alt }: { file: File; alt?: string }) => {
+    mutationFn: ({ file, alt, folderId }: { file: File; alt?: string; folderId?: string }) => {
       const body = new FormData()
       body.append('file', file)
       if (alt) body.append('alt', alt)
+      if (folderId) body.append('folder_id', folderId)
       return api.post<MediaItem>('/media', body).then((r) => r.data)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: mediaKeys.all }),
@@ -147,6 +162,50 @@ export function useDeleteMediaMutation() {
 
   return useMutation({
     mutationFn: (id: string) => api.delete(`/media/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: mediaKeys.all }),
+  })
+}
+
+/** MF1: the folders with their picture counts, plus the unfiled and total counts. */
+export function useMediaFoldersQuery() {
+  const canBrowse = useCanBrowseMedia()
+  return useQuery({
+    queryKey: mediaKeys.folders,
+    queryFn: ({ signal }) =>
+      api.get<MediaFolder[]>('/media/folders', { signal }).then((r): MediaFolders => {
+        const meta = r.meta as { unfiled_count?: number; total_count?: number }
+        return { folders: r.data, unfiled: meta.unfiled_count ?? 0, total: meta.total_count ?? 0 }
+      }),
+    enabled: canBrowse,
+  })
+}
+
+export function useSaveMediaFolderMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, name }: { id?: string; name: string }) =>
+      (id ? api.patch<MediaFolder>(`/media/folders/${id}`, { name }) : api.post<MediaFolder>('/media/folders', { name })).then((r) => r.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: mediaKeys.folders }),
+  })
+}
+
+/** Its pictures stay in the library, in no folder. */
+export function useDeleteMediaFolderMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/media/folders/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: mediaKeys.all }),
+  })
+}
+
+/** `folderId` null takes the pictures out of every folder. */
+export function useMoveMediaMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ ids, folderId }: { ids: string[]; folderId: string | null }) => api.post<{ moved: number }>('/media/move', { ids, folder_id: folderId }).then((r) => r.data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: mediaKeys.all }),
   })
 }

@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Media library: folders (MF1)
+
+#### Added
+- **Folders** in the *Media library*: create, rename and delete folders (one level) from the folder list beside the images. *All images* and *Not in a folder* show their counts too.
+- **Move to folder**: tick images (up to 100 at a time) and choose *Move to folder*, or use the folder button on one image. *Not in a folder* takes images out.
+- Uploading while a folder is open files the new images there; an edited copy goes in the original's folder.
+- The picture picker (page builder, content pages, web catalog) can filter by folder once the library has folders, and uploads into the chosen folder.
+- English and Bangla texts and error messages.
+
+#### Notes
+- **Database:** new table `media_folders` and a nullable `media.folder_id` (migration `2027_01_26_100000_create_media_folders`, additive; no table rewrite). Run `php artisan migrate`.
+- Folders are only for staff: the storefront and every saved page, banner or menu are unchanged. Deleting a folder never deletes images.
+- Audited: `media.folder_created`, `media.folder_renamed`, `media.folder_deleted`, `media.moved`.
+
 ### Page builder: preferred address (canonical) and nofollow in page SEO (PB5)
 
 #### Added

@@ -58,3 +58,13 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 5. **Benefit:** standard SEO controls without custom code; bad addresses are refused before saving.
 6. **Frontend:** `seo-panel.tsx` (`CanonicalField`, switch), `seo-panel-model.ts`, `storefront/builder/validate.ts` (`canonicalAddress`), `seo-meta.ts`, `use-document-meta.ts`; English and Bangla texts.
 7. **Backend:** `BuilderDocumentSchema::seo()` / `canonicalAddress()`, `BuilderJson::seo()`, `BuilderPageRenderer::seo()`, `StorefrontShellController` head and `X-Robots-Tag`. **Database:** none.
+
+### MF1 — Media library folders (done)
+
+1. **Existing behavior:** the media library and the picture picker showed every image newest first, with search by file name or alt text.
+2. **User difficulty:** a shop with hundreds of images (products, banners, seasonal campaigns) scrolls pages to find one; the picker has the same problem inside the builder.
+3. **Root cause:** `media` had no grouping column.
+4. **Improvement:** one level of folders; a folder list with counts beside the images (a row on phones); select images and *Move to folder*; uploads go into the open folder; the picker gets a folder filter.
+5. **Benefit:** images grouped the way the shop works (Eid sale, Logos, Banners); fewer pages to scroll in the picker.
+6. **Frontend:** `features/media/components/media-folders.tsx` (`FolderNav`, `FolderFilter`, `FolderNameDialog`, `MoveToFolderDialog`), library page, picker, upload zone, `api.ts` hooks; English and Bangla texts.
+7. **Backend:** `ManageMediaFolders`, `MoveMedia`, `MediaFolderController`, `GET /media?folder=`, `folder_id` on upload and on media payloads. **Database:** `media_folders`, `media.folder_id` (nullable, SET NULL).

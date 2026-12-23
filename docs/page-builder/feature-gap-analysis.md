@@ -9,7 +9,7 @@ Only gaps verified in code are listed. Everything else in the brief already exis
 | G3 | **Published versions are never pruned.** Every publish adds a full snapshot; checkpoints are capped at 20, versions are not. | `BuilderCheckpoints::MAX_CHECKPOINTS`; no pruning for `kind = version`. | P2 | **Done in PB4** (owner decision: keep newest 50 + named + live; measured 53 versions / 88 kB locally). |
 | G4 | **No right-click menu** on the canvas or the layers tree. | No `contextmenu` handler in `store-builder` or `storefront/builder`. Mini toolbar ⋯ and layer row actions cover the same actions. | P2 | **Done in PB3** (canvas + Layers + menu key; one additive canvas message). |
 | G5 | **SEO: no custom canonical or `nofollow`.** | `inspector/seo-panel-model.ts` has title, description, image, `noindex`. Canonical is automatic. | P2 | **Done in PB5** (preferred address: full URL or `/` path; nofollow switch; server and SPA head). |
-| G6 | **Media library has no folders.** | `media` table has no folder column; search by name / alt exists. | P2 | Belongs to the Media module, not the builder. |
+| G6 | **Media library has no folders.** | `media` table has no folder column; search by name / alt exists. | P2 | **Done in MF1** (Media module: one level of folders, move, picker filter). |
 | G7 | **Quick editor repeats the desktop publish orchestration.** | Noted as follow-up in STORE_BUILDER_PLAN §B24d. | P2 (debt) | Extract a shared hook when either side changes next. |
 | G8 | Popups and global sections cannot be duplicated from their lists. | Only templates and (now) pages have duplicate. | P2 | Same pattern as PB1 if asked. |
 

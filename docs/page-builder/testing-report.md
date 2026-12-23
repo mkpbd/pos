@@ -65,6 +65,18 @@ Found while testing: the document API's `BuilderJson::seo()` rebuilt a fixed sha
 
 Not checked in a real browser or with a search engine's URL inspection tool.
 
+## After MF1 (media folders)
+
+| Check | Result |
+|---|---|
+| `MediaFoldersMf1Test` (new): create (name trimmed and spaces collapsed), unique ignoring case (409), blank / too long refused, listed by name with counts, rename (own name in another case allowed, another folder's refused), delete keeps the pictures unfiled, all audited; upload into a folder, `?folder=` and `?folder=none`, move many / none changed / out of folders, no storefront cache bump on a move, edited copy keeps the folder, bad folder / ids / duplicates refused; other organization's folders and pictures invisible (404 / 422), store editors may list and filter but not change, cashiers forbidden | 3 passed (83 assertions) |
+| `media-folders-mf1.test.tsx` (new): folder list with counts, open a folder, empty folder text, create (server "exists" shown under the name), rename, delete with its count; select two and move, move one (default another folder, "Not in a folder" sends null), upload into the open folder; no move controls without folders; picker folder filter | 4 passed (media folder: 18 passed) |
+| Backend: `php artisan test --filter='Media\|Storefront\|Cms\|OnlineCatalog\|Builder'` on `pos_test` | 1027 passed, 0 failed (63 472 assertions) |
+| Full frontend vitest | 4583 passed, 3 skipped; 2 failed on the first run (a Bengali digit in a Bangla message, and the checked-in backend error-code list missing the 3 new codes), both fixed and re-run: `src/i18n` + `src/features/media` 35 passed |
+| `npm run typecheck` · `npm run lint` · `npm run build` · `vendor/bin/pint` | 0 · 0 · 0 · passed |
+
+The migration ran on `pos_test` (RefreshDatabase) only, not on the local `pos` database. Not checked in a real browser.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

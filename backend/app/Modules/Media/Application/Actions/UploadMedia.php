@@ -36,9 +36,12 @@ class UploadMedia
     ) {}
 
     /**
+     * MF1: `$folderId` (already checked to be one of the organization's folders) files a new
+     * picture; identical bytes return the existing item where it is.
+     *
      * @return array{media: Media, created: bool}
      */
-    public function __invoke(UploadedFile $file, ?string $alt): array
+    public function __invoke(UploadedFile $file, ?string $alt, ?string $folderId = null): array
     {
         $mime = (string) $file->getMimeType();
         // B22a: AVIF only where GD can read it (for the WebP renditions).
@@ -74,7 +77,7 @@ class UploadMedia
         }
 
         try {
-            $media = DB::transaction(function () use ($id, $disk, $path, $file, $mime, $size, $width, $height, $alt, $checksum, $normalized, $dimensions) {
+            $media = DB::transaction(function () use ($id, $disk, $path, $file, $mime, $size, $width, $height, $alt, $checksum, $normalized, $dimensions, $folderId) {
                 $media = new Media([
                     'disk' => $disk,
                     'path' => $path,
@@ -85,6 +88,7 @@ class UploadMedia
                     'height' => $height,
                     'alt' => $alt,
                     'checksum' => $checksum,
+                    'folder_id' => $folderId,
                 ]);
                 $media->id = $id;
                 $media->save();
