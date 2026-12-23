@@ -43,6 +43,9 @@ export function leafRects(rects: Record<string, Box>, ink: Record<string, Box> =
  *   room beside the words (they fill the top row) — it sits in the node's own top-right corner, over
  *   its words, when the node is taller than the toolbar and that hides less than half as much of the
  *   others. The selected node is outlined and its text is in the inspector; the next item is not.
+ * - R12: above hides part of another item and neither the R5 nor the R6 spot helps (a thin item such as a
+ *   Divider has no words to sit beside and no height to sit over) — it stays above but slides to the
+ *   node's right edge, when that hides less than half as much (a short heading's words end on the left).
  * Items holding the node never count; the node's own content only decides whether the corner is free.
  */
 export function toolbarPosition(node: Box, scale: number, area: { w: number; h: number }, toolbarWidth: number, items: readonly Box[] = [], words?: readonly Box[]) {
@@ -92,6 +95,9 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
       const across = over.left >= x - 0.5 && over.left + toolbarWidth <= x + w + 0.5 && h >= TOOLBAR_HEIGHT + 8
       const wordless = words !== undefined && !words.some((r) => inside(r, node) && overlap(over, r) > 0)
       if (across && wordless && covered(over) < up / 2) return over
+      // R12: still above, slid to the node's right edge (a Divider under a short heading: the heading's words end on the left).
+      const aboveRight = { left: clampLeft(x + w - toolbarWidth), top: above.top }
+      if (aboveRight.left > above.left && covered(aboveRight) < up / 2) return aboveRight
     }
   }
   if (fitsAbove) return above

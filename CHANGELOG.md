@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: a thin item's toolbar keeps off the heading above (R12)
+
+#### Fixed
+- Selecting a thin item, such as a new **Divider** right under a short heading, put its toolbar above it on the left, over the heading's words. When that spot hides part of another item, the toolbar now slides to the item's right edge (still above it) if that hides clearly less. A heading that wraps onto two lines on a phone still counts as one block, so there the toolbar stays on the left.
+
+#### Notes
+- Frontend only. The page-builder smoke scenario checks it.
+
 ### Web orders: staff notes, contact buttons, previous / next, keys, new-orders bar, sort and dates (WO3)
 
 #### Added

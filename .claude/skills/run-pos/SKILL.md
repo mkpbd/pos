@@ -51,7 +51,7 @@ node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-
 It takes about 1.5 min and runs 26 steps:
 
 1. **Layout checks that jsdom can't see:**
-   - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, the text format bar, after Duplicate all, after Ctrl+D on a section, and a new Image (empty, then with a tall picture).
+   - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, the text format bar, after Duplicate all, after Ctrl+D on a section, a new Divider under the heading (clear of the heading's words), and a new Image (empty, then with a tall picture).
    - Right-click menus must show every item in full.
    - The top bar's unavailable buttons (Preview and the phone preview: the mock page has no address) keep their names and say why; no tab stop there lacks a name.
 2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Style tab, the three devices, layers, the command box, the `?` sheet and the publish dialog.
@@ -65,6 +65,7 @@ It was checked against the old bugs:
 - With a mock restore that leaves the draft as it was, it fails `version-history`.
 - With the format bar always above on the left (before R10), it fails `format bar (425,67) covers heading`.
 - Without R7's own-corner spot, it fails the tablet, mobile and long-heading steps, for example `toolbar (439,98 356×32) covers text`.
+- Without R12's spot above on the right, it fails `add-by-click` with `Divider toolbar (425,65) covers the heading's words`.
 
 Environment variables:
 
@@ -173,4 +174,5 @@ the backend on 8000.
 | `SyntaxError … Unexpected token` / `No tests found` from Playwright | A hand-assembled spec cut a function in half. Build scenarios on the driver instead of splicing spec files. |
 | `curl` → `000` right after `artisan serve` | Wait about 8 s, then retry. |
 | `FAIL add-by-drag` once, the next runs pass | The drag sometimes lands before the drop zone is ready. Seen 1 in about 10 runs. Re-run before looking for a bug. |
+| `FAIL image-from-media-library: locator.boundingBox: Timeout` once, the next run passes | The canvas redrew between counting the items and measuring one. Seen once (R12). Re-run before looking for a bug. |
 | Driver exits 1 with `toBeVisible … builder-canvas` | Check `fail.png`: usually a missing mock route (the catch-all returned `[]`) or a wrong name in the locator. |

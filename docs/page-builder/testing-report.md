@@ -313,3 +313,14 @@ First version of the smoke check sat in the `edit-on-page-esc` step and passed a
 | `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
 
 No product code changed in round 5. First-pass script misses, re-checked with targeted probes and not counted as findings: the image step (the Add panel button toggled the panel shut), the steps after it (the media dialog was still open), the first undo / redo readings (autosave was read before it had saved), the command box test that did not wait for the box.
+
+## R12 (toolbar of a thin item, G20)
+
+| Check | Result |
+|---|---|
+| `canvas-frame.test.tsx` | 33 passed. New: a Divider under a short heading → above on the right; words running across → stays left. Changed on purpose: two "stays above" cases now sit above on the right, where they hide less (100 px of the heading instead of 300; clear of the button) |
+| `builder-smoke.mjs`, `add-by-click` now checks the new Divider's toolbar against the heading's and the text's words | 26 / 26 ok (one run had a one-off `image-from-media-library` timeout; the re-run passed) |
+| Same with the old `toolbar-position.ts`, restored afterwards | fails `add-by-click`: `Divider toolbar (425,65) covers the heading's words` |
+| Browser look (desktop, mobile, Spacer) | desktop: above on the right, clear; mobile: the heading wraps and counts as one box, so it stays on the left; Spacer right under the Divider: stays on the left (the right side covers the Divider about as much) |
+| Store-builder + storefront vitest | 2510 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |

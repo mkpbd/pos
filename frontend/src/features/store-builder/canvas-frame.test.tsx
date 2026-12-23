@@ -265,7 +265,8 @@ describe('toolbarPosition', () => {
   })
 
   it('R6: never over words in the item, never on an older canvas (no words), never on a short item', () => {
-    const above = { left: 100, top: 36 }
+    // R12: above, slid to the right edge, where it hides 100 px of the heading instead of 300.
+    const above = { left: 600, top: 36 }
     const caption = [...picWords, { x: 600, y: 72, w: 280, h: 20 }]
     expect(toolbarPosition(pic.image, 1, area, 300, leafRects(pic), caption)).toEqual(above)
     expect(toolbarPosition(pic.image, 1, area, 300, leafRects(pic))).toEqual(above)
@@ -273,9 +274,28 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(short.image, 1, area, 300, leafRects(short), picWords)).toEqual(above)
   })
 
-  it('stays above when below would cover about as much', () => {
+  it('stays above when below would cover about as much — R12: on the right, clear of the button', () => {
     const footer = { x: 100, y: 214, w: 600, h: 40 }
-    expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 100, top: 86 })
+    expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 400, top: 86 })
+  })
+
+  // R12: a new Divider between a short heading and a text; each draws its words on the left.
+  const rule = {
+    s: { x: 0, y: 0, w: 1200, h: 120 },
+    c: { x: 100, y: 0, w: 800, h: 120 },
+    heading: { x: 100, y: 20, w: 800, h: 40 },
+    divider: { x: 100, y: 70, w: 800, h: 2 },
+    text: { x: 100, y: 80, w: 800, h: 20 },
+  }
+
+  it('R12: a thin item under a short heading gets its toolbar above on the right, clear of the words', () => {
+    const ink = { heading: { x: 100, y: 20, w: 400, h: 40 }, text: { x: 100, y: 82, w: 200, h: 16 } }
+    expect(toolbarPosition(rule.divider, 1, area, 300, leafRects(rule, ink))).toEqual({ left: 600, top: 36 })
+  })
+
+  it('R12: stays above on the left when the right hides about as much (the words run across)', () => {
+    const ink = { heading: { x: 100, y: 20, w: 790, h: 40 }, text: { x: 100, y: 82, w: 200, h: 16 } }
+    expect(toolbarPosition(rule.divider, 1, area, 300, leafRects(rule, ink))).toEqual({ left: 100, top: 36 })
   })
 
   it('stays above a text between a wide heading and a small button: a strip of the heading, not the whole button', () => {

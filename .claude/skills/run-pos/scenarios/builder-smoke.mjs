@@ -48,6 +48,18 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     }
   }
   // Every item (node with no node inside) of the page's nth section, as `toolbarClearOf` takes them.
+  // Where an item's words are drawn (a button: its whole box), in page pixels.
+  const wordsOf = async (locator) => {
+    const box = await locator.evaluate((el) => {
+      const r = document.createRange()
+      r.selectNodeContents(el)
+      const k = el.tagName === 'A' || el.querySelector('a') ? el.getBoundingClientRect() : r.getBoundingClientRect()
+      return { x: k.x, y: k.y, width: k.width, height: k.height }
+    })
+    const frame = await page.getByTestId('builder-canvas').boundingBox()
+    const scale = frame.width / (await canvas.locator('html').evaluate(() => window.innerWidth))
+    return { x: frame.x + box.x * scale, y: frame.y + box.y * scale, width: box.width * scale, height: box.height * scale }
+  }
   const itemsOfSection = async (n) => {
     const items = canvas.locator('[data-b^="s_"]').nth(n).locator('[data-b]:not(:has([data-b]))')
     const count = await items.count()
@@ -110,16 +122,7 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     const fbar = await canvas.getByTestId('canvas-format-bar').boundingBox()
     if (!fbar) throw new Error('no format bar')
     for (const [name, locator] of Object.entries({ heading: heading(), button: button() })) {
-      const box = await locator.evaluate((el) => {
-        const r = document.createRange()
-        r.selectNodeContents(el)
-        const k = el.tagName === 'A' || el.querySelector('a') ? el.getBoundingClientRect() : r.getBoundingClientRect()
-        return { x: k.x, y: k.y, width: k.width, height: k.height }
-      })
-      const frame = await page.getByTestId('builder-canvas').boundingBox()
-      const scale = frame.width / (await canvas.locator('html').evaluate(() => window.innerWidth))
-      const onPage = { x: frame.x + box.x * scale, y: frame.y + box.y * scale, width: box.width * scale, height: box.height * scale }
-      if (fbar && overlaps(fbar, onPage)) throw new Error(`format bar (${Math.round(fbar.x)},${Math.round(fbar.y)}) covers ${name}`)
+      if (overlaps(fbar, await wordsOf(locator))) throw new Error(`format bar (${Math.round(fbar.x)},${Math.round(fbar.y)}) covers ${name}`)
     }
     await page.keyboard.press('Escape') // nothing typed: no change
   })
@@ -157,6 +160,13 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await panel('Add')
     await page.getByRole('button', { name: 'Add Divider' }).first().click()
     await expect.poll(() => elementTypes(backend).join(','), { timeout: 10_000 }).toContain('divider')
+    // R12 (G20): the thin Divider's toolbar stays above but clear of the heading's words (and the text below).
+    await page.waitForTimeout(500)
+    const bar = await page.getByTestId('mini-toolbar').boundingBox()
+    if (!bar) throw new Error('no toolbar on the new Divider')
+    for (const [name, locator] of Object.entries({ heading: heading(), text: text() })) {
+      if (overlaps(bar, await wordsOf(locator))) throw new Error(`Divider toolbar (${Math.round(bar.x)},${Math.round(bar.y)}) covers the ${name}'s words`)
+    }
   })
   await step('add-by-drag', async () => {
     await panel('Add')
