@@ -52,6 +52,10 @@ Round 6 proposals (2026-12-24), waiting for approval:
 
 16. **R18 — toolbar of the first heading on a laptop (G26).** Done: when there is no room above, the spot below hides part of the next item and neither the spot beside the words nor R7's own corner helps (the item is thinner than the toolbar), the toolbar stays below but slides to the item's right edge (`toolbar-position.ts`, as R12 does above), when that hides less than half as much. The next item's words usually end on the left, so it hides none of them. R7 still comes first for a taller item (the owner's choice for G14). Measured: at 1280, 1366 and 1440 (Desktop) and 1366 (Tablet) no item's toolbar covers another item's words, and a click on the text's words selects the text. The smoke scenario's new `laptop-window` step checks each item of the first section at 1366 × 768.
 
+Round 7 proposals (2026-12-24), waiting for approval:
+
+17. **R19 — Alt+↑ / Alt+↓ move the item on the page too (G27).** With an item selected on the page (not while editing its text or typing in a field), Alt+↑ / Alt+↓ move it one place up or down, as the Layers panel and the toolbar's Move up / Move down already do (the same move, so it follows the current device's order and is one undo step). The canvas passes Alt with ↑ / ↓ to the editor (`isEditorShortcut`), the editor's key handler gets the Alt flag, plain ↑ / ↓ keep selecting, and the shortcut sheet lists Alt+↑ / Alt+↓ in the page group as well. An item already first or last stays put.
+
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 
 Not verified: PB1–PB9 and MF1 were not exercised in a real browser (no Playwright run, per the project's default); coverage is unit / feature tests only.

@@ -423,3 +423,12 @@ No product code changed in round 6. A first probe read the saved draft before au
 | Full vitest | 4703 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
 
+## Round 7 audit (2026-12-24)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenarios): inspector typing and undo, per-device text size, every rail panel, a ready-made palette on the canvas, Easy mode switch, rail button names | All work |
+| Alt+↑ / Alt+↓ with an item selected on the page | selects the previous / next item, does not move it (G27) |
+| `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
+
+No product code changed in round 7. The palette probe first read the old colour because the mocked backend answered each save with the old settings; with a mock that keeps what was saved, the canvas turns blue at once and stays.

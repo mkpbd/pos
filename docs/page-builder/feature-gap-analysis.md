@@ -117,3 +117,18 @@ Checked and working (no change):
 - Tab order: back, page title, the three devices, View, Find, Preview, phone preview, Publish, More, then the open panel (Layers: search, each row's drag / hide / more buttons, one row in the tab order at a time). Every stop shows a focus ring.
 - In the Mobile view the text's toolbar covers the heading's last line: above hides the heading, below hides the whole button, and the phone-wide text is narrower than the toolbar, so there is no free spot; left as it is.
 
+## Round 7 — found in a real browser (2026-12-24)
+
+Walk: typing in the inspector and undoing it, Ctrl+Z inside a field, Alt+↑ / Alt+↓ with an item selected on the page, a text size set for Mobile only, every panel of the left rail (Add, Layers, Templates, Global, Colours & fonts, Check page, Comments, Insights, A/B tests), a ready-made colour palette and the canvas, the Easy mode switch, and each rail button's accessible name.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G27 | Alt+↑ / Alt+↓ with an item selected on the page only moves the selection to the previous / next item; the item stays where it is. In the Layers panel the same keys move the item one place, and the shortcut sheet lists them only under Layers. Someone who learnt them there, or expects them from other editors, presses them on the page and sees the selection jump instead, with nothing saying why. The editor's key handler gets no Alt flag (`handleKey` in `editor.tsx` treats Alt+↓ as ↓), and the canvas does not pass Alt with arrows on (`isEditorShortcut` in `protocol.ts`) | probe `r7a`: heading selected, Alt+↓ → the text is selected, the order on the page is unchanged (heading, text, button) | P3 | Proposed (R19) |
+
+Checked and working (no change):
+- Typing " today" into the inspector's text field is one undo step: Ctrl+Z on the page takes the whole word away, and Ctrl+Z inside the field undoes the field's own typing.
+- A text size set in the Mobile view (20 px) applies only there; Desktop keeps 48 px, and the field shows the per-device dot and a reset button.
+- Each rail panel opens with its own content or a proper empty state (Global, Comments, Insights, A/B tests). Check page lists a warning (no search description), a tip and a speed score of 100; its rail button is named "Check page 1 warning" for screen readers.
+- Colours & fonts opens the Site styles drawer beside the page; a ready-made palette (Ocean Blue) recolours the canvas at once (the button turns blue within 150 ms) and stays after the autosave. A first probe showed no change because the mocked backend answered every save with the old colours.
+- In the Mobile view the heading's toolbar covers the text under it: the toolbar is wider than the phone-wide heading (the known R7 limit, a toolbar with icons only was not done).
+
