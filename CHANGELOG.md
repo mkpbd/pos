@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products: "Delete permanently" explains up front why a product has to stay
+
+#### Fixed
+- **Delete permanently no longer ends in an error for a product with history.** The dialog now asks the server first (`GET /products/{id}/permanent`). A product that was never used is deleted after one confirmation as before. One with sales, online orders, purchases, stock records, a kit or reviews is explained in the dialog ("It has stock records (stock added, counted, moved or still on hand), and the stock history is kept."). From the editor it offers **Archive instead**; on the archived list it says the product is archived already. Before, the button let you confirm and then showed "…cannot be deleted for good" as an error.
+- The 409 `PRODUCT_HAS_HISTORY` now carries `details.reason` with the same reason. Products with history are still never deleted: sales, stock and purchase records stay for the accounts and stock ledger.
+
+#### Notes
+- No migration. The check runs the same deletes and rolls them back, so the database decides and nothing changes. Tests: `ProductPermanentDeleteTest` (PostgreSQL), `products-purge.test.tsx`.
+
 ### Page builder: wider mocked backend for browser checks (R3)
 
 #### Added

@@ -31,7 +31,6 @@ import { OnlineListingSection } from '@/features/online-catalog/components/onlin
 import {
   productKeys,
   useArchiveProductMutation,
-  useDeleteProductPermanentlyMutation,
   useOpeningStockMutation,
   useProductQuery,
   useRemoveProductImageMutation,
@@ -40,6 +39,7 @@ import {
   useUploadProductImagesMutation,
   type Product,
 } from '@/features/products/api'
+import { PurgeProductDialog } from '@/features/products/components/purge-product-dialog'
 import { BackInStockCard } from '@/features/products/components/back-in-stock-card'
 import { CategoryField } from '@/features/products/components/category-field'
 import { ExistingProductHint } from '@/features/products/components/existing-product-hint'
@@ -411,8 +411,6 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
   const t = useT()
   const save = useSaveProductMutation()
   const archive = useArchiveProductMutation()
-  // PD1: hard delete, next to archiving (soft delete).
-  const purge = useDeleteProductPermanentlyMutation()
   const uploadImages = useUploadProductImagesMutation()
   const openingStock = useOpeningStockMutation()
   const makeBarcodes = useGenerateBarcodesMutation()
@@ -781,27 +779,19 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
         />
       )}
 
+      {/* PD1: hard delete, next to archiving (soft delete); a product with history is offered Archive instead. */}
       {product && (
-        <ConfirmDialog
-          open={confirmPurge}
-          onOpenChange={setConfirmPurge}
-          title={t('products.purge.title', { name: product.name })}
-          description={t('products.purge.description')}
-          confirmLabel={t('products.purge.confirm')}
-          pending={purge.isPending}
-          onConfirm={() =>
-            purge.mutate(product.id, {
-              onSuccess: () => {
-                toast.success(t('products.purge.done', { name: product.name }))
-                leavingRef.current = true
-                navigate(listPath, { replace: true })
-              },
-              onError: (e) => {
-                setConfirmPurge(false)
-                toast.error(errorMessage(e))
-              },
-            })
-          }
+        <PurgeProductDialog
+          product={confirmPurge ? product : null}
+          onClose={() => setConfirmPurge(false)}
+          onDeleted={() => {
+            leavingRef.current = true
+            navigate(listPath, { replace: true })
+          }}
+          onArchive={() => {
+            setConfirmPurge(false)
+            setConfirmArchive(true)
+          }}
         />
       )}
     </div>

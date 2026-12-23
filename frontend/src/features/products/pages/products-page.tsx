@@ -19,7 +19,8 @@ import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { IMPORT_TYPES } from '@/features/imports/api'
 import type { LabelsLocationState } from '@/features/labels/pages/labels-page'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
-import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useDeleteProductPermanentlyMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
+import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
+import { PurgeProductDialog } from '@/features/products/components/purge-product-dialog'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
 import { CategoryFilter } from '@/features/products/components/category-filter'
 import { errorMessage } from '@/i18n/api-errors'
@@ -144,16 +145,6 @@ export function ProductsPage() {
   }
   // PD1: an archived product that was never used can be deleted for good (asks first).
   const [purging, setPurging] = useState<Product | null>(null)
-  const purge = useDeleteProductPermanentlyMutation()
-  const confirmPurge = () => {
-    if (!purging) return
-    const product = purging
-    purge.mutate(product.id, {
-      onSuccess: () => toast.success(t('products.purge.done', { name: product.name })),
-      onError: (e) => toast.error(errorMessage(e)),
-      onSettled: () => setPurging(null),
-    })
-  }
   // Clicking a product's status asks first, then switches it between active and inactive.
   const [toggling, setToggling] = useState<Product | null>(null)
   const setActive = useBulkUpdateProductsMutation()
@@ -452,17 +443,7 @@ export function ProductsPage() {
           onConfirm={confirmToggle}
         />
       )}
-      {canEdit && (
-        <ConfirmDialog
-          open={purging !== null}
-          onOpenChange={(open) => !open && !purge.isPending && setPurging(null)}
-          title={purging ? t('products.purge.title', { name: purging.name }) : ''}
-          description={t('products.purge.description')}
-          confirmLabel={t('products.purge.confirm')}
-          pending={purge.isPending}
-          onConfirm={confirmPurge}
-        />
-      )}
+      {canEdit && <PurgeProductDialog product={purging} onClose={() => setPurging(null)} onDeleted={() => setPurging(null)} />}
     </div>
   )
 }

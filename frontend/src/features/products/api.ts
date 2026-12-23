@@ -292,6 +292,21 @@ export function useArchiveProductMutation() {
   })
 }
 
+/** What keeps a product from being deleted for good (the records it has). */
+export type PurgeBlocker = 'sales' | 'orders' | 'purchases' | 'stock' | 'kits' | 'reviews' | 'other'
+export type PurgeCheck = { deletable: boolean; reason: PurgeBlocker | null }
+
+/** PD1: asked when the delete dialog opens, so a product with history is explained before anyone confirms. */
+export function useProductPurgeCheckQuery(id: string | null) {
+  return useQuery({
+    queryKey: ['products', 'purge-check', id ?? ''],
+    queryFn: ({ signal }) => api.get<PurgeCheck>(`/products/${id}/permanent`, { signal }).then((r) => r.data),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
 /** PD1: deletes an unused product for good (409 PRODUCT_HAS_HISTORY when it was ever used). */
 export function useDeleteProductPermanentlyMutation() {
   const queryClient = useQueryClient()

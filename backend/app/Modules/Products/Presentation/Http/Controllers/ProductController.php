@@ -166,6 +166,20 @@ class ProductController
         return ApiResponse::noContent();
     }
 
+    /**
+     * Can this product be deleted for good?
+     *
+     * Asked before the confirmation: `deletable` false comes with the `reason` that keeps it
+     * (sales, orders, purchases, stock, kits, reviews or other); it can still be archived.
+     * Nothing changes. The delete itself checks again.
+     */
+    public function forceDestroyCheck(string $productId, DeleteProductPermanently $delete): JsonResponse
+    {
+        $reason = $delete->blocker(Product::withTrashed()->findOrFail($productId));
+
+        return ApiResponse::success(['deletable' => $reason === null, 'reason' => $reason]);
+    }
+
     public function restore(Request $request, string $productId, ArchiveProduct $archive): JsonResponse
     {
         $product = Product::onlyTrashed()->findOrFail($productId);

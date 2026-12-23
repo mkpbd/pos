@@ -91,7 +91,11 @@ class ProductPermanentDeleteTest extends TestCase
         // Taken out again: the level is empty, the movements stay.
         $this->adjust($store, 'damage', ['variant_id' => $variantId, 'quantity' => '-10']);
 
-        $this->deleteJson("/api/v1/products/{$id}/permanent")->assertStatus(409)->assertJsonPath('error.code', 'PRODUCT_HAS_HISTORY');
+        // Asked first: not deletable, because of its stock records; nothing changes.
+        $this->getJson("/api/v1/products/{$id}/permanent")->assertOk()
+            ->assertJsonPath('data.deletable', false)->assertJsonPath('data.reason', 'stock');
+        $this->deleteJson("/api/v1/products/{$id}/permanent")->assertStatus(409)
+            ->assertJsonPath('error.code', 'PRODUCT_HAS_HISTORY')->assertJsonPath('error.details.reason', 'stock');
 
         $this->assertSame(1, DB::table('products')->where('id', $id)->count());
         $this->assertSame(1, DB::table('product_variants')->where('id', $variantId)->count());
@@ -100,6 +104,25 @@ class ProductPermanentDeleteTest extends TestCase
         $this->assertSame(0, DB::table('audit_logs')->where('action', 'product.deleted')->count());
         // Archiving still works.
         $this->deleteJson("/api/v1/products/{$id}")->assertNoContent();
+    }
+
+    public function test_asking_first_says_an_unused_product_can_go_and_changes_nothing(): void
+    {
+        ['admin' => $admin, 'organization' => $org] = $this->provisionTenant();
+        $catalog = $this->createCatalog($org);
+        $this->actingAsUser($admin);
+        $id = $this->createProduct($catalog, 'Green Tea', '4006381333979');
+        $variantId = (string) DB::table('product_variants')->where('product_id', $id)->value('id');
+
+        $this->getJson("/api/v1/products/{$id}/permanent")->assertOk()
+            ->assertJsonPath('data.deletable', true)->assertJsonPath('data.reason', null);
+
+        // The check deleted nothing: the product, its variant and barcode are all still there.
+        $this->assertSame(1, DB::table('products')->where('id', $id)->count());
+        $this->assertSame(1, DB::table('product_variants')->where('id', $variantId)->count());
+        $this->assertSame(1, DB::table('product_barcodes')->where('variant_id', $variantId)->count());
+        $this->assertSame(0, DB::table('audit_logs')->where('action', 'product.deleted')->count());
+        $this->getJson("/api/v1/products/{$id}")->assertOk();
     }
 
     public function test_needs_products_manage_and_stays_in_the_organization(): void
@@ -111,9 +134,11 @@ class ProductPermanentDeleteTest extends TestCase
 
         ['admin' => $other] = $this->provisionTenant('Other Shop');
         $this->actingAsUser($other)->deleteJson("/api/v1/products/{$id}/permanent")->assertNotFound();
+        $this->actingAsUser($other)->getJson("/api/v1/products/{$id}/permanent")->assertNotFound();
 
         $clerk = $this->createUserWithRole($org, SystemRole::Cashier);
         $this->actingAsUser($clerk)->deleteJson("/api/v1/products/{$id}/permanent")->assertForbidden();
+        $this->actingAsUser($clerk)->getJson("/api/v1/products/{$id}/permanent")->assertForbidden();
         $this->assertSame(1, DB::table('products')->where('id', $id)->count());
     }
 }
