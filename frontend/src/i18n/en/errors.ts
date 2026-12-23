@@ -162,6 +162,7 @@ export const errors = {
   'errors.IMAGE_ORDER_MISMATCH': 'The pictures changed meanwhile. Reload the page and try again.',
   'errors.TOO_MANY_IMAGES': 'This product already has the most images allowed.',
   'errors.PRODUCT_NOT_SELLABLE': 'This product is archived or inactive.',
+  'errors.PRODUCT_HAS_HISTORY': 'This product has sales, orders, purchases, stock or other records, so it cannot be deleted for good. Archive it instead.',
   'errors.KIT_INVALID_PRODUCT': 'Kits and their components must be stocked products without serial numbers.',
   'errors.KIT_NESTED': 'A kit cannot contain another kit or itself, and a component cannot have components.',
   'errors.LABELS_TOO_MANY': 'At most {max} products can be labelled at once.',

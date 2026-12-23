@@ -213,6 +213,11 @@ export const products: Translations<typeof en> = {
   'products.archive.description': 'এটি ক্যাটালগ ও টিল থেকে সরে যাবে, তবে পুরনো কাগজপত্রে থাকবে। আর্কাইভ করা তালিকা থেকে ফিরিয়ে আনা যাবে।',
   'products.archive.confirm': 'আর্কাইভ করুন',
   'products.archive.done': '{name} আর্কাইভ করা হয়েছে।',
+  'products.purge.button': 'স্থায়ীভাবে মুছুন',
+  'products.purge.title': '{name} স্থায়ীভাবে মুছবেন?',
+  'products.purge.description': 'পণ্য, এর ভ্যারিয়েন্ট, বারকোড, দাম ও ছবি চিরতরে মুছে যাবে, আর ফিরিয়ে আনা যাবে না। শুধু যে পণ্য কখনো বিক্রি, অর্ডার, ক্রয় বা স্টক হয়নি সেটাই মোছা যায়; নইলে আর্কাইভ করুন।',
+  'products.purge.confirm': 'স্থায়ীভাবে মুছুন',
+  'products.purge.done': '{name} স্থায়ীভাবে মুছে ফেলা হয়েছে।',
 
   'products.validation.required': 'আবশ্যক।',
   'products.validation.amount': 'সর্বোচ্চ 2 দশমিক ঘরের টাকার পরিমাণ।',

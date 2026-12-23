@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ImageIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon, UploadIcon, XIcon } from 'lucide-react'
+import { ImageIcon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, TagIcon, Trash2Icon, UploadIcon, XIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -19,7 +19,7 @@ import { flattenCategoryTree, useCatalogList } from '@/features/catalog/api'
 import { IMPORT_TYPES } from '@/features/imports/api'
 import type { LabelsLocationState } from '@/features/labels/pages/labels-page'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
-import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
+import { BULK_MAX_PRODUCTS, productListQuery, useBulkUpdateProductsMutation, useDeleteProductPermanentlyMutation, useProductsQuery, useRestoreProductMutation, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
 import { CategoryFilter } from '@/features/products/components/category-filter'
 import { errorMessage } from '@/i18n/api-errors'
@@ -141,6 +141,18 @@ export function ProductsPage() {
     restore.mutateAsync(id)
       .then((p) => toast.success(t('products.restored', { name: p.name })), (e: unknown) => toast.error(errorMessage(e)))
       .finally(() => setRestoring((ids) => ids.filter((other) => other !== id)))
+  }
+  // PD1: an archived product that was never used can be deleted for good (asks first).
+  const [purging, setPurging] = useState<Product | null>(null)
+  const purge = useDeleteProductPermanentlyMutation()
+  const confirmPurge = () => {
+    if (!purging) return
+    const product = purging
+    purge.mutate(product.id, {
+      onSuccess: () => toast.success(t('products.purge.done', { name: product.name })),
+      onError: (e) => toast.error(errorMessage(e)),
+      onSettled: () => setPurging(null),
+    })
   }
   // Clicking a product's status asks first, then switches it between active and inactive.
   const [toggling, setToggling] = useState<Product | null>(null)
@@ -371,14 +383,25 @@ export function ProductsPage() {
                       <TableCell className="max-md:order-2 max-md:ml-auto max-md:p-0">
                         {product.archived_at ? (
                           canEdit ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={restoring.includes(product.id)}
-                              onClick={() => restoreProduct(product.id)}
-                            >
-                              {t('products.restore')}
-                            </Button>
+                            <span className="inline-flex flex-wrap gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={restoring.includes(product.id)}
+                                onClick={() => restoreProduct(product.id)}
+                              >
+                                {t('products.restore')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                aria-label={`${t('products.purge.button')}: ${product.name}`}
+                                onClick={() => setPurging(product)}
+                              >
+                                <Trash2Icon data-icon="inline-start" /> {t('products.purge.button')}
+                              </Button>
+                            </span>
                           ) : (
                             <Badge variant="outline">{t('products.status.archived')}</Badge>
                           )
@@ -427,6 +450,17 @@ export function ProductsPage() {
           destructive={!!toggling?.is_active}
           pending={setActive.isPending}
           onConfirm={confirmToggle}
+        />
+      )}
+      {canEdit && (
+        <ConfirmDialog
+          open={purging !== null}
+          onOpenChange={(open) => !open && !purge.isPending && setPurging(null)}
+          title={purging ? t('products.purge.title', { name: purging.name }) : ''}
+          description={t('products.purge.description')}
+          confirmLabel={t('products.purge.confirm')}
+          pending={purge.isPending}
+          onConfirm={confirmPurge}
         />
       )}
     </div>

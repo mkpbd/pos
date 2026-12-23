@@ -213,6 +213,11 @@ export const products = {
   'products.archive.description': 'It disappears from the catalogue and the till, but stays on past documents. You can restore it from the archived list.',
   'products.archive.confirm': 'Archive',
   'products.archive.done': '{name} archived.',
+  'products.purge.button': 'Delete permanently',
+  'products.purge.title': 'Delete {name} permanently?',
+  'products.purge.description': 'The product, its variants, barcodes, prices and pictures are removed for good and cannot be restored. Only a product that was never sold, ordered, purchased or stocked can be deleted; otherwise archive it.',
+  'products.purge.confirm': 'Delete permanently',
+  'products.purge.done': '{name} deleted permanently.',
 
   'products.validation.required': 'Required.',
   'products.validation.amount': 'Amount with up to 2 decimals.',

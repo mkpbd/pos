@@ -19,8 +19,10 @@ use App\Modules\OnlineCatalog\Infrastructure\Console\RefreshProductStatsCommand;
 use App\Modules\OnlineCatalog\Infrastructure\ListingMediaReferences;
 use App\Modules\OnlineCatalog\Infrastructure\ListingVariantWebData;
 use App\Modules\OnlineCatalog\Infrastructure\Notifications\NotifyBackInStock;
+use App\Modules\OnlineCatalog\Infrastructure\Purge\PurgeProductListing;
 use App\Modules\OnlineCatalog\Infrastructure\ReadModelCatalogFeed;
 use App\Modules\OnlineCatalog\Infrastructure\ReadModelStorefrontCatalog;
+use App\Modules\Products\Application\Contracts\ProductPurgeStep;
 use App\Modules\Products\Application\Contracts\VariantWebData;
 use App\Modules\Shared\Application\Events\CatalogRecordCreated;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -40,6 +42,8 @@ class OnlineCatalogServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(StorefrontCatalog::class, ReadModelStorefrontCatalog::class);
+        // PD1: deleting a product for good.
+        $this->app->tag([PurgeProductListing::class], ProductPurgeStep::TAG);
         // P2b: product feeds for Meta, TikTok and Pinterest catalogs (Social).
         $this->app->bind(CatalogFeed::class, ReadModelCatalogFeed::class);
         $this->app->tag([ListingMediaReferences::class], MediaReferences::TAG);

@@ -5,6 +5,7 @@ namespace App\Modules\Products\Presentation\Http\Controllers;
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Products\Application\Actions\ArchiveProduct;
 use App\Modules\Products\Application\Actions\BulkUpdateProducts;
+use App\Modules\Products\Application\Actions\DeleteProductPermanently;
 use App\Modules\Products\Application\Actions\FindSellableVariant;
 use App\Modules\Products\Application\Actions\GenerateBarcodes;
 use App\Modules\Products\Application\Actions\ManageProductImages;
@@ -145,6 +146,22 @@ class ProductController
     public function destroy(Product $product, ArchiveProduct $archive): JsonResponse
     {
         $archive->archive($product);
+
+        return ApiResponse::noContent();
+    }
+
+    /**
+     * Delete a product for good
+     *
+     * PD1: hard delete, active or archived. Only a product that was never used (no sale,
+     * order, purchase, stock, batch, count, review…) can go; otherwise 409
+     * `PRODUCT_HAS_HISTORY` and nothing changes (archive it instead). Its variants, barcodes,
+     * prices, pictures, empty stock levels, reorder rules, supplier catalog entries and web
+     * listing go with it.
+     */
+    public function forceDestroy(string $productId, DeleteProductPermanently $delete): JsonResponse
+    {
+        $delete->delete(Product::withTrashed()->findOrFail($productId));
 
         return ApiResponse::noContent();
     }

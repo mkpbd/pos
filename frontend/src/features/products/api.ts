@@ -292,6 +292,19 @@ export function useArchiveProductMutation() {
   })
 }
 
+/** PD1: deletes an unused product for good (409 PRODUCT_HAS_HISTORY when it was ever used). */
+export function useDeleteProductPermanentlyMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/products/${id}/permanent`),
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: productKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: ['products', 'list'] })
+    },
+  })
+}
+
 export function useRestoreProductMutation() {
   const update = useProductCache()
 

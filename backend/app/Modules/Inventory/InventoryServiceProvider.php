@@ -27,8 +27,10 @@ use App\Modules\Inventory\Infrastructure\Models\Stocktake;
 use App\Modules\Inventory\Infrastructure\Models\StockTransfer;
 use App\Modules\Inventory\Infrastructure\Notifications\NotifyLowStock;
 use App\Modules\Inventory\Infrastructure\Products\InventoryVariantStock;
+use App\Modules\Inventory\Infrastructure\Purge\PurgeVariantStockSettings;
 use App\Modules\Inventory\Infrastructure\Queries\EloquentPendingWriteOffs;
 use App\Modules\Inventory\Infrastructure\Replenishment\EloquentReplenishmentData;
+use App\Modules\Products\Application\Contracts\ProductPurgeStep;
 use App\Modules\Products\Application\Contracts\VariantStock;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Support\Facades\Event;
@@ -44,6 +46,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(StockLedger::class, EloquentStockLedger::class);
+        // PD1: deleting a product for good.
+        $this->app->tag([PurgeVariantStockSettings::class], ProductPurgeStep::TAG);
         $this->app->bind(BatchDirectory::class, EloquentBatchDirectory::class);
         $this->app->bind(StockLevels::class, EloquentStockLevels::class);
         $this->app->bind(StockValuation::class, EloquentStockValuation::class);

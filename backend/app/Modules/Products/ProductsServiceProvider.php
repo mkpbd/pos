@@ -41,7 +41,7 @@ class ProductsServiceProvider extends ModuleServiceProvider
         return [
             'products.view' => 'View products, prices and catalog reference data',
             'products.view_cost' => 'See purchase (cost) prices',
-            'products.manage' => 'Create, edit, archive and restore products and their images',
+            'products.manage' => 'Create, edit, archive, restore and delete unused products and their images',
         ];
     }
 }

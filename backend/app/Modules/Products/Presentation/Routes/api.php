@@ -18,6 +18,8 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::get('products/{product}', [ProductController::class, 'show'])->middleware('can:products.view');
     Route::put('products/{product}', [ProductController::class, 'update'])->middleware('can:products.manage');
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->middleware('can:products.manage');
+    // PD1: hard delete (archiving is DELETE products/{product}).
+    Route::delete('products/{productId}/permanent', [ProductController::class, 'forceDestroy'])->whereUuid('productId')->middleware('can:products.manage');
     Route::post('products/{productId}/restore', [ProductController::class, 'restore'])->whereUuid('productId')->middleware('can:products.manage');
     // P1a: the variant grid and photos by colour.
     Route::put('products/{product}/variants', [ProductController::class, 'saveVariants'])->middleware('can:products.manage');

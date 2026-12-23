@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArchiveIcon, ArrowLeftIcon, CopyIcon, ImagePlusIcon, Loader2Icon, PlusIcon, StarIcon, TagIcon, XIcon } from 'lucide-react'
+import { ArchiveIcon, ArrowLeftIcon, CopyIcon, ImagePlusIcon, Loader2Icon, PlusIcon, StarIcon, TagIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -31,6 +31,7 @@ import { OnlineListingSection } from '@/features/online-catalog/components/onlin
 import {
   productKeys,
   useArchiveProductMutation,
+  useDeleteProductPermanentlyMutation,
   useOpeningStockMutation,
   useProductQuery,
   useRemoveProductImageMutation,
@@ -410,6 +411,8 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
   const t = useT()
   const save = useSaveProductMutation()
   const archive = useArchiveProductMutation()
+  // PD1: hard delete, next to archiving (soft delete).
+  const purge = useDeleteProductPermanentlyMutation()
   const uploadImages = useUploadProductImagesMutation()
   const openingStock = useOpeningStockMutation()
   const makeBarcodes = useGenerateBarcodesMutation()
@@ -420,6 +423,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
   const [finishing, setFinishing] = useState(false)
   const [quickAdd, setQuickAdd] = useState<QuickAdd | null>(null)
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [confirmPurge, setConfirmPurge] = useState(false)
   const categories = useCatalogList('categories')
   const brands = useCatalogList('brands')
   const units = useCatalogList('units')
@@ -553,6 +557,11 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
             {product && (
               <Button type="button" variant="outline" onClick={() => setConfirmArchive(true)}>
                 <ArchiveIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.editor.archive')}</span>
+              </Button>
+            )}
+            {product && (
+              <Button type="button" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmPurge(true)}>
+                <Trash2Icon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.purge.button')}</span>
               </Button>
             )}
             {product && (
@@ -767,6 +776,30 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
                 navigate(listPath, { replace: true })
               },
               onError: (e) => toast.error(errorMessage(e)),
+            })
+          }
+        />
+      )}
+
+      {product && (
+        <ConfirmDialog
+          open={confirmPurge}
+          onOpenChange={setConfirmPurge}
+          title={t('products.purge.title', { name: product.name })}
+          description={t('products.purge.description')}
+          confirmLabel={t('products.purge.confirm')}
+          pending={purge.isPending}
+          onConfirm={() =>
+            purge.mutate(product.id, {
+              onSuccess: () => {
+                toast.success(t('products.purge.done', { name: product.name }))
+                leavingRef.current = true
+                navigate(listPath, { replace: true })
+              },
+              onError: (e) => {
+                setConfirmPurge(false)
+                toast.error(errorMessage(e))
+              },
             })
           }
         />

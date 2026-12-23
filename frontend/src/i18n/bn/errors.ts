@@ -160,6 +160,7 @@ export const errors: Translations<typeof en> = {
   'errors.IMAGE_ORDER_MISMATCH': 'এর মধ্যে ছবিগুলো বদলে গেছে। পাতাটি আবার লোড করে চেষ্টা করুন।',
   'errors.TOO_MANY_IMAGES': 'এই পণ্যে সর্বোচ্চ সংখ্যক ছবি আগেই আছে।',
   'errors.PRODUCT_NOT_SELLABLE': 'এই পণ্যটি আর্কাইভ করা বা বন্ধ।',
+  'errors.PRODUCT_HAS_HISTORY': 'এই পণ্যের বিক্রি, অর্ডার, ক্রয়, স্টক বা অন্য রেকর্ড আছে, তাই স্থায়ীভাবে মোছা যাবে না। এর বদলে আর্কাইভ করুন।',
   'errors.KIT_INVALID_PRODUCT': 'কিট ও তার উপকরণ সিরিয়াল নম্বর ছাড়া স্টকের পণ্য হতে হবে।',
   'errors.KIT_NESTED': 'কিটে অন্য কিট বা নিজেকে রাখা যায় না, আর উপকরণের নিজের উপকরণ থাকতে পারে না।',
   'errors.LABELS_TOO_MANY': 'একবারে সর্বোচ্চ {max}টি পণ্যের লেবেল করা যায়।',

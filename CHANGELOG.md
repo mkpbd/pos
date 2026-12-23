@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Products: delete permanently next to archive (PD1)
+
+#### Added
+- **Delete permanently (hard delete)** beside *Archive* (soft delete) on the product page, and beside *Restore* on archived products in the list. It asks first. Only a product that was never used can go — never sold, ordered, purchased, stocked, counted or reviewed; otherwise the screen says so and the product stays (archive it instead). The product's variants, barcodes, prices, pictures, empty stock levels, reorder rules, supplier catalog entries and web listing are removed with it, and its barcodes and SKUs are free again.
+- API: `DELETE /products/{id}/permanent` (`products.manage`) → 204, or 409 `PRODUCT_HAS_HISTORY`. Audited as `product.deleted`.
+
+#### Notes
+- History is decided by the database: every table that records it refers to the product with a RESTRICT foreign key, so the delete is refused and rolled back as a whole. Modules remove their own set-up rows through `ProductPurgeStep` (Inventory, Purchasing, Online catalog).
+- Archiving and restoring work as before. No database change.
+
 ### Online store: your own fields at checkout (CF1)
 
 #### Added
