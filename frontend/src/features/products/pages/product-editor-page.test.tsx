@@ -790,7 +790,8 @@ describe('ProductEditorPage', () => {
     })
     const { router } = renderRoutes(routes, '/products/p-1')
 
-    await user.click(await screen.findByRole('link', { name: 'Copy' }))
+    await user.click(await screen.findByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy' }))
     expect(await screen.findByText(/^Copied from Polo Shirt with its 2 variants\./)).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Polo Shirt')
     // The variants bring their prices; stock goes in the grid.

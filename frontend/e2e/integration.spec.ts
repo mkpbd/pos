@@ -1518,7 +1518,8 @@ test('UX3 and MC2: products are entered one after another with opening stock and
   })
 
   await test.step('a copy keeps the category and prices, with its own SKU', async () => {
-    await page.getByRole('link', { name: 'Copy', exact: true }).click()
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Copy', exact: true }).click()
     await expect(page.getByText(`Copied from ${second}.`, { exact: false })).toBeVisible()
     await expect(page.getByLabel('Selling price')).toHaveValue('45.00')
     await page.getByLabel('Name', { exact: true }).fill(copy)

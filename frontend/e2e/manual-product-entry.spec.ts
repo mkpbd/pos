@@ -88,7 +88,8 @@ test.describe('desktop', () => {
     await expect(page.getByRole('heading', { level: 1, name: second })).toBeVisible()
 
     // A copy: same details and prices, its own name and SKU.
-    await page.getByRole('link', { name: 'Copy', exact: true }).click()
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Copy', exact: true }).click()
     await expect(page.getByText(`Copied from ${second}.`, { exact: false })).toBeVisible()
     await page.getByLabel('Name', { exact: true }).fill(copy)
     await noToasts(page)

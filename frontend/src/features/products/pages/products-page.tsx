@@ -20,12 +20,12 @@ import { IMPORT_TYPES } from '@/features/imports/api'
 import type { LabelsLocationState } from '@/features/labels/pages/labels-page'
 import { AI_HELP_PATH, aiSwitchedOn, MAX_BATCH_SUBJECTS } from '@/features/online-catalog/ai-help/model'
 import { BULK_MAX_PRODUCTS, productListQuery, useBulkArchiveProductsMutation, useBulkUpdateProductsMutation, useProductsQuery, useRestoreProductMutation, useStockAlertCounts, type Product, type ProductListParams, type ProductSort } from '@/features/products/api'
+import { priceRange, stockOf } from '@/features/products/product-stock'
 import { PurgeProductDialog } from '@/features/products/components/purge-product-dialog'
 import { BulkEditDialog } from '@/features/products/components/bulk-edit-dialog'
 import { CategoryFilter } from '@/features/products/components/category-filter'
 import { errorMessage } from '@/i18n/api-errors'
-import { useI18n, type I18n } from '@/i18n/use-i18n'
-import { compareDecimal, sumDecimals, trimDecimal } from '@/lib/money'
+import { useI18n } from '@/i18n/use-i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
@@ -35,18 +35,6 @@ const SORTS: ProductSort[] = ['-name', '-created_at', '-updated_at']
 
 /** A choice from the address, or undefined when it is missing or not one of them. */
 const oneOf = <T extends string>(value: string | null, choices: readonly T[]): T | undefined => choices.find((c) => c === value)
-
-/**
- * Stock over all variants; `low` follows the server's filter (a variant at or below its reorder
- * level). Null = not stock-tracked, or the user may not see stock.
- */
-function stockOf(product: Product): { total: string; state: 'out' | 'low' | null } | null {
-  const tracked = product.variants.filter((v) => v.stock)
-  if (!tracked.length) return null
-  const total = sumDecimals(tracked.map((v) => v.stock!.total), 3)
-  const low = tracked.some((v) => compareDecimal(v.reorder_level, '0') > 0 && compareDecimal(v.stock!.total, v.reorder_level) <= 0)
-  return { total: trimDecimal(total), state: tracked.every((v) => compareDecimal(v.stock!.total, '0') <= 0) ? 'out' : low ? 'low' : null }
-}
 
 /** "Import" with the two product imports; only for users who may run them. */
 function ImportMenu() {
@@ -66,15 +54,6 @@ function ImportMenu() {
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-/** The lowest – highest selling price (one amount when they are equal), as `formatRange` printed it, in the current language. */
-function priceRange(amounts: string[], money: I18n['money'], currency?: string): string {
-  if (amounts.length === 0) return '—'
-  const sorted = [...amounts].sort(compareDecimal)
-  const min = sorted[0] as string
-  const max = sorted[sorted.length - 1] as string
-  return compareDecimal(min, max) === 0 ? money(min, currency) : `${money(min, currency)} – ${money(max)}`
 }
 
 /** A phone row: the first line, a full-width break, then the second line (`max-md:order-2`). */
@@ -364,7 +343,7 @@ export function ProductsPage() {
               </TableHeader>
               <TableBody className="max-md:block">
                 {data.items.map((product) => {
-                  const inStock = stockOf(product)
+                  const inStock = stockOf(product.variants)
                   const first = product.variants[0]
                   const thumb = product.images[0]?.url
                   return (

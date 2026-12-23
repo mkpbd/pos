@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArchiveIcon, ArrowLeftIcon, CopyIcon, ImagePlusIcon, Loader2Icon, PlusIcon, StarIcon, TagIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { ArchiveIcon, ArrowLeftIcon, CopyIcon, ImagePlusIcon, Loader2Icon, MoreHorizontalIcon, PlusIcon, StarIcon, TagIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -18,6 +18,7 @@ import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -40,6 +41,7 @@ import {
   type Product,
 } from '@/features/products/api'
 import { PurgeProductDialog } from '@/features/products/components/purge-product-dialog'
+import { ProductSummary } from '@/features/products/components/product-summary'
 import { BackInStockCard } from '@/features/products/components/back-in-stock-card'
 import { CategoryField } from '@/features/products/components/category-field'
 import { ExistingProductHint } from '@/features/products/components/existing-product-hint'
@@ -456,6 +458,26 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
     if (unit) resetField('unit_id', { defaultValue: unit.id })
   }, [product, units.data, getValues, resetField])
 
+  // PE1: Ctrl+S (⌘S) presses the Save of the part being typed in (details, variants, online store…),
+  // or Save details elsewhere on the page; never the browser's "Save page". A disabled Save stays a no-op.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.code !== 'KeyS' && e.key.toLowerCase() !== 's')) return
+      e.preventDefault()
+      const active = document.activeElement instanceof Element ? document.activeElement : null
+      const own = active?.closest('form') ?? null
+      // A dialog without a form of its own (a confirmation) is not saved from behind.
+      if (!own && active?.closest('[role="dialog"], [role="alertdialog"]')) return
+      const target = own ?? document.getElementById(formId)
+      if (!(target instanceof HTMLFormElement)) return
+      const button = target.querySelector<HTMLButtonElement>('button[type="submit"]')
+        ?? (target.id ? document.querySelector<HTMLButtonElement>(`button[type="submit"][form="${target.id}"]`) : null)
+      if (button && !button.disabled) button.click()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [formId])
+
   /** Save is always in view, the wrong field may not be. */
   const showFirstError = () => requestAnimationFrame(() => document.getElementById(formId)?.querySelector('[aria-invalid="true"], .text-destructive')?.scrollIntoView?.({ block: 'center' }))
   // Where the list was: its filters and page came along in the link.
@@ -537,7 +559,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
   }, showFirstError)(event)
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <UnsavedGuard when={isDirty || newImages.length > 0 || othersUnsaved.length > 0} leavingRef={leavingRef} />
       <div className="sticky top-topbar z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:-mt-6">
         <div className="flex items-center gap-2">
@@ -552,20 +574,21 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
                 <Link to={`/products/labels?variant_ids=${product.variants.map((v) => v.id).join(',')}`}><TagIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.printLabels')}</span></Link>
               </Button>
             )}
+            {/* PE1: the rarer actions, Delete permanently last and apart, are one menu away from Save. */}
             {product && (
-              <Button type="button" variant="outline" onClick={() => setConfirmArchive(true)}>
-                <ArchiveIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.editor.archive')}</span>
-              </Button>
-            )}
-            {product && (
-              <Button type="button" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmPurge(true)}>
-                <Trash2Icon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.purge.button')}</span>
-              </Button>
-            )}
-            {product && (
-              <Button asChild variant="outline">
-                <Link to={`/products/new?copy=${product.id}`} state={location.state}><CopyIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.editor.copy')}</span></Link>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="icon" aria-label={t('products.editor.more')} title={t('products.editor.more')}><MoreHorizontalIcon /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-max">
+                  <DropdownMenuItem asChild>
+                    <Link to={`/products/new?copy=${product.id}`} state={location.state}><CopyIcon /> {t('products.editor.copy')}</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setConfirmArchive(true)}><ArchiveIcon /> {t('products.editor.archive')}</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={() => setConfirmPurge(true)}><Trash2Icon /> {t('products.purge.button')}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             {!product && (
               <Button type="button" variant="outline" disabled={busy} title={t('products.editor.createAnother')} onClick={() => void submit(true)}>
@@ -591,6 +614,8 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
         )}
         {sections.length > 0 && <JumpNav label={t('products.editor.sections')} sections={sections} />}
       </div>
+
+      {product && <ProductSummary product={product} />}
 
       <form id={formId} onSubmit={(e) => void submit(false, e)} noValidate>
         <PageSection id="details">

@@ -112,8 +112,10 @@ describe('deleting a product permanently (PD1)', () => {
     })
     const { router } = renderRoutes(routes, '/products/p-1')
 
-    expect(await screen.findByRole('button', { name: 'Archive' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Delete permanently' }))
+    // PE1: both sit in the header's "More actions" menu.
+    await user.click(await screen.findByRole('button', { name: 'More actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Archive' })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Delete permanently' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('Delete Fresh Chips permanently?')
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Delete permanently' })).toBeEnabled())
@@ -145,7 +147,8 @@ describe('deleting a product permanently (PD1)', () => {
     })
     renderRoutes(routes, '/products/p-1')
 
-    await user.click(await screen.findByRole('button', { name: 'Delete permanently' }))
+    await user.click(await screen.findByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete permanently' }))
     const blocked = await screen.findByRole('alertdialog')
     expect(await within(blocked).findByText(/It has stock records/)).toBeInTheDocument()
     expect(blocked).toHaveTextContent('Archive it instead')
