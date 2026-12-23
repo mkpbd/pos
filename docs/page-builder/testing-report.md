@@ -338,3 +338,18 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront vitest | 2514 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+## R14 (command box ready at once, G22)
+
+| Check | Result |
+|---|---|
+| New `editor-r14.test.tsx` (own file: the loaded code is kept per module) | passes: an idle task is queued at open; after it runs, the first Ctrl+K shows the box in the same render |
+| Same without the preload / with an idle task that does nothing | fails (`expected 0 to be greater than 0` / `Unable to find … command-box`) |
+| `builder-smoke.mjs`, `command-box` now checks the code was fetched before the first Ctrl+K and that "spacer" typed at once lands in the box | 27 / 27 ok |
+| Same with an idle task that does nothing, restored afterwards | fails `command-box`: `the command box code was not fetched before the first Ctrl+K` |
+| Browser: request timing | `command-box.tsx` fetched at +1.3 s, before the editor was ready (+2.0 s) |
+| Browser: box code 600 ms slow, "spacer" typed at 60 ms a key, Ctrl+K 1000 / 300 / 0 ms after a canvas click | "spacer" every time; comment box never opens (before: empty search, comment box open) |
+| Browser: Ctrl+K right after a page reload and a click (the round 5 probe) | "spacer" or "sacer" (1 of 2 runs): the click's message arrives after the box opened and blurs its input for about 60 ms — the edge noted under R14 |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2515 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |

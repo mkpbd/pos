@@ -17,6 +17,9 @@ const overlaps = (a, b) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 &&
 
 export default async ({ page, canvas, shot, expect, mod }) => {
   const backend = await mockBuilder(page)
+  // R14: when the command box's code was first fetched (the editor fetches it while idle, before any Ctrl+K).
+  let commandBoxFetched = false
+  page.on('request', (r) => { if (/command-box/.test(r.url())) commandBoxFetched = true })
   const failed = []
   const step = async (name, fn) => {
     try {
@@ -230,8 +233,13 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await shot('smoke-03-section-duplicate')
   })
   await step('command-box', async () => {
+    // R14 (G22): its code is already here, so the first Ctrl+K opens it at once and fast typing lands in it.
+    if (!commandBoxFetched) throw new Error('the command box code was not fetched before the first Ctrl+K')
+    await page.waitForTimeout(500) // the canvas click of the step before has reached the editor
     await page.keyboard.press(`${mod}+k`)
+    await page.keyboard.type('spacer', { delay: 30 })
     await expect(page.getByTestId('command-box')).toBeVisible()
+    await expect(page.getByTestId('command-box').getByRole('combobox')).toHaveValue('spacer')
   })
   await step('shortcut-sheet', async () => {
     await page.evaluate(() => document.activeElement?.blur())

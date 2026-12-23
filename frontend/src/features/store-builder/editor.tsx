@@ -125,7 +125,7 @@ import { useNextSections } from './building/use-next-sections'
 import { EaseContext, useEase } from './easy/ease-context'
 import { easyHidesFix } from './easy/ease-store'
 import { CanvasTips } from './easy/tips'
-import { Later, LoadingBlock, onDemand } from './on-demand'
+import { Later, LoadingBlock, onDemand, whenIdle } from './on-demand'
 import { NodeContextMenu, type NodeMenuState } from './node-menu'
 import { OpenNodeMenuContext, type MenuPoint } from './node-menu-context'
 
@@ -504,6 +504,9 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [stylesOpen, setStylesOpen] = useState(false)
   // B12: the command box (Ctrl/Cmd+K) and the keyboard shortcut sheet (?).
   const [commandOpen, setCommandOpen] = useState(false)
+  // R14 (G22): the command box's code loads while the editor is idle, so the first Ctrl+K opens it at once
+  // and no key typed right after it reaches the page (where "c" starts a comment). A failed load is tried again on open.
+  useEffect(() => whenIdle(() => void CommandBox.preload().catch(() => {})), [])
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // B18: the Motion themes dialog and the section's Motion timeline panel.
   const { ui: motionUi, themesOpen: motionThemesOpen, setThemesOpen: setMotionThemesOpen, openThemes: openMotionThemes, timelineId, closeTimeline } = useMotionStudio()

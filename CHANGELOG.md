@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the command box opens at once (R14)
+
+#### Fixed
+- The page builder's command box (**Ctrl+K**) downloaded its code the first time it was opened. Letters typed straight after that first Ctrl+K went to the page instead, and the "c" in a word like "spacer" opened a new comment. The editor now fetches the command box while the browser is idle after the editor opens, so it is ready at the first Ctrl+K.
+
+#### Notes
+- Frontend only. The page-builder smoke scenario checks it.
+
 ### Page builder: room for the page on tablet-sized screens (R13)
 
 #### Changed

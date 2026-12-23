@@ -39,6 +39,16 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
   return Object.assign(OnDemand, { preload })
 }
 
+/** R14: runs `task` once the browser is idle (at the latest after 3 s; without requestIdleCallback after 1.5 s). Returns the cancel. */
+export function whenIdle(task: () => void): () => void {
+  if (typeof window.requestIdleCallback === 'function') {
+    const handle = window.requestIdleCallback(task, { timeout: 3000 })
+    return () => window.cancelIdleCallback(handle)
+  }
+  const handle = window.setTimeout(task, 1500)
+  return () => window.clearTimeout(handle)
+}
+
 /** Renders `children` from the first time `when` is true, then keeps them mounted: a dialog's code loads when it first opens. */
 export function Later({ when, children }: { when: boolean; children: ReactNode }) {
   const [seen, setSeen] = useState(when)
