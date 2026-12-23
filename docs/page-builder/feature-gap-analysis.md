@@ -28,5 +28,5 @@ The brief's "potential additions" all exist already: layers tree (`layers-panel.
 |---|---|---|---|---|
 | G9 | Right-click menus stuck at 128 px, shortcuts cut off | screenshot; `DropdownMenuContent` takes the 0 px anchor's width | P1 | **Done** (105a2498) |
 | G10 | After Duplicate the toolbar covers the originals | screenshot | P1 | **Done** (302da956); follow-up for a column with the same box as its item (uncommitted) |
-| G11 | With the first item of the page selected there is no room above, so the toolbar goes below and covers the next item (the text under the top heading) | screenshot `a04` | P2 | Proposed: see pending-improvements |
+| G11 | With the first item of the page selected there is no room above, so the toolbar goes below and covers the next item (the text under the top heading) | screenshot `a04` | P2 | **Done** (R1, uncommitted): beside the item's words in its top row; the canvas reports each item's ink |
 | G12 | Visual bugs pass every jsdom test: G9–G11 were only seen on screenshots | found by screenshots, not tests | P2 | Proposed: a browser smoke scenario kept with the run-pos skill |

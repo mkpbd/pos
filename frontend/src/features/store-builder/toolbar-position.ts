@@ -7,13 +7,15 @@ const inside = (a: Box, b: Box) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x +
 /**
  * The page's own items (text, buttons, pictures…): the boxes with no other box inside them, so
  * not the sections, columns and inner rows that hold them. The toolbar tries not to cover these.
+ * R1: `ink` — what each node actually draws (from the canvas); an item counts as its ink when
+ * known, so the empty right side of a left-aligned heading is free space.
  */
-export function leafRects(rects: Record<string, Box>): Box[] {
-  // A column holding one item often has that item's exact box: count the box once.
-  const unique = new Map<string, Box>()
-  for (const r of Object.values(rects)) if (r.w > 0 && r.h > 0) unique.set(`${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}`, r)
+export function leafRects(rects: Record<string, Box>, ink: Record<string, Box> = {}): Box[] {
+  // A column holding one item often has that item's exact box: count the box once (the later id, the item, wins).
+  const unique = new Map<string, [string, Box]>()
+  for (const [id, r] of Object.entries(rects)) if (r.w > 0 && r.h > 0) unique.set(`${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}`, [id, r])
   const list = [...unique.values()]
-  return list.filter((outer) => !list.some((r) => r !== outer && r.w * r.h < outer.w * outer.h && inside(r, outer)))
+  return list.filter(([, outer]) => !list.some(([, r]) => r !== outer && r.w * r.h < outer.w * outer.h && inside(r, outer))).map(([id, r]) => ink[id] ?? r)
 }
 
 /**
@@ -21,10 +23,15 @@ export function leafRects(rects: Record<string, Box>): Box[] {
  * else just below it when that is still on screen; else inside it at the top-right corner — so a
  * section at the very top of the page doesn't get the toolbar over its first heading.
  *
- * `items` (from leafRects, canvas pixels): when the toolbar above would hide part of another item
- * and below hides less than half as much (counted as shares of each item) — the copies just made
- * by Duplicate sit right under their originals — it goes below instead. Items in the selection or
- * holding it don't count.
+ * `items` (from leafRects, canvas pixels): how much of each item the toolbar would hide, counted
+ * as shares of each item (a strip of a wide heading counts less than a whole small button).
+ * - Above hides part of another item and below hides less than half as much — the copies just
+ *   made by Duplicate sit right under their originals — it goes below.
+ * - R1: no room above (the page's first item) and below hides part of the next item, while the
+ *   node's top row, right of its own content (a left-aligned heading's empty right side, or the
+ *   margin beside it), hides none of the node's content and less than half as much of the
+ *   others — it goes there.
+ * Items holding the node never count; the node's own content only decides whether the corner is free.
  */
 export function toolbarPosition(node: Box, scale: number, area: { w: number; h: number }, toolbarWidth: number, items: readonly Box[] = []) {
   const x = node.x * scale
@@ -35,21 +42,35 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
   const clampLeft = (left: number) => Math.max(0, Math.min(left, maxLeft))
   const above = { left: clampLeft(x), top: y - TOOLBAR_HEIGHT }
   const below = { left: clampLeft(x), top: y + h + 2 }
+  const cornerTop = Math.max(0, y + 2)
+  // R1: just right of the node's own content in that top row (its words end there), if further right than the corner.
+  const ownRight = items.reduce((m, r) => (inside(r, node) && r.y * scale < cornerTop + TOOLBAR_HEIGHT && (r.y + r.h) * scale > cornerTop ? Math.max(m, (r.x + r.w) * scale + 6) : m), -Infinity)
+  const corner = { left: clampLeft(Math.max(x + w - toolbarWidth - 2, ownRight)), top: cornerTop }
   const fitsAbove = y >= TOOLBAR_HEIGHT + 2
   const fitsBelow = y + h + 2 + TOOLBAR_HEIGHT <= area.h
-  if (fitsAbove && fitsBelow && items.length > 0) {
-    const others = items.filter((r) => !inside(r, node) && !inside(node, r))
-    const covered = (at: { left: number; top: number }) =>
-      others.reduce((sum, r) => {
-        const dx = Math.min(at.left + toolbarWidth, (r.x + r.w) * scale) - Math.max(at.left, r.x * scale)
-        const dy = Math.min(at.top + TOOLBAR_HEIGHT, (r.y + r.h) * scale) - Math.max(at.top, r.y * scale)
-        // How much of each item it hides, not pixels: a whole small button counts more than a strip of a wide heading.
-        return dx > 0 && dy > 0 ? sum + (dx * dy) / (r.w * r.h * scale * scale) : sum
-      }, 0)
+  // `own`: the node's own content counts too (the corner sits on the node).
+  const covered = (at: { left: number; top: number }, own = false) =>
+    items.reduce((sum, r) => {
+      const holds = inside(node, r) && !inside(r, node)
+      if (holds || (!own && inside(r, node))) return sum
+      const dx = Math.min(at.left + toolbarWidth, (r.x + r.w) * scale) - Math.max(at.left, r.x * scale)
+      const dy = Math.min(at.top + TOOLBAR_HEIGHT, (r.y + r.h) * scale) - Math.max(at.top, r.y * scale)
+      // How much of each item it hides, not pixels: a whole small button counts more than a strip of a wide heading.
+      return dx > 0 && dy > 0 ? sum + (dx * dy) / (r.w * r.h * scale * scale) : sum
+    }, 0)
+  if (items.length > 0 && fitsAbove && fitsBelow) {
     const up = covered(above)
     if (up > 0 && covered(below) < up / 2) return below
   }
   if (fitsAbove) return above
-  if (fitsBelow) return below
-  return { left: clampLeft(x + w - toolbarWidth - 2), top: Math.max(0, y + 2) }
+  if (fitsBelow) {
+    if (items.length > 0) {
+      const down = covered(below)
+      const others = covered(corner)
+      // Never over the node's own content (what is being edited): the corner only when it is empty there.
+      if (down > 0 && covered(corner, true) - others < 0.01 && others < down / 2) return corner
+    }
+    return below
+  }
+  return corner
 }

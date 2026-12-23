@@ -146,3 +146,14 @@ The backend tests read the stored document back through the API. They check the 
 | Saved pages, local `pos` DB, read-only (`SET TRANSACTION READ ONLY`, rolled back): every builder document's draft and live version through `PrepareBuilderContent` (the save rules: schema, sanitizer, references) in its own context | 25 documents (10 pages, 4 headers, 4 footers, 5 zones, 2 popups): 25 / 25 drafts and 17 / 17 live versions pass; all schema v1 |
 | Browser walk (Chromium, mocked backend): 18 steps across the library, canvas, properties panel, devices, layers, sections, undo / redo, shortcuts, publish dialog, Easy mode | All work. Templates, media and page list not checked (mock limits) |
 | Toolbar follow-up: a column with its item's exact box was counted twice | `canvas-frame.test.tsx` 24 passed (the new test fails without the fix); browser: after Ctrl+D on a section with a spacer section below, the toolbar sits under the copy (y 261–293), not over the original's button |
+
+## After R1 (toolbar beside the first item's words)
+
+| Check | Result |
+|---|---|
+| `canvas-frame.test.tsx`: 4 new tests — the top heading's toolbar goes right of its words; right of longer words; never over the item's own words (no room → below); without ink (older canvas) → below | 29 passed with `ink.test.ts` |
+| `ink.test.ts` (new): words and links, not the full-width block; nothing measurable → null; no Range boxes → null | 2 passed |
+| Browser (run-pos): top heading selected | toolbar x 845–1201, y 58–90: right of "Fresh sweets every morning", the text under it visible (before: y 90–122, over the text) |
+| Browser: text and button selected; Duplicate all; Ctrl+D with a spacer section below | unchanged (above; below the button; under the copies; under the copied section) |
+| Store-builder + storefront vitest | 2493 passed, 3 skipped (247 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |

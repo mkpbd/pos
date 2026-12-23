@@ -190,6 +190,8 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const [fileOver, setFileOver] = useState<{ over: FileDropHover; count?: number } | null>(null)
   const fileDragTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [rects, setRects] = useState<Record<string, Rect>>({})
+  // R1: what each node draws (absent: its box), for keeping the toolbar off content.
+  const [ink, setInk] = useState<Record<string, Rect>>({})
   const rectsRef = useRef<Record<string, Rect>>({})
   const viewportRef = useRef({ w: DEVICE_WIDTHS.desktop, h: 0 })
   const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart, onContextMenu })
@@ -278,6 +280,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
           rectsRef.current = message.nodes
           viewportRef.current = message.viewport
           setRects(message.nodes)
+          setInk(message.ink ?? {})
           break
         case 'click':
           // A click on the page takes focus off any field, so Delete and the arrows act on the selection.
@@ -485,7 +488,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const group = others.length > 0 ? unionRect([selection, ...others].map((id) => (id ? rects[id] : undefined))) : undefined
   const selected = group ?? (selection ? rects[selection] : undefined)
   // The items the toolbar tries not to cover (Duplicate puts the copies right under the originals).
-  const items = useMemo(() => leafRects(rects), [rects])
+  const items = useMemo(() => leafRects(rects, ink), [rects, ink])
   const hovered = hover && hover !== selection && !others.includes(hover) ? rects[hover] : undefined
   const editingNow = editing !== null
   const spacingRect = spacing ? rects[spacing.nodeId] : undefined

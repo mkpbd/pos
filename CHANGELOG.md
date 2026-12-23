@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: toolbar beside the first item's words (R1)
+
+#### Changed
+- With the page's first item selected there is no room above it, so the floating toolbar went below and covered the next item (the text under the top heading). It now sits in the item's own top row, just right of its words (or at the right edge), when that covers none of the item's own content and clearly less of the others. Otherwise it goes below, as before.
+- The canvas now also reports what each item actually draws (its words, pictures, links and fields: the `ink` field of the `rects` message, additive), so the toolbar counts real content, not the empty right side of a block heading.
+
+#### Notes
+- Frontend only; no API or saved-page change. Measured only for items (nodes with nothing inside) and reused while scrolling.
+
 ### Page builder: right-click menu for several selected items (PB9)
 
 #### Added

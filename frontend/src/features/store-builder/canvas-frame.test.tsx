@@ -209,6 +209,33 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(rects.s_copy, 0.67, { w: 915, h: 630 }, 296, leafRects(rects))).toEqual({ left: 0, top: 151 * 0.67 + 151 * 0.67 + 2 })
   })
 
+  // R1: the page's first item (no room above): heading box full width, its words on the left.
+  const top = {
+    s: { x: 0, y: 0, w: 1200, h: 160 },
+    c: { x: 100, y: 0, w: 800, h: 160 },
+    heading: { x: 100, y: 0, w: 800, h: 48 },
+    text: { x: 100, y: 64, w: 800, h: 27 },
+    button: { x: 100, y: 107, w: 126, h: 44 },
+  }
+  const words = { heading: { x: 100, y: 4, w: 420, h: 40 }, text: { x: 100, y: 66, w: 200, h: 22 } }
+
+  it('R1: puts the toolbar in the top heading’s empty top-right corner, not over the text under it', () => {
+    expect(leafRects(top, words)).toEqual([words.heading, words.text, top.button])
+    expect(toolbarPosition(top.heading, 1, area, 300, leafRects(top, words))).toEqual({ left: 598, top: 2 })
+  })
+
+  it('R1: sits just right of the words when they reach past the corner', () => {
+    const half = { ...words, heading: { x: 100, y: 4, w: 560, h: 40 } }
+    expect(toolbarPosition(top.heading, 1, area, 300, leafRects(top, half))).toEqual({ left: 666, top: 2 })
+  })
+
+  it('R1: never over the selected item’s own words — no room right of them, it goes below as before', () => {
+    const narrow = { w: 900, h: 800 }
+    const long = { ...words, heading: { x: 100, y: 4, w: 790, h: 40 } }
+    expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top, long))).toEqual({ left: 100, top: 50 })
+    expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top))).toEqual({ left: 100, top: 50 })
+  })
+
   it('stays above when below would cover about as much', () => {
     const footer = { x: 100, y: 214, w: 600, h: 40 }
     expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 100, top: 86 })

@@ -185,7 +185,19 @@ export type ParentMessage =
 /** Canvas → parent. Rects are in the canvas viewport's CSS pixels. */
 export type CanvasMessage =
   | { type: 'ready' }
-  | { type: 'rects'; nodes: Record<string, Rect>; scrollY: number; height: number; viewport: { w: number; h: number } }
+  | {
+      type: 'rects'
+      nodes: Record<string, Rect>
+      /**
+       * R1 (additive, v stays 1): what each node actually draws — the box of its text and child
+       * boxes, inside its own box — so the editor's toolbar can sit on empty space (a left-aligned
+       * heading's right side). Absent for a node with nothing measurable: use its box.
+       */
+      ink?: Record<string, Rect>
+      scrollY: number
+      height: number
+      viewport: { w: number; h: number }
+    }
   /**
    * B12 (additive, v stays 1): the modifier keys held while clicking, for multi-select (Ctrl / Cmd
    * toggles, Shift selects a range). Absent = not held.
