@@ -595,7 +595,7 @@ export const builderEditor: Translations<typeof en> = {
   'builderEditor.sc.g.text': 'পেজে লেখা এডিট করা',
   'builderEditor.sc.bold': 'বোল্ড',
   'builderEditor.sc.italic': 'ইটালিক',
-  'builderEditor.sc.finish': 'এডিট শেষ করুন',
+  'builderEditor.sc.finish': 'এডিট শেষ করুন — লেখা থেকে যায় (Ctrl+Z দিয়ে ফেরানো যায়)',
   'builderEditor.sc.g.handles': 'জায়গা ও কলামের হ্যান্ডেল টানা',
   'builderEditor.sc.free': 'স্ন্যাপ ছাড়া ইচ্ছামতো সরান',
   'builderEditor.sc.step': 'ধাপে ধাপে বদলান (হ্যান্ডেল ফোকাসে থাকলে)',

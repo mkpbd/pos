@@ -4,6 +4,45 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders: back to pending, cancel from the list, delete test orders for good (WO1)
+
+#### Added
+- **Back to pending.** A confirmed or processing order (not yet shipped) can go back to *Awaiting confirmation*, e.g. when the customer asks to wait: from its page or the list. A reason is asked and kept in the order history. The stock stays with the order, payments stay, and the customer gets no message. Confirm it again later as usual.
+- **Order list ⋯ menu on each row** (`web_orders.manage`): *Start processing* (confirmed), *Back to pending* (confirmed / processing), *Cancel order* (unpaid, not shipped) and *Delete permanently* (cancelled).
+- **Selected orders:** *Back to pending (n)* and *Cancel (n)* next to Mark processing, with one reason for all. Each order is changed on its own and the result lists every order. A paid order is not cancelled here: its page cancels it with a refund.
+- **Delete permanently** (order page and row menu) for a **cancelled order with nothing behind it**: no payment or refund, no courier parcel, COD remittance, return, coupon / promotion, loyalty points or review (test and fake orders). The dialog checks first and says why an order cannot go. The order, its items, address, history, edits and payment claims are removed; stock movements stay as history. Audited (`web_order.deleted`).
+
+#### Notes
+- API: `POST /web-orders/{id}/back-to-pending`, `POST /web-orders/bulk/back-to-pending`, `POST /web-orders/bulk/cancel`, `GET|DELETE /web-orders/{id}/permanent`; `allowed_actions` adds `back_to_pending` and `delete` (see API docs, WO1). New error code `ORDER_HAS_HISTORY` (409).
+- **Migration** `2027_01_27_100000_allow_purging_clean_cancelled_orders`: the append-only order triggers allow a DELETE only inside the delete action (`SET LOCAL pos.order_purge = 'on'`); everything else is still refused. Run `php artisan migrate` on the server.
+- Tests: `WebOrderActionsTest` (backend), `wo1-order-changes.test.tsx` (frontend).
+
+### POS terminal: full-screen till, one-row toolbar, "3*" before a scan, compact tiles, phone Pay bar (PT1)
+
+#### Added
+- **Full-screen till.** A button at the end of the till's toolbar hides the admin menu while selling, so the products get the menu's width (at 1024 px the product area about doubles). The ☰ button top left still opens the menu, and *Show the menu* brings it back. Each device remembers its choice.
+- **Quantity before the scan: type `3*` (or `3×`), then scan or pick a product**, and it goes in 3 times (a carton barcode: 3 cartons). `3*mango` searches "mango" and the tile picked goes in 3 times. The box shows "× 3" until then. Whole numbers from 1 to 9999; an item with serial numbers is still scanned one by one. A code such as `2X-100` stays a code.
+- **Compact tiles.** A switch next to the categories shows products without their pictures (name, price, stock), about three times as many on screen. Remembered per device.
+- **Pay bar on phones and tablets**, where the cart sits below the products: "3 items" (jumps to the cart) and *Pay BDT …* stay at the bottom of the screen.
+
+#### Changed
+- Held sales, Recent, Exchange, Cards & credit, Till and Lock fit in one row with the store, customer and Sold by: when the till is too narrow for their words, they show as icons (the name shows on hover and is read out). Before, they wrapped into up to three rows at 1024 px and pushed the products down.
+
+#### Fixed
+- The Pay dialog's quick cash buttons showed the same amount twice (BDT 810: 900.00, 1,000.00, 1,000.00). Each amount is offered once, and not when it equals the total already filled in.
+
+#### Notes
+- Frontend only: no API or database change. Tests: `pt1-till-view.test.tsx`.
+
+### Page builder: Esc keeps what you typed on the page (R9)
+
+#### Changed
+- Editing text right on the page, **Esc** now finishes and keeps what was typed, as **Tab** and a click outside already did. Before, Esc threw the typing away while the shortcut sheet called it "Finish editing". **Ctrl+Z** takes the change back. Esc with nothing typed changes nothing.
+- The shortcut sheet (`?`) lists Esc and Tab as "Finish editing — your typing is kept (Ctrl+Z takes it back)", in English and Bangla; the field's screen-reader label and the Bangla manual say the same.
+
+#### Notes
+- Frontend only; no API or saved-page change. The page-builder smoke scenario checks it (type, Esc, Ctrl+Z).
+
 ### Product editor: summary at the top, More actions menu, wider page, Ctrl+S (PE1)
 
 #### Added

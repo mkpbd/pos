@@ -158,6 +158,20 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await page.keyboard.press(`${mod}+Shift+z`)
     await expect(canvas.getByRole('heading', { name: 'Fresh sweets, every single morning' }).first()).toBeVisible()
   })
+  // R9 (G17): Esc finishes editing on the page and keeps the typing; Ctrl+Z takes it back.
+  await step('edit-on-page-esc', async () => {
+    const story = () => allNodes(backend).find((e) => e.type === 'text' && e.props.html.includes('1998'))?.props.html
+    await text().dblclick()
+    await expect(canvas.locator('[contenteditable="true"]')).toHaveCount(1)
+    await page.keyboard.press('End')
+    await page.keyboard.type(' Fresh daily.')
+    await page.keyboard.press('Escape')
+    await expect.poll(story, { timeout: 10_000 }).toContain('Fresh daily.')
+    await expect(canvas.locator('[contenteditable="true"]')).toHaveCount(0)
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.keyboard.press(`${mod}+z`)
+    await expect.poll(story, { timeout: 10_000 }).not.toContain('Fresh daily.')
+  })
   await step('style-tab', async () => {
     await canvas.getByRole('heading').first().click()
     await page.getByRole('tab', { name: 'Style' }).click()

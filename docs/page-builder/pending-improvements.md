@@ -35,10 +35,7 @@ Round 3 proposals (2026-12-23), waiting for approval:
 
 Round 4 proposals (2026-12-23), waiting for approval:
 
-7. **R9 — Esc while editing text (G17).** Two ways:
-   - (a) Esc keeps the typing and finishes, as Tab and a click outside do; Ctrl+Z takes it back. Recommended: nothing typed is lost by surprise.
-   - (b) Esc keeps cancelling, and the shortcut sheet and the format bar say so: "Esc: cancel, your typing is dropped", "Tab: save".
-   Either way the sheet gets a Tab row, in English and Bangla.
+7. **R9 — Esc while editing text (G17).** Done (owner chose (a)): Esc keeps the typing and finishes, as Tab and a click outside do; Ctrl+Z takes it back. Esc with nothing typed changes nothing. The shortcut sheet lists Esc and Tab as "Finish editing — your typing is kept (Ctrl+Z takes it back)" in English and Bangla; the field's screen-reader label says "Tab or Escape saves". Not done: (b), Esc that cancels.
 8. **R10 — format bar off the item above (G18).** Place the format bar below the edited text when above would cover another item and below covers less, the same rule as the floating toolbar.
 9. **R11 — named disabled buttons (G19).** The wrapper span of a disabled Preview / phone-preview button gets the button's name and its reason ("Preview — this page has no address yet"), or the button becomes `aria-disabled` and stays focusable itself.
 

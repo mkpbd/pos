@@ -176,16 +176,25 @@ describe('B10 editing on the canvas', () => {
     expect(document.querySelectorAll('[data-b="e_head"]')).toHaveLength(1)
   })
 
-  it('Escape cancels and puts the text back; an unchanged commit is a cancel', async () => {
+  it('R9: Escape keeps the typing, like Tab; an unchanged Escape or Tab is a cancel', async () => {
     const { sent } = await mount()
     const heading = screen.getByRole('heading', { name: 'Fresh bread' })
     fireEvent.dblClick(heading)
-    heading.textContent = 'Oops'
+    expect(heading).toHaveAttribute('aria-label', 'Edit text on the page. Enter, Tab or Escape saves.')
+    heading.textContent = 'Warm bread'
     fireEvent.keyDown(heading, { key: 'Escape' })
-    expect(sent('text-edit-cancel')).toEqual([expect.objectContaining({ id: 'e_head', field: 'text' })])
-    expect(heading).toHaveTextContent('Fresh bread')
+    expect(sent('text-edit-commit')).toEqual([expect.objectContaining({ id: 'e_head', field: 'text', value: 'Warm bread' })])
+    expect(sent('text-edit-cancel')).toEqual([])
+    expect(heading).toHaveTextContent('Warm bread')
     expect(heading).not.toHaveAttribute('contenteditable')
+  })
 
+  it('an Escape or Tab with nothing typed is a cancel', async () => {
+    const { sent } = await mount()
+    const heading = screen.getByRole('heading', { name: 'Fresh bread' })
+    fireEvent.dblClick(heading)
+    fireEvent.keyDown(heading, { key: 'Escape' })
+    expect(sent('text-edit-cancel')).toHaveLength(1)
     fireEvent.dblClick(heading)
     fireEvent.keyDown(heading, { key: 'Tab' })
     expect(sent('text-edit-cancel')).toHaveLength(2)

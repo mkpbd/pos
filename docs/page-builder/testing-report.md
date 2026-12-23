@@ -263,3 +263,14 @@ No product code changed in round 3.
 | Console errors | none |
 
 No product code changed in round 4. First-pass script misses, re-checked with targeted probes and not counted as findings: Easy mode (the Column inspector was showing), zoom (it is a label), Ctrl+F and Alt+↑ (Layers panel closed), Enter (checked too early).
+
+## R9 (Esc keeps the typing, G17)
+
+| Check | Result |
+|---|---|
+| `canvas-edit.test.tsx` | the old "Escape cancels" test now expects a commit with the typed value; new: Escape or Tab with nothing typed is a cancel. Canvas + shortcut tests 53 passed |
+| `builder-smoke.mjs`, new step `edit-on-page-esc` (double-click the text, type, Esc, then Ctrl+Z) | 24 / 24 ok: the draft keeps "Fresh daily.", Ctrl+Z takes it out |
+| Same with the old `use-canvas-editing.ts`, restored afterwards | fails `edit-on-page-esc` |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2500 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |

@@ -53,7 +53,7 @@ Walk: keyboard-only editing (arrows, Enter to edit, Tab order, focus mode, Layer
 
 | # | Finding | Evidence | Priority | Decision |
 |---|---|---|---|---|
-| G17 | Editing text on the page: Esc throws the typing away, but the shortcut sheet (`?`) lists Esc as "Finish editing" ("এডিট শেষ করুন"). Tab, Enter in a one-line field, or a click outside keep it. Only the field's screen-reader label says "Escape cancels" | probe: type, Esc → draft unchanged; type, Tab or click away → saved | P2 | Proposed: R9 |
+| G17 | Editing text on the page: Esc throws the typing away, but the shortcut sheet (`?`) lists Esc as "Finish editing" ("এডিট শেষ করুন"). Tab, Enter in a one-line field, or a click outside keep it. Only the field's screen-reader label says "Escape cancels" | probe: type, Esc → draft unchanged; type, Tab or click away → saved | P2 | **Done** (R9): Esc keeps the typing and finishes, as Tab does; Ctrl+Z takes it back. The sheet, the field label and the Bangla manual say so |
 | G18 | While a text is edited on the page, its format bar (bold, italic, link, lists) sits right above it and covers the item above (the heading over the text) | screenshot `r4e-dblclick` | P3 | Proposed: R10 |
 | G19 | With no page address, the disabled Preview and phone-preview buttons sit in `<span tabindex="0">` wrappers (so their tooltip still shows). The phone-preview one is a tab stop with no name; screen readers say nothing there | Tab walk: `… Preview > SPAN > Publish` | P3 | Proposed: R11 |
 

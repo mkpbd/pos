@@ -288,10 +288,8 @@ export function useCanvasEditing({ post, sections, page, locale, selection }: Op
 function attachFieldListeners(edit: TextEditSession, finish: (mode: 'commit' | 'cancel') => void): () => void {
   const el = edit.element
   const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      finish('cancel')
-    } else if (event.key === 'Tab') {
+    // R9: Escape keeps the typing, like Tab (Ctrl+Z in the editor takes it back).
+    if (event.key === 'Escape' || event.key === 'Tab') {
       event.preventDefault()
       finish('commit')
     } else if (event.key === 'Enter' && edit.kind === 'line') {

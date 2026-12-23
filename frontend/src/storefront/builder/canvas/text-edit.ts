@@ -98,7 +98,7 @@ export class TextEditSession {
     el.setAttribute('spellcheck', 'true')
     el.setAttribute('role', 'textbox')
     el.setAttribute('aria-multiline', this.kind === 'line' ? 'false' : 'true')
-    el.setAttribute('aria-label', 'Edit text on the page. Enter or Tab saves, Escape cancels.')
+    el.setAttribute('aria-label', this.kind === 'line' ? 'Edit text on the page. Enter, Tab or Escape saves.' : 'Edit text on the page. Tab or Escape saves.')
     el.setAttribute('tabindex', '-1')
     if (this.kind === 'html') exec('defaultParagraphSeparator', 'p')
     el.focus({ preventScroll: true })
