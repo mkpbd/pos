@@ -233,7 +233,7 @@ class EditOrderTest extends TestCase
         // Shipped (and delivered).
         $shipped = $this->enter(['SHIRT' => 1], '510.00');
         $courier = $this->postJson('/api/v1/shipping/couriers', ['name' => 'Pathao'])->assertCreated()->json('data.id');
-        $this->act($shipped, 'process')->assertOk()->assertJsonPath('data.allowed_actions', ['ship', 'cancel', 'edit']);
+        $this->act($shipped, 'process')->assertOk()->assertJsonPath('data.allowed_actions', ['ship', 'cancel', 'back_to_pending', 'edit']);
         $this->edit($shipped, $body())->assertOk();
         $this->act($shipped, 'ship', ['courier_id' => $courier])->assertOk()->assertJsonMissingPath('data.allowed_actions.3');
         $this->assertNotContains('edit', $this->getJson("/api/v1/web-orders/{$shipped}")->json('data.allowed_actions'));

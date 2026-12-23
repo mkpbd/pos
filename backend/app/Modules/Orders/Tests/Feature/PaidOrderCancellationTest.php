@@ -119,7 +119,7 @@ class PaidOrderCancellationTest extends TestCase
         $this->assertSame(['EARLY' => '0.000', 'LATE' => '4.000'], $this->pillLevels());
 
         $view = $this->getJson("/api/v1/web-orders/{$id}")->assertOk()->json('data');
-        $this->assertSame(['process', 'cancel'], $view['allowed_actions']);
+        $this->assertSame(['process', 'cancel', 'back_to_pending'], $view['allowed_actions']);
         $this->assertSame('360.00', $view['cancel_refund_amount']);
 
         $this->act($id, 'cancel', ['reason' => 'Out of stock'])->assertUnprocessable()
@@ -215,7 +215,7 @@ class PaidOrderCancellationTest extends TestCase
         $this->act($paid, 'cancel', $body)->assertForbidden();
 
         $this->staff($manager);
-        $this->assertSame(['process'], $this->getJson("/api/v1/web-orders/{$paid}")->json('data.allowed_actions'));
+        $this->assertSame(['process', 'back_to_pending'], $this->getJson("/api/v1/web-orders/{$paid}")->json('data.allowed_actions'));
         $this->act($paid, 'cancel', $body)->assertForbidden();
         $this->act($paid, 'cancel', ['reason' => 'Cancel'])->assertForbidden();
 

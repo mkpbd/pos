@@ -12,6 +12,7 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
  *   confirmed       → processing | cancelled
  *   processing      → shipped | cancelled
  *   shipped         → delivered
+ *   confirmed | processing → pending_confirmation  (WO1: back to pending, see canGoBackToPending())
  *
  * `failed` is reserved for online gateways (E8c); `delivered` and `cancelled` are final.
  */
@@ -52,6 +53,15 @@ enum OrderStatus: string
             self::Shipped => [self::Delivered],
             self::Delivered, self::Cancelled, self::Failed => [],
         };
+    }
+
+    /**
+     * WO1: an order not shipped yet can be put back to awaiting confirmation (the customer asked
+     * to wait). Not one of next(): it is a step back, done only on purpose (OrderWorkflow::backToPending).
+     */
+    public function canGoBackToPending(): bool
+    {
+        return $this === self::Confirmed || $this === self::Processing;
     }
 
     public function canBecome(self $to): bool

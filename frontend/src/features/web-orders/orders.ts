@@ -261,6 +261,35 @@ export function courierBookingErrorLabel(code: string | null | undefined, messag
   return message || code || translate('webOrders.bulk.refused')
 }
 
+/** WO1: what a row's menu offers, from its status and payment (the server checks again). */
+export type RowChange = 'process' | 'back_to_pending' | 'cancel' | 'delete'
+
+const CANCELLABLE: WebOrderStatus[] = ['pending_payment', 'pending_confirmation', 'confirmed', 'processing']
+
+export function rowChanges(row: Pick<WebOrderRow, 'status' | 'payment_status'>): RowChange[] {
+  const out: RowChange[] = []
+  if (row.status === 'confirmed') out.push('process')
+  if (row.status === 'confirmed' || row.status === 'processing') out.push('back_to_pending')
+  // A paid order is cancelled with its refund on its page.
+  if (row.payment_status === 'unpaid' && CANCELLABLE.includes(row.status)) out.push('cancel')
+  if (row.status === 'cancelled') out.push('delete')
+  return out
+}
+
+/** WO1: the selected orders a bulk step can take. */
+export function changeableIds(selected: string[], rows: Pick<WebOrderRow, 'id' | 'status' | 'payment_status'>[], change: RowChange): string[] {
+  const fit = new Set(rows.filter((r) => rowChanges(r).includes(change)).map((r) => r.id))
+  return selected.filter((id) => fit.has(id))
+}
+
+/** WO1: why an order of a bulk cancel / back to pending was not changed. */
+export function bulkChangeErrorLabel(code: string | null | undefined, message?: string | null): string {
+  if (code === 'INVALID_STATUS_TRANSITION') return translate('webOrders.bulk.wrongStatus')
+  if (code === 'ORDER_PAID') return translate('webOrders.bulk.paid')
+  if (code === 'NOT_FOUND' || code === 'ORDER_NOT_FOUND') return translate('webOrders.bulk.notFound')
+  return message || code || translate('webOrders.bulk.refused')
+}
+
 export function bulkSummary(results: BulkResult[]): string {
   const done = results.filter((r) => r.ok).length
   const refused = results.length - done

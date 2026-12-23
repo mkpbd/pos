@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
-import { ArrowLeftIcon, BanIcon, CheckIcon, CopyIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, TruckIcon, type LucideIcon } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { ArrowLeftIcon, BanIcon, CheckIcon, CopyIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, Trash2Icon, TruckIcon, Undo2Icon, type LucideIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { copyText } from '@/features/marketing/clipboard'
 import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction, type WebOrderAddress } from '@/features/web-orders/api'
 import { DeliveryHistoryCard } from '@/features/web-orders/components/delivery-history-card'
 import { OrderActionDialog } from '@/features/web-orders/components/order-action-dialog'
+import { DeleteOrderDialog } from '@/features/web-orders/components/order-changes'
 import { OrderEditsCard } from '@/features/web-orders/components/order-edits-card'
 import { OrderProgress } from '@/features/web-orders/components/order-progress'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
@@ -54,6 +55,7 @@ const ACTION_ICONS: Record<WebOrderAction, LucideIcon> = {
   ready: StoreIcon,
   deliver: PackageCheckIcon,
   record_cod_payment: HandCoinsIcon,
+  back_to_pending: Undo2Icon,
   cancel: BanIcon,
 }
 
@@ -196,7 +198,9 @@ export function WebOrderPage() {
   const timeZone = me.organization?.timezone
   const { data: order, error, isPending, refetch } = useWebOrderQuery(orderId)
   const [action, setAction] = useState<WebOrderAction | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   // Back goes to the list as it was left: same tab, filters and page.
   const listPath = `/web-orders${(location.state as { orderList?: string } | null)?.orderList ?? ''}`
 
@@ -206,6 +210,8 @@ export function WebOrderPage() {
   const c = order.currency
   const status = statusBadge(order.status, order.fulfilment)
   const actions = can('web_orders.manage') ? WEB_ORDER_ACTIONS.filter((a) => order.allowed_actions.includes(a)) : []
+  // WO1: a clean cancelled order (test / fake) can be deleted for good.
+  const canDelete = can('web_orders.manage') && order.allowed_actions.includes('delete')
   // BD3: collected at a pickup point — no address, courier or delivery time.
   const pickup = order.fulfilment === 'pickup'
   const address = order.shipping_address
@@ -225,18 +231,23 @@ export function WebOrderPage() {
           <h1 className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">{order.number}</h1>
           <Badge variant={status.variant}>{serverLabel(order.status_label, status.label)}</Badge>
         </div>
-        {actions.length > 0 && (
+        {(actions.length > 0 || canDelete) && (
           <div className="flex flex-wrap gap-2 max-sm:w-full sm:ml-auto" aria-label={t('webOrders.detail.actions')} role="group">
             {actions.map((a, i) => {
               const Icon = ACTION_ICONS[a]
               // One main button: the order's next step. Cancelling never is.
-              const main = i === 0 && a !== 'cancel'
+              const main = i === 0 && a !== 'cancel' && a !== 'back_to_pending'
               return (
                 <Button key={a} variant={main ? 'default' : 'outline'} className={cn(main && 'max-sm:flex-1', a === 'cancel' && 'text-destructive hover:text-destructive')} onClick={() => setAction(a)}>
                   <Icon data-icon="inline-start" /> <span className={cn(a === 'cancel' && actions.length > 1 && 'max-sm:sr-only')}>{actionLabel(a, order.fulfilment)}</span>
                 </Button>
               )
             })}
+            {canDelete && (
+              <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
+                <Trash2Icon data-icon="inline-start" /> {t('webOrders.purge.button')}
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -459,6 +470,7 @@ export function WebOrderPage() {
       )}
 
       {action && <OrderActionDialog key={action} order={order} action={action} onClose={() => setAction(null)} />}
+      <DeleteOrderDialog order={deleting ? order : null} onClose={() => setDeleting(false)} onDeleted={() => void navigate(listPath, { replace: true })} />
     </div>
   )
 }

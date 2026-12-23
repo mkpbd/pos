@@ -98,6 +98,14 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
         submit: t('webOrders.do.cod.submit'),
         success: t('webOrders.do.cod.success', { number }),
       }
+    case 'back_to_pending':
+      // WO1: the order waits for confirmation again; stock and payments stay.
+      return {
+        title: t('webOrders.do.backToPending.title', { number }),
+        description: t('webOrders.do.backToPending.description'),
+        submit: t('webOrders.action.back_to_pending'),
+        success: t('webOrders.do.backToPending.success', { number }),
+      }
     case 'cancel': {
       const stock = order.shipment?.status === 'returned' ? t('webOrders.do.cancel.stockReturned') : t('webOrders.do.cancel.stock')
       return {
@@ -128,6 +136,8 @@ function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null, bo
       // SHIP1: a pickup request gets its tracking code from the courier.
       if (booking) return { courier_id: f.courier_id, note: f.note.trim() || null }
       return { courier_id: f.courier_id, tracking_number: f.tracking_number.trim() || null, note: f.note.trim() || null }
+    case 'back_to_pending':
+      return { reason: f.reason.trim() }
     case 'cancel':
       if (!refundDue) return { reason: f.reason.trim() }
       return {
@@ -142,6 +152,7 @@ function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null, bo
 function missingRequired(action: WebOrderAction, f: Fields, refundDue: string | null, canRefund: boolean): boolean {
   if (action === 'confirm_payment') return !f.reference.trim()
   if (action === 'ship') return !f.courier_id
+  if (action === 'back_to_pending') return !f.reason.trim()
   if (action === 'cancel') return !f.reason.trim() || (refundDue !== null && (!canRefund || !f.refund_method))
   return false
 }
@@ -240,7 +251,7 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
 
   const destructive = action === 'cancel'
   // UX-WO-03: the actions with a field that must be filled say so, and mark it.
-  const hasRequired = action === 'confirm_payment' || action === 'ship' || action === 'cancel'
+  const hasRequired = action === 'confirm_payment' || action === 'ship' || action === 'cancel' || action === 'back_to_pending'
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose() }}>
@@ -299,6 +310,11 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
                 onChange={(e) => set({ reason: e.target.value })}
                 placeholder={order.shipment?.status === 'returned' ? t('webOrders.do.cancel.placeholderReturned') : t('webOrders.do.cancel.placeholder')}
               />
+            </FormField>
+          )}
+          {action === 'back_to_pending' && (
+            <FormField label={t('webOrders.form.reason')} error={errors.reason} hint={t('webOrders.do.backToPending.reasonHint')} required>
+              <Textarea autoFocus rows={3} maxLength={200} value={fields.reason} onChange={(e) => set({ reason: e.target.value })} placeholder={t('webOrders.do.backToPending.placeholder')} />
             </FormField>
           )}
           {action === 'cancel' && refundDue && (

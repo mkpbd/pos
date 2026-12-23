@@ -5,7 +5,9 @@ namespace App\Modules\Orders\Presentation\Http\Controllers;
 use App\Modules\Media\Application\Contracts\MediaLibrary;
 use App\Modules\Orders\Application\Actions\BookCourierParcels;
 use App\Modules\Orders\Application\Actions\CancelOrder;
+use App\Modules\Orders\Application\Actions\ChangeOrdersInBulk;
 use App\Modules\Orders\Application\Actions\ConfirmOrdersInBulk;
+use App\Modules\Orders\Application\Actions\DeleteOrderPermanently;
 use App\Modules\Orders\Application\Actions\OrderWorkflow;
 use App\Modules\Orders\Application\Actions\ProcessOrdersInBulk;
 use App\Modules\Orders\Application\Actions\SyncCourierShipments;
@@ -502,6 +504,93 @@ class WebOrderController
             filled($data['refund']['reference'] ?? null) ? trim((string) $data['refund']['reference']) : null,
             $user,
         ));
+    }
+
+    /**
+     * Back to pending
+     *
+     * WO1: `{reason (≤ 200)}`: `confirmed` | `processing` → `pending_confirmation`, e.g. the
+     * customer asked to wait. Stock and payments stay; the order is confirmed again later.
+     * The reason goes into the status history. 422 INVALID_STATUS_TRANSITION from any other status.
+     */
+    public function backToPending(Request $request, Order $webOrder, OrderWorkflow $workflow): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+
+        return $this->document($request, $workflow->backToPending($webOrder, trim($data['reason']), $this->actor($request)));
+    }
+
+    /**
+     * Back to pending (bulk)
+     *
+     * WO1: `{order_ids: [uuid, …] (1–100), reason}`: each order on its own, never all-or-nothing:
+     * `{results: [{id, number, ok, error_code?, message?}], succeeded, failed}`.
+     */
+    public function bulkBackToPending(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
+    {
+        $data = $this->bulkInput($request);
+
+        return $this->bulkAnswer($bulk->backToPending($data['order_ids'], trim($data['reason']), $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Cancel (bulk)
+     *
+     * WO1: `{order_ids: [uuid, …] (1–100), reason}`: each unpaid order is cancelled on its own
+     * (stock back, promotions released), as with the single cancel. A paid order is refused
+     * (`ORDER_PAID`): its refund is chosen on its page. Same answer as bulk processing.
+     */
+    public function bulkCancel(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
+    {
+        $data = $this->bulkInput($request);
+
+        return $this->bulkAnswer($bulk->cancel($data['order_ids'], trim($data['reason']), $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Can it be deleted for good?
+     *
+     * WO1: `{deletable, reason}` asked before the delete is confirmed; `reason` (null when it can):
+     * not_cancelled, money, shipment, remittance, returns, promotions, loyalty, reviews or other.
+     */
+    public function forceDestroyCheck(Order $webOrder, DeleteOrderPermanently $delete): JsonResponse
+    {
+        $reason = $delete->blocker($webOrder);
+
+        return ApiResponse::success(['deletable' => $reason === null, 'reason' => $reason]);
+    }
+
+    /**
+     * Delete for good
+     *
+     * WO1: only a cancelled order with no money, parcel, remittance, return, coupon, points or
+     * review behind it (a test or fake order): 204. Otherwise 409 ORDER_HAS_HISTORY with
+     * `details.reason` and nothing changes. Audited as `web_order.deleted`.
+     */
+    public function forceDestroy(Request $request, Order $webOrder, DeleteOrderPermanently $delete): JsonResponse
+    {
+        $delete->delete($webOrder, $this->actor($request));
+
+        return ApiResponse::noContent();
+    }
+
+    /** @return array{order_ids: list<string>, reason: string} */
+    private function bulkInput(Request $request): array
+    {
+        /** @var array{order_ids: list<string>, reason: string} */
+        return $request->validate([
+            'order_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'order_ids.*' => ['required', 'uuid'],
+            'reason' => ['required', 'string', 'max:200'],
+        ]);
+    }
+
+    /** @param  list<array{id: string, number: ?string, ok: bool, error_code?: string, message?: string}>  $results */
+    private function bulkAnswer(array $results): JsonResponse
+    {
+        $succeeded = count(array_filter($results, fn (array $r) => $r['ok']));
+
+        return ApiResponse::success(['results' => $results, 'succeeded' => $succeeded, 'failed' => count($results) - $succeeded]);
     }
 
     private function document(Request $request, Order $webOrder): JsonResponse

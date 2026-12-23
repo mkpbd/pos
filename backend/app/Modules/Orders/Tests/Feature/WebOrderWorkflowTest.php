@@ -87,7 +87,7 @@ class WebOrderWorkflowTest extends TestCase
         $this->getJson('/api/v1/web-orders?search=WEB-000001&payment_status=unpaid&from='.now('Asia/Dhaka')->toDateString())->assertJsonPath('meta.pagination.total', 1);
 
         $detail = $this->getJson("/api/v1/web-orders/{$id}")->assertOk()->json('data');
-        $this->assertSame(['process', 'cancel', 'edit'], $detail['allowed_actions']);
+        $this->assertSame(['process', 'cancel', 'back_to_pending', 'edit'], $detail['allowed_actions']);
         $this->assertNull($detail['customer']);
         $this->assertSame([], $detail['payments']);
         $this->assertSame('Ring the bell', $detail['notes']);
@@ -97,7 +97,7 @@ class WebOrderWorkflowTest extends TestCase
         $this->act($id, 'record-cod-payment')->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
         $this->act($id, 'confirm-payment', ['reference' => 'X'])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
 
-        $this->act($id, 'process')->assertOk()->assertJsonPath('data.status', 'processing')->assertJsonPath('data.allowed_actions', ['ship', 'cancel', 'edit']);
+        $this->act($id, 'process')->assertOk()->assertJsonPath('data.status', 'processing')->assertJsonPath('data.allowed_actions', ['ship', 'cancel', 'back_to_pending', 'edit']);
         $this->act($id, 'ship', ['tracking_number' => 'T1'])->assertStatus(422)->assertJsonPath('error.code', 'VALIDATION_FAILED');
         // E10a: a courier id, not free text.
         $this->act($id, 'ship', ['courier_name' => 'Pathao', 'tracking_number' => 'PTH-1'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['courier_id']]]);
@@ -162,7 +162,7 @@ class WebOrderWorkflowTest extends TestCase
         $this->staff();
         $this->act($id, 'cancel', [])->assertStatus(422)->assertJsonPath('error.code', 'VALIDATION_FAILED');
         $cancelled = $this->act($id, 'cancel', ['reason' => 'Customer called'])->assertOk()->json('data');
-        $this->assertSame(['cancelled', 'Customer called', []], [$cancelled['status'], $cancelled['cancel_reason'], $cancelled['allowed_actions']]);
+        $this->assertSame(['cancelled', 'Customer called', ['delete']], [$cancelled['status'], $cancelled['cancel_reason'], $cancelled['allowed_actions']]);
         $this->assertSame($this->tenant['admin']->id, $cancelled['cancelled_by']['id']);
         $this->assertSame(['EARLY' => '2.000', 'LATE' => '5.000'], $this->pillLevels());
         $this->assertSame(3, StockMovement::query()->withoutGlobalScopes()->where('type', 'online_order_cancel')->count());
@@ -219,7 +219,7 @@ class WebOrderWorkflowTest extends TestCase
 
         // The Online Store Manager runs orders and shipping, but not payment methods (ADR-016).
         $this->actingAsUser($manager);
-        $this->getJson("/api/v1/web-orders/{$id}")->assertOk()->assertJsonPath('data.allowed_actions', ['process', 'cancel', 'edit']);
+        $this->getJson("/api/v1/web-orders/{$id}")->assertOk()->assertJsonPath('data.allowed_actions', ['process', 'cancel', 'back_to_pending', 'edit']);
         $this->act($id, 'process')->assertOk();
         $this->getJson('/api/v1/shipping/zones')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson('/api/v1/payment-gateways')->assertForbidden();

@@ -79,6 +79,10 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
         Route::post('{webOrder}/confirm-payment', [WebOrderController::class, 'confirmPayment'])->whereUuid('webOrder');
         Route::post('{webOrder}/process', [WebOrderController::class, 'process'])->whereUuid('webOrder');
         Route::post('bulk/process', [WebOrderController::class, 'bulkProcess']);
+        // WO1: a confirmed / processing order back to awaiting confirmation; bulk cancel (unpaid orders).
+        Route::post('{webOrder}/back-to-pending', [WebOrderController::class, 'backToPending'])->whereUuid('webOrder');
+        Route::post('bulk/back-to-pending', [WebOrderController::class, 'bulkBackToPending']);
+        Route::post('bulk/cancel', [WebOrderController::class, 'bulkCancel']);
         // BD1b: cash-on-delivery orders held for a confirmation call.
         Route::post('{webOrder}/confirm', [WebOrderController::class, 'confirm'])->whereUuid('webOrder');
         Route::post('bulk/confirm', [WebOrderController::class, 'bulkConfirm']);
@@ -99,6 +103,9 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
 
     // Unpaid orders: web_orders.manage; paid orders with a refund (E11): web_orders.refund (checked by the controller).
     Route::post('{webOrder}/cancel', [WebOrderController::class, 'cancel'])->whereUuid('webOrder')->middleware('idempotent');
+    // WO1: a clean cancelled order (no money, parcel, return, coupon, points) deleted for good; the check first.
+    Route::get('{webOrder}/permanent', [WebOrderController::class, 'forceDestroyCheck'])->whereUuid('webOrder')->middleware('can:web_orders.manage');
+    Route::delete('{webOrder}/permanent', [WebOrderController::class, 'forceDestroy'])->whereUuid('webOrder')->middleware('can:web_orders.manage');
 
     // E10b: staff-created returns.
     Route::post('{webOrder}/returns', [WebOrderReturnController::class, 'store'])->whereUuid('webOrder')->middleware(['can:web_orders.refund', 'idempotent']);

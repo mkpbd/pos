@@ -119,6 +119,25 @@ class OrderWorkflow
     }
 
     /**
+     * WO1: confirmed | processing → pending_confirmation, e.g. the customer asked to wait. The
+     * order keeps its stock and payments; it is confirmed again later (confirm()). The reason
+     * goes into the status history and the audit log.
+     *
+     * @throws BusinessRuleViolation INVALID_STATUS_TRANSITION
+     */
+    public function backToPending(Order $order, string $reason, string $actorId): Order
+    {
+        return $this->locked($order, function (Order $o) use ($reason, $actorId) {
+            if (! $o->status->canGoBackToPending()) {
+                throw new BusinessRuleViolation('INVALID_STATUS_TRANSITION', "{$o->number} is {$o->status->label()}; only confirmed or processing orders can go back to awaiting confirmation.", [
+                    'from' => $o->status->value, 'to' => OrderStatus::PendingConfirmation->value, 'allowed' => array_map(fn (OrderStatus $s) => $s->value, $o->status->next()),
+                ]);
+            }
+            $this->record($o, $o->status, OrderStatus::PendingConfirmation, [], $reason, $actorId, 'web_order.back_to_pending');
+        });
+    }
+
+    /**
      * processing → shipped (E10a): the parcel goes to an active courier — a shipment with the
      * amount the courier collects (the total of an unpaid COD order, else 0) and its first
      * event `handed_over`. The order keeps the courier name and tracking number too.
@@ -376,6 +395,16 @@ class OrderWorkflow
     {
         $from = $o->status;
         $from->assertCanBecome($to, $o->number);
+        $this->record($o, $from, $to, $attributes, $note, $actorId, $action);
+    }
+
+    /**
+     * The change itself, once allowed: the order, its status history and the audit log.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function record(Order $o, OrderStatus $from, OrderStatus $to, array $attributes, ?string $note, ?string $actorId, string $action): void
+    {
         $o->update(['status' => $to] + $attributes);
         $this->history($o, $from, $to, $note === '' ? null : $note, $actorId);
         $this->audit->record($action, $o, ['status' => $from->value], ['status' => $to->value, 'number' => $o->number] + array_map(

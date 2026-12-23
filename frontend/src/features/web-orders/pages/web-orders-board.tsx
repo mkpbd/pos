@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BanknoteIcon, Loader2Icon, MegaphoneIcon, PackageIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { BanIcon, BanknoteIcon, Loader2Icon, MegaphoneIcon, PackageIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -21,13 +21,14 @@ import { useI18n, useT } from '@/i18n/use-i18n'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCouriersQuery, useDistrictsQuery } from '@/features/shipping/api'
 import { sortCouriers } from '@/features/shipping/shipping'
-import { useBulkProcessMutation, useWebOrdersQuery, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
+import { useBulkProcessMutation, useWebOrdersQuery, type BulkReasonAction, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
 import {
   boardTabCount,
   boardTabLabel,
   bulkErrorLabel,
   pickupRequestIds,
   bulkSummary,
+  changeableIds,
   filtersFromSearchParams,
   filtersToSearchParams,
   formatDateTime,
@@ -45,6 +46,7 @@ import {
 } from '@/features/web-orders/orders'
 import { BulkConfirmButton, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
 import { CourierPickupButton, CourierPickupResultDialog } from '@/features/web-orders/components/courier-pickup'
+import { ChangeResultDialog, OrderRowMenu, ReasonDialog } from '@/features/web-orders/components/order-changes'
 import { PickListButton } from '@/features/web-orders/components/pick-list'
 import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
 import { confirmableIds } from '@/features/web-orders/risk'
@@ -137,6 +139,9 @@ export function WebOrdersPage() {
   const [confirmResults, setConfirmResults] = useState<BulkResult[] | null>(null)
   // SHIP1: the last pickup request's outcome, per order.
   const [pickupResults, setPickupResults] = useState<{ courier: string; results: CourierBookingResult[] } | null>(null)
+  // WO1: the bulk cancel / back to pending asked for (with its reason) and its outcome.
+  const [asking, setAsking] = useState<BulkReasonAction | null>(null)
+  const [changeResults, setChangeResults] = useState<{ action: BulkReasonAction; results: BulkResult[] } | null>(null)
 
   // Selection belongs to one page of one list: changing the tab, a filter or the page starts over.
   const listKey = JSON.stringify(params)
@@ -176,6 +181,10 @@ export function WebOrdersPage() {
       },
     )
   }
+
+  const pendingIds = changeableIds(selected, rows, 'back_to_pending')
+  const cancelIds = changeableIds(selected, rows, 'cancel')
+  const askingIds = asking === 'cancel' ? cancelIds : pendingIds
 
   const courierList = sortCouriers(couriers.data ?? [])
   const districtList = [...(districts.data ?? [])].sort((a, b) => a.name.localeCompare(b.name))
@@ -313,6 +322,12 @@ export function WebOrdersPage() {
               {bulk.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackageIcon data-icon="inline-start" />} {t('webOrders.board.markProcessing')}
             </Button>
           )}
+          {canManage && pendingIds.length > 0 && (
+            <Button size="sm" variant="outline" onClick={() => setAsking('back-to-pending')}><Undo2Icon data-icon="inline-start" /> {t('webOrders.bulk.pendingButton', { count: pendingIds.length })}</Button>
+          )}
+          {canManage && cancelIds.length > 0 && (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setAsking('cancel')}><BanIcon data-icon="inline-start" /> {t('webOrders.bulk.cancelButton', { count: cancelIds.length })}</Button>
+          )}
           <PickListButton orderIds={selected} canManage={canManage} />
           <Button size="sm" variant="outline" onClick={() => navigate(printPath(selected, 'packing_slip'))}><PrinterIcon data-icon="inline-start" /> {t('webOrders.board.printPackingSlips')}</Button>
           <Button size="sm" variant="outline" onClick={() => navigate(printPath(selected, 'invoice'))}><PrinterIcon data-icon="inline-start" /> {t('webOrders.board.printInvoices')}</Button>
@@ -348,6 +363,7 @@ export function WebOrdersPage() {
                   <TableHead className="max-md:hidden">{t('webOrders.col.payment')}</TableHead>
                   <TableHead className="text-right max-md:hidden">{t('webOrders.col.total')}</TableHead>
                   <TableHead className="max-md:hidden">{t('webOrders.col.status')}</TableHead>
+                  {canManage && <TableHead className="w-10 max-md:hidden"><span className="sr-only">{t('webOrders.col.actions')}</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody className="max-md:block">
@@ -385,6 +401,11 @@ export function WebOrdersPage() {
                         )}
                         {o.courier_name && <div className="mt-0.5 text-xs text-muted-foreground">{o.courier_name}</div>}
                       </TableCell>
+                      {canManage && (
+                        <TableCell className="max-md:self-start max-md:p-0">
+                          <OrderRowMenu row={o} />
+                        </TableCell>
+                      )}
                     </TableRow>
                   )
                 })}
@@ -397,6 +418,19 @@ export function WebOrdersPage() {
 
       {results && <BulkResultDialog results={results} onClose={() => setResults(null)} />}
       {confirmResults && <BulkConfirmResultDialog results={confirmResults} onClose={() => setConfirmResults(null)} />}
+      {asking && askingIds.length > 0 && (
+        <ReasonDialog
+          action={asking}
+          orders={rows.filter((r) => askingIds.includes(r.id))}
+          onClose={() => setAsking(null)}
+          onDone={(res) => {
+            setChangeResults({ action: asking, results: res })
+            setAsking(null)
+            setSelected(selected.filter((id) => !res.some((r) => r.id === id && r.ok)))
+          }}
+        />
+      )}
+      {changeResults && <ChangeResultDialog action={changeResults.action} results={changeResults.results} onClose={() => setChangeResults(null)} />}
       {pickupResults && <CourierPickupResultDialog courier={pickupResults.courier} results={pickupResults.results} onClose={() => setPickupResults(null)} />}
     </div>
   )

@@ -13,8 +13,8 @@ export type WebPaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'partially
 /** BD1c: `*_manual` = bKash / Nagad / Rocket "Send Money" checked by staff from the shopper's transaction ID. */
 export type WebPaymentMethod = 'cod' | 'bank_transfer' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
 
-/** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call; BD3: `ready` (ready for pickup) instead of `ship` for a pickup order. */
-export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'ready', 'deliver', 'record_cod_payment', 'cancel'] as const
+/** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call; BD3: `ready` (ready for pickup) instead of `ship` for a pickup order. WO1: `back_to_pending` (confirmed / processing → awaiting confirmation). */
+export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'ready', 'deliver', 'record_cod_payment', 'back_to_pending', 'cancel'] as const
 
 /** BD3: delivered to an address, or collected at a pickup point (click & collect). */
 export type WebOrderFulfilment = 'delivery' | 'pickup'
@@ -187,7 +187,8 @@ export type WebOrder = OrderOrigin & {
   cancel_reason: string | null
   payments: WebOrderPayment[]
   /** Status actions plus `create_return` (E10b) when a return can be created; BD1b `edit` when it can still be changed; BD1c `confirm_payment_claim` while a transaction ID waits. */
-  allowed_actions: (WebOrderAction | 'create_return' | 'edit' | 'confirm_payment_claim' | 'add_shipment_event' | 'sync_courier_status')[]
+  /** WO1: `delete` = a clean cancelled order that can be deleted for good (the dialog asks the server again). */
+  allowed_actions: (WebOrderAction | 'create_return' | 'edit' | 'confirm_payment_claim' | 'add_shipment_event' | 'sync_courier_status' | 'delete')[]
   /** BD1c: Send Money transaction IDs the customer sent (newest first). */
   payment_claims?: PaymentClaim[]
   /** BD1c: the advance delivery charge asked on a cash-on-delivery order ("0.00" when none). */
@@ -316,6 +317,7 @@ export const ACTION_PATHS: Record<WebOrderAction, string> = {
   ready: 'ready',
   deliver: 'deliver',
   record_cod_payment: 'record-cod-payment',
+  back_to_pending: 'back-to-pending',
   cancel: 'cancel',
 }
 
@@ -425,6 +427,46 @@ export function useBulkProcessMutation() {
         .post<BulkResult[] | { results: BulkResult[] }>('/web-orders/bulk/process', { order_ids: orderIds }, { idempotencyKey })
         .then((r) => (Array.isArray(r.data) ? r.data : (r.data?.results ?? []))),
     onSettled: refresh,
+  })
+}
+
+/** WO1: bulk steps that need a reason: `cancel` (unpaid orders; a paid one is refused) and `back-to-pending`. */
+export type BulkReasonAction = 'cancel' | 'back-to-pending'
+
+/** WO1: cancels or sends back up to 100 orders, each on its own (never all-or-nothing). */
+export function useBulkReasonMutation() {
+  const refresh = useRefreshOrders()
+  return useMutation({
+    mutationFn: ({ action, orderIds, reason, idempotencyKey }: { action: BulkReasonAction; orderIds: string[]; reason: string; idempotencyKey: string }) =>
+      api
+        .post<{ results: BulkResult[] }>(`/web-orders/bulk/${action}`, { order_ids: orderIds, reason }, { idempotencyKey })
+        .then((r) => r.data?.results ?? []),
+    onSettled: refresh,
+  })
+}
+
+/** WO1: what keeps a cancelled order from being deleted for good. */
+export type OrderPurgeBlocker = 'not_cancelled' | 'money' | 'shipment' | 'remittance' | 'returns' | 'promotions' | 'loyalty' | 'reviews' | 'other'
+export type OrderPurgeCheck = { deletable: boolean; reason: OrderPurgeBlocker | null }
+
+/** WO1: asked when the delete dialog opens, so an order with history is explained before anyone confirms. */
+export function useOrderPurgeCheckQuery(id: string | null) {
+  return useQuery({
+    queryKey: ['web-orders', 'purge-check', id ?? ''],
+    queryFn: ({ signal }) => api.get<OrderPurgeCheck>(`/web-orders/${id}/permanent`, { signal }).then((r) => r.data),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+/** WO1: deletes a clean cancelled order for good (409 ORDER_HAS_HISTORY otherwise). */
+export function useDeleteOrderPermanentlyMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/web-orders/${id}/permanent`),
+    // The order's own page is left first (DeleteOrderDialog drops its cache after `onDeleted`).
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['web-orders', 'list'] }),
   })
 }
 
