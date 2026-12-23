@@ -35,6 +35,10 @@
 - The server-written head and the storefront's in-app head both use them; with a preferred address the page drops its language alternates.
 - No database change; older pages keep their saved shape.
 
+## PB7 — Duplicate a global section (2026-12-23)
+
+- *Global sections* rows have Duplicate: a new global section for the same place with the current draft, unpublished and used by no page; the editor opens on it. Same endpoint and rules as PB1 / PB6.
+
 ## PB6 — Duplicate a popup or bar (2026-12-23)
 
 - *Popups & bars* rows have Duplicate: a new popup with the same content and settings, switched off and unpublished; the editor opens on it. Same endpoint and rules as PB1 (custom HTML needs its permission).

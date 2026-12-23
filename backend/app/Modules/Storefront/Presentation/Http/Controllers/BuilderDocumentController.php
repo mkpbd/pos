@@ -105,19 +105,20 @@ class BuilderDocumentController
      * kinds), 409 DOCUMENT_EXISTS (address taken).
      *
      * PB6: a popup or bar too — `{title}` only (the server makes the key); the copy is a new
-     * popup with the same settings, switched off and unpublished.
+     * popup with the same settings, switched off and unpublished. PB7: a global section the same
+     * way — a new global section for the same place, unpublished and used by no page.
      */
     public function duplicate(Request $request, BuilderDocument $document, DuplicateBuilderPage $duplicate): JsonResponse
     {
-        $popup = $document->kind === BuilderDocument::KIND_POPUP;
+        $serverKey = in_array($document->kind, [BuilderDocument::KIND_POPUP, BuilderDocument::KIND_GLOBAL], true);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
-            ...($popup ? [] : ['key' => ['required', 'string', 'regex:/^landing:[a-z0-9-]{2,60}$/', Rule::notIn(['landing:home'])]]),
+            ...($serverKey ? [] : ['key' => ['required', 'string', 'regex:/^landing:[a-z0-9-]{2,60}$/', Rule::notIn(['landing:home'])]]),
         ], [
             'key.regex' => 'The address is "landing:" followed by 2–60 lower-case letters, digits and dashes.',
             'key.not_in' => 'The address "home" is reserved for the home page.',
         ]);
-        $result = $duplicate($document, $popup ? null : $data['key'], $data['title'], (bool) $request->user()?->can('storefront.custom_html'));
+        $result = $duplicate($document, $serverKey ? null : $data['key'], $data['title'], (bool) $request->user()?->can('storefront.custom_html'));
 
         return ApiResponse::created([
             'document' => BuilderPresenter::summary($result['document']->load('publishedVersion')),

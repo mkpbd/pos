@@ -78,3 +78,13 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 5. **Benefit:** variants in seconds without risk to the live popup.
 6. **Frontend:** `popups-card.tsx`, `duplicate-page-dialog.tsx` (popup mode), `page-rows.tsx` (`DuplicateButton` hint), `api.ts`; English and Bangla.
 7. **Backend:** `DuplicateBuilderPage` and `ManageBuilderDocuments::createPopup` accept a popup copy; same endpoint. **Database:** none.
+
+### PB7 — Duplicate a global section (done)
+
+1. **Existing behavior:** a global section was made blank or from a page's section; a variant (another strip for another season) meant rebuilding it.
+2. **User difficulty:** changing the original changes every page that shows it, so trying a variant was risky.
+3. **Root cause:** no duplicate for global sections (G8).
+4. **Improvement:** a Duplicate button on each global row; name only; the copy is for the same place, unpublished and on no page until added.
+5. **Benefit:** safe variants of shared sections; the live pages stay as they are.
+6. **Frontend:** `global-sections-card.tsx`, `duplicate-page-dialog.tsx` (global texts), `api.ts` (refresh the globals list); English and Bangla.
+7. **Backend:** `DuplicateBuilderPage` and `ManageBuilderDocuments::createGlobal` accept a copy; same endpoint. **Database:** none.

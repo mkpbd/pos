@@ -17,7 +17,14 @@ import { useScreenText } from './screen-language'
  * new campaign page (its draft only; nothing goes live). Name and address start as "<name> (copy)"
  * and "<address>-copy"; the editor opens on the copy. What the copy had to leave out is reported.
  * PB6: a popup or bar too — name only (no address); the copy is a new popup, switched off.
+ * PB7: a global section the same way — a new global section for the same place, used by no page.
  */
+
+const COPY_WORDS = {
+  page: { text: 'copy.text', done: 'copy.done', dropped: 'copy.dropped' },
+  popup: { text: 'copy.popupText', done: 'copy.popupDone', dropped: 'copy.popupDropped' },
+  global: { text: 'copy.globalText', done: 'copy.globalDone', dropped: 'copy.globalDropped' },
+} as const
 
 export function DuplicatePageDialog({ source, onClose }: { source: DocumentSummary | null; onClose: () => void }) {
   // A fresh form for every source (the key resets the fields).
@@ -32,14 +39,16 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
   const { t, tc, lang } = useScreenText()
   const navigate = useNavigate()
   const duplicate = useDuplicateDocumentMutation()
-  const popup = source.kind === 'popup'
+  // PB6 / PB7: popups and global sections get a name only (the server makes their key).
+  const named = source.kind === 'popup' || source.kind === 'global'
+  const words = COPY_WORDS[source.kind === 'popup' ? 'popup' : source.kind === 'global' ? 'global' : 'page']
   const [title, setTitle] = useState(() => t('copy.defaultTitle', { name: source.title }).slice(0, 160))
   const [slug, setSlug] = useState(() => copyAddress(source))
   const [submitted, setSubmitted] = useState(false)
 
-  const titleProblem = title.trim() ? null : t(popup ? 'popups.nameProblem' : 'landing.titleProblem')
+  const titleProblem = title.trim() ? null : t(named ? 'popups.nameProblem' : 'landing.titleProblem')
   const slugKey = slugProblemKey(slug)
-  const slugError = !popup && slugKey ? t(slugKey) : null
+  const slugError = !named && slugKey ? t(slugKey) : null
   const serverError = duplicate.error instanceof ApiError ? duplicate.error : null
   const otherError = duplicate.error ? (serverError?.code === 'DOCUMENT_EXISTS' ? t('landing.exists') : errorMessage(duplicate.error)) : null
 
@@ -47,7 +56,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
     <DialogContent lang={lang} className="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>{t('copy.title', { name: source.title })}</DialogTitle>
-        <DialogDescription>{t(popup ? 'copy.popupText' : 'copy.text')}</DialogDescription>
+        <DialogDescription>{t(words.text)}</DialogDescription>
       </DialogHeader>
       <form
         id="duplicate-page"
@@ -58,11 +67,11 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
           setSubmitted(true)
           if (titleProblem || slugError || duplicate.isPending) return
           duplicate.mutate(
-            { id: source.id, title: title.trim(), key: popup ? undefined : `landing:${slug}` },
+            { id: source.id, title: title.trim(), key: named ? undefined : `landing:${slug}` },
             {
               onSuccess: (result) => {
                 const left = result.dropped_elements.reduce((sum, item) => sum + item.count, 0)
-                toast.success(t(popup ? 'copy.popupDone' : 'copy.done'), left > 0 ? { description: tc(popup ? 'copy.popupDropped' : 'copy.dropped', left) } : undefined)
+                toast.success(t(words.done), left > 0 ? { description: tc(words.dropped, left) } : undefined)
                 onClose()
                 void navigate(`/storefront/builder/${result.document.id}`)
               },
@@ -71,7 +80,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="duplicate-title">{t(popup ? 'popups.nameLabel' : 'landing.titleLabel')}</Label>
+          <Label htmlFor="duplicate-title">{t(named ? 'popups.nameLabel' : 'landing.titleLabel')}</Label>
           <Input
             id="duplicate-title"
             value={title}
@@ -86,7 +95,7 @@ function DuplicateForm({ source, onClose }: { source: DocumentSummary; onClose: 
             </p>
           )}
         </div>
-        {!popup && (
+        {!named && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="duplicate-slug">{t('landing.addressLabel')}</Label>
           <Input

@@ -291,13 +291,18 @@ export type DuplicateResult = { document: DocumentSummary; dropped_elements: { t
 /**
  * PB1: a new campaign page (`landing:<slug>`) from another page's draft — never published; the source is unchanged.
  * PB6: a popup is duplicated without a key (the server makes it); the copy is switched off.
+ * PB7: a global section too (a new one for the same place).
  */
 export function useDuplicateDocumentMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, title, key }: { id: string; title: string; key?: `landing:${string}` }) =>
       api.post<DuplicateResult>(`${doc(id)}/duplicate`, key ? { title, key } : { title }).then((r) => r.data),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
+      // PB7: global-api's `globalKeys.list` (that module imports this one, so the key is spelled out).
+      void queryClient.invalidateQueries({ queryKey: ['store-builder', 'globals'] })
+    },
   })
 }
 

@@ -12,7 +12,8 @@ import type { GlobalUsage } from '../api'
 import { usageOfError, useDeleteGlobalMutation, useGlobalsQuery, type GlobalSummary } from '../global-api'
 import type { MessageKey } from './messages'
 import { lastEdited } from './page-helpers'
-import { EditLink, ListRow, StatusBadges } from './page-rows'
+import { DuplicatePageDialog } from './duplicate-page-dialog'
+import { DuplicateButton, EditLink, ListRow, StatusBadges } from './page-rows'
 import { useScreenText } from './screen-language'
 import { ScreenConfirm } from './screen-ui'
 
@@ -33,7 +34,7 @@ function useUsageLine() {
   }
 }
 
-function GlobalRow({ summary, canManage, onDelete }: { summary: GlobalSummary; canManage: boolean; onDelete: () => void }) {
+function GlobalRow({ summary, canManage, onDelete, onDuplicate }: { summary: GlobalSummary; canManage: boolean; onDelete: () => void; onDuplicate: () => void }) {
   const { t, lang } = useScreenText()
   const usage = useUsageLine()
   return (
@@ -53,6 +54,7 @@ function GlobalRow({ summary, canManage, onDelete }: { summary: GlobalSummary; c
       status={<StatusBadges summary={summary} />}
     >
       {canManage && <EditLink summary={summary} name={summary.title} />}
+      {canManage && <DuplicateButton name={summary.title} hint={t('copy.globalHint')} onClick={onDuplicate} />}
       {canManage && (
         <Button variant="ghost" size="icon-sm" aria-label={t('globals.deleteAria', { name: summary.title })} title={t('globals.deleteHint')} onClick={onDelete}>
           <Trash2Icon />
@@ -68,6 +70,8 @@ export function GlobalSectionsCard({ canManage }: { canManage: boolean }) {
   const remove = useDeleteGlobalMutation()
   const [deleting, setDeleting] = useState<GlobalSummary | null>(null)
   const [inUse, setInUse] = useState<{ name: string; used: GlobalUsage[] } | null>(null)
+  // PB7: the Duplicate dialog for a global section.
+  const [duplicating, setDuplicating] = useState<GlobalSummary | null>(null)
 
   const askDelete = (summary: GlobalSummary) => {
     if (summary.usage_count > 0) setInUse({ name: summary.title, used: summary.used_in })
@@ -88,7 +92,7 @@ export function GlobalSectionsCard({ canManage }: { canManage: boolean }) {
         ) : (
           <ul className="divide-y" aria-label={t('globals.listLabel')}>
             {query.data.map((summary) => (
-              <GlobalRow key={summary.id} summary={summary} canManage={canManage} onDelete={() => askDelete(summary)} />
+              <GlobalRow key={summary.id} summary={summary} canManage={canManage} onDelete={() => askDelete(summary)} onDuplicate={() => setDuplicating(summary)} />
             ))}
           </ul>
         )}
@@ -117,6 +121,7 @@ export function GlobalSectionsCard({ canManage }: { canManage: boolean }) {
           })
         }}
       />
+      {canManage && <DuplicatePageDialog source={duplicating} onClose={() => setDuplicating(null)} />}
       <Dialog open={inUse !== null} onOpenChange={(open) => !open && setInUse(null)}>
         <DialogContent lang={lang}>
           <DialogHeader>

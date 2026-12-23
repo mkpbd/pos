@@ -68,7 +68,7 @@ class ManageBuilderDocuments
             return $this->createPopup($attributes['title'], $attributes['template'] ?? null, $content, $attributes['source_id'] ?? null);
         }
         if (($attributes['kind'] ?? null) === BuilderDocument::KIND_GLOBAL) {
-            return $this->createGlobal($attributes['title'], $attributes['context'], is_array($attributes['section'] ?? null) ? $attributes['section'] : null);
+            return $this->createGlobal($attributes['title'], $attributes['context'], is_array($attributes['section'] ?? null) ? $attributes['section'] : null, $content, $attributes['source_id'] ?? null);
         }
         $key = $attributes['key'];
         $context = BuilderDocumentSchema::contextOf($key);
@@ -199,19 +199,26 @@ class ManageBuilderDocuments
      * (one empty section) or from a section of a draft (`$section`, its ids kept), validated as
      * a global's content in that context. Audited (`from`: blank | section).
      *
+     * PB7: `$content` (a duplicated global section's draft, validated here) with `$sourceId` →
+     * `from: copy`.
+     *
      * @param  array<string, mixed>|null  $section
+     * @param  array<string, mixed>|null  $copy
      */
-    private function createGlobal(string $title, string $context, ?array $section): BuilderDocument
+    private function createGlobal(string $title, string $context, ?array $section, ?array $copy = null, ?string $sourceId = null): BuilderDocument
     {
         $key = BuilderDocument::GLOBAL_PREFIX.strtolower((string) Str::uuid());
         // B13: a global section is no version of an A/B test.
         unset($section['experiment']);
-        $content = $section === null
-            ? BuilderDocumentSchema::blankGlobal('s_'.Str::lower(Str::random(8)), 'c_'.Str::lower(Str::random(8)))
-            : ['schema_version' => BuilderDocumentSchema::SCHEMA_VERSION, 'sections' => [$section]];
+        $content = match (true) {
+            $copy !== null => $copy,
+            $section === null => BuilderDocumentSchema::blankGlobal('s_'.Str::lower(Str::random(8)), 'c_'.Str::lower(Str::random(8))),
+            default => ['schema_version' => BuilderDocumentSchema::SCHEMA_VERSION, 'sections' => [$section]],
+        };
         $content = ($this->prepare)($content, $context, true);
+        $from = $sourceId !== null ? 'copy' : ($section === null ? 'blank' : 'section');
 
-        return DB::transaction(function () use ($key, $title, $context, $content, $section) {
+        return DB::transaction(function () use ($key, $title, $context, $content, $from, $sourceId) {
             $document = BuilderDocument::query()->create([
                 'kind' => BuilderDocument::KIND_GLOBAL,
                 'key' => $key,
@@ -227,8 +234,8 @@ class ManageBuilderDocuments
                 'key' => $document->key,
                 'title' => $document->title,
                 'context' => $context,
-                'from' => $section === null ? 'blank' : 'section',
-            ]);
+                'from' => $from,
+            ] + ($sourceId !== null ? ['source_id' => $sourceId] : []));
 
             return $document;
         });

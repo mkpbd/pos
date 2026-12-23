@@ -90,6 +90,19 @@ The migration ran on `pos_test` (RefreshDatabase) only, not on the local `pos` d
 
 Not checked in a real browser.
 
+## After PB7 (duplicate a global section)
+
+| Check | Result |
+|---|---|
+| `BuilderDuplicateGlobalPb7Test` (new): a published global shown on a page copied with the same content and ids, unpublished, `context` page, used by no page, a new `global:` key (a sent `key` ignored); the source, its page and its usage unchanged; audit `from: copy`, `source_id`, `context`; the copy publishes and a page can show both; a header global stays a header global; custom HTML kept for the admin and left out (counted) for an editor without the permission; title required; `storefront.view` only → 403; another store → 404 | 3 passed |
+| All duplicate tests (PB1, PB6, PB7) | 11 passed (168 assertions) |
+| `pb7-duplicate-global.test.tsx` (new): global row Duplicate with its hint, dialog without an address and with the global texts, posts `{title}` only, opens the copy, the globals list is loaded again; viewers get no button | 2 passed (store-builder pages: 96 passed) |
+| Backend: `php artisan test --filter='Builder\|StoreBuilder\|Homepage\|Theme\|Popup\|Global'` on `pos_test` | 776 passed, 0 failed (59 480 assertions) |
+| Full frontend vitest | 4588 passed, 1 failed, 3 skipped: `inventory/pages/sc9-assemblies.test.tsx` could not find its preview table under full-suite load; no inventory file is changed here, and the file passes on its own (10 passed) |
+| `npm run typecheck` · `npm run lint` · `npm run build` · `vendor/bin/pint` | 0 · 0 · 0 · passed |
+
+Not checked in a real browser.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: duplicate a global section (PB7)
+
+#### Added
+- **Duplicate** on each row of *Global sections* (page builder start screen): asks for a name and opens the copy in the editor. The copy is a new global section for the same place (page, header or footer) with the current draft; it is not published and no page shows it until you add it. The original and the pages that show it do not change.
+- Custom HTML is left out of the copy for people without the custom HTML permission. English and Bangla.
+
+#### Notes
+- No database change. Same endpoint as *Duplicate page* and *Duplicate popup*; audited as created with `from: copy`, `source_id` and `context`.
+
 ### Page builder: duplicate a popup or bar (PB6)
 
 #### Added

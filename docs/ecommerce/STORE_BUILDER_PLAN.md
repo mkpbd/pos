@@ -765,6 +765,12 @@ Original questions:
 - **Measured before:** local `pos` DB 53 versions, 88 kB of content (largest document 9 versions, ~2 kB each).
 - **Tests:** `BuilderVersionRetentionPb4Test` (named and live kept, numbers not reused, review link cleared, checkpoint kept, removed id 404, activity text; long history cut at once, other documents and organizations untouched; theme).
 
+### As built — PB7 duplicate a global section (2026-12-23)
+
+- **API:** `POST documents/{id}/duplicate` accepts global sections (`{title}` only); `DuplicateBuilderPage` fits the draft in the global's own context (`fit(…, $context, true)`), `ManageBuilderDocuments::createGlobal($title, $context, null, $copy, $sourceId)` makes `global:<uuid>`. Node ids are kept (a page may already show one global twice; re-iding would break `device_order` and in-section anchors).
+- **UI:** `GlobalSectionsCard` row Duplicate button and the shared `DuplicatePageDialog` (name only, global texts); the mutation also refreshes `GET globals`.
+- **Tests:** `BuilderDuplicateGlobalPb7Test` (copy unpublished, unused, same context, ids and content kept, source and its page unchanged, audit, the copy publishes and a page can show both; header global; custom HTML; permission; isolation), `pb7-duplicate-global.test.tsx`.
+
 ### As built — PB6 duplicate a popup (2026-12-23)
 
 - **API:** `POST documents/{id}/duplicate` accepts popups: `{title}` only; `DuplicateBuilderPage` copies the draft (A/B tests reset, custom HTML removed without permission, `fit(…, 'popup')`) and `ManageBuilderDocuments::createPopup($title, null, $content, $sourceId)` makes `popup:<uuid>` switched off; audit `from: copy`, `source_id`.
