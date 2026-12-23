@@ -54,6 +54,12 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     if (count === 0) throw new Error(`section ${n} has no items`)
     return Object.fromEntries(Array.from({ length: count }, (_, i) => [`item ${i + 1} of section ${n + 1}`, items.nth(i)]))
   }
+  // Every item (node with no node inside) on the page but the one with this id.
+  const itemsBut = async (id) => {
+    const items = canvas.locator(`[data-b]:not(:has([data-b])):not([data-b="${id}"])`)
+    const count = await items.count()
+    return Object.fromEntries(await Promise.all(Array.from({ length: count }, async (_, i) => [`item ${await items.nth(i).getAttribute('data-b')}`, items.nth(i)])))
+  }
   // An open menu shows every item in full: nothing cut off on the right (G9).
   const menuNotClipped = async (menu) => {
     const clipped = await menu.evaluate((m) => [...m.querySelectorAll('[role="menuitem"]')].filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.textContent))
@@ -180,6 +186,10 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await panel('Add')
     await page.getByPlaceholder('Search elements').fill('image')
     await page.getByRole('button', { name: 'Add Image' }).first().click()
+    await expect.poll(() => allNodes(backend).some((e) => e.type === 'image'), { timeout: 10_000 }).toBe(true)
+    const image = allNodes(backend).find((e) => e.type === 'image').id
+    // G13 / R6: the new (empty) Image's toolbar stays off the heading above and the button below.
+    await toolbarClearOf(await itemsBut(image))
     await page.getByRole('tab', { name: 'Content' }).click() // the inspector keeps the tab of the last item (Style, above)
     await page.getByRole('button', { name: 'Choose image' }).first().click()
     const picker = page.getByRole('dialog', { name: 'Choose an image' })
@@ -190,6 +200,7 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await picker.getByRole('button', { name: 'Use image' }).click()
     await expect(canvas.locator('img[src="/favicon.svg"]')).toHaveCount(1)
     await expect.poll(() => allNodes(backend).find((e) => e.type === 'image')?.props.media_id).toBe(MEDIA[0].id)
+    await toolbarClearOf(await itemsBut(image)) // now a tall picture: no room below
     await page.getByPlaceholder('Search elements').fill('')
     await shot('smoke-04-image')
   })

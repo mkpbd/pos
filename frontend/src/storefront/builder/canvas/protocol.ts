@@ -194,6 +194,11 @@ export type CanvasMessage =
        * heading's right side). Absent for a node with nothing measurable: use its box.
        */
       ink?: Record<string, Rect>
+      /**
+       * R6 (additive): the box around each item's words only (absent: no words). The toolbar may
+       * sit over an item's picture, never over words. Absent on an older canvas: never over the item.
+       */
+      words?: Record<string, Rect>
       scrollY: number
       height: number
       viewport: { w: number; h: number }

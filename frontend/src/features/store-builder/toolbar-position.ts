@@ -33,9 +33,15 @@ export function leafRects(rects: Record<string, Box>, ink: Record<string, Box> =
  *   node's top row, right of its own content (a left-aligned heading's empty right side, or the
  *   margin beside it), hides none of the node's content and less than half as much of the
  *   others — it goes there.
+ * - R6: above hides part of another item and neither below nor beside the words hides clearly less
+ *   (a new Image right under a heading: no words to sit beside, the next item or the screen's end
+ *   below) — it sits in the node's top-right corner, over the node itself, when `words` (each
+ *   item's words, canvas pixels) shows no words of the node there, the node is taller than the
+ *   toolbar and holds it across, and it hides less than half as much of the others. Over a
+ *   picture, never over words; without `words` (an older canvas) never over the node.
  * Items holding the node never count; the node's own content only decides whether the corner is free.
  */
-export function toolbarPosition(node: Box, scale: number, area: { w: number; h: number }, toolbarWidth: number, items: readonly Box[] = []) {
+export function toolbarPosition(node: Box, scale: number, area: { w: number; h: number }, toolbarWidth: number, items: readonly Box[] = [], words?: readonly Box[]) {
   const x = node.x * scale
   const y = node.y * scale
   const w = node.w * scale
@@ -50,15 +56,19 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
   const corner = { left: clampLeft(Math.max(x + w - toolbarWidth - 2, ownRight)), top: cornerTop }
   const fitsAbove = y >= TOOLBAR_HEIGHT + 2
   const fitsBelow = y + h + 2 + TOOLBAR_HEIGHT <= area.h
+  // The share of box r (canvas pixels) the toolbar at `at` hides.
+  const overlap = (at: { left: number; top: number }, r: Box) => {
+    const dx = Math.min(at.left + toolbarWidth, (r.x + r.w) * scale) - Math.max(at.left, r.x * scale)
+    const dy = Math.min(at.top + TOOLBAR_HEIGHT, (r.y + r.h) * scale) - Math.max(at.top, r.y * scale)
+    return dx > 0 && dy > 0 ? (dx * dy) / (r.w * r.h * scale * scale) : 0
+  }
   // `own`: the node's own content counts too (the corner sits on the node).
   const covered = (at: { left: number; top: number }, own = false) =>
     items.reduce((sum, r) => {
       const holds = inside(node, r) && !inside(r, node)
       if (holds || (!own && inside(r, node))) return sum
-      const dx = Math.min(at.left + toolbarWidth, (r.x + r.w) * scale) - Math.max(at.left, r.x * scale)
-      const dy = Math.min(at.top + TOOLBAR_HEIGHT, (r.y + r.h) * scale) - Math.max(at.top, r.y * scale)
       // How much of each item it hides, not pixels: a whole small button counts more than a strip of a wide heading.
-      return dx > 0 && dy > 0 ? sum + (dx * dy) / (r.w * r.h * scale * scale) : sum
+      return sum + overlap(at, r)
     }, 0)
   // Never over the node's own content (what is being edited): the corner only when it is empty there.
   const side = () => {
@@ -73,6 +83,11 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
       // Only beside words in the node's top row, and inside the node — not off in the margin, apart from it.
       const beside = ownRight > -Infinity && corner.left + toolbarWidth <= x + w + 0.5 ? side() : Infinity
       if (Math.min(down, beside) < up / 2) return down <= beside ? below : corner
+      // R6: over the node's own picture (or empty space), never its words — the plain top-right corner.
+      const over = { left: clampLeft(x + w - toolbarWidth - 2), top: cornerTop }
+      const across = over.left >= x - 0.5 && over.left + toolbarWidth <= x + w + 0.5 && h >= TOOLBAR_HEIGHT + 8
+      const wordless = words !== undefined && !words.some((r) => inside(r, node) && overlap(over, r) > 0)
+      if (across && wordless && covered(over) < up / 2) return over
     }
   }
   if (fitsAbove) return above

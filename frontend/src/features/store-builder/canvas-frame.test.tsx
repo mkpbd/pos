@@ -242,6 +242,29 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(top.text, 1, area, 300, leafRects(top))).toEqual({ left: 100, top: 30 })
   })
 
+  // R6: a new Image right under a heading, the next item right under it; no words in the picture.
+  const pic = {
+    s: { x: 0, y: 0, w: 1200, h: 420 },
+    c: { x: 100, y: 0, w: 800, h: 420 },
+    heading: { x: 100, y: 20, w: 600, h: 40 },
+    image: { x: 100, y: 70, w: 800, h: 300 },
+    text: { x: 100, y: 372, w: 800, h: 27 },
+  }
+  const picWords = [{ x: 100, y: 24, w: 420, h: 32 }, { x: 100, y: 374, w: 300, h: 22 }]
+
+  it('R6: a picture with the item above and the next one tight gets its own top-right corner, not the heading', () => {
+    expect(toolbarPosition(pic.image, 1, area, 300, leafRects(pic), picWords)).toEqual({ left: 598, top: 72 })
+  })
+
+  it('R6: never over words in the item, never on an older canvas (no words), never on a short item', () => {
+    const above = { left: 100, top: 36 }
+    const caption = [...picWords, { x: 600, y: 72, w: 280, h: 20 }]
+    expect(toolbarPosition(pic.image, 1, area, 300, leafRects(pic), caption)).toEqual(above)
+    expect(toolbarPosition(pic.image, 1, area, 300, leafRects(pic))).toEqual(above)
+    const short = { ...pic, image: { x: 100, y: 70, w: 800, h: 36 }, text: { x: 100, y: 108, w: 800, h: 27 } }
+    expect(toolbarPosition(short.image, 1, area, 300, leafRects(short), picWords)).toEqual(above)
+  })
+
   it('stays above when below would cover about as much', () => {
     const footer = { x: 100, y: 214, w: 600, h: 40 }
     expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 100, top: 86 })

@@ -10,6 +10,18 @@ const DRAWN = 'img,svg,video,iframe,canvas,picture,input,select,textarea,button,
  * browser): the editor then counts the whole box.
  */
 export function inkOf(el: Element, box: DOMRect): Rect | null {
+  return measure(el, box, true)
+}
+
+/**
+ * R6: the box around a node's words only (no pictures, media or fields), clipped to its box; null
+ * when it has none. The editor's toolbar may sit over a picture, never over words.
+ */
+export function wordsOf(el: Element, box: DOMRect): Rect | null {
+  return measure(el, box, false)
+}
+
+function measure(el: Element, box: DOMRect, drawnToo: boolean): Rect | null {
   const doc = el.ownerDocument
   let left = Infinity
   let top = Infinity
@@ -31,7 +43,7 @@ export function inkOf(el: Element, box: DOMRect): Rect | null {
       add(range.getBoundingClientRect())
     }
   }
-  for (const drawn of Array.from(el.querySelectorAll(DRAWN))) add(drawn.getBoundingClientRect())
+  if (drawnToo) for (const drawn of Array.from(el.querySelectorAll(DRAWN))) add(drawn.getBoundingClientRect())
   const l = Math.max(left, box.left)
   const t = Math.max(top, box.top)
   const r = Math.min(right, box.right)

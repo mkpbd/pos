@@ -192,6 +192,8 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const [rects, setRects] = useState<Record<string, Rect>>({})
   // R1: what each node draws (absent: its box), for keeping the toolbar off content.
   const [ink, setInk] = useState<Record<string, Rect>>({})
+  // R6: each item's words (null: an older canvas that doesn't report them).
+  const [words, setWords] = useState<Record<string, Rect> | null>(null)
   const rectsRef = useRef<Record<string, Rect>>({})
   const viewportRef = useRef({ w: DEVICE_WIDTHS.desktop, h: 0 })
   const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart, onContextMenu })
@@ -281,6 +283,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
           viewportRef.current = message.viewport
           setRects(message.nodes)
           setInk(message.ink ?? {})
+          setWords(message.words ?? null)
           break
         case 'click':
           // A click on the page takes focus off any field, so Delete and the arrows act on the selection.
@@ -489,6 +492,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const selected = group ?? (selection ? rects[selection] : undefined)
   // The items the toolbar tries not to cover (Duplicate puts the copies right under the originals).
   const items = useMemo(() => leafRects(rects, ink), [rects, ink])
+  const wordBoxes = useMemo(() => (words ? Object.values(words) : undefined), [words])
   const hovered = hover && hover !== selection && !others.includes(hover) ? rects[hover] : undefined
   const editingNow = editing !== null
   const spacingRect = spacing ? rects[spacing.nodeId] : undefined
@@ -543,7 +547,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
               return r && r.h > 0 ? <div key={id} data-testid="multi-outline" className="absolute rounded-[2px] outline-2 -outline-offset-2 outline-builder-accent" style={scaled(r)} /> : null
             })}
           {!dragging && !editingNow && selected && selected.h > 0 && (
-            <div ref={toolbarRef} className="pointer-events-auto absolute" style={toolbarPosition(selected, scale, { w: width * scale, h: frameHeight * scale }, toolbarWidth, items)}>
+            <div ref={toolbarRef} className="pointer-events-auto absolute" style={toolbarPosition(selected, scale, { w: width * scale, h: frameHeight * scale }, toolbarWidth, items, wordBoxes)}>
               {toolbar(selected)}
             </div>
           )}

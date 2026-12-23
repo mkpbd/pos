@@ -39,7 +39,7 @@ import {
   type ParentMessage,
   type Rect,
 } from './protocol'
-import { inkOf } from './ink'
+import { inkOf, wordsOf } from './ink'
 import { sanitizeHtml } from './sanitize'
 import { stableFrame } from './stable-frame'
 import { FormatBar } from './format-bar'
@@ -531,8 +531,9 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
   // B22c: scrolling moves things but never resizes them — the tap-target scan (all links and
   // buttons of the page) waits for a report that isn't a scroll (drawn frame, resize, load).
   const tapsDue = useRef(true)
-  // R1: each item's ink relative to its box (null: nothing measurable), kept between scroll reports.
-  const inkCache = useRef(new Map<string, { dx: number; dy: number; w: number; h: number } | null>())
+  // R1: each item's ink relative to its box (null: nothing measurable), kept between scroll reports. R6: its words too.
+  type Measured = { dx: number; dy: number; w: number; h: number } | null
+  const inkCache = useRef(new Map<string, { ink: Measured; words: Measured }>())
   const reportRects = useCallback((event?: Event) => {
     if (event?.type !== 'scroll') tapsDue.current = true
     if (pendingRects.current) return
@@ -543,6 +544,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       tapsDue.current = false
       const nodes: Record<string, Rect> = {}
       const ink: Record<string, Rect> = {}
+      const words: Record<string, Rect> = {}
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-b]'))) {
         const id = el.dataset.b
         if (!id || Object.hasOwn(nodes, id)) continue
@@ -553,14 +555,18 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         // R1: only for items (no node inside); measured on a redraw, moved with the box on a scroll.
         if (!el.querySelector('[data-b]')) {
           if (taps || !inkCache.current.has(id)) {
-            const drawn = inkOf(el, r)
-            inkCache.current.set(id, drawn && { dx: drawn.x - r.x, dy: drawn.y - r.y, w: drawn.w, h: drawn.h })
+            const relative = (m: Rect | null): Measured => m && { dx: m.x - r.x, dy: m.y - r.y, w: m.w, h: m.h }
+            inkCache.current.set(id, { ink: relative(inkOf(el, r)), words: relative(wordsOf(el, r)) })
           }
           const rel = inkCache.current.get(id)
-          if (rel) ink[id] = { x: r.x + rel.dx, y: r.y + rel.dy, w: rel.w, h: rel.h }
+          const placed = (m: Measured): Rect | null => m && { x: r.x + m.dx, y: r.y + m.dy, w: m.w, h: m.h }
+          const drawn = placed(rel?.ink ?? null)
+          if (drawn) ink[id] = drawn
+          const text = placed(rel?.words ?? null)
+          if (text) words[id] = text
         }
       }
-      post({ type: 'rects', nodes, ink, scrollY: window.scrollY, height: document.documentElement.scrollHeight, viewport: { w: window.innerWidth, h: window.innerHeight } })
+      post({ type: 'rects', nodes, ink, words, scrollY: window.scrollY, height: document.documentElement.scrollHeight, viewport: { w: window.innerWidth, h: window.innerHeight } })
       if (taps) touch.measure(document, post)
     })
   }, [post, touch])

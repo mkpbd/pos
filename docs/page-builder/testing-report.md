@@ -204,3 +204,16 @@ The backend tests read the stored document back through the API. They check the 
 | `BuilderCheckLiveR4Test` (pos_test) | 3 passed. (1) 2 live pages of 3 (a draft-only one is skipped), 4 dumps, builder row counts and the document unchanged. (2) A live version with an unknown element type → exit 1, named with `save rules:`. (3) `--organization` limits the check |
 | Backend Storefront suite (pos_test) · Pint | 858 passed · ok |
 | Frontend `typecheck` · `lint` | 0 · 0 (only the existing warning) |
+
+## R6 (toolbar over a picture, G13)
+
+| Check | Result |
+|---|---|
+| `canvas-frame.test.tsx`: 2 new tests | a picture under a heading with the next item tight → its own top-right corner `{598, 72}`; words in that corner (a caption), no `words` (older canvas) or an item shorter than toolbar + 8 px → above as before |
+| `ink.test.ts`: 2 new `wordsOf` tests | words only (a picture is not words); null for a picture or an empty item |
+| First version | failed the new test: with no ink, the item's own box counted as its content in the top row, so R1's spot moved past the item's right edge. R6 now uses the plain top-right corner |
+| `builder-smoke.mjs` (toolbar checked after adding the empty Image and after picking a tall picture) | 19 / 19 ok. Picture case: toolbar in the picture's top-right corner, heading above fully visible |
+| Same with the frame not passing `words` (old behaviour), restored afterwards | fails: `toolbar (425,188 292×32) covers item e_61wmqs` |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2497 passed, 4 skipped; 1 failure in `storefront-checkout.test.tsx` (BD2a area message) under full-suite load. Re-run alone: 28 / 28 passed; not touched by R6 |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |

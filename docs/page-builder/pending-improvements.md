@@ -14,7 +14,12 @@ Round 1 (G1–G8 and the PB3 follow-up, PB9) is done. Round 2 proposals, waiting
    - picture URLs in `resolve`.
 
    The page list works with the existing documents route. The smoke scenario covers the three: inserting a template, picking a picture with the folder filter, and the page list. Calls only the catch-all answers are logged in `backend.unmocked`.
-   - **R6 (new, proposed, G13):** the toolbar of an item with no free spot covers the item above it. Seen with a new Image (empty, or a tall picture) right under a heading or a button: above covers that item, below would cover the next one about as much or is off screen, and there are no words to sit beside. A possible rule: in that case, sit inside the item's own top-left corner when the item is taller than the toolbar. That changes where the toolbar usually sits for pictures, so it needs approval.
+   - **R6 (G13):** Done (owner asked for it). When above hides another item and neither below nor beside the words hides clearly less, the toolbar sits in the item's own top-right corner, over the item itself. That happens only when:
+     - no words of the item are there (a picture, a video, an empty item; the canvas now reports each item's words);
+     - the item is taller than the toolbar and holds it across;
+     - it hides less than half as much of the others.
+
+     On an older canvas without words, nothing changes.
 4. **R4 — saved pages on the storefront.** Done: `php artisan storefront:builder-check-live [--organization=<id>] [--dump=<dir>]` checks, read-only, every live builder document:
    - It runs in a READ ONLY transaction that is rolled back, with an in-memory cache.
    - Each live document must pass today's save rules.

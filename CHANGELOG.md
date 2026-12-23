@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: toolbar over a picture, not the item above it (R6)
+
+#### Changed
+- With a new Image selected (empty, or a tall picture) right under a heading or a button, the floating toolbar covered that item: the next item, or the end of the screen, was right below, and there were no words to sit beside. It now sits in the Image's own top-right corner. The same goes for any item whose content there is a picture or empty space.
+- That spot is used only when:
+  - none of the item's words are there;
+  - the item is taller than the toolbar and holds it across;
+  - it hides clearly less of the other items.
+- The canvas now also reports where each item's words are (the `words` field of the `rects` message, additive). On an older canvas without it, the toolbar never sits over the item.
+
+#### Notes
+- Frontend only; no API or saved-page change. The page-builder smoke scenario now checks the toolbar with the empty and the picked Image.
+
 ### Products: "Delete permanently" explains up front why a product has to stay
 
 #### Fixed
