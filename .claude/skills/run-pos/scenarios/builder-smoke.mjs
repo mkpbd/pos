@@ -191,6 +191,11 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await panel('Add')
     await page.getByPlaceholder('Search elements').fill('div')
     await expect(page.getByRole('button', { name: 'Add Divider' })).toBeVisible()
+    // R17 (G25): the command box's words too — a Bangla name, an everyday word.
+    await page.getByPlaceholder('Search elements').fill('ছবি')
+    await expect(page.getByRole('button', { name: 'Add Image' }).first()).toBeVisible()
+    await page.getByPlaceholder('Search elements').fill('separator')
+    await expect(page.getByRole('button', { name: 'Add Divider' }).first()).toBeVisible()
     await page.getByPlaceholder('Search elements').fill('')
   })
   await step('add-by-click', async () => {

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { translate, useT } from '@/i18n/use-i18n'
 import { useDocumentsQuery, type DocumentSummary } from './api'
 import { ELEMENT_HINTS } from './catalogue'
-import { ACTION_WORDS, ELEMENT_WORDS } from './command-words'
+import { ACTION_WORDS, elementWords } from './command-words'
 import type { CommandItem } from './command-model'
 import { customHtmlDenied, nodeName, useCommands, useEditorUi } from './commands'
 import { allowedIn, kindInfo } from './document-kind'
@@ -96,7 +96,7 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
         group: 'add',
         label: meta.label,
         hint: ELEMENT_HINTS[meta.type],
-        words: `${meta.type.replace(/_/g, ' ')} ${ELEMENT_WORDS[meta.type] ?? ''}`,
+        words: elementWords(meta.type),
         disabled: meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : coreInsertRefusal(content, meta.type, template),
         run: () => void commands.insert(meta.type),
       })

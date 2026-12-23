@@ -101,3 +101,8 @@ export const ACTION_WORDS: Record<string, string> = {
   shortcuts: 'শর্টকাট কিবোর্ড keyboard keys help',
   motion: 'অ্যানিমেশন মোশন নড়াচড়া animation animate motion theme effects calm lively festive premium minimal remove',
 }
+
+/** The words an element is found by besides its name and hint: its type and the words above (the command box and, R17, the Add panel). */
+export function elementWords(type: string): string {
+  return `${type.replace(/_/g, ' ')} ${ELEMENT_WORDS[type] ?? ''}`
+}

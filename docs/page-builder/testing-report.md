@@ -386,3 +386,14 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 | Full vitest | 4686 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
 
+## R17 (Add panel search words, G25)
+
+| Check | Result |
+|---|---|
+| `b24c-easy-shell.test.tsx`, new test: "ছবি" and "photo" find Image (not Heading), "carousel" Hero slider, "বাটন" Button, "spacer" Spacer; "photo zzzz" finds nothing and says so | passes |
+| Same with the old search (name or hint only) | fails (`Unable to find … add-image`) |
+| `builder-smoke.mjs`, `add-search` now also searches "ছবি" (Image) and "separator" (Divider) | 29 / 29 ok |
+| Same with the old `add-panel.tsx`, restored afterwards | fails `add-search` |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4687 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |

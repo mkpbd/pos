@@ -83,6 +83,35 @@ afterEach(() => {
 })
 
 describe('B24c Easy mode Add panel', () => {
+  it('R17: the search finds elements by the command box words too (Bangla names, everyday words)', async () => {
+    const user = userEvent.setup()
+    seedEase(true)
+    screenWidth(1600)
+    mockEditor()
+    await openEditor()
+    const add = within(panel())
+    const search = add.getByRole('searchbox', { name: 'Search elements' })
+    const find = async (query: string) => {
+      await user.clear(search)
+      await user.type(search, query)
+    }
+    await find('ছবি')
+    expect(add.getByTestId('add-image')).toBeInTheDocument()
+    await find('photo')
+    expect(add.getByTestId('add-image')).toBeInTheDocument()
+    expect(add.queryByTestId('add-heading')).toBeNull()
+    await find('carousel')
+    expect(add.getByTestId('add-hero_slider')).toBeInTheDocument()
+    await find('বাটন')
+    expect(add.getByTestId('add-button')).toBeInTheDocument()
+    // Names and hints still work; every word of the query must be found.
+    await find('spacer')
+    expect(add.getByTestId('add-spacer')).toBeInTheDocument()
+    await find('photo zzzz')
+    expect(add.queryByTestId('add-image')).toBeNull()
+    expect(add.getByText(/zzzz/)).toBeInTheDocument()
+  })
+
   it('shows the everyday elements; Show all elements reveals the rest for the session; search looks through all', async () => {
     const user = userEvent.setup()
     seedEase(true)

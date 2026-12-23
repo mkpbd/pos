@@ -9,6 +9,8 @@ import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { ElementsMetadata } from './api'
 import { ELEMENT_HINTS, GROUP_LABELS, GROUP_ORDER } from './catalogue'
+import { matchScore } from './command-model'
+import { elementWords } from './command-words'
 import { customHtmlDenied, useCommands } from './commands'
 import { allowedIn, type ElementContext } from './document-kind'
 import type { Dragged } from './drop-targets'
@@ -82,8 +84,10 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
   // Headers, footers and popups have short catalogues of their own already.
   const short = easy && !showAll && !searching && context !== 'header' && context !== 'footer' && context !== 'popup'
   const { groups, more } = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const matches = registry.types.filter((meta) => allowedIn(meta, context, template) && (!q || meta.label.toLowerCase().includes(q) || (ELEMENT_HINTS[meta.type] ?? '').toLowerCase().includes(q)))
+    const q = query.trim()
+    // R17 (G25): the same words as the command box (Bangla names, everyday words), each query word somewhere in them.
+    const found = (meta: (typeof registry.types)[number]) => matchScore(q, `${meta.label} ${ELEMENT_HINTS[meta.type] ?? ''} ${elementWords(meta.type)}`, false) > 0
+    const matches = registry.types.filter((meta) => allowedIn(meta, context, template) && (!q || found(meta)))
     const shown = short ? matches.filter(easyAddShows) : matches
     // A group the editor doesn't know goes under Content rather than disappearing.
     const groupOf = (meta: TypeMeta) => ((GROUP_ORDER as string[]).includes(meta.group) ? meta.group : 'content')

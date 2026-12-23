@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the Add panel finds elements by more words (R17)
+
+#### Changed
+- The page builder's Add panel search now knows the same words as the command box (**Ctrl+K**): Bangla names and everyday words. "ছবি" or "photo" finds Image, "separator" finds Divider. Every word typed must match, in any order.
+
+#### Notes
+- Frontend only. The page-builder smoke scenario checks it.
+
 ### Page builder: Ctrl+K adds a link while editing text (R16)
 
 #### Added

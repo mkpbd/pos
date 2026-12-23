@@ -55,7 +55,7 @@ It takes about 1.5 min and runs 29 steps:
    - Right-click menus must show every item in full.
    - The top bar's unavailable buttons (Preview and the phone preview: the mock page has no address) keep their names and say why; no tab stop there lacks a name.
    - A tablet-sized window (820 × 1180, reloaded) opens with the left panel closed and a canvas at least 380 px wide; Layers opens the panel.
-2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Ctrl+K in the text for a link, Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers, the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
+2. **The editor walk:** library search (by name, a Bangla name and an everyday word), add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Ctrl+K in the text for a link, Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers, the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
 3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
 
 Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line and the API calls only the catch-all answered. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
@@ -71,6 +71,7 @@ It was checked against the old bugs:
 - Without R14's idle fetch of the command box, it fails `command-box` with `the command box code was not fetched before the first Ctrl+K`.
 - Without R15's marking on the canvas, it fails `device-hidden` (the text is not visible in Mobile view).
 - Without R16's Ctrl+K in the text, it fails `link-key` (the link box never takes the focus).
+- Without R17's search words in the Add panel, it fails `add-search` ("ছবি" finds nothing).
 
 Environment variables:
 
