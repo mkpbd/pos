@@ -837,6 +837,7 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - `storefront_settings` (TH1, `2027_01_24_100100_add_checkout_address_settings_to_storefront`): `checkout_division` varchar(8) default `optional` (`required|optional|hidden`), `checkout_postcode` varchar(8) default `optional` (`optional|hidden`), `checkout_area` varchar(4) default `list` (`list|text`); PostgreSQL CHECK `storefront_settings_checkout_address_check`.
 - `storefront_settings` (CF1, `2027_01_25_100000_add_checkout_custom_fields_to_storefront`): `checkout_custom_fields` jsonb NULL — the store's own checkout fields, `[{key, label, label_bn, type: text|textarea|number|date|select, required, options}]` (≤ 10; checked by `CheckoutCustomFields`). Null = none.
 - `orders` (CF1, `2027_01_25_100100_add_custom_fields_to_orders`): `custom_fields` jsonb NULL — the shopper's answers, `[{key, label, type, value}]` with the labels of the time of ordering (later edits of the fields leave old orders as they were). Null = nothing answered. Both additive; `down()` drops the columns.
+- `storefront_settings` (CF2, `2027_01_28_100000_add_checkout_form_settings_to_storefront`): `checkout_notes` varchar(8) NOT NULL DEFAULT 'optional' with CHECK `storefront_settings_checkout_notes_check` IN ('optional','hidden'); `checkout_field_labels` jsonb NULL — `{<field>: {en?, bn?}}` for the standard checkout fields (checked by `CheckoutFieldLabels`). Additive; existing rows get `optional` / null. `down()` drops both columns.
 
 ### Stock operations ST1 (implemented)
 

@@ -5,6 +5,7 @@ namespace App\Modules\Storefront\Application\Queries;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Sms\Application\Contracts\SmsSender;
 use App\Modules\Storefront\Domain\CheckoutCustomFields;
+use App\Modules\Storefront\Domain\CheckoutFieldLabels;
 
 /**
  * BD1a: the contact fields of the current store's checkout, as shoppers get them — the
@@ -54,6 +55,22 @@ class CheckoutContact
     public function customFields(): array
     {
         return CheckoutCustomFields::present($this->config->settings()->checkout_custom_fields);
+    }
+
+    /** CF2: optional | hidden. */
+    public function notesMode(): string
+    {
+        return $this->config->settings()->checkout_notes ?? 'optional';
+    }
+
+    /**
+     * CF2: the store's names for the standard fields.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function fieldLabels(): array
+    {
+        return CheckoutFieldLabels::present($this->config->settings()->checkout_field_labels);
     }
 
     public function phoneVerification(): string

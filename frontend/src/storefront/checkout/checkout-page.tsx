@@ -23,7 +23,7 @@ import { formatPrice } from '../money'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
 import { checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
-import type { Cart, CartCoupon, CheckoutCustomField, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, GeoThana, PickupPoint, ShippingMethod } from '../types'
+import type { Cart, CartCoupon, CheckoutCustomField, CheckoutFieldLabels, CheckoutLabelField, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CodAdvance, CheckoutOptions, CheckoutPreview, Customer, CustomerAddress, DeliveryArea, GeoId, GeoThana, PickupPoint, ShippingMethod } from '../types'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { checkoutPhoneCode, useCheckoutOptionsQuery, useCheckoutPreviewQuery, useDeliveryAreasQuery, usePlaceOrderMutation } from './api'
 import { checkoutBoxClass, optionClass, optionGroupClass, paymentIcon, STANDARD_CHECKOUT_LOOK, STANDARD_CHECKOUT_PARTS, type CheckoutLook, type CheckoutParts } from './checkout-look'
@@ -93,6 +93,23 @@ const STANDARD_CHECKOUT_LAYOUT: CheckoutLayout = { heading: true, summary: 'righ
 const CheckoutLookContext = createContext<CheckoutLook>(STANDARD_CHECKOUT_LOOK)
 /** CX2: the chosen helpers, read by the section headings, the note and the summary. */
 const CheckoutPartsContext = createContext<CheckoutParts>(STANDARD_CHECKOUT_PARTS)
+/** CF2: the store's own names for the standard fields (Settings → Checkout or the page builder). */
+const CheckoutLabelsContext = createContext<CheckoutFieldLabels>({})
+
+/**
+ * CF2: a field's name — the store's (Bangla when the page is in Bangla and it has one, else
+ * English) or the standard one. A store-named optional field says so as the standard names do.
+ */
+function useFieldLabel() {
+  const { locale, t } = useLocale()
+  const labels = useContext(CheckoutLabelsContext)
+  return (field: CheckoutLabelField, standard: string, optional = false): string => {
+    const own = labels[field]
+    const named = (locale === 'bn' ? own?.bn : undefined) || own?.en
+    if (!named) return standard
+    return optional ? t('checkout.extra.optional', { label: named }) : named
+  }
+}
 
 /** B23c: drawn from the published checkout template when there is one (its main part is CheckoutBody); the meta stays private / noindex with the route. */
 export function CheckoutPage() {
@@ -185,7 +202,9 @@ export function CheckoutBody({ layout }: { layout: CheckoutLayout }) {
   return (
     <CheckoutLookContext value={layout.look}>
       <CheckoutPartsContext value={layout.parts}>
-        <CheckoutForm key={customer?.id ?? 'guest'} layout={layout} customer={customer} addresses={customer ? (addresses.data ?? []) : []} options={options.data} cart={cart.data} />
+        <CheckoutLabelsContext value={options.data.field_labels ?? {}}>
+          <CheckoutForm key={customer?.id ?? 'guest'} layout={layout} customer={customer} addresses={customer ? (addresses.data ?? []) : []} options={options.data} cart={cart.data} />
+        </CheckoutLabelsContext>
       </CheckoutPartsContext>
     </CheckoutLookContext>
   )
@@ -228,6 +247,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
   const { division: divisionMode, postcode: postcodeMode, area: areaMode } = addressFieldsOf(bootstrap.checkout)
   // CF1: the store's own fields for the shopper to fill in.
   const customFields = useMemo(() => options.custom_fields ?? [], [options.custom_fields])
+  const notesHidden = options.notes_field === 'hidden'
   // BD2a: a new address in a district with delivery areas needs one chosen (the areas as loaded for it).
   const resolver: Resolver<CheckoutValues> = (values, context, resolverOptions) => {
     const areas = values.address_choice === NEW_ADDRESS ? queryClient.getQueryData<DeliveryArea[]>(customerKeys.areas(values.district_id)) : undefined
@@ -369,7 +389,8 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
       if (!current) return
       setProblem(null)
       const signedIn = customer !== null
-      const input = toPlaceInput(values, current.total, { signedIn, geoId, emailMode, postcode: postcodeMode, customFields })
+      // CF2: a store that does not ask for a note gets none (a draft may still hold one).
+      const input = toPlaceInput(notesHidden ? { ...values, notes: '' } : values, current.total, { signedIn, geoId, emailMode, postcode: postcodeMode, customFields })
       // P2a: the campaign that brought the shopper (last touch of the past 30 days); B15: the builder page and section.
       const attribution = withBuilderAttribution(orderAttribution())
       if (attribution) input.attribution = attribution
@@ -552,7 +573,7 @@ function CheckoutForm({ layout, customer, addresses, options, cart }: { layout: 
           )}
           <PaymentSection step={step()} form={form} options={options} selectedMethod={selectedMethod} currency={shown?.currency ?? null} codBlockedForNumber={codBlockedForNumber} codAdvance={codAdvanceOf(shown)} />
           {customFields.length > 0 && <CustomFieldsSection step={step()} form={form} fields={customFields} />}
-          <NotesSection step={step()} form={form} />
+          {!notesHidden && <NotesSection step={step()} form={form} />}
 
           <div ref={submitRef} className={cn('gap-3', checkoutBoxClass(layout.look.sections))}>
             {problem && (
@@ -672,6 +693,7 @@ function ContactSection({ step, form, emailMode, phoneCheck }: { step: number; f
   const sectionClass = useSectionClass()
   const { errors } = form.formState
   const { t } = useLocale()
+  const label = useFieldLabel()
   const errorText = useErrorText()
   return (
     <section aria-labelledby="checkout-contact" className={sectionClass}>
@@ -679,10 +701,10 @@ function ContactSection({ step, form, emailMode, phoneCheck }: { step: number; f
         {t('checkout.contact.heading')}
       </SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t('checkout.contact.fullName')} autoComplete="name" maxLength={120} error={errorText(errors.name?.message)} className="sm:col-span-2" {...form.register('name')} />
+        <TextField label={label('name', t('checkout.contact.fullName'))} autoComplete="name" maxLength={120} error={errorText(errors.name?.message)} className="sm:col-span-2" {...form.register('name')} />
         {emailMode !== 'hidden' && (
           <TextField
-            label={emailMode === 'optional' ? t('checkout.contact.emailOptional') : t('checkout.contact.email')}
+            label={emailMode === 'optional' ? label('email', t('checkout.contact.emailOptional'), true) : label('email', t('checkout.contact.email'))}
             type="email"
             autoComplete="email"
             maxLength={255}
@@ -691,7 +713,7 @@ function ContactSection({ step, form, emailMode, phoneCheck }: { step: number; f
             {...form.register('email')}
           />
         )}
-        <TextField label={t('checkout.contact.mobile')} type="tel" autoComplete="tel" placeholder={t('checkout.phonePlaceholder')} maxLength={20} error={errorText(errors.phone?.message)} {...form.register('phone')} />
+        <TextField label={label('phone', t('checkout.contact.mobile'))} type="tel" autoComplete="tel" placeholder={t('checkout.phonePlaceholder')} maxLength={20} error={errorText(errors.phone?.message)} {...form.register('phone')} />
         {phoneCheck && (
           <div className="sm:col-span-2" data-testid="checkout-phone-check">
             {phoneCheck.confirmed ? (
@@ -849,6 +871,7 @@ const selectClass = cn(inputClass, 'appearance-auto')
 function NewAddressFields({ form, recipient, divisions, districts, areas, fields, canSave, bookFull }: { form: Form; recipient: Recipient; divisions: GeoQuery; districts: GeoQuery; areas: DeliveryArea[]; fields: AddressFields; canSave: boolean; bookFull: boolean }) {
   const { errors } = form.formState
   const { t } = useLocale()
+  const label = useFieldLabel()
   const errorText = useErrorText()
   const divisionId = useWatch({ control: form.control, name: 'division_id' })
   const districtId = useWatch({ control: form.control, name: 'district_id' })
@@ -914,9 +937,9 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, fields
       <div className="grid gap-4 sm:grid-cols-2">
         {recipient.other && (
           <>
-            <TextField label={t('checkout.address.recipientName')} autoComplete="shipping name" maxLength={120} error={errorText(errors.recipient_name?.message)} {...form.register('recipient_name')} />
+            <TextField label={label('recipient_name', t('checkout.address.recipientName'))} autoComplete="shipping name" maxLength={120} error={errorText(errors.recipient_name?.message)} {...form.register('recipient_name')} />
             <TextField
-              label={t('checkout.address.recipientMobile')}
+              label={label('recipient_phone', t('checkout.address.recipientMobile'))}
               type="tel"
               autoComplete="shipping tel"
               placeholder={t('checkout.phonePlaceholder')}
@@ -930,35 +953,36 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, fields
         {fields.division !== 'hidden' &&
           select(
             'division_id',
-            t(divisionRequired ? 'checkout.address.division' : 'checkout.address.divisionOptional'),
+            label('division', t(divisionRequired ? 'checkout.address.division' : 'checkout.address.divisionOptional'), !divisionRequired),
             divisionId,
             divisions.data,
             divisions.isPending ? t('checkout.address.loading') : t('checkout.address.chooseDivision'),
             divisionField,
             !divisions.data,
           )}
-        {select('district_id', t('checkout.address.district'), districtId, districtOptions, districtPlaceholder, districtField, !districtOptions || (divisionRequired && !divisionId))}
+        {select('district_id', label('district', t('checkout.address.district')), districtId, districtOptions, districtPlaceholder, districtField, !districtOptions || (divisionRequired && !divisionId))}
         {/* BD2a: a district with delivery areas has the shopper choose one (it can change the delivery fee). */}
         {areas.length > 0 ? (
-          select('area_id', t('checkout.address.area'), areaId, areas.map((a) => ({ id: a.id, name: a.name, name_bn: null })), t('checkout.address.chooseArea'), form.register('area_id'), false)
+          select('area_id', label('area', t('checkout.address.area')), areaId, areas.map((a) => ({ id: a.id, name: a.name, name_bn: null })), t('checkout.address.chooseArea'), form.register('area_id'), false)
         ) : thanaList ? (
           // TH1: the district's upazilas and thanas; "Other" opens a field to type an area not listed.
           <ThanaPicker
             key={districtId}
             id="checkout-thana"
+            label={label('area', t('checkout.address.thana'))}
             thanas={fields.thanas}
             value={area}
             onChange={(value) => form.setValue('area', value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
             error={errors.area ? errorText(errors.area.message) : undefined}
             selectProps={areaField}
-            typed={<TextField label={t('checkout.address.typeArea')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />}
+            typed={<TextField label={label('area', t('checkout.address.typeArea'))} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />}
           />
         ) : (
-          <TextField label={t('checkout.address.area')} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />
+          <TextField label={label('area', t('checkout.address.area'))} maxLength={100} error={errorText(errors.area?.message)} {...areaField} />
         )}
         {fields.postcode !== 'hidden' && (
           <TextField
-            label={t('checkout.address.postcode')}
+            label={label('postcode', t('checkout.address.postcode'), true)}
             inputMode="numeric"
             autoComplete="shipping postal-code"
             maxLength={4}
@@ -967,7 +991,7 @@ function NewAddressFields({ form, recipient, divisions, districts, areas, fields
           />
         )}
         <TextField
-          label={t('checkout.address.street')}
+          label={label('address_line', t('checkout.address.street'))}
           autoComplete="shipping street-address"
           maxLength={255}
           placeholder={t('checkout.address.streetPlaceholder')}
@@ -1224,6 +1248,7 @@ function NotesSection({ step, form }: { step: number; form: Form }) {
   const sectionClass = useSectionClass()
   const id = useId()
   const { t } = useLocale()
+  const label = useFieldLabel()
   const error = useErrorText()(form.formState.errors.notes?.message)
   // CX1: the note is optional, so it opens on request (open already when there is one, or when
   // the store's checkout design shows it open — CX2).
@@ -1254,7 +1279,7 @@ function NotesSection({ step, form }: { step: number; form: Form }) {
       ) : (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={id} className="text-sm font-medium text-sf-heading">
-            {t('checkout.notes.label')}
+            {label('notes', t('checkout.notes.label'))}
           </label>
           <textarea
             id={id}

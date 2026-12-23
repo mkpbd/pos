@@ -6,7 +6,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import type { AssistantSettingsInput } from '@/features/storefront/assistant/model'
 import { THEME_PRESET_KEYS, type ThemePresetKey } from '@/storefront/demos/presets'
 import { BANGLA_FONTS, BODY_FONT_KEYS, HEADING_FONT_KEYS } from '@/storefront/fonts'
-import type { BanglaRoleFont, BanglaTypography, BodyFont, CustomFontKey, DarkMode, HeadingFont, LogoHeight, ThemeEffects, ThemeFonts } from '@/storefront/types'
+import type { BanglaRoleFont, CheckoutFieldLabels, BanglaTypography, BodyFont, CustomFontKey, DarkMode, HeadingFont, LogoHeight, ThemeEffects, ThemeFonts } from '@/storefront/types'
 
 /** BN3b: labels read in the admin's current language (`<prefix>.<key>`), enumerable like a plain record. */
 export function adminLabels<K extends string>(prefix: string, keys: readonly K[]): Record<K, string> {
@@ -55,6 +55,10 @@ export type StorefrontSettings = {
   checkout_area?: CheckoutAreaMode
   /** CF1: the store's own checkout fields (present when the server has them). */
   checkout_custom_fields?: CheckoutCustomField[]
+  /** CF2: the delivery note at checkout (default optional). */
+  checkout_notes?: CheckoutNotesMode
+  /** CF2: the store's names for the standard checkout fields (present when the server has them). */
+  checkout_field_labels?: CheckoutFieldLabels | null
   /** BD1a (read-only): SMS is on and can send order messages. */
   sms_ready?: boolean
   /** BD1a (read-only): SMS can send sign-in / checkout codes; needed for phone verification. */
@@ -97,6 +101,8 @@ export type CheckoutPhoneVerification = 'off' | 'cod' | 'all'
 export type CheckoutDivisionMode = 'required' | 'optional' | 'hidden'
 export type CheckoutPostcodeMode = 'optional' | 'hidden'
 export type CheckoutAreaMode = 'list' | 'text'
+export type CheckoutNotesMode = 'optional' | 'hidden'
+export type { CheckoutFieldLabels, CheckoutLabelField } from '@/storefront/types'
 export type CheckoutCustomFieldType = 'text' | 'textarea' | 'number' | 'date' | 'select'
 /** CF1: `key` is made by the server for a new field (left out) and kept across edits. */
 export type CheckoutCustomField = { key?: string; label: string; label_bn: string | null; type: CheckoutCustomFieldType; required: boolean; options: string[] }
@@ -469,6 +475,8 @@ export function useSaveStorefrontSettingsMutation() {
           | 'checkout_postcode'
           | 'checkout_area'
           | 'checkout_custom_fields'
+          | 'checkout_notes'
+          | 'checkout_field_labels'
           | 'cod_review'
           | 'cod_review_min_success_rate'
           | 'cod_review_new_numbers'

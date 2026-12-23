@@ -13,6 +13,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Sms\Application\Contracts\SmsSender;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Storefront\Domain\CheckoutCustomFields;
+use App\Modules\Storefront\Domain\CheckoutFieldLabels;
 use App\Modules\Storefront\Domain\WhatsAppNumber;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontDomain;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontSettings;
@@ -32,6 +33,8 @@ class SaveStorefrontSettings
         'checkout_division', 'checkout_postcode', 'checkout_area',
         // CF1.
         'checkout_custom_fields',
+        // CF2.
+        'checkout_notes', 'checkout_field_labels',
         // BD1b.
         'cod_review', 'cod_review_min_success_rate', 'cod_review_new_numbers',
         // BD1c.
@@ -68,7 +71,10 @@ class SaveStorefrontSettings
      * CF1: `checkout_custom_fields` — the store's own checkout fields, replaced as a whole
      * (CheckoutCustomFields::normalize; an empty list removes them).
      *
-     * @param  array{checkout_custom_fields?: list<array<string, mixed>>, cart_reminders?: bool, cart_reminder_after_hours?: int, email_shipped?: bool, email_delivered?: bool, cod_advance?: string, cod_advance_amount?: string, cod_advance_fixed?: ?string, cod_advance_hold_hours?: int, cod_review?: string, cod_review_min_success_rate?: int, cod_review_new_numbers?: bool, checkout_email?: string, checkout_phone_verification?: string, checkout_division?: string, checkout_postcode?: string, checkout_area?: string, is_enabled?: bool, site_name?: string, meta_description?: ?string, fulfilment_store_id?: ?string, guest_checkout_enabled?: bool, return_window_days?: int, allow_indexing?: bool, bangla_enabled?: bool, default_locale?: string, bangla_digits?: bool, share_buttons?: bool, whatsapp_number?: ?string, whatsapp_order_button?: bool, whatsapp_chat_button?: bool, assistant?: array<string, mixed>}  $attributes
+     * CF2: `checkout_notes` (optional | hidden) and `checkout_field_labels` — the store's names
+     * for the standard fields, replaced as a whole (CheckoutFieldLabels::normalize; empty = standard).
+     *
+     * @param  array{checkout_custom_fields?: list<array<string, mixed>>, checkout_notes?: string, checkout_field_labels?: ?array<string, mixed>, cart_reminders?: bool, cart_reminder_after_hours?: int, email_shipped?: bool, email_delivered?: bool, cod_advance?: string, cod_advance_amount?: string, cod_advance_fixed?: ?string, cod_advance_hold_hours?: int, cod_review?: string, cod_review_min_success_rate?: int, cod_review_new_numbers?: bool, checkout_email?: string, checkout_phone_verification?: string, checkout_division?: string, checkout_postcode?: string, checkout_area?: string, is_enabled?: bool, site_name?: string, meta_description?: ?string, fulfilment_store_id?: ?string, guest_checkout_enabled?: bool, return_window_days?: int, allow_indexing?: bool, bangla_enabled?: bool, default_locale?: string, bangla_digits?: bool, share_buttons?: bool, whatsapp_number?: ?string, whatsapp_order_button?: bool, whatsapp_chat_button?: bool, assistant?: array<string, mixed>}  $attributes
      */
     public function __invoke(array $attributes): StorefrontSettings
     {
@@ -91,6 +97,12 @@ class SaveStorefrontSettings
                 throw ValidationException::withMessages(array_map(fn (string $message) => [$message], $errors));
             }
             $attributes['checkout_custom_fields'] = $fields === [] ? null : $fields;
+        }
+
+        // CF2: clean names; none left = the standard names.
+        if (array_key_exists('checkout_field_labels', $attributes)) {
+            $labels = CheckoutFieldLabels::normalize((array) $attributes['checkout_field_labels']);
+            $attributes['checkout_field_labels'] = $labels === [] ? null : $labels;
         }
 
         $storeId = $attributes['fulfilment_store_id'] ?? null;

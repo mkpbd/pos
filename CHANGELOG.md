@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: checkout fields from the page builder, renamed fields, hidden note (CF2)
+
+#### Added
+- **Checkout fields in the page builder**: the checkout section's settings have a *Checkout fields* group. There the store switches the optional fields on or off (e-mail, division, postcode and now the delivery note; off = the checkout does not show it), chooses how the thana is asked, renames the fields and adds, edits or removes its own fields (CF1). It is the same panel as *Settings → Checkout*. These are store settings, so the live checkout changes at once, without Publish. Without the right to manage the store the panel is read-only.
+- **Field names**: every standard field (full name, mobile, e-mail, recipient's name and mobile, division, district, area / thana, postcode, street address, delivery note) can be given the store's own name, in English and Bangla. An empty name keeps the standard one; the Bangla page falls back to the English name. A renamed optional field still says "(optional)".
+- **Delivery note on or off**: *Delivery note at checkout* — Optional (as before) or Hidden. When hidden the checkout shows no note and the server drops a note sent anyway.
+
+#### Changed
+- `GET/PATCH /storefront/settings` carry `checkout_notes` (`optional` | `hidden`) and `checkout_field_labels`; `GET store/checkout/options` adds `notes_field` and `field_labels`. Migration `2027_01_28_100000_add_checkout_form_settings_to_storefront` (additive).
+
 ### Web orders: every step from the list, one Actions menu, quick view (WO2)
 
 #### Added

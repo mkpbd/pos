@@ -57,6 +57,8 @@ class StoreCheckoutController
      * CF1: `custom_fields` — the store's own fields, `[{key, label, label_bn, type (text |
      * textarea | number | date | select), required, options}]`, answered in `custom_fields`
      * when placing the order.
+     * CF2: `notes_field` optional | hidden (a hidden note is not taken when placing the order)
+     * and `field_labels` `{<field>: {en?, bn?}}` — the store's names for the standard fields.
      */
     public function options(Request $request, CheckoutPaymentMethods $payments, BranchDirectory $branches, TenantContext $tenant, PickupPointDirectory $pickupPoints): JsonResponse
     {
@@ -91,6 +93,9 @@ class StoreCheckoutController
             'phone_login' => $this->contact->phoneLogin(),
             // CF1: the store's own fields for the shopper to fill in.
             'custom_fields' => $this->contact->customFields(),
+            // CF2: the delivery note and the store's names for the standard fields.
+            'notes_field' => $this->contact->notesMode(),
+            'field_labels' => (object) $this->contact->fieldLabels(),
         ]);
     }
 
@@ -251,7 +256,8 @@ class StoreCheckoutController
         $email = $emailMode === 'hidden' || ! is_string($data['contact']['email'] ?? null) ? '' : trim($data['contact']['email']);
         $data['contact'] = ['name' => trim($data['contact']['name']), 'email' => $email === '' ? null : $email, 'phone' => trim($data['contact']['phone'])];
         $data['save_address'] = $request->boolean('save_address');
-        $data['notes'] = filled($data['notes'] ?? null) ? trim($data['notes']) : null;
+        // CF2: a hidden delivery note is not taken from the request.
+        $data['notes'] = $this->contact->notesMode() !== 'hidden' && filled($data['notes'] ?? null) ? trim($data['notes']) : null;
         // CF1: the answers to the store's own fields, with their labels of today.
         [$answers, $errors] = CheckoutCustomFields::answers($this->contact->customFields(), $data['custom_fields'] ?? null);
         if ($errors !== []) {

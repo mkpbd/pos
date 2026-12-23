@@ -299,6 +299,9 @@ class CheckoutTest extends TestCase
             'phone_login' => false,
             // CF1: the store's own fields (none set).
             'custom_fields' => [],
+            // CF2: the delivery note asked, the standard names.
+            'notes_field' => 'optional',
+            'field_labels' => [],
         ]);
         $this->addToCart('SHIRT', 1);
         $this->browse('GET', $this->storeUrl('checkout/options'))->assertJsonPath('data.available', true)->assertJsonPath('data.reason', null);

@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ExternalLinkIcon, Loader2Icon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react'
@@ -27,21 +26,17 @@ import {
   useSetDomainEntryPathMutation,
   useStorefrontDomainsQuery,
   useStorefrontSettingsQuery,
-  type CheckoutEmailMode,
-  type CheckoutPhoneVerification,
   type StoreLocale,
   type StorefrontDomain,
   type StorefrontSettings,
 } from '@/features/storefront/api'
-import type { AdminMessageKey } from '@/i18n/types'
-import { CheckoutCustomFieldsEditor } from '@/features/storefront/components/checkout-custom-fields'
+import { CheckoutFieldsPanel } from '@/features/storefront/components/checkout-fields-panel'
 import { CodReviewCard } from '@/features/storefront/components/cod-review-card'
 import { CodAdvanceCard } from '@/features/storefront/components/cod-advance-card'
 import { SharingCard } from '@/features/storefront/components/sharing-card'
 import { ShopperEmailsCard } from '@/features/storefront/components/shopper-emails-card'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
 import { documentPath, useDocumentsQuery } from '@/features/store-builder/api'
-import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap, handleFormError } from '@/lib/forms'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
@@ -278,158 +273,12 @@ function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; c
           <Switch id="guest-checkout" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
           <Label htmlFor="guest-checkout">{t('storeAdmin.checkout.guest')}</Label>
         </div>
-        <CheckoutContactFields settings={settings} canManage={canManage} />
-        <CheckoutAddressFields settings={settings} canManage={canManage} />
-        {/* CF1: keyed by the saved list, so the editor starts over after each save. */}
-        <CheckoutCustomFieldsEditor key={JSON.stringify(settings.checkout_custom_fields ?? [])} settings={settings} canManage={canManage} />
+        {/* CF2: the same fields panel as the page builder's checkout section. */}
+        <CheckoutFieldsPanel settings={settings} canManage={canManage} />
         {/* Keyed by the saved value, so the field resets when the setting changes. */}
         <ReturnWindowForm key={settings.return_window_days ?? 7} settings={settings} canManage={canManage} />
       </CardContent>
     </Card>
-  )
-}
-
-const EMAIL_MODES: CheckoutEmailMode[] = ['required', 'optional', 'hidden']
-const VERIFICATION_MODES: CheckoutPhoneVerification[] = ['off', 'cod', 'all']
-
-/** BD1a: the e-mail field at checkout and checking the mobile number with an SMS code. */
-function CheckoutContactFields({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
-  const id = useId()
-  const t = useT()
-  const can = useCan()
-  const save = useSaveStorefrontSettingsMutation()
-  const [error, setError] = useState<{ smsNotReady: boolean; message: string } | null>(null)
-  const email = settings.checkout_email ?? 'optional'
-  const verification = settings.checkout_phone_verification ?? 'off'
-  const otpReady = settings.otp_ready === true
-  const smsLink = can('sms.view') ? (
-    <Link to="/settings/sms" className="text-primary underline-offset-4 hover:underline">{t('storeAdmin.checkout.setUpSms')}</Link>
-  ) : (
-    t('storeAdmin.checkout.askAdmin')
-  )
-
-  const change = (input: { checkout_email: CheckoutEmailMode } | { checkout_phone_verification: CheckoutPhoneVerification }) => {
-    setError(null)
-    save.mutate(input, {
-      onSuccess: () => toast.success(t('storeAdmin.checkout.saved')),
-      onError: (e) => {
-        if (e instanceof ApiError && e.code === 'SMS_NOT_READY') setError({ smsNotReady: true, message: t('storeAdmin.checkout.smsNotReady') })
-        else {
-          const map = fieldErrorMap(e)
-          setError({ smsNotReady: false, message: map.checkout_email ?? map.checkout_phone_verification ?? map.form ?? errorMessage(e) })
-        }
-      },
-    })
-  }
-
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-email`}>{t('storeAdmin.checkout.email')}</Label>
-        <Select value={email} onValueChange={(v) => change({ checkout_email: v as CheckoutEmailMode })} disabled={!canManage || save.isPending}>
-          <SelectTrigger id={`${id}-email`} className="w-full" aria-describedby={`${id}-email-hint`}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {EMAIL_MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.checkout.email.${m}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <p id={`${id}-email-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.checkout.emailHint.${email}`)}</p>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-verify`}>{t('storeAdmin.checkout.verify')}</Label>
-        <Select
-          value={verification}
-          onValueChange={(v) => change({ checkout_phone_verification: v as CheckoutPhoneVerification })}
-          // Without SMS codes only "Off" can be chosen (a saved mode can still be switched off).
-          disabled={!canManage || save.isPending || (!otpReady && verification === 'off')}
-        >
-          <SelectTrigger id={`${id}-verify`} className="w-full" aria-describedby={`${id}-verify-hint`}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {VERIFICATION_MODES.map((m) => <SelectItem key={m} value={m} disabled={m !== 'off' && !otpReady}>{t(`storeAdmin.checkout.verify.${m}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <p id={`${id}-verify-hint`} className="text-sm text-muted-foreground">
-          {otpReady ? t(`storeAdmin.checkout.verifyHint.${verification}`) : <>{t('storeAdmin.checkout.needsSms')} {smsLink}</>}
-        </p>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-2">
-          {error.message} {error.smsNotReady && smsLink}
-        </p>
-      )}
-    </div>
-  )
-}
-
-type AddressSetting = 'checkout_division' | 'checkout_postcode' | 'checkout_area'
-
-type AddressMode = { value: string; label: AdminMessageKey; hint: AdminMessageKey }
-
-/** TH1: the address fields shown at checkout, each with its choices (first entry = default). */
-const ADDRESS_SETTINGS: { key: AddressSetting; label: AdminMessageKey; modes: AddressMode[] }[] = [
-  {
-    key: 'checkout_division',
-    label: 'storeAdmin.checkout.division',
-    modes: [
-      { value: 'optional', label: 'storeAdmin.checkout.division.optional', hint: 'storeAdmin.checkout.divisionHint.optional' },
-      { value: 'required', label: 'storeAdmin.checkout.division.required', hint: 'storeAdmin.checkout.divisionHint.required' },
-      { value: 'hidden', label: 'storeAdmin.checkout.division.hidden', hint: 'storeAdmin.checkout.divisionHint.hidden' },
-    ],
-  },
-  {
-    key: 'checkout_area',
-    label: 'storeAdmin.checkout.area',
-    modes: [
-      { value: 'list', label: 'storeAdmin.checkout.area.list', hint: 'storeAdmin.checkout.areaHint.list' },
-      { value: 'text', label: 'storeAdmin.checkout.area.text', hint: 'storeAdmin.checkout.areaHint.text' },
-    ],
-  },
-  {
-    key: 'checkout_postcode',
-    label: 'storeAdmin.checkout.postcode',
-    modes: [
-      { value: 'optional', label: 'storeAdmin.checkout.postcode.optional', hint: 'storeAdmin.checkout.postcodeHint.optional' },
-      { value: 'hidden', label: 'storeAdmin.checkout.postcode.hidden', hint: 'storeAdmin.checkout.postcodeHint.hidden' },
-    ],
-  },
-]
-
-/** TH1: division, thana and postcode fields of the checkout address. */
-function CheckoutAddressFields({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
-  const id = useId()
-  const t = useT()
-  const save = useSaveStorefrontSettingsMutation()
-  const [error, setError] = useState<string | null>(null)
-
-  const change = (key: AddressSetting, value: string) => {
-    setError(null)
-    save.mutate({ [key]: value } as Partial<Pick<StorefrontSettings, AddressSetting>>, {
-      onSuccess: () => toast.success(t('storeAdmin.checkout.saved')),
-      onError: (e) => {
-        const map = fieldErrorMap(e)
-        setError(map[key] ?? map.form ?? errorMessage(e))
-      },
-    })
-  }
-
-  return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {ADDRESS_SETTINGS.map(({ key, label, modes }) => {
-        const current = modes.find((m) => m.value === settings[key]) ?? modes[0]!
-        return (
-          <div key={key} className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-${key}`}>{t(label)}</Label>
-            <Select value={current.value} onValueChange={(v) => change(key, v)} disabled={!canManage || save.isPending}>
-              <SelectTrigger id={`${id}-${key}`} className="w-full" aria-describedby={`${id}-${key}-hint`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {modes.map((m) => <SelectItem key={m.value} value={m.value}>{t(m.label)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <p id={`${id}-${key}-hint`} className="text-sm text-muted-foreground">{t(current.hint)}</p>
-          </div>
-        )
-      })}
-      {error && <p role="alert" className="text-sm text-destructive sm:col-span-3">{error}</p>}
-    </div>
   )
 }
 

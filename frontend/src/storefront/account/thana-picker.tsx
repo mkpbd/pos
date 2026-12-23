@@ -18,13 +18,15 @@ type ThanaPickerProps = {
   selectProps?: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }
   /** The field to type an area that is not listed, shown after "Other". */
   typed: ReactNode
+  /** CF2: the list's name when the store has its own (default "Upazila / Thana"). */
+  label?: string
 }
 
 /**
  * TH1: the district's upazilas and thanas as a list; "Other" opens a field to type an area not
  * listed. Key it by the district so "Other" resets with the district.
  */
-export function ThanaPicker({ id, thanas, value, onChange, error, selectProps, typed }: ThanaPickerProps) {
+export function ThanaPicker({ id, thanas, value, onChange, error, selectProps, typed, label }: ThanaPickerProps) {
   const { t } = useLocale()
   const [other, setOther] = useState(false)
   const listed = thanas.some((thana) => thana.name === value)
@@ -35,7 +37,7 @@ export function ThanaPicker({ id, thanas, value, onChange, error, selectProps, t
     <>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={id} className="text-sm font-medium text-sf-heading">
-          {t('checkout.address.thana')}
+          {label ?? t('checkout.address.thana')}
         </label>
         <select
           id={id}

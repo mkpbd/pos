@@ -5,6 +5,7 @@ namespace App\Modules\Storefront\Presentation\Http\Support;
 use App\Modules\Shared\Application\Support\TranslationInput;
 use App\Modules\Storefront\Application\Contracts\StoreAssistantSettings;
 use App\Modules\Storefront\Domain\CheckoutCustomFields;
+use App\Modules\Storefront\Domain\CheckoutFieldLabels;
 use App\Modules\Storefront\Domain\ThemePresets;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use App\Modules\Storefront\Infrastructure\Models\Menu;
@@ -57,6 +58,9 @@ final class StorefrontPresenter
             'checkout_area' => $s->checkout_area ?? 'list',
             // CF1.
             'checkout_custom_fields' => CheckoutCustomFields::present($s->checkout_custom_fields),
+            // CF2.
+            'checkout_notes' => $s->checkout_notes ?? 'optional',
+            'checkout_field_labels' => (object) CheckoutFieldLabels::present($s->checkout_field_labels),
             // BD1b: holding cash-on-delivery orders for a confirmation call.
             'cod_review' => $s->cod_review ?? 'off',
             'cod_review_min_success_rate' => (int) ($s->cod_review_min_success_rate ?? 70),

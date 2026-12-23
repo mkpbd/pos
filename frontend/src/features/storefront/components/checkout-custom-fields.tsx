@@ -81,7 +81,7 @@ export function CheckoutCustomFieldsEditor({ settings, canManage }: { settings: 
         {rows.map((row, i) => {
           const name = row.label.trim() || t('storeAdmin.checkout.custom.field', { n: i + 1 })
           return (
-            <li key={row.id} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_10rem_auto]" aria-label={name}>
+            <li key={row.id} className="grid gap-3 rounded-md border p-3 @2xl:grid-cols-[1fr_1fr_10rem_auto]" aria-label={name}>
               <FormField label={t('storeAdmin.checkout.custom.label')} error={errorOf(i, 'label')}>
                 <Input value={row.label} maxLength={LABEL_MAX} disabled={!canManage} onChange={(e) => update(row.id, { label: e.target.value })} />
               </FormField>
@@ -109,7 +109,7 @@ export function CheckoutCustomFieldsEditor({ settings, canManage }: { settings: 
                 )}
               </div>
               {row.type === 'select' && (
-                <FormField label={t('storeAdmin.checkout.custom.options')} error={errorOf(i, 'options')} className="sm:col-span-4">
+                <FormField label={t('storeAdmin.checkout.custom.options')} error={errorOf(i, 'options')} className="@2xl:col-span-4">
                   <Textarea rows={3} value={row.options} disabled={!canManage} onChange={(e) => update(row.id, { options: e.target.value })} />
                 </FormField>
               )}

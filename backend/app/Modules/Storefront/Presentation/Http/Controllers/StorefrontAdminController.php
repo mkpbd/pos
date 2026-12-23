@@ -17,6 +17,7 @@ use App\Modules\Storefront\Application\Contracts\StoreAssistantSettings;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Storefront\Application\Support\ReservedHosts;
 use App\Modules\Storefront\Domain\CheckoutCustomFields;
+use App\Modules\Storefront\Domain\CheckoutFieldLabels;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontDomain;
 use App\Modules\Storefront\Infrastructure\Models\StorefrontSettings;
 use App\Modules\Storefront\Presentation\Http\Support\StorefrontPresenter;
@@ -85,6 +86,10 @@ class StorefrontAdminController
      * null or [] removes them): `{key?, label ≤ 80, label_bn? ≤ 80, type text|textarea|number|
      * date|select, required?, options? (select: 1–20 choices ≤ 80)}`. `key` keeps a field's
      * identity across edits; a new field gets one (`cf_…`).
+     * CF2: `checkout_notes` optional (default) | hidden — the delivery note at checkout;
+     * `checkout_field_labels` `{<field>: {en?, bn?}}` (≤ 60 each) — the store's names for the
+     * standard fields (`name`, `phone`, `email`, `recipient_name`, `recipient_phone`, `division`,
+     * `district`, `area`, `postcode`, `address_line`, `notes`), the whole map; empty = standard.
      * BD1b: `cod_review` off (default) | risky | all — shop and landing-page cash-on-delivery
      * orders start `pending_confirmation` (all of them, or with `risky` those whose mobile
      * number has a delivery success rate below `cod_review_min_success_rate` (0–100, default
@@ -136,6 +141,11 @@ class StorefrontAdminController
             'checkout_custom_fields.*.type' => ['required', 'string', Rule::in(CheckoutCustomFields::TYPES)],
             'checkout_custom_fields.*.required' => ['sometimes', 'boolean'],
             'checkout_custom_fields.*.options' => ['sometimes', 'array', 'list', 'max:'.CheckoutCustomFields::MAX_OPTIONS],
+            // CF2: the delivery note and the names of the standard fields.
+            'checkout_notes' => ['sometimes', 'string', Rule::in(StorefrontSettings::CHECKOUT_NOTES_MODES)],
+            'checkout_field_labels' => ['sometimes', 'nullable', 'array:'.implode(',', CheckoutFieldLabels::FIELDS)],
+            'checkout_field_labels.*' => ['nullable', 'array:'.implode(',', CheckoutFieldLabels::LOCALES)],
+            'checkout_field_labels.*.*' => ['nullable', 'string', 'max:'.CheckoutFieldLabels::MAX],
             'checkout_custom_fields.*.options.*' => ['nullable', 'string', 'max:'.CheckoutCustomFields::LABEL_MAX],
             'cod_review' => ['sometimes', 'string', Rule::in(StorefrontSettings::COD_REVIEW_MODES)],
             'cod_review_min_success_rate' => ['sometimes', 'integer', 'min:0', 'max:100'],

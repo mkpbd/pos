@@ -690,6 +690,11 @@ export type CheckoutPostcodeMode = 'optional' | 'hidden'
 export type CheckoutAreaMode = 'list' | 'text'
 export type PhoneVerificationMode = 'off' | 'cod' | 'all'
 
+/** CF2: the standard checkout fields whose names the store can change. */
+export type CheckoutLabelField = 'name' | 'phone' | 'email' | 'recipient_name' | 'recipient_phone' | 'division' | 'district' | 'area' | 'postcode' | 'address_line' | 'notes'
+/** CF2: the store's names for them, per language (missing = the standard name). */
+export type CheckoutFieldLabels = Partial<Record<CheckoutLabelField, { en?: string; bn?: string }>>
+
 /** CF1: a field of the store's own that the shopper fills in at checkout. */
 export type CheckoutCustomField = {
   key: string
@@ -873,6 +878,10 @@ export type CheckoutOptions = {
   pickup_points?: PickupPoint[]
   /** CF1: the store's own fields; absent / empty = none. */
   custom_fields?: CheckoutCustomField[]
+  /** CF2: the delivery note asked (`optional`) or left out (`hidden`); absent = optional. */
+  notes_field?: 'optional' | 'hidden'
+  /** CF2: the store's names for the standard fields; absent / empty = the standard names. */
+  field_labels?: CheckoutFieldLabels
 }
 
 /** BD3: a store shoppers may collect an online order from, with its branch's address and phone. */

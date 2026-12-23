@@ -15,6 +15,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useT } from '@/i18n/use-i18n'
+import { useCan } from '@/features/auth/use-auth'
+import { useStorefrontSettingsQuery } from '@/features/storefront/api'
+import { CheckoutFieldsPanel } from '@/features/storefront/components/checkout-fields-panel'
 import type { BlogPostBodyElement, CartBodyElement, CheckoutBodyElement, DynamicTextElement, Element, NotFoundMessageElement, OrderSummaryElement, ProductListingElement } from '@/storefront/builder/types'
 import { formatDynamicText } from '@/storefront/builder/templates/context'
 import type { ProductListingFilters, StoreTemplateKey } from '@/storefront/builder/templates/types'
@@ -474,11 +477,36 @@ export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
         />
       )}
       {(p.show_trust ?? true) && <Bangla {...props} fields={[{ name: 'trust_text', label: t('builderForms.b14.checkout.trustText'), base: p.trust_text ?? '' }]} />}
+      <CheckoutFieldsSettings />
       <Note>{t('builderForms.b14.checkout.choicesNote')}</Note>
       <ManageLink to="/storefront/shipping">{t('builderForms.b17.delivery.manage')}</ManageLink>
       <ManageLink to="/storefront/payments">{t('builderForms.b17.payment.manage')}</ManageLink>
       <Note>{t('builderForms.b14.safe.note')}</Note>
     </div>
+  )
+}
+
+/**
+ * CF2: the checkout's fields — which are asked, their names and the store's own fields. They are
+ * store settings (the same panel as Settings → Checkout), so they apply at once, not on Publish.
+ */
+function CheckoutFieldsSettings() {
+  const t = useT()
+  const id = useId()
+  const can = useCan()
+  const settings = useStorefrontSettingsQuery()
+  return (
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 border-t pt-4" data-testid="builder-checkout-fields">
+      <h3 id={`${id}-title`} className="text-sm font-semibold">{t('builderForms.b14.checkout.fields')}</h3>
+      <Note>{t('builderForms.b14.checkout.fieldsNote')}</Note>
+      {settings.data ? (
+        <CheckoutFieldsPanel settings={settings.data} canManage={can('storefront.manage')} />
+      ) : settings.isError ? (
+        <p role="alert" className="text-sm text-destructive">{t('builderForms.b14.checkout.fieldsError')}</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('builderForms.b14.checkout.fieldsLoading')}</p>
+      )}
+    </section>
   )
 }
 
