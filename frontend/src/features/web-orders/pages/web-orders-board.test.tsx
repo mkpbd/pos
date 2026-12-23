@@ -115,7 +115,8 @@ describe('web orders board', () => {
       'GET /auth/me': ok(orderViewer()),
       ...common,
       'GET /web-orders': (_init, url) => {
-        query = url.searchParams
+        // WO3: the new-orders check (one row) is not the list.
+        if (url.searchParams.get('per_page') !== '1') query = url.searchParams
         return paged([])
       },
     })

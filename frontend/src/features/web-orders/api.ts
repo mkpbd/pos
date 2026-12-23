@@ -182,6 +182,8 @@ export type WebOrder = OrderOrigin & {
   ip: string | null
   user_agent: string | null
   notes: string | null
+  /** WO3: internal staff notes, newest first (absent on older servers). */
+  staff_notes?: StaffNote[]
   /** CF1: the shopper's answers to the store's own checkout fields (absent on older servers). */
   custom_fields?: { label: string; value: string }[]
   cancel_reason: string | null
@@ -274,7 +276,16 @@ export type WebOrdersListParams = {
   search?: string
   date_from?: string
   date_to?: string
+  /** WO3: `placed_at`, `total` (or `-` for newest / largest first); the server's default is `-placed_at`. */
+  sort?: WebOrderSort
 }
+
+/** WO3: the list's sort orders (the server also accepts `number`). */
+export const WEB_ORDER_SORTS = ['-placed_at', 'placed_at', '-total', 'total'] as const
+export type WebOrderSort = (typeof WEB_ORDER_SORTS)[number]
+
+/** WO3: an internal note on an order; the shopper never sees it. */
+export type StaffNote = { id: string; body: string; at: string; author: { id: string; name: string | null } | null }
 
 /** Orders per status for the list's other filters (E10a `meta.status_counts`). */
 export type StatusCounts = Partial<Record<WebOrderStatus | 'all' | 'cod_unremitted' | 'payment_check', number>>
@@ -305,6 +316,34 @@ export function useWebOrderQuery(id: string | undefined) {
     queryKey: webOrderKeys.detail(id ?? ''),
     queryFn: ({ signal }) => api.get<WebOrder>(`/web-orders/${id}`, { signal }).then((r) => r.data),
     enabled: !!id,
+  })
+}
+
+/**
+ * WO3: the newest order and how many there are, polled every minute for the list's
+ * "new orders" bar (only while the tab is visible).
+ */
+export function useNewestOrderQuery(enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['web-orders', 'newest'] as const,
+    queryFn: ({ signal }) =>
+      api.get<WebOrderRow[]>('/web-orders', { signal, query: { page: 1, per_page: 1 } }).then((r) => {
+        const page = toPaginated(r)
+        return { id: page.items[0]?.id ?? null, total: page.pagination.total }
+      }),
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+  })
+}
+
+/** WO3: adds a staff note; answers with the full order. */
+export function useAddOrderNoteMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body, idempotencyKey }: { id: string; body: string; idempotencyKey: string }) =>
+      api.post<WebOrder>(`/web-orders/${id}/notes`, { body }, { idempotencyKey }).then((r) => r.data),
+    onSuccess: (order) => queryClient.setQueryData(webOrderKeys.detail(order.id), order),
   })
 }
 

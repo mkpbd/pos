@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ArrowLeftIcon, BanIcon, CheckIcon, CopyIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, Trash2Icon, TruckIcon, Undo2Icon, type LucideIcon } from 'lucide-react'
+import { ArrowLeftIcon, BanIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, ClipboardListIcon, CopyIcon, MessageCircleIcon, PhoneIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, Trash2Icon, TruckIcon, Undo2Icon, type LucideIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { copyText } from '@/features/marketing/clipboard'
-import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction, type WebOrderAddress } from '@/features/web-orders/api'
+import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction } from '@/features/web-orders/api'
 import { DeliveryHistoryCard } from '@/features/web-orders/components/delivery-history-card'
 import { OrderActionDialog } from '@/features/web-orders/components/order-action-dialog'
 import { DeleteOrderDialog } from '@/features/web-orders/components/order-changes'
@@ -17,6 +17,8 @@ import { OrderProgress } from '@/features/web-orders/components/order-progress'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
 import { ShipmentCard } from '@/features/web-orders/components/shipment-card'
 import { PaymentClaimsCard } from '@/features/web-orders/components/payment-claims-card'
+import { StaffNotesCard } from '@/features/web-orders/components/staff-notes-card'
+import { addressText, orderSummaryText, STEP_KEYS, stepForKey, usePageShortcuts, whatsappNumber } from '@/features/web-orders/order-shortcuts'
 import { hasSendMoneyPayment, remainingAfterAdvance } from '@/features/web-orders/payment-claims'
 import { OrderReturnsCard } from '@/features/web-returns/components/order-returns-card'
 import { useI18n, useT } from '@/i18n/use-i18n'
@@ -74,10 +76,10 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
   )
 }
 
-/** The address as one block of text, ready to paste into a courier's booking page. */
-function addressText(a: WebOrderAddress): string {
-  const place = [a.district, a.division].filter(Boolean).join(', ')
-  return [a.recipient_name, a.phone, [a.address_line, a.area].filter(Boolean).join(', '), [place, a.postcode].filter(Boolean).join(' ')].filter(Boolean).join('\n')
+/** WO3: the key a button answers to, after its label (not part of its name). */
+function Kbd({ k }: { k: string }) {
+  // The letter is drawn by CSS, so the button's text stays its label.
+  return <kbd aria-hidden data-key={k} className="ms-1 hidden rounded border border-current/30 px-1 font-mono text-[10px] leading-4 uppercase opacity-70 after:content-[attr(data-key)] sm:inline" />
 }
 
 /** A discount in the totals: the promotion's name, its kind and the amount taken off. */
@@ -201,15 +203,43 @@ export function WebOrderPage() {
   const [deleting, setDeleting] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const listState = location.state as { orderList?: string; orderIds?: string[] } | null
   // Back goes to the list as it was left: same tab, filters and page.
-  const listPath = `/web-orders${(location.state as { orderList?: string } | null)?.orderList ?? ''}`
+  const listPath = `/web-orders${listState?.orderList ?? ''}`
+  // WO3: the orders of the list page this one was opened from, for previous / next.
+  const listIds = listState?.orderIds ?? []
+  const at = orderId ? listIds.indexOf(orderId) : -1
+  const previousId = at > 0 ? (listIds[at - 1] ?? null) : null
+  const nextId = at >= 0 && at < listIds.length - 1 ? (listIds[at + 1] ?? null) : null
+  const goTo = (id: string | null) => {
+    if (!id) return
+    setAction(null)
+    void navigate(`/web-orders/${id}`, { state: location.state })
+  }
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  const canManage = can('web_orders.manage')
+  const actions = order && canManage ? WEB_ORDER_ACTIONS.filter((a) => order.allowed_actions.includes(a)) : []
+  const canEdit = !!order && order.allowed_actions.includes('edit') && can('web_orders.edit')
+
+  // WO3: J / K previous and next order, the step keys open their step, E edits, N writes a note.
+  usePageShortcuts((key, e) => {
+    if (key === 'j') goTo(nextId)
+    else if (key === 'k') goTo(previousId)
+    else if (key === 'e' && canEdit && order) void navigate(`/web-orders/${order.id}/edit`, { state: location.state })
+    else if (key === 'n' && noteRef.current) {
+      e.preventDefault()
+      noteRef.current.focus()
+    } else {
+      const step = stepForKey(key, actions)
+      if (step) setAction(step)
+    }
+  })
 
   if (isPending) return <LoadingState rows={6} label={t('webOrders.detail.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   const c = order.currency
   const status = statusBadge(order.status, order.fulfilment)
-  const actions = can('web_orders.manage') ? WEB_ORDER_ACTIONS.filter((a) => order.allowed_actions.includes(a)) : []
   // WO1: a clean cancelled order (test / fake) can be deleted for good.
   const canDelete = can('web_orders.manage') && order.allowed_actions.includes('delete')
   // BD3: collected at a pickup point — no address, courier or delivery time.
@@ -222,6 +252,12 @@ export function WebOrderPage() {
   const shippingWaived = !isZeroDecimal(order.shipping_discount)
   const cancelledByCustomer = customerCancellation(order)
   const customerReason = cancelledByCustomer ? order.cancel_reason || cancelledByCustomer.note || null : null
+  const whatsapp = whatsappNumber(order.contact.phone)
+  const summary = () => orderSummaryText(order, t, money, {
+    status: serverLabel(order.status_label, status.label),
+    payment: serverLabel(order.payment_method_label, paymentMethodLabel(order.payment_method)),
+    paymentStatus: paymentBadge(order.payment_status).label,
+  })
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 md:gap-6">
@@ -230,6 +266,13 @@ export function WebOrderPage() {
           <Button asChild variant="ghost" size="icon" aria-label={t('webOrders.detail.back')}><Link to={listPath}><ArrowLeftIcon /></Link></Button>
           <h1 className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">{order.number}</h1>
           <Badge variant={status.variant}>{serverLabel(order.status_label, status.label)}</Badge>
+          {at >= 0 && listIds.length > 1 && (
+            <div className="ms-1 flex items-center gap-0.5 text-xs text-muted-foreground" role="group" aria-label={t('webOrders.nav.label')}>
+              <Button variant="ghost" size="icon-sm" aria-label={t('webOrders.nav.previous')} title={`${t('webOrders.nav.previous')} (K)`} aria-keyshortcuts="k" disabled={!previousId} onClick={() => goTo(previousId)}><ChevronLeftIcon /></Button>
+              <span className="tabular-nums" data-testid="order-position">{t('webOrders.nav.position', { at: at + 1, count: listIds.length })}</span>
+              <Button variant="ghost" size="icon-sm" aria-label={t('webOrders.nav.next')} title={`${t('webOrders.nav.next')} (J)`} aria-keyshortcuts="j" disabled={!nextId} onClick={() => goTo(nextId)}><ChevronRightIcon /></Button>
+            </div>
+          )}
         </div>
         {(actions.length > 0 || canDelete) && (
           <div className="flex flex-wrap gap-2 max-sm:w-full sm:ml-auto" aria-label={t('webOrders.detail.actions')} role="group">
@@ -237,9 +280,11 @@ export function WebOrderPage() {
               const Icon = ACTION_ICONS[a]
               // One main button: the order's next step. Cancelling never is.
               const main = i === 0 && a !== 'cancel' && a !== 'back_to_pending'
+              const key = STEP_KEYS[a]
               return (
-                <Button key={a} variant={main ? 'default' : 'outline'} className={cn(main && 'max-sm:flex-1', a === 'cancel' && 'text-destructive hover:text-destructive')} onClick={() => setAction(a)}>
+                <Button key={a} variant={main ? 'default' : 'outline'} className={cn(main && 'max-sm:flex-1', a === 'cancel' && 'text-destructive hover:text-destructive')} aria-keyshortcuts={key} onClick={() => setAction(a)}>
                   <Icon data-icon="inline-start" /> <span className={cn(a === 'cancel' && actions.length > 1 && 'max-sm:sr-only')}>{actionLabel(a, order.fulfilment)}</span>
+                  {key && <Kbd k={key} />}
                 </Button>
               )
             })}
@@ -255,9 +300,10 @@ export function WebOrderPage() {
       <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{t('webOrders.detail.placed', { date: formatDateTime(order.placed_at, timeZone) })}</p>
         <div className="flex flex-wrap gap-2">
-          {order.allowed_actions.includes('edit') && can('web_orders.edit') && (
-            <Button asChild variant="outline" size="sm"><Link to={`/web-orders/${order.id}/edit`} state={location.state}><PencilIcon data-icon="inline-start" /> {t('webOrders.detail.edit')}</Link></Button>
+          {canEdit && (
+            <Button asChild variant="outline" size="sm"><Link to={`/web-orders/${order.id}/edit`} state={location.state} aria-keyshortcuts="e"><PencilIcon data-icon="inline-start" /> {t('webOrders.detail.edit')}<Kbd k="e" /></Link></Button>
           )}
+          <Button variant="outline" size="sm" onClick={() => void copyText(summary(), t('webOrders.contact.summaryCopied'))}><ClipboardListIcon data-icon="inline-start" /> {t('webOrders.contact.copySummary')}</Button>
           <div className="flex flex-wrap gap-2" aria-label={t('webOrders.detail.print')} role="group">
             <Button asChild variant="outline" size="sm"><Link to={printPath([order.id], 'packing_slip')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.packingSlip')}</Link></Button>
             <Button asChild variant="outline" size="sm"><Link to={printPath([order.id], 'invoice')}><PrinterIcon data-icon="inline-start" /> {t('webOrders.detail.invoice')}</Link></Button>
@@ -303,7 +349,7 @@ export function WebOrderPage() {
       {/* Phones read top to bottom: items, customer, then the rest; wide screens keep the customer at the side. */}
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-          {hasSendMoneyPayment(order) && <PaymentClaimsCard order={order} timeZone={timeZone} canManage={can('web_orders.manage')} />}
+          {hasSendMoneyPayment(order) && <PaymentClaimsCard order={order} timeZone={timeZone} canManage={canManage} />}
           <Card>
             <CardHeader><CardTitle>{t('webOrders.detail.items')}</CardTitle></CardHeader>
             <Table>
@@ -390,6 +436,15 @@ export function WebOrderPage() {
                   <Field label={t('webOrders.detail.phone')}>
                     <a href={`tel:${order.contact.phone}`} className="text-primary underline-offset-4 hover:underline">{order.contact.phone}</a>
                     <CopyButton text={order.contact.phone} label={t('webOrders.detail.copyPhone')} done={t('webOrders.detail.phoneCopied')} />
+                    {/* WO3: call or message the customer in one tap. */}
+                    <span className="mt-1.5 flex flex-wrap gap-2 font-normal" data-testid="contact-buttons">
+                      <Button asChild variant="outline" size="sm"><a href={`tel:${order.contact.phone}`}><PhoneIcon data-icon="inline-start" /> {t('webOrders.contact.call')}</a></Button>
+                      {whatsapp && (
+                        <Button asChild variant="outline" size="sm">
+                          <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t('webOrders.contact.whatsappText', { name: order.contact.name, number: order.number }))}`} target="_blank" rel="noopener noreferrer"><MessageCircleIcon data-icon="inline-start" /> {t('webOrders.contact.whatsapp')}</a>
+                        </Button>
+                      )}
+                    </span>
                   </Field>
                 )}
                 {order.contact.email && <Field label={t('webOrders.detail.email')}><a href={`mailto:${order.contact.email}`} className="underline-offset-4 hover:underline">{order.contact.email}</a></Field>}
@@ -443,6 +498,7 @@ export function WebOrderPage() {
 
         <div className="flex min-w-0 flex-col gap-4 md:gap-6">
           <OrderReturnsCard order={order} timeZone={timeZone} />
+          <StaffNotesCard order={order} timeZone={timeZone} canManage={canManage} noteRef={noteRef} />
           <Card>
             <CardHeader><CardTitle>{t('webOrders.history.title')}</CardTitle></CardHeader>
             <CardContent>

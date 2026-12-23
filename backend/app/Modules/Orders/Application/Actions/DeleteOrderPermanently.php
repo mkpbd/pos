@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * movements stay as history (with the order number).
  *
  * Its own rows go with it (lines and their batch allocations, address, status history, edits,
- * payment claims) under `pos.order_purge = 'on'`, which the append-only triggers honour only
+ * payment claims, staff notes) under `pos.order_purge = 'on'`, which the append-only triggers honour only
  * for DELETE and only inside this transaction. A cart that became the order forgets it (SET
  * NULL). The audit log keeps what the order was.
  */
@@ -122,7 +122,7 @@ class DeleteOrderPermanently
             DB::table('order_line_stock')->whereIn('order_line_id', $lineIds)->delete();
         }
         DB::table('order_lines')->where('order_id', $locked->id)->delete();
-        foreach (['order_addresses', 'order_status_history', 'order_edits', 'order_payment_claims'] as $table) {
+        foreach (['order_addresses', 'order_status_history', 'order_edits', 'order_payment_claims', 'order_notes'] as $table) {
             DB::table($table)->where('order_id', $locked->id)->delete();
         }
         DB::table('orders')->where('id', $locked->id)->delete();

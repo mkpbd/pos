@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BanknoteIcon, MegaphoneIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { BanknoteIcon, BellRingIcon, MegaphoneIcon, PlusIcon, PrinterIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -21,18 +21,25 @@ import { useI18n, useT } from '@/i18n/use-i18n'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCouriersQuery, useDistrictsQuery } from '@/features/shipping/api'
 import { bookableCouriers, sortCouriers } from '@/features/shipping/shipping'
-import { useBulkProcessMutation, useWebOrdersQuery, type BulkReasonAction, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
+import { useBulkProcessMutation, useNewestOrderQuery, useWebOrdersQuery, WEB_ORDER_SORTS, type BulkReasonAction, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSort, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
 import {
   boardTabCount,
   boardTabLabel,
   bulkErrorLabel,
   bulkStepIds,
   bulkSummary,
+  DATE_PRESETS,
+  datePresetRange,
   filtersFromSearchParams,
   filtersToSearchParams,
   formatDateTime,
   hasFilters,
+  matchingDatePreset,
   ORDER_SOURCES,
+  PAGE_SIZE,
+  PAGE_SIZES,
+  type DatePreset,
+  type PageSize,
   WEB_PAYMENT_METHODS,
   paymentBadge,
   paymentMethodLabel,
@@ -50,10 +57,46 @@ import { OrderQuickView } from '@/features/web-orders/components/order-quick-vie
 import { PickListButton } from '@/features/web-orders/components/pick-list'
 import { RiskIndicator } from '@/features/web-orders/components/risk-indicator'
 import { staffSourceLabel } from '@/features/web-orders/order-entry'
+import { usePageShortcuts } from '@/features/web-orders/order-shortcuts'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
 const ALL = 'all'
+const CUSTOM = 'custom'
+
+/**
+ * WO3: "3 new orders — Show" when orders came in since the list was opened (checked every
+ * minute). It counts from the newest order seen when the page opened or Show was last pressed.
+ */
+function NewOrdersBar({ shownIds, ready, onShow }: { shownIds: string[]; ready: boolean; onShow: () => void }) {
+  const t = useT()
+  // It starts once the list itself has loaded.
+  const newest = useNewestOrderQuery(ready)
+  const latest = newest.data
+  const [base, setBase] = useState<{ id: string | null; total: number } | null>(null)
+  if (latest && base === null) setBase(latest)
+  // The newest order is already on screen: nothing new to point at.
+  if (latest && base && latest.id !== base.id && latest.id && shownIds.includes(latest.id)) setBase(latest)
+  if (!latest || !base || latest.id === base.id || !latest.id) return null
+  const count = Math.max(1, latest.total - base.total)
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm" data-testid="new-orders">
+      <BellRingIcon className="size-4 text-primary" aria-hidden />
+      <span className="font-medium">{count === 1 ? t('webOrders.list.newOrder') : t('webOrders.list.newOrders', { count })}</span>
+      <Button
+        size="sm"
+        variant="outline"
+        className="ms-auto"
+        onClick={() => {
+          setBase(latest)
+          onShow()
+        }}
+      >
+        {t('webOrders.list.showNew')}
+      </Button>
+    </div>
+  )
+}
 
 /**
  * A phone row: number and status, then customer and total, then date and payment.
@@ -144,20 +187,24 @@ export function WebOrdersPage() {
   // WO2: the bulk step whose dialog is open, and the order shown in the quick view.
   const [bulkStep, setBulkStep] = useState<'confirm' | 'pickup' | null>(null)
   const [quickView, setQuickView] = useState<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   // Selection belongs to one page of one list: changing the tab, a filter or the page starts over.
   const listKey = JSON.stringify(params)
   const [selection, setSelection] = useState<{ key: string; ids: string[] }>({ key: listKey, ids: [] })
   const selected = selection.key === listKey ? selection.ids : []
   const setSelected = (ids: string[]) => setSelection({ key: listKey, ids })
+  // WO3: the row J / K moved to; it belongs to one page of one list, like the selection.
+  const [focus, setFocus] = useState<{ key: string; index: number }>({ key: listKey, index: -1 })
+  const focused = focus.key === listKey ? focus.index : -1
 
   const update = (patch: Partial<WebOrderFilters>) =>
     setSearchParams(filtersToSearchParams({ ...filters, search: search.trim(), page: 1, ...patch }), { replace: true })
   const filtered = hasFilters(filters, term)
   const activeFilters = [filters.paymentMethod, filters.courierId, filters.districtId, filters.source, filters.from, filters.to].filter(Boolean).length
-  /** What the order page needs to come back to this list. */
-  const listState = { orderList: searchParams.size ? `?${searchParams.toString()}` : '' }
   const rows = data?.items ?? []
+  /** What the order page needs to come back to this list, and (WO3) to step to the previous / next order. */
+  const listState = { orderList: searchParams.size ? `?${searchParams.toString()}` : '', orderIds: rows.map((r) => r.id) }
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id))
   const someSelected = selected.length > 0 && !allSelected
   const canManage = can('web_orders.manage')
@@ -194,6 +241,29 @@ export function WebOrdersPage() {
     else setBulkStep(step)
   }
 
+  // WO3: / search, J / K move through the rows, X selects, Enter opens, Q quick view.
+  const moveTo = (index: number) => {
+    if (rows.length === 0) return
+    const next = Math.min(rows.length - 1, Math.max(0, index))
+    setFocus({ key: listKey, index: next })
+    document.querySelector<HTMLElement>(`[data-row-id="${rows[next]!.id}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  }
+  usePageShortcuts((key, e) => {
+    const row = focused >= 0 ? rows[focused] : undefined
+    if (key === '/') {
+      e.preventDefault()
+      searchRef.current?.focus()
+    } else if (key === 'j') moveTo(focused + 1)
+    else if (key === 'k') moveTo(focused < 0 ? 0 : focused - 1)
+    else if (key === 'x' && row) toggle(row, !selected.includes(row.id))
+    else if (key === 'Enter' && row) {
+      // Enter on a link or button does that link or button.
+      if (e.target instanceof Element && e.target.closest('a, button')) return
+      void navigate(`/web-orders/${row.id}`, { state: listState })
+    } else if (key === 'q' && row) setQuickView(row.id)
+  })
+
+  const datePreset = matchingDatePreset(filters.from, filters.to, timeZone)
   const courierList = sortCouriers(couriers.data ?? [])
   const districtList = [...(districts.data ?? [])].sort((a, b) => a.name.localeCompare(b.name))
 
@@ -231,7 +301,19 @@ export function WebOrdersPage() {
       <div className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:flex-wrap sm:items-center">
         <div className="relative min-w-0 sm:min-w-48 sm:flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('webOrders.board.search')} placeholder={t('webOrders.board.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input
+            ref={searchRef}
+            aria-label={t('webOrders.board.search')}
+            aria-keyshortcuts="/"
+            placeholder={t('webOrders.board.searchPlaceholder')}
+            className="pl-8"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              // Escape leaves the box so the list keys work again.
+              if (e.key === 'Escape') e.currentTarget.blur()
+            }}
+          />
         </div>
         <Button variant="outline" className="sm:hidden" aria-expanded={showFilters} aria-controls="order-filters" onClick={() => setShowFilters(!showFilters)}>
           <SlidersHorizontalIcon data-icon="inline-start" /> {t('webOrders.filter.show')}
@@ -265,6 +347,27 @@ export function WebOrdersPage() {
             <SelectContent>
               <SelectItem value={ALL}>{t('webOrders.filter.allSources')}</SelectItem>
               {ORDER_SOURCES.map((s) => <SelectItem key={s} value={s}>{t(`webOrders.filter.sourceOption.${s}`)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {/* WO3: date shortcuts in the organization's calendar; the dates below stay editable. */}
+          <Select
+            value={datePreset ?? (filters.from || filters.to ? CUSTOM : ALL)}
+            onValueChange={(v) => {
+              if (v === ALL) update({ from: '', to: '' })
+              else if (v !== CUSTOM) update(datePresetRange(v as DatePreset, timeZone))
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.list.dates')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('webOrders.list.dateOption.any')}</SelectItem>
+              {DATE_PRESETS.map((p) => <SelectItem key={p} value={p}>{t(`webOrders.list.dateOption.${p}`)}</SelectItem>)}
+              {!datePreset && (filters.from || filters.to) && <SelectItem value={CUSTOM}>{t('webOrders.list.dateOption.custom')}</SelectItem>}
+            </SelectContent>
+          </Select>
+          <Select value={filters.sort ?? '-placed_at'} onValueChange={(v) => update({ sort: v as WebOrderSort })}>
+            <SelectTrigger className="w-full sm:w-40" aria-label={t('webOrders.list.sort')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {WEB_ORDER_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`webOrders.list.sortOption.${o}`)}</SelectItem>)}
             </SelectContent>
           </Select>
           {/* The two dates stay together when the row wraps. */}
@@ -303,6 +406,18 @@ export function WebOrdersPage() {
           )}
         </p>
       )}
+
+      <NewOrdersBar
+        shownIds={rows.map((r) => r.id)}
+        ready={!!data}
+        onShow={() => {
+          // The plain list, newest first, holds them; anything else (tab, filters, page, sort) could hide them.
+          const plain = filters.tab === 'all' && !filtered && filters.page === 1 && !filters.sort
+          if (plain) return void refetch()
+          setSearch('')
+          setSearchParams(filtersToSearchParams({ page: 1, tab: 'all', courierId: null, paymentMethod: null, districtId: null, search: '', from: '', to: '', perPage: filters.perPage }), { replace: true })
+        }}
+      />
 
       {selected.length > 0 && (
         <div role="toolbar" aria-label={t('webOrders.board.selectedOrders')} className="sticky top-topbar z-10 flex items-center gap-2 overflow-x-auto rounded-md border bg-card p-2 shadow-sm sm:flex-wrap">
@@ -351,8 +466,9 @@ export function WebOrdersPage() {
                   const status = statusBadge(o.status, o.fulfilment)
                   const payment = paymentBadge(o.payment_status)
                   const isSelected = selected.includes(o.id)
+                  const isFocused = rows[focused]?.id === o.id
                   return (
-                    <TableRow key={o.id} className={ROW} data-state={isSelected ? 'selected' : undefined}>
+                    <TableRow key={o.id} className={cn(ROW, isFocused && 'outline-2 -outline-offset-2 outline-primary')} data-state={isSelected ? 'selected' : undefined} data-row-id={o.id} data-focused={isFocused || undefined} aria-current={isFocused || undefined}>
                       <TableCell className="max-md:p-0">
                         <Checkbox aria-label={t('webOrders.board.selectOrder', { number: o.number })} checked={isSelected} onCheckedChange={(v) => toggle(o, v === true)} />
                       </TableCell>
@@ -390,7 +506,18 @@ export function WebOrdersPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
+          <div className="flex flex-col gap-2">
+            <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground max-md:hidden" data-testid="list-shortcuts">{t('webOrders.list.shortcuts')}</p>
+              <Select value={String(filters.perPage ?? PAGE_SIZE)} onValueChange={(v) => update({ perPage: Number(v) as PageSize })}>
+                <SelectTrigger size="sm" className="ms-auto w-36" aria-label={t('webOrders.list.perPage')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{t('webOrders.list.perPageOption', { count: n })}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </>
       )}
 

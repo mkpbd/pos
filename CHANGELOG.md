@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders: staff notes, contact buttons, previous / next, keys, new-orders bar, sort and dates (WO3)
+
+#### Added
+- **Staff notes** on the order page: internal notes ("called, no answer", "after 5 pm") with who wrote them and when, newest first. The customer never sees them. Staff who manage orders add them (Ctrl + Enter or *Add note*); viewers read them. A note is not changed or removed later; deleting a clean cancelled order for good takes its notes with it. API `POST /web-orders/{id}/notes`, `staff_notes` in the order detail. Migration `2027_01_29_100000_create_order_notes` (table `order_notes`, append-only).
+- **Contact buttons** under the customer's phone: *Call* and *WhatsApp* (Bangladeshi 01… numbers get 880, with a greeting naming the order). *Copy summary* next to the print buttons copies the order in a few lines: number and status, customer, address, items, delivery, total and payment.
+- **Previous / next order**: an order opened from the list shows "2 of 25" with arrows, and J / K step through the list page it came from.
+- **Keys on the order page**: C confirm (or confirm payment), P start processing, S ship, R ready for pickup, D delivered, E edit, N write a note. Each key opens the same dialog as its button and shows on the button (not on phones). Keys do nothing while typing or with a dialog or menu open.
+- **List: new orders bar**: every minute (while the tab is open) the list checks for new orders and shows "3 new orders — Show". *Show* goes to the plain list, newest first, where they are.
+- **List: sort and page size**: newest / oldest first, largest / smallest total; 25, 50 or 100 per page. Both stay in the address.
+- **List: date shortcuts**: *Date shortcut* — Today, Yesterday, Last 7 days, This month (the shop's own calendar), next to the from / to dates.
+- **List: keys**: / search (Escape leaves the box), J / K move through the rows, X selects, Enter opens, Q quick view. The row J / K reached has an outline.
+
 ### Online store: checkout fields from the page builder, renamed fields, hidden note (CF2)
 
 #### Added

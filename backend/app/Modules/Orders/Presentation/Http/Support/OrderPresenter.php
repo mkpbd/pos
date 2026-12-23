@@ -21,6 +21,7 @@ use App\Modules\Orders\Infrastructure\Models\CodRemittance;
 use App\Modules\Orders\Infrastructure\Models\CodRemittanceLine;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Infrastructure\Models\OrderLine;
+use App\Modules\Orders\Infrastructure\Models\OrderNote;
 use App\Modules\Orders\Infrastructure\Models\OrderPromotion;
 use App\Modules\Orders\Infrastructure\Models\OrderStatusChange;
 use App\Modules\Orders\Infrastructure\Models\Shipment;
@@ -353,7 +354,9 @@ class OrderPresenter
         $deadline = $this->returnPolicy->deadline($order);
         $shipment = $order->shipment;
         $shipment?->loadMissing('events');
+        $staffNotes = $order->staffNotes()->get();
         $actorIds = array_values(array_filter([
+            ...$staffNotes->pluck('actor_user_id')->all(),
             ...$order->history->pluck('actor_user_id')->all(),
             ...array_column($payments, 'created_by'),
             $order->cancelled_by,
@@ -391,6 +394,13 @@ class OrderPresenter
             'ip' => $order->ip,
             'user_agent' => $order->user_agent,
             'notes' => $order->notes,
+            // WO3: internal staff notes, newest first.
+            'staff_notes' => $staffNotes->map(fn (OrderNote $n) => [
+                'id' => $n->id,
+                'body' => $n->body,
+                'at' => $n->created_at->toIso8601String(),
+                'author' => $n->actor_user_id === null ? null : ['id' => $n->actor_user_id, 'name' => $names[$n->actor_user_id] ?? null],
+            ])->values()->all(),
             // CF1: answers to the store's own checkout fields.
             'custom_fields' => self::customFields($order),
             'cancelled_at' => $order->cancelled_at?->toIso8601String(),

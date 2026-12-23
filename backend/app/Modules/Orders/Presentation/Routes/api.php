@@ -83,6 +83,8 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
         Route::post('{webOrder}/back-to-pending', [WebOrderController::class, 'backToPending'])->whereUuid('webOrder');
         Route::post('bulk/back-to-pending', [WebOrderController::class, 'bulkBackToPending']);
         Route::post('bulk/cancel', [WebOrderController::class, 'bulkCancel']);
+        // WO3: internal staff notes.
+        Route::post('{webOrder}/notes', [WebOrderController::class, 'addNote'])->whereUuid('webOrder');
         // BD1b: cash-on-delivery orders held for a confirmation call.
         Route::post('{webOrder}/confirm', [WebOrderController::class, 'confirm'])->whereUuid('webOrder');
         Route::post('bulk/confirm', [WebOrderController::class, 'bulkConfirm']);

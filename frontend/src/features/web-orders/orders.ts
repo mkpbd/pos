@@ -1,4 +1,4 @@
-import { BULK_MAX, WEB_ORDER_ACTIONS, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
+import { BULK_MAX, WEB_ORDER_ACTIONS, WEB_ORDER_SORTS, type WebOrderSort, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
 import { errorMessage, hasErrorMessage } from '@/i18n/api-errors'
 import { en } from '@/i18n/en'
 import { methodLabel } from '@/i18n/labels'
@@ -7,6 +7,7 @@ import { createTranslator } from '@/lib/i18n/translate'
 import { currentI18n, translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, subtractDecimal } from '@/lib/money'
+import { shiftDate, todayIn } from '@/features/promotions/report'
 
 /*
  * BN2a: labels and messages are dictionary keys (`webOrders.*`), read in the language on screen
@@ -145,7 +146,17 @@ export type WebOrderFilters = {
   to: string
   /** P2a: where the order was placed; absent = everywhere. */
   source?: WebOrderSource | null
+  /** WO3: the list's order; absent = newest first. */
+  sort?: WebOrderSort
+  /** WO3: orders per page; absent = 25. */
+  perPage?: PageSize
 }
+
+/** WO3: the page sizes offered. */
+export const PAGE_SIZES = [25, 50, 100] as const
+export type PageSize = (typeof PAGE_SIZES)[number]
+const isPageSize = (n: number): n is PageSize => (PAGE_SIZES as readonly number[]).includes(n)
+const isSort = (sort: string): sort is WebOrderSort => (WEB_ORDER_SORTS as readonly string[]).includes(sort)
 
 export const ORDER_SOURCES: readonly WebOrderSource[] = ['storefront', 'landing_page', 'staff']
 
@@ -176,6 +187,8 @@ export function filtersFromSearchParams(params: URLSearchParams): WebOrderFilter
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
   const source = params.get('source')
+  const sort = params.get('sort') ?? ''
+  const perPage = Number(params.get('per_page'))
   const tab: BoardTab =
     params.get('cod_unremitted') === '1'
       ? 'cod_unremitted'
@@ -194,6 +207,8 @@ export function filtersFromSearchParams(params: URLSearchParams): WebOrderFilter
     from: DATE.test(from) ? from : '',
     to: DATE.test(to) ? to : '',
     ...(source && isOrderSource(source) ? { source } : {}),
+    ...(isSort(sort) && sort !== '-placed_at' ? { sort } : {}),
+    ...(isPageSize(perPage) && perPage !== PAGE_SIZE ? { perPage } : {}),
   }
 }
 
@@ -209,6 +224,8 @@ export function filtersToSearchParams(filters: WebOrderFilters): URLSearchParams
   if (filters.from) params.set('from', filters.from)
   if (filters.to) params.set('to', filters.to)
   if (filters.source) params.set('source', filters.source)
+  if (filters.sort && filters.sort !== '-placed_at') params.set('sort', filters.sort)
+  if (filters.perPage && filters.perPage !== PAGE_SIZE) params.set('per_page', String(filters.perPage))
   if (filters.page > 1) params.set('page', String(filters.page))
   return params
 }
@@ -220,7 +237,7 @@ export function hasFilters(filters: WebOrderFilters, search: string): boolean {
 
 /** GET /web-orders query for the filters; `search` is the debounced, trimmed term. */
 export function toListParams(filters: WebOrderFilters, search: string): WebOrdersListParams {
-  const params: WebOrdersListParams = { page: filters.page, per_page: PAGE_SIZE }
+  const params: WebOrdersListParams = { page: filters.page, per_page: filters.perPage ?? PAGE_SIZE }
   if (filters.tab === 'cod_unremitted') params.cod_unremitted = 1
   else if (filters.tab === 'payment_check') params.payment_check = 1
   else if (filters.tab !== 'all') params.status = filters.tab
@@ -231,7 +248,34 @@ export function toListParams(filters: WebOrderFilters, search: string): WebOrder
   if (filters.from) params.date_from = filters.from
   if (filters.to) params.date_to = filters.to
   if (filters.source) params.source = filters.source
+  if (filters.sort && filters.sort !== '-placed_at') params.sort = filters.sort
   return params
+}
+
+// ── WO3: date shortcuts ──────────────────────────────────────────────────────
+
+export const DATE_PRESETS = ['today', 'yesterday', 'last7', 'thisMonth'] as const
+export type DatePreset = (typeof DATE_PRESETS)[number]
+
+/** The from / to dates (Y-m-d, the organization's calendar) of a shortcut. */
+export function datePresetRange(preset: DatePreset, timeZone: string | undefined, now = new Date()): { from: string; to: string } {
+  const today = todayIn(timeZone, now)
+  if (preset === 'yesterday') {
+    const day = shiftDate(today, -1)
+    return { from: day, to: day }
+  }
+  if (preset === 'last7') return { from: shiftDate(today, -6), to: today }
+  if (preset === 'thisMonth') return { from: `${today.slice(0, 8)}01`, to: today }
+  return { from: today, to: today }
+}
+
+/** The shortcut the dates match, or null (none set, or other dates). */
+export function matchingDatePreset(from: string, to: string, timeZone: string | undefined, now = new Date()): DatePreset | null {
+  if (!from && !to) return null
+  return DATE_PRESETS.find((p) => {
+    const range = datePresetRange(p, timeZone, now)
+    return range.from === from && range.to === to
+  }) ?? null
 }
 
 // ── Bulk actions ─────────────────────────────────────────────────────────────

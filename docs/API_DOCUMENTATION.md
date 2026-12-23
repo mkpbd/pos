@@ -1509,6 +1509,16 @@ All `web_orders.manage`; branch scope as WS-01 (another branch's order → 404, 
 
 `GET /web-orders/{id}` `allowed_actions` adds `back_to_pending` (confirmed / processing) and `delete` (cancelled, no money, shipment, remittance, return or promotion; loyalty points and reviews are found by the check). Migration `2027_01_27_100000_allow_purging_clean_cancelled_orders` lets the append-only order triggers allow a DELETE only inside this action (`SET LOCAL pos.order_purge = 'on'`).
 
+### E-commerce track — web orders: staff notes (WO3)
+
+| Method / path | Permission | Notes |
+|---|---|---|
+| POST `/web-orders/{id}/notes` | `web_orders.manage` · I | `{body}` (1–1000 characters, trimmed; blank → `422`). An internal note on the order, any status. Never shown to the shopper (not in the storefront, tracking or account answers). Notes are append-only (no edit or delete; a DB trigger refuses UPDATE / DELETE); a permanent delete of a clean cancelled order (WO1) takes them with it. Audited `web_order.note_added` (note id and text). Branch scope as WS-01 (another branch's or organization's order → `404`). → the staff order. |
+
+`GET /web-orders/{id}` adds `staff_notes`: `[{id, body, at, author: {id, name} \| null}]`, newest first (`author` null when the user was removed). Migration `2027_01_29_100000_create_order_notes` (table `order_notes` + trigger `order_notes_append_only`; manual SQL in its docblock).
+
+The list (`GET /web-orders`) already takes `sort` (`placed_at`, `number`, `total`, `-` = descending; default `-placed_at`) and `per_page` (≤ 100); the admin list now offers newest / oldest / largest / smallest total and 25 / 50 / 100 per page, and asks for one row (`per_page=1`) every minute to tell staff about new orders.
+
 ### E-commerce track — Bangla storefront and content translations (E12b)
 
 Languages `en` (base: the base columns hold English) and `bn` (ADR-011). Field names and paths are unchanged; texts are localized in place.

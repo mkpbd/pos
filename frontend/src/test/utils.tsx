@@ -14,6 +14,7 @@ export function renderRoutes(routes: RouteObject[], initialPath = '/') {
   const queryClient = createTestQueryClient()
   return {
     router,
+    queryClient,
     ...render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />

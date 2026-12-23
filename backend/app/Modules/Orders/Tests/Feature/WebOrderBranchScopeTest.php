@@ -72,6 +72,7 @@ class WebOrderBranchScopeTest extends TestCase
         $this->getJson("/api/v1/web-orders/print?kind=invoice&ids[]={$id}")->assertNotFound();
         $this->send("/api/v1/web-orders/{$id}/process")->assertNotFound();
         $this->send("/api/v1/web-orders/{$id}/cancel", ['reason' => 'x'])->assertNotFound();
+        $this->send("/api/v1/web-orders/{$id}/notes", ['body' => 'x'])->assertNotFound();
         $this->send('/api/v1/orders/pick-list', ['order_ids' => [$id]])->assertNotFound();
         $this->send('/api/v1/web-orders/quote', ['order_id' => $id, 'lines' => [['variant_id' => $this->v['SHIRT'], 'quantity' => 1]]])->assertNotFound();
         $this->assertSame('NOT_FOUND', $this->send('/api/v1/web-orders/bulk/process', ['order_ids' => [$id]])->assertOk()->json('data.results.0.error_code'));

@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Presentation\Http\Controllers;
 
 use App\Modules\Media\Application\Contracts\MediaLibrary;
+use App\Modules\Orders\Application\Actions\AddOrderNote;
 use App\Modules\Orders\Application\Actions\BookCourierParcels;
 use App\Modules\Orders\Application\Actions\CancelOrder;
 use App\Modules\Orders\Application\Actions\ChangeOrdersInBulk;
@@ -518,6 +519,21 @@ class WebOrderController
         $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
 
         return $this->document($request, $workflow->backToPending($webOrder, trim($data['reason']), $this->actor($request)));
+    }
+
+    /**
+     * Add a staff note
+     *
+     * WO3: `{body}` (1–1000 characters): an internal note on the order, any status, with who
+     * wrote it and when. The shopper never sees it; it is not edited or removed afterwards.
+     * 200 → the order detail (the note first in `staff_notes`).
+     */
+    public function addNote(Request $request, Order $webOrder, AddOrderNote $notes): JsonResponse
+    {
+        $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
+        $notes->add($webOrder, trim($data['body']), $this->actor($request));
+
+        return $this->document($request, $webOrder);
     }
 
     /**

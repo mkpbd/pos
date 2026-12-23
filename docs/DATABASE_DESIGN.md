@@ -823,6 +823,7 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 
 - `orders`: `source` CHECK adds `staff`; `channel` (`phone|facebook|whatsapp|instagram|walk_in|other` CHECK, staff orders only), `created_by` → users (null on delete), `revision` smallint default 1 (CHECK ≥ 1); status `pending_confirmation` (status is not CHECK-constrained). Index `(organization_id, contact_phone)`.
 - `order_edits` (organization, order, revision, reason, `before` / `after` jsonb — lines, totals, contact, address, delivery method, coupon — actor, created at); append-only (`prevent_order_detail_mutation`).
+- `order_notes` (WO3: organization, order, `body` ≤ 1000 non-blank, actor user nullable → SET NULL, created at; index `(order_id, created_at)`): staff-only notes, never shown to the shopper; append-only (`prevent_order_detail_mutation`, so only a WO1 purge deletes them).
 - `order_lines`, `order_line_stock`, `order_promotions` now use `prevent_order_content_mutation()`: UPDATE is always refused; DELETE only inside an order edit's transaction (`SET LOCAL pos.order_edit = 'on'`, switched off right after). Other append-only tables keep `prevent_order_detail_mutation()`.
 - `blocked_phones` (organization, normalised phone, reason, created by, created at; unique `(organization_id, phone)`).
 - `storefront_settings`: `cod_review` `off|risky|all` CHECK (default `off`), `cod_review_min_success_rate` 0–100 CHECK (default 70), `cod_review_new_numbers` boolean.

@@ -24,6 +24,8 @@ const paged = (items: unknown[], meta: Record<string, unknown> = {}) => ok(items
 /** The query the list itself sent last, without paging — what an export must repeat. */
 function lastListQuery(fetchMock: ReturnType<typeof vi.fn>, path: string): Record<string, string> {
   const urls = fetchMock.mock.calls.map(([input]) => new URL(String(input), 'http://localhost')).filter((u) => u.pathname === `/api/v1${path}` && !u.searchParams.has('export'))
+    // WO3: the web orders list checks for new orders with a one-row request; that is not the list.
+    .filter((u) => u.searchParams.get('per_page') !== '1')
   const params = Object.fromEntries(urls.at(-1)?.searchParams ?? [])
   delete params.page
   delete params.per_page

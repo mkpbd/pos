@@ -297,4 +297,14 @@ class Order extends Model
     {
         return $this->hasMany(OrderStatusChange::class)->orderBy('created_at')->orderBy('id');
     }
+
+    /**
+     * WO3: staff notes, newest first (internal; the shopper never sees them).
+     *
+     * @return HasMany<OrderNote, $this>
+     */
+    public function staffNotes(): HasMany
+    {
+        return $this->hasMany(OrderNote::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
 }
