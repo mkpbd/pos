@@ -1,0 +1,141 @@
+---
+name: run-pos
+description: Run, start, drive and screenshot the POS app (React admin SPA in frontend/, Laravel API in backend/). Use when asked to run the app, open the store builder / page builder in a real browser, take a screenshot of the admin UI, check a UI change in the running app, or start and smoke-test the backend API server.
+---
+
+# Run the POS app
+
+The admin SPA (`frontend/`) is driven in real Chromium by
+`.claude/skills/run-pos/driver.mjs`. The driver starts Vite if needed, adds a fake backend
+through Playwright routes, runs one scenario file, and saves screenshots. No Laravel or
+database is needed. The API (`backend/`) is checked separately with `php artisan serve` + `curl`.
+
+All paths are relative to the repo root (`D:\Learning\pos`). Verified on Windows 11, Git Bash + PowerShell.
+
+## Prerequisites
+
+- `frontend/node_modules` installed. It includes `@playwright/test` and its Chromium. The repo
+  root has **no** `node_modules`; the driver loads Playwright from `frontend/`.
+- PHP 8.4 for the backend. Laragon ships 8.3 too, and 8.3 comes first on PATH, so put 8.4 in front:
+  `export PATH="/c/laragon/bin/php/php-8.4.16-nts-Win32-vs17-x64:$PATH"`.
+
+## Run the admin SPA (agent path)
+
+```bash
+node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-right-click.mjs
+```
+
+Output, about 12 s on a cold start:
+
+```
+[driver] starting Vite on 5173…
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\01-editor.png
+group menu: Move up | Move down | Duplicate all | … | Delete all (2) Del
+[shot] …\02-group-menu.png
+saved draft: heading, text, button, heading, button
+single menu: Text: Baked by hand since 1998. actions
+[shot] …\03-single-menu.png
+[driver] scenario passed
+```
+
+**Look at the PNGs** (Read tool). Exit 0 means the scenario passed. Exit 1 means it failed,
+with the error and a `fail.png`. Browser console errors are printed at the end.
+
+Environment variables:
+
+| Var | Default | Effect |
+|---|---|---|
+| `PORT` | 5173 | If Vite already answers there, it is reused and left running. Otherwise the driver starts it and tree-kills it at the end. |
+| `SHOTS` | `<os tmp>/pos-run-shots` | Screenshot folder. |
+| `HEADED=1` | off | Show the browser window. |
+
+### Writing a scenario
+
+A scenario is an ES module that gets `{ page, canvas, shot, expect, mod, base }`:
+
+```js
+import { DOC_ID, elementTypes, mockBuilder } from '../builder-mock.mjs'
+export default async ({ page, canvas, shot, expect, mod }) => {
+  const backend = await mockBuilder(page)            // install mocks BEFORE goto
+  await page.goto(`/admin/storefront/builder/${DOC_ID}`)
+  await expect(canvas.getByRole('heading', { name: 'Fresh sweets every morning' })).toBeVisible({ timeout: 30_000 })
+  // ... click / right-click / type; backend.content = what the editor saved
+  await shot('my-step')
+}
+```
+
+- `canvas` is the builder's page iframe (`[data-testid="builder-canvas"]`). Page elements live
+  there; toolbars, menus and the inspector live on `page`.
+- `mod` is `Control`, or `Meta` on macOS, for Ctrl/Cmd+click multi-select.
+- `builder-mock.mjs` is a fake backend for the store builder: one page "Sweets" with heading,
+  text and button, and a second page "Eid offers". It is a port of
+  `frontend/e2e/store-builder-b12a.spec.ts`.
+- For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
+  covers them. Most specs carry their own `mock…(page)` helper.
+- Keep one-off scenarios outside the repo, for example in the session scratchpad, and import
+  the mock by absolute `file:///D:/Learning/pos/.claude/skills/run-pos/builder-mock.mjs` URL.
+
+## Run the backend API (smoke)
+
+```bash
+cd backend && export PATH="/c/laragon/bin/php/php-8.4.16-nts-Win32-vs17-x64:$PATH"
+(php artisan serve --host=127.0.0.1 --port=8010 > /tmp/pos-serve.log 2>&1 &)
+sleep 8
+curl -s -o /dev/null -w "up:%{http_code}\n" http://127.0.0.1:8010/up                              # 200
+curl -s -H "Accept: application/json" http://127.0.0.1:8010/api/v1/auth/me                         # 401 UNAUTHENTICATED envelope
+```
+
+Stop it from PowerShell. Killing the `php -S` listener also ends `artisan serve`:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8010 -State Listen | % { Stop-Process -Id $_.OwningProcess -Confirm:$false }
+```
+
+It uses the `pos` DB from `backend/.env`. Never print that file. Don't run `migrate:fresh` or
+seeders against `pos` to get data for the UI; use the mocked driver instead.
+
+## Run (human path)
+
+`cd frontend && npm run dev` serves http://localhost:5173/admin. It proxies `/api` and
+`/sanctum` to `VITE_BACKEND_ORIGIN` (default `http://127.0.0.1:8000`), so a real login needs
+the backend on 8000.
+
+## Tests
+
+- Unit (vitest): run from `D:\` in **PowerShell**. From a lowercase `d:\` cwd every file fails
+  on the drive-letter case. `cd D:\Learning\pos\frontend; npx vitest run src/features/store-builder/pb3-node-menu.test.tsx`
+- `npm run typecheck`, `npm run lint` (oxlint, not eslint) in `frontend/`.
+- Playwright e2e: `npx playwright test e2e/<file>.spec.ts --project=desktop-chromium` in
+  `frontend/`. A spec must sit under `frontend/e2e/` (the `testDir`). Only run e2e when the
+  user asks.
+
+## Gotchas
+
+- **Easy mode / guided tour covers the editor** for a first-time builder user (B21). The driver
+  seeds `localStorage['pos.builder.commands.recent'] = '[]'` through an init script, which marks a
+  returning user. Without it, clicks land on the tour. `playwright.config.ts` does the same
+  through `storageState`.
+- **The builder is desktop-only.** Use a viewport of at least 1600×1000; the driver sets it.
+  Specs skip `mobile-chromium` for it.
+- **Mock route order:** Playwright tries the most recently added route first. Add the
+  `**/api/v1/**` catch-all first and specific routes after it, or the catch-all answers
+  everything with an empty list.
+- **Root has no `node_modules`.** `import '@playwright/test'` from a script outside `frontend/`
+  fails. The driver uses `createRequire(frontend/package.json)`.
+- **Stopping Vite on Windows:** `spawn(..., {shell:true})` gives cmd → npm → node. Killing the
+  child pid leaves Vite listening; use `taskkill /pid <pid> /T /F` (the driver does).
+- **`artisan serve` needs about 5 s** before it answers; an earlier `curl` gets `000`.
+- **Right-click menus opened from the canvas** (`node-context-menu`) open from a 0-px anchor. The
+  shared shadcn `DropdownMenuContent` takes its trigger's width, so the menu needs `w-max`, or it
+  collapses to 128 px and clips its shortcuts. This was fixed in 105a2498 and was found only by
+  looking at a screenshot; jsdom tests can't see it.
+- `git push` from PowerShell fails with "Cannot prompt because user interactivity has been
+  disabled"; from Git Bash it works.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `SyntaxError … Unexpected token` / `No tests found` from Playwright | A hand-assembled spec cut a function in half. Build scenarios on the driver instead of splicing spec files. |
+| `curl` → `000` right after `artisan serve` | Wait about 8 s, then retry. |
+| Driver exits 1 with `toBeVisible … builder-canvas` | Check `fail.png`: usually a missing mock route (the catch-all returned `[]`) or a wrong name in the locator. |
