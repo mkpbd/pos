@@ -737,3 +737,12 @@ Original questions:
   - Pictures use `useFileDrop`; banner texts and pictures use `inspector/banner-texts.tsx` (moved from `wrapped-form.tsx`) and `editPageBanner`.
 - **Sharing with the desktop editor:** save, conflict, presence and lock, and the publish dialog are reused. The publish, schedule and submit orchestration is a reduced copy of `editor.tsx`; extracting a shared hook is a follow-up.
 - **Plan status:** B24a–d from the ease-of-use analysis are done. Still open: B24e, the Bangla-first editing model, where Bangla is the main inspector field for Bangla-default shops.
+
+### As built — B24e / PB2 Bangla first in the inspector (2026-12-23)
+
+- **When:** the store has Bangla and the editor's edit language is `bn` (B24a starts it there for `default_locale = bn`). Tied to the edit language, not the shop default, so the inspector always edits what the canvas shows.
+- **How:** `inspector/inspector.tsx` `LocaleContentForm` hands the element forms a swapped node (`inspector/bangla-first.ts`: per translatable text from `elementTextEntries(node, {all: true})`, base ↔ `translations.bn`) and swaps each change back with `unswapTexts(changed, original)`; problems are swapped with `swapErrors`. No form was changed. Switching the edit language remounts the form.
+- **Swap-back rules:** an unchanged text keeps its exact stored values (null = "use the default" included); Bangla = main value (blank = none); English = box value (blank stays blank, so the server's base-text rule shows on the box); a text that did not exist before (new list item) gets its Bangla as English; Bangla keys of removed items are dropped.
+- **English box:** `NodeBangla` reads `BanglaFirstContext` and renders the shared `BanglaTranslations` with `language="en"` (heading "English", `lang="en"` inputs, "<field> in English" labels, the Bangla text as placeholder), folded by default.
+- **Server:** unchanged. Base texts are still required where they were; a Bangla-default shop keeps its English defaults until someone edits them (the page check's sample-text item still flags them).
+- **Tests:** `inspector/bangla-first.test.ts` (round trip, unchanged texts, null, list add / remove, clearing, problems), `inspector/bangla-first-inspector.test.tsx` (heading through the real inspector in both languages).

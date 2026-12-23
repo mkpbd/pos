@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { EditorStoreContext } from '../store'
+import { swapErrors, swapTexts, unswapTexts } from './bangla-first'
+import { BanglaFirstContext } from './bangla-first-context'
 import {
   ArrowUpLeftIcon,
   CircleAlertIcon,
@@ -86,6 +89,28 @@ function nodeLabel(t: AdminTranslate, node: BuilderNode, registry: InspectorProp
 function NodeIcon({ type }: { type: string }) {
   const Icon = ICONS[type] ?? GROUP_ICONS[elementMeta(type)?.group ?? ''] ?? LayoutTemplateIcon
   return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+}
+
+const noSubscribe = () => () => undefined
+
+/**
+ * PB2: Bangla first. While the editor edits Bangla, the forms get the node with its texts swapped
+ * (main fields = Bangla, the Bangla box = English; ./bangla-first.ts) and every change is swapped
+ * back. Switching the edit language remounts the form, so no field keeps the other language's text.
+ */
+function LocaleContentForm(props: Parameters<typeof ContentForm>[0]) {
+  const store = useContext(EditorStoreContext)
+  const editLocale = useSyncExternalStore(store?.subscribe ?? noSubscribe, () => store?.getState().editLocale ?? 'en')
+  const banglaFirst = props.bangla && editLocale === 'bn'
+  const { node, errors, onChange } = props
+  const view = useMemo(() => (banglaFirst ? swapTexts(node) : node), [banglaFirst, node])
+  const viewErrors = useMemo(() => (banglaFirst ? swapErrors(errors, node) : errors), [banglaFirst, errors, node])
+  if (!banglaFirst) return <ContentForm key="base" {...props} />
+  return (
+    <BanglaFirstContext value>
+      <ContentForm key="bn" {...props} node={view} errors={viewErrors} onChange={(next, opts) => onChange(unswapTexts(next, node), opts)} />
+    </BanglaFirstContext>
+  )
 }
 
 function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, documentId }: {
@@ -446,7 +471,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
         <TabsContent value="content" className="pt-3">
           <ReadOnlyFields readOnly={readOnly}>
           <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel(t, { type } as BuilderNode, registry)} />
-          <ContentForm
+          <LocaleContentForm
             node={node}
             onChange={onChange}
             onCommand={onCommand}

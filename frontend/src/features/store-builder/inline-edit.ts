@@ -86,7 +86,7 @@ type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Sets the value at a stored key inside props (list items by id, chart labels by index). */
-function setAt(root: unknown, parts: readonly string[], value: string): unknown {
+function setAt(root: unknown, parts: readonly string[], value: string | null): unknown {
   if (parts.length === 0) return value
   const [part, ...rest] = parts as [string, ...string[]]
   if (Array.isArray(root)) {
@@ -100,7 +100,8 @@ function setAt(root: unknown, parts: readonly string[], value: string): unknown 
   return { ...root, [part]: setAt(root[part], rest, value) }
 }
 
-function writeBase(node: Element, key: string, value: string): Element {
+/** Sets a translatable text in props (PB2: null restores an optional text's "use the default"). */
+export function writeBase(node: Element, key: string, value: string | null): Element {
   const parts = key.split('.')
   const props = isObj(node.props) ? (node.props as Json) : {}
   // A wrapped section keeps its texts other than title / subtitle in `config`.

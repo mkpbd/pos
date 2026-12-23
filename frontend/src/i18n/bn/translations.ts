@@ -15,4 +15,9 @@ export const translations: Translations<typeof en> = {
   'translations.copyEnglishHint': 'ইংরেজি লেখা খালি বাংলা ঘরগুলোতে কপি হবে, শুধু শব্দগুলো অনুবাদ করবেন।',
   'translations.maxChars': 'সর্বোচ্চ {max} অক্ষর।',
   'translations.fixFields': 'চিহ্নিত বাংলা ঘরগুলো ঠিক করুন।',
+  'translations.en.section': 'ইংরেজি',
+  'translations.en.shownTo': 'যে ক্রেতারা দোকান ইংরেজিতে পড়েন, তাঁদের এটি দেখানো হয়। কোনো ঘর খালি রাখলে সেখানেও বাংলা লেখাটি দেখানো হবে।',
+  'translations.en.inEnglish': '{label} (ইংরেজিতে)',
+  'translations.en.bangla': 'বাংলা:',
+  'translations.en.noBangla': 'এখনো বাংলা লেখা নেই।',
 }

@@ -5,7 +5,7 @@ Only gaps verified in code are listed. Everything else in the brief already exis
 | # | Gap | Evidence | Priority | Decision |
 |---|---|---|---|---|
 | G1 | **No "Duplicate page".** The only ways to copy a page were export → import, or save as template → new page from template. | No `documents/{id}/duplicate` route; start-screen rows had edit / view / delete only. | P1 | **Done in PB1.** |
-| G2 | **Bangla-first inspector (B24e).** For Bangla-default shops the main fields still edit English; Bangla sits in a secondary box. | `inspector/fields.tsx`; open item in STORE_BUILDER_PLAN §B24d. | P1 | Proposed next. Needs a review of server base-locale rules. |
+| G2 | **Bangla-first inspector (B24e).** For Bangla-default shops the main fields still edit English; Bangla sits in a secondary box. | `inspector/fields.tsx`; open item in STORE_BUILDER_PLAN §B24d. | P1 | **Done in PB2** (frontend only; server base-text rules kept). |
 | G3 | **Published versions are never pruned.** Every publish adds a full snapshot; checkpoints are capped at 20, versions are not. | `BuilderCheckpoints::MAX_CHECKPOINTS`; no pruning for `kind = version`. | P2 | Needs a decision: versions are also an audit trail. Measure row sizes first. |
 | G4 | **No right-click menu** on the canvas or the layers tree. | No `contextmenu` handler in `store-builder` or `storefront/builder`. Mini toolbar ⋯ and layer row actions cover the same actions. | P2 | Optional comfort; needs a canvas protocol message. |
 | G5 | **SEO: no custom canonical or `nofollow`.** | `inspector/seo-panel-model.ts` has title, description, image, `noindex`. Canonical is automatic. | P2 | Only for stores that syndicate content; low demand. |

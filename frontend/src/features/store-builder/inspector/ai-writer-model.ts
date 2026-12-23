@@ -127,10 +127,13 @@ function fieldLabel(pattern: string): string {
   return key ? translate(key) : words(last)
 }
 
-/** The texts of one element (none for sections, columns and elements without text). */
-export function elementTextEntries(node: BuilderNode): TextEntry[] {
+/**
+ * The texts of one element (none for sections, columns and elements without text). PB2: `all`
+ * includes what the AI never writes (custom HTML, a map's place) — every translatable text.
+ */
+export function elementTextEntries(node: BuilderNode, options: { all?: boolean } = {}): TextEntry[] {
   if (node.type === 'section' || node.type === 'column' || node.type === 'inner_row') return []
-  const never = NEVER_WRITTEN[node.type]
+  const never = options.all ? undefined : NEVER_WRITTEN[node.type]
   if (never === 'all') return []
   const out: TextEntry[] = []
   for (const [pattern, max] of Object.entries(translatableFields(node.type))) {

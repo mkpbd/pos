@@ -19,7 +19,16 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 7. **Backend:** `POST /storefront/builder/documents/{id}/duplicate`, `DuplicateBuilderPage`.
 8. **Database:** none.
 
+### PB2 — Bangla first in the side panel (done)
+
+1. **Existing behavior:** with *Edit in: বাংলা* the canvas showed and inline-edited Bangla, but the side panel's main fields still edited English; Bangla sat in a folded box under them.
+2. **User difficulty:** a Bangla shop owner typed into the main field and changed the English text, then saw no change on the page.
+3. **Root cause:** every element form binds its main fields to the base (English) props.
+4. **Improvement:** while editing Bangla the main fields edit Bangla and the box is "English".
+5. **Benefit:** the side panel and the page agree; one place to type.
+6. **Frontend:** `inspector/bangla-first.ts`, `bangla-first-context.ts`, `LocaleContentForm` in `inspector/inspector.tsx`, `NodeBangla`, an English mode for the shared `BanglaTranslations` box.
+7. **Backend / database:** none.
+
 ### Proposed next (needs approval)
 
-- **B24e Bangla-first inspector (G2):** for shops whose default language is Bangla, the main text fields edit Bangla and English becomes the optional box. Frontend `inspector/fields.tsx`, inline edit, page check; backend review of base-locale rules.
 - **Right-click menu (G4):** the same actions as the mini toolbar ⋯ menu, on canvas and layers. Frontend only, plus one canvas protocol message.

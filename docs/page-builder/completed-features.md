@@ -8,4 +8,11 @@
 - A/B tests in the copy start as drafts; custom HTML is left out for people without "Edit custom HTML"; anything a campaign page cannot hold is left out. The success message says how many items were left out.
 - API: `POST /api/v1/storefront/builder/documents/{id}/duplicate` (see [technical-solution-design.md](technical-solution-design.md)); new error code `NOT_COPYABLE` with English and Bangla messages.
 
+## PB2 — Bangla first in the side panel (B24e, 2026-12-23)
+
+- While the editor edits Bangla, every element's main text fields edit the Bangla texts; the box under them is "English" (folded) and edits what English readers see.
+- Works for every element form at once: the side panel swaps the texts in and out (`inspector/bangla-first.ts`); problems move with their texts.
+- New list items typed in Bangla get the same text in English; existing texts are never filled in from the other language.
+- Frontend only; no API or data change.
+
 Earlier builder phases (B1–B24d) are listed in [STORE_BUILDER_PLAN.md](../ecommerce/STORE_BUILDER_PLAN.md).

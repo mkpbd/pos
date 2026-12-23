@@ -19,6 +19,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
 import { readBn, type TranslationField } from '@/features/translations/translations'
 import { withBangla, type Translations } from './bangla'
+import { BanglaFirstContext } from './bangla-first-context'
 import { api, toPaginated } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import type { MediaRef } from '@/storefront/types'
@@ -449,16 +450,30 @@ export function ThemeColorField({ label, value, onChange, error }: { label: stri
  * Bangla
  * -------------------------------------------------------------------------------------------- */
 
-/** The *বাংলা (Bangla)* section for a node's translatable props (writes `translations.bn`). */
+/**
+ * The *বাংলা (Bangla)* section for a node's translatable props (writes `translations.bn`). PB2: while
+ * Bangla comes first the inspector swaps the texts, so this box shows and edits the English ones
+ * (labelled English, folded until opened).
+ */
 export function NodeBangla({ fields, translations, onChange, errors }: {
   fields: TranslationField[]
   translations: Translations
   onChange: (translations: Translations) => void
   errors: Errors
 }) {
+  const banglaFirst = useContext(BanglaFirstContext)
   if (fields.length === 0) return null
   const names = fields.map((f) => f.name)
   const value = readBn(translations, names)
   const bnErrors = Object.fromEntries(names.filter((n) => errors[`translations.bn.${n}`]).map((n) => [n, errors[`translations.bn.${n}`] as string]))
-  return <BanglaTranslations fields={fields} value={value} onChange={(next) => onChange(withBangla(translations, { ...readBn(translations, Object.keys(translations.bn ?? {})), ...next }))} errors={bnErrors} />
+  return (
+    <BanglaTranslations
+      fields={fields}
+      value={value}
+      onChange={(next) => onChange(withBangla(translations, { ...readBn(translations, Object.keys(translations.bn ?? {})), ...next }))}
+      errors={bnErrors}
+      language={banglaFirst ? 'en' : 'bn'}
+      defaultOpen={banglaFirst ? false : undefined}
+    />
+  )
 }

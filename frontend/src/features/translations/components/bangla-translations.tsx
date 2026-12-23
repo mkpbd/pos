@@ -29,6 +29,11 @@ type Props = {
   /** CE3: more actions next to "Start from English" (e.g. "Translate with AI"). */
   actions?: ReactNode
   className?: string
+  /**
+   * PB2: the box's own language. `en` = the same box for the English texts when Bangla is edited
+   * first (page builder): `fields[].base` then holds the Bangla texts and `value` the English ones.
+   */
+  language?: 'bn' | 'en'
 }
 
 function counter(value: string, max: number | undefined): string | undefined {
@@ -41,7 +46,8 @@ function counter(value: string, max: number | undefined): string | undefined {
  * and `lang="bn"` so browsers pick Bangla fonts, keyboards and spelling. Collapsed until opened,
  * unless something is translated already; opens by itself when a Bangla field has an error.
  */
-export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, copyFromEnglish = false, actions, className }: Props) {
+export function BanglaTranslations({ fields, value, onChange, errors = {}, disabled = false, defaultOpen, copyFromEnglish = false, actions, className, language = 'bn' }: Props) {
+  const english = language === 'en'
   const ids = useId()
   const t = useT()
   const names = fields.map((f) => f.name)
@@ -71,7 +77,7 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
         >
           <LanguagesIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="flex-1">
-            <span lang="bn">বাংলা</span> {t('translations.section')}
+            {english ? t('translations.en.section') : <><span lang="bn">বাংলা</span> {t('translations.section')}</>}
           </span>
           <Badge variant={translated === 0 ? 'outline' : 'soft'} className="font-normal">{status}</Badge>
           <ChevronDownIcon className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
@@ -80,7 +86,7 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
       {open && (
         <div id={panelId} className="flex flex-col gap-4 border-t p-3">
           <p className="text-sm text-muted-foreground">
-            {rich(t('translations.shownTo'), { bangla: <span lang="bn">বাংলা</span> })} {banglaHelp()}
+            {english ? t('translations.en.shownTo') : <>{rich(t('translations.shownTo'), { bangla: <span lang="bn">বাংলা</span> })} {banglaHelp()}</>}
           </p>
           {(copyable.length > 0 || actions) && !disabled && (
             <div className="flex flex-wrap items-center gap-2">
@@ -99,30 +105,30 @@ export function BanglaTranslations({ fields, value, onChange, errors = {}, disab
             const id = `${ids}-${field.name}`
             const text = value[field.name] ?? ''
             const error = errors[field.name]
-            const label = bnLabel(field.label)
+            const label = english ? t('translations.en.inEnglish', { label: field.label }) : bnLabel(field.label)
             const base = field.base?.trim() ? field.base : null
 
             if (field.kind === 'rich') {
-              const english = plainText(base)
+              const other = plainText(base)
               const hintId = `${id}-hint`
               return (
                 <div key={field.name} className="flex flex-col gap-1.5">
                   <Label htmlFor={id}>{label}</Label>
                   <Suspense fallback={<div className="min-h-48 animate-pulse rounded-md border bg-muted/40" aria-hidden />}>
-                    <RichTextEditor id={id} lang="bn" label={label} value={text} onChange={(html) => set(field.name, html)} invalid={!!error} disabled={disabled} blocks={field.blocks} />
+                    <RichTextEditor id={id} lang={language} label={label} value={text} onChange={(html) => set(field.name, html)} invalid={!!error} disabled={disabled} blocks={field.blocks} />
                   </Suspense>
                   {error ? (
                     <p id={hintId} className="text-sm text-destructive">{error}</p>
                   ) : (
-                    <p id={hintId} className="text-sm text-muted-foreground">{english ? <>{t('translations.english')} <span className="italic">{english}</span></> : t('translations.noEnglish')}</p>
+                    <p id={hintId} className="text-sm text-muted-foreground">{other ? <>{t(english ? 'translations.en.bangla' : 'translations.english')} <span className="italic">{other}</span></> : t(english ? 'translations.en.noBangla' : 'translations.noEnglish')}</p>
                   )}
                 </div>
               )
             }
 
-            const hint = [counter(text, field.max), base ? null : t('translations.noEnglish')].filter(Boolean).join(' · ') || undefined
+            const hint = [counter(text, field.max), base ? null : t(english ? 'translations.en.noBangla' : 'translations.noEnglish')].filter(Boolean).join(' · ') || undefined
             const common = {
-              lang: 'bn',
+              lang: language,
               value: text,
               placeholder: base ?? undefined,
               maxLength: field.max,

@@ -15,4 +15,10 @@ export const translations = {
   'translations.copyEnglishHint': 'Copies the English text into the empty Bangla fields, so you only translate the words.',
   'translations.maxChars': 'At most {max} characters.',
   'translations.fixFields': 'Please correct the highlighted Bangla fields.',
+  // PB2: the same box for English, when Bangla is edited first (page builder).
+  'translations.en.section': 'English',
+  'translations.en.shownTo': 'Shown to shoppers who read the store in English. Leave a field empty to show the Bangla text there too.',
+  'translations.en.inEnglish': '{label} in English',
+  'translations.en.bangla': 'Bangla:',
+  'translations.en.noBangla': 'No Bangla text yet.',
 } as const satisfies Messages

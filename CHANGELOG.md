@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: Bangla first in the side panel (PB2 / B24e)
+
+#### Changed
+- While the editor edits Bangla (*Edit in: বাংলা*, the default for shops whose main language is Bangla), the main text fields of every element in the side panel now show and change the **Bangla** texts, as the page does. The box under them becomes **English** (folded until opened) and edits the texts English readers see. Editing in English works as before.
+- Problems follow the texts: a missing English text shows on the English box, a too-long Bangla text on the main field.
+- A new list item added while editing Bangla (an accordion question, a tab…) gets its Bangla text as its English text too, so English readers never see a placeholder; existing texts are never filled in from the other language.
+
+#### Notes
+- Frontend only; saved pages and the API are unchanged. The forms were not rewritten: the side panel swaps each element's texts on the way in and back on the way out (`inspector/bangla-first.ts`). The shared Bangla box gained an optional English mode (`language="en"`); its other screens are unchanged.
+
 ### Page builder: duplicate a page (PB1)
 
 #### Added
