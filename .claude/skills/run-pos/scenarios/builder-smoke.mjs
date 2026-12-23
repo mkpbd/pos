@@ -1,0 +1,178 @@
+// Store builder smoke (R2): the round-2 audit walk plus the layout checks jsdom can't see.
+// Run before each page-builder commit:
+//   node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
+// Every step runs even if an earlier one failed; failed steps get a `fail-<step>.png` and the
+// scenario fails at the end with the list.
+import { DOC_ID, elementTypes, mockBuilder } from '../builder-mock.mjs'
+
+const HEADING = 'Fresh sweets every morning'
+const TEXT = 'Baked by hand since 1998.'
+const BUTTON = 'Order now'
+
+// Every element type in the saved draft, all sections (elementTypes reads the first one only).
+const allTypes = (b) => b.content.sections.flatMap((s) => s.columns.flatMap((c) => c.elements.map((e) => e.type)))
+
+const overlaps = (a, b) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
+
+export default async ({ page, canvas, shot, expect, mod }) => {
+  const backend = await mockBuilder(page)
+  const failed = []
+  const step = async (name, fn) => {
+    try {
+      await fn()
+      console.log(`ok   ${name}`)
+    } catch (e) {
+      failed.push(name)
+      console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`)
+      await shot(`fail-${name}`).catch(() => {})
+    }
+    await page.keyboard.press('Escape').catch(() => {})
+  }
+  const panel = async (name) => {
+    const b = page.getByRole('toolbar', { name: 'Panels' }).getByRole('button', { name, exact: true })
+    if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click()
+  }
+  const heading = () => canvas.getByRole('heading', { name: HEADING }).first()
+  const text = () => canvas.getByText(TEXT).first()
+  const button = () => canvas.getByText(BUTTON).first()
+  // The floating toolbar must not sit on any of `others` (page coordinates; boxes of the canvas
+  // items as drawn, scale included).
+  const toolbarClearOf = async (others) => {
+    await page.waitForTimeout(400) // the toolbar follows the canvas' next rects report
+    const bar = await page.locator('[data-testid="mini-toolbar"], [data-testid="group-toolbar"]').first().boundingBox()
+    if (!bar) throw new Error('no toolbar')
+    for (const [name, locator] of Object.entries(others)) {
+      const box = await locator.boundingBox()
+      if (box && overlaps(bar, box)) throw new Error(`toolbar (${Math.round(bar.x)},${Math.round(bar.y)} ${Math.round(bar.width)}×${Math.round(bar.height)}) covers ${name}`)
+    }
+  }
+  // Every item (node with no node inside) of the page's nth section, as `toolbarClearOf` takes them.
+  const itemsOfSection = async (n) => {
+    const items = canvas.locator('[data-b^="s_"]').nth(n).locator('[data-b]:not(:has([data-b]))')
+    const count = await items.count()
+    if (count === 0) throw new Error(`section ${n} has no items`)
+    return Object.fromEntries(Array.from({ length: count }, (_, i) => [`item ${i + 1} of section ${n + 1}`, items.nth(i)]))
+  }
+  // An open menu shows every item in full: nothing cut off on the right (G9).
+  const menuNotClipped = async (menu) => {
+    const clipped = await menu.evaluate((m) => [...m.querySelectorAll('[role="menuitem"]')].filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.textContent))
+    if (clipped.length) throw new Error(`menu items cut off: ${clipped.join(' | ')}`)
+  }
+
+  await page.goto(`/admin/storefront/builder/${DOC_ID}`)
+  await expect(heading()).toBeVisible({ timeout: 30_000 })
+  await shot('smoke-01-editor')
+
+  // Toolbar placement (G10, G11, R1, R5).
+  await step('toolbar-heading', async () => {
+    await heading().click()
+    await toolbarClearOf({ text: text(), button: button() })
+  })
+  await step('toolbar-text', async () => {
+    await text().click()
+    await toolbarClearOf({ heading: heading(), button: button() })
+  })
+  await step('toolbar-button', async () => {
+    await button().click()
+    await toolbarClearOf({ heading: heading(), text: text() })
+  })
+
+  // Right-click menus (PB3, PB9) and Duplicate all.
+  await step('menu-single', async () => {
+    await text().click({ button: 'right' })
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    await menuNotClipped(menu)
+  })
+  await step('menu-group-duplicate', async () => {
+    await button().click()
+    await heading().click({ modifiers: [mod] })
+    await expect(page.getByTestId('group-toolbar').getByTestId('selected-count')).toHaveText('2 selected')
+    await button().click({ button: 'right' })
+    const menu = page.getByRole('menu', { name: '2 selected items: actions' })
+    await expect(menu).toBeVisible()
+    await menuNotClipped(menu)
+    await menu.getByRole('menuitem', { name: /^Duplicate all/ }).click()
+    await expect.poll(() => elementTypes(backend).length, { timeout: 10_000 }).toBe(5)
+    await toolbarClearOf({ 'the original heading': heading(), 'the original button': button(), text: text() })
+    await shot('smoke-02-after-duplicate')
+  })
+
+  // The audit walk.
+  await step('add-search', async () => {
+    await panel('Add')
+    await page.getByPlaceholder('Search elements').fill('div')
+    await expect(page.getByRole('button', { name: 'Add Divider' })).toBeVisible()
+    await page.getByPlaceholder('Search elements').fill('')
+  })
+  await step('add-by-click', async () => {
+    await heading().click()
+    await panel('Add')
+    await page.getByRole('button', { name: 'Add Divider' }).first().click()
+    await expect.poll(() => elementTypes(backend).join(','), { timeout: 10_000 }).toContain('divider')
+  })
+  await step('add-by-drag', async () => {
+    await panel('Add')
+    const from = await page.getByRole('button', { name: 'Add Spacer' }).first().boundingBox()
+    const to = await page.getByTestId('builder-canvas').boundingBox()
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 40, from.y + 20, { steps: 5 })
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height - 100, { steps: 15 })
+    await page.mouse.up()
+    await expect.poll(() => allTypes(backend).join(','), { timeout: 10_000 }).toContain('spacer')
+  })
+  await step('inspector-edit', async () => {
+    await heading().click()
+    await page.getByRole('textbox', { name: 'Heading text' }).first().fill('Fresh sweets, every single morning')
+    await expect(canvas.getByRole('heading', { name: 'Fresh sweets, every single morning' }).first()).toBeVisible()
+  })
+  await step('undo-redo', async () => {
+    await page.keyboard.press(`${mod}+z`)
+    await expect(canvas.getByRole('heading', { name: 'Fresh sweets, every single morning' })).toHaveCount(0)
+    await page.keyboard.press(`${mod}+Shift+z`)
+    await expect(canvas.getByRole('heading', { name: 'Fresh sweets, every single morning' }).first()).toBeVisible()
+  })
+  await step('style-tab', async () => {
+    await canvas.getByRole('heading').first().click()
+    await page.getByRole('tab', { name: 'Style' }).click()
+    await expect(page.getByRole('tab', { name: 'Style' })).toHaveAttribute('aria-selected', 'true')
+  })
+  await step('devices', async () => {
+    const width = async () => (await page.getByTestId('builder-canvas').boundingBox()).width
+    const desktop = await width()
+    await page.getByRole('button', { name: /Tablet/ }).first().click()
+    await expect.poll(width).toBeLessThan(desktop)
+    await page.getByRole('button', { name: /Mobile/ }).first().click()
+    await expect.poll(width).toBeLessThan(desktop * 0.6)
+    await page.getByRole('button', { name: /Desktop/ }).first().click()
+    await expect.poll(width).toBe(desktop)
+  })
+  await step('layers-section-duplicate', async () => {
+    await panel('Layers')
+    const before = backend.content.sections.length
+    await page.getByRole('tree').getByRole('treeitem', { name: /^Section/ }).first().click()
+    await page.keyboard.press(`${mod}+d`)
+    await expect.poll(() => backend.content.sections.length, { timeout: 10_000 }).toBe(before + 1)
+    // The copy goes right after the original (the first section), and is selected.
+    await toolbarClearOf(await itemsOfSection(0))
+    await shot('smoke-03-section-duplicate')
+  })
+  await step('command-box', async () => {
+    await page.keyboard.press(`${mod}+k`)
+    await expect(page.getByTestId('command-box')).toBeVisible()
+  })
+  await step('shortcut-sheet', async () => {
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.keyboard.press('?')
+    await expect(page.getByTestId('shortcut-sheet')).toBeVisible()
+  })
+  await step('publish-dialog', async () => {
+    await page.getByRole('button', { name: 'Publish' }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await shot('smoke-04-publish')
+  })
+
+  console.log('saved draft:', backend.content.sections.length, 'sections |', allTypes(backend).join(', '))
+  if (failed.length) throw new Error(`${failed.length} step(s) failed: ${failed.join(', ')}`)
+}

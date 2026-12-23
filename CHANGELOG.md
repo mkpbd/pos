@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: browser smoke check (R2)
+
+#### Added
+- `.claude/skills/run-pos/scenarios/builder-smoke.mjs`: a 16-step page-builder check in real Chromium against the mocked backend, to run before each page-builder commit. It walks the editor: add, drag, edit, undo / redo, devices, layers, duplicate, command box, shortcuts, publish dialog. It also checks the layout the unit tests can't see: the toolbar is not on another item, and right-click menus are not cut off. Every step runs; the run fails at the end with the list of failed steps.
+
+#### Notes
+- No product code change.
+
 ### Page builder: toolbar beside the words for any item (R5)
 
 #### Changed

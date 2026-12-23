@@ -169,3 +169,11 @@ The backend tests read the stored document back through the API. They check the 
 | Browser: Ctrl+D on a section with a spacer section below | toolbar y 159–191 in the copy's top row beside its heading (before: under the copy); off the original |
 | Store-builder + storefront vitest | 2494 passed, 3 skipped (247 files) |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |
+
+## R2 (browser smoke scenario)
+
+| Check | Result |
+|---|---|
+| `builder-smoke.mjs` on the current code | 16 / 16 steps ok, about 1 min |
+| The same with the menu's `w-max` removed and the toolbar placed without item boxes (old G9–G11 behaviour), restored afterwards | 5 steps fail: `toolbar (425,90 356×32) covers text`, `menu items cut off: Duplicate Ctrl+D`, `toolbar (349,218 296×32) covers item 6 of section 1`, and others |
+| First draft | 2 steps failed, both in the scenario, not the product. `add-by-drag` read only the first section, but the drop makes a new section (the drag works). In the `?` step the body click was intercepted (the audit script had ignored that error); the step now blurs the focus instead |

@@ -42,6 +42,25 @@ single menu: Text: Baked by hand since 1998. actions
 **Look at the PNGs** (Read tool). Exit 0 means the scenario passed. Exit 1 means it failed,
 with the error and a `fail.png`. Browser console errors are printed at the end.
 
+### Page-builder smoke: run before each page-builder commit
+
+```bash
+node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
+```
+
+It takes about 1 min and runs 16 steps:
+
+1. **Layout checks that jsdom can't see:**
+   - The floating toolbar must not sit on another item: heading, text, button, after Duplicate all, and after Ctrl+D on a section.
+   - Right-click menus must show every item in full.
+2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, Style tab, the three devices, layers, the command box, the `?` sheet and the publish dialog.
+
+Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
+
+It was checked against the old bugs:
+- Without the menu's `w-max`, it fails with `menu items cut off`.
+- With the toolbar placed without the item boxes (`toolbarPosition(..., [])`), it fails 5 steps, for example `toolbar (425,90 356×32) covers text`.
+
 Environment variables:
 
 | Var | Default | Effect |
