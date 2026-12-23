@@ -29,6 +29,12 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 6. **Frontend:** `inspector/bangla-first.ts`, `bangla-first-context.ts`, `LocaleContentForm` in `inspector/inspector.tsx`, `NodeBangla`, an English mode for the shared `BanglaTranslations` box.
 7. **Backend / database:** none.
 
-### Proposed next (needs approval)
+### PB3 — Right-click menu (done)
 
-- **Right-click menu (G4):** the same actions as the mini toolbar ⋯ menu, on canvas and layers. Frontend only, plus one canvas protocol message.
+1. **Existing behavior:** right-click on the canvas did nothing useful (the browser's menu for an iframe); actions sat in the mini toolbar and its ⋯ menu, or a Layers row's ⋯.
+2. **User difficulty:** people used to design tools right-click first; on a busy section the small toolbar is easy to miss.
+3. **Root cause:** no `contextmenu` handling in the canvas or Layers.
+4. **Improvement:** right-click an item (canvas or Layers) → its actions at the pointer, Delete last; menu key / Shift+F10 from the keyboard.
+5. **Benefit:** one gesture to every action of an item, the same list in both places.
+6. **Frontend:** `node-menu.tsx` (`NodeMenuItems`, `NodeContextMenu`), `node-menu-context.ts`, `canvas-app.tsx` listener, `canvas-frame.tsx` `onContextMenu` + `menuPoint`, editor wiring, Layers row handler; mini toolbar ⋯ uses the shared items.
+7. **Backend / database:** none.

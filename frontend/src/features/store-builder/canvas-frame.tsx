@@ -55,6 +55,8 @@ export type CanvasHandle = {
   linkResult: (url: string | null) => void
   /** B10: the node whose text is being edited on the canvas (null: none). */
   editing: () => string | null
+  /** PB3: a point near the top left of the node, in window px (null: not drawn) — where its menu opens from the keyboard. */
+  menuPoint: (id: string) => { x: number; y: number } | null
   /** B10: sends the render again although nothing changed (after a refused text edit the canvas shows the old text). */
   rerender: () => void
 }
@@ -99,6 +101,8 @@ export type CanvasFrameProps = {
   onSelect: (id: string | null, gesture?: SelectGesture) => void
   onHover: (id: string | null) => void
   onKey: (key: { key: string; ctrl: boolean; shift: boolean; meta: boolean }) => void
+  /** PB3: right-click on node `id`; `at` is the point in window px. */
+  onContextMenu?: (id: string, at: { x: number; y: number }) => void
   /** The selected node's floating toolbar, placed above its rect. */
   toolbar: (rect: Rect) => ReactNode
   hoverLabel: (id: string) => string
@@ -172,7 +176,7 @@ const BEZEL = 10
 const STATUS_BAR = 24
 
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
+  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
   const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -188,9 +192,9 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const [rects, setRects] = useState<Record<string, Rect>>({})
   const rectsRef = useRef<Record<string, Rect>>({})
   const viewportRef = useRef({ w: DEVICE_WIDTHS.desktop, h: 0 })
-  const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart })
+  const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart, onContextMenu })
   useLayoutEffect(() => {
-    callbacks.current = { onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart }
+    callbacks.current = { onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart, onContextMenu }
   })
   // B10: the node whose text is being edited in the canvas (its toolbar and handles step aside).
   const [editing, setEditing] = useState<string | null>(null)
@@ -202,6 +206,15 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const framed = device !== 'desktop' && prefs.frame[device]
   const bezel = framed ? BEZEL : 0
   const scale = area.w > 0 ? Math.min(1, (area.w - 32 - 2 * bezel) / width) : 1
+  // PB3: canvas viewport px to window px (read when a menu opens).
+  const toWindow = (x: number, y: number) => {
+    const box = frameRef.current?.getBoundingClientRect()
+    return box ? { x: box.left + x * scale, y: box.top + y * scale } : { x, y }
+  }
+  const toWindowRef = useRef(toWindow)
+  useLayoutEffect(() => {
+    toWindowRef.current = toWindow
+  })
   const statusBar = framed && !(device === 'mobile' && prefs.turned) ? Math.round(STATUS_BAR * scale) : 0
   // Room above the frame (a gap, the bezel, the status bar) and below it (the bezel, a gap).
   const inset = framed ? { top: 16 + bezel + statusBar, bottom: bezel + 16 } : { top: 0, bottom: 0 }
@@ -280,6 +293,9 @@ export function CanvasFrame(props: CanvasFrameProps) {
           break
         case 'key':
           callbacks.current.onKey(message)
+          break
+        case 'context-menu':
+          if (typeof message.id === 'string' && Number.isFinite(message.x) && Number.isFinite(message.y)) callbacks.current.onContextMenu?.(message.id, toWindowRef.current(message.x, message.y))
           break
         case 'drag-files':
           // B21: the canvas tells where the files would land (null: nowhere, or they left it).
@@ -453,6 +469,12 @@ export function CanvasFrame(props: CanvasFrameProps) {
       },
       linkResult: (url) => send({ type: 'text-edit-link-result', url }),
       editing: () => editingRef.current,
+      menuPoint: (id) => {
+        const r = rectsRef.current[id]
+        if (!r) return null
+        const top = Math.max(0, Math.min(r.y, viewportRef.current.h - 1))
+        return toWindowRef.current(r.x + Math.min(16, r.w / 2), top + Math.min(16, r.h / 2))
+      },
     }),
     [scale, send],
   )

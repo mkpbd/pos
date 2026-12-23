@@ -127,6 +127,8 @@ import { EaseContext, useEase } from './easy/ease-context'
 import { easyHidesFix } from './easy/ease-store'
 import { CanvasTips } from './easy/tips'
 import { Later, LoadingBlock, onDemand } from './on-demand'
+import { NodeContextMenu, type NodeMenuState } from './node-menu'
+import { OpenNodeMenuContext, type MenuPoint } from './node-menu-context'
 
 /*
  * B23a: loaded on first use (own chunks) — dialogs, the command box, the side panels. The editor
@@ -832,6 +834,20 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     [store, canvas, insideGlobal],
   )
 
+  /* ---------------------------------------------------------------- PB3 right-click menu --- */
+  const [nodeMenu, setNodeMenu] = useState<NodeMenuState | null>(null)
+  /** Selects the node (only it) and opens its actions menu at `at`; read only: selects it. */
+  const openNodeMenu = useCallback(
+    (id: string, at: MenuPoint) => {
+      const state = store.getState()
+      if (!findNode(state.content, id)) return
+      state.select(id)
+      if (state.readOnly) return
+      setNodeMenu({ id, x: at.x, y: at.y, returnTo: document.activeElement instanceof HTMLElement ? document.activeElement : null })
+    },
+    [store, setNodeMenu],
+  )
+
   /* ---------------------------------------------------------------- B10 spacing handles ---- */
   const spacingSession = useRef<string | null>(null)
   const onSpacing = useCallback<SpacingTarget['onChange']>(
@@ -1037,6 +1053,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         return true
       }
       if (mod) return false
+      // PB3: the menu key or Shift+F10 opens the selected node's actions menu at the node.
+      if ((k === 'contextmenu' || (k === 'f10' && key.shift)) && state.selection && !several) {
+        const at = canvas.current?.menuPoint(state.selection)
+        if (at) openNodeMenu(state.selection, at)
+        return true
+      }
       if ((k === 'delete' || k === 'backspace') && several) {
         commands.requestDeleteMany(state.selectedIds)
         return true
@@ -1074,7 +1096,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       }
       return false
     },
-    [commands, store, editText, setFocusMode],
+    [commands, store, editText, setFocusMode, canvas, openNodeMenu],
   )
 
   useEffect(() => {
@@ -1086,6 +1108,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       // Arrows move focus inside menus, tabs and the layers tree; only plain page focus moves the selection.
       if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && target && target !== document.body && !target.closest('[data-canvas-keys]')) return
       if ((event.key === 'Delete' || event.key === 'Backspace' || event.key === 'Escape') && target?.closest('[role="tree"]')) return
+      // PB3: the menu key on a button or a Layers row is the browser's (a row opens its own menu).
+      if ((event.key === 'ContextMenu' || event.key === 'F10') && target && target !== document.body && !target.closest('[data-canvas-keys]')) return
       // Enter on a button, link or tree row is theirs; on the page it edits the selected text.
       if (event.key === 'Enter' && target && target !== document.body && (target.closest('button, a, [role="tree"], [role="slider"], [role="separator"]') || !target.closest('[data-canvas-keys]'))) return
       if (handleKey({ key: event.key, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey })) event.preventDefault()
@@ -1869,6 +1893,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }
 
   return (
+    <OpenNodeMenuContext value={readOnly ? null : openNodeMenu}>
     <TemplateSampleContext value={templateSample}>
     <MotionUiContext value={motionUi}>
     <EaseContext value={ease.ui}>
@@ -2087,6 +2112,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               }}
               onHover={(id) => setHover(ownerOf(id))}
               onKey={handleKey}
+              onContextMenu={(id, at) => {
+                const owner = ownerOf(id)
+                // B24c: a previewed template's sections are not on the page yet.
+                if (owner) openNodeMenu(owner, at)
+              }}
               toolbar={() => (readOnly ? null : <MiniToolbar theme={inspectorTheme} onEditText={editText} onReplacePicture={setReplaceId} />)}
               hoverLabel={labelOf}
               handleRef={canvas}
@@ -2360,10 +2390,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           }}
         />
       </Later>
+      <NodeContextMenu menu={nodeMenu} onClose={() => setNodeMenu(null)} onEditText={editText} onReplacePicture={setReplaceId} />
     </DndContext>
     </LayoutUiContext>
     </EaseContext>
     </MotionUiContext>
     </TemplateSampleContext>
+    </OpenNodeMenuContext>
   )
 }

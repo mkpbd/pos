@@ -15,4 +15,12 @@
 - New list items typed in Bangla get the same text in English; existing texts are never filled in from the other language.
 - Frontend only; no API or data change.
 
+## PB3 — Right-click menu (2026-12-23)
+
+- Right-click an item on the page or a row in Layers: its actions open at the pointer — the mini toolbar's buttons and ⋯ items in one list, Delete last (asks first).
+- The menu key or Shift+F10 opens it for the selected item.
+- Right-click selects only that item; read only (someone else editing) it only selects.
+- The mini toolbar ⋯ menu now renders the same shared item list (`node-menu.tsx`).
+- Frontend only; one additive canvas message (`context-menu`).
+
 Earlier builder phases (B1–B24d) are listed in [STORE_BUILDER_PLAN.md](../ecommerce/STORE_BUILDER_PLAN.md).

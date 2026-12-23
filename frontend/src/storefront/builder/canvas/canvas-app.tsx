@@ -698,6 +698,14 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         post({ type: 'click', id, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey, ...(item ? { item } : {}) })
       }
     }
+    // PB3: a right-click on a node opens the editor's actions menu for it (the browser's own menu
+    // stays only in the text being edited, for spelling suggestions).
+    const onContextMenu = (event: MouseEvent) => {
+      if (isEditUi(event.target)) return
+      swallow(event)
+      const id = idAt(event.target)
+      if (id) post({ type: 'context-menu', id, x: event.clientX, y: event.clientY })
+    }
     const onDoubleClick = (event: MouseEvent) => {
       if (isEditUi(event.target)) return
       swallow(event)
@@ -732,6 +740,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     document.addEventListener('click', onClick, options)
     document.addEventListener('auxclick', onClick, options)
     document.addEventListener('dblclick', onDoubleClick, options)
+    document.addEventListener('contextmenu', onContextMenu, options)
     document.addEventListener('pointerdown', swallow, options)
     document.addEventListener('mousedown', swallow, options)
     document.addEventListener('submit', swallow, options)
@@ -749,6 +758,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       document.removeEventListener('click', onClick, options)
       document.removeEventListener('auxclick', onClick, options)
       document.removeEventListener('dblclick', onDoubleClick, options)
+      document.removeEventListener('contextmenu', onContextMenu, options)
       document.removeEventListener('pointerdown', swallow, options)
       document.removeEventListener('mousedown', swallow, options)
       document.removeEventListener('submit', swallow, options)

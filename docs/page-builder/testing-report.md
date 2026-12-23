@@ -20,6 +20,26 @@ All runs on the Windows dev box. The backend ran on PostgreSQL `pos_test`, not S
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (no warnings in changed files) · 0 |
 | `vendor/bin/pint` on changed PHP | passed |
 
+## After PB2
+
+| Check | Result |
+|---|---|
+| `inspector/bangla-first.test.ts` + `inspector/bangla-first-inspector.test.tsx` (new) | 11 passed |
+| Frontend vitest: builder + storefront builder + content + translations + i18n | 1496 passed, 0 failed |
+| Full frontend vitest | 4565 passed, 3 skipped, 0 failed (591 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+## After PB3
+
+| Check | Result |
+|---|---|
+| `pb3-node-menu.test.tsx` (new): canvas right-click selects only that item and lists its actions with Delete last; Delete asks first; Duplicate adds a copy; Esc closes; a section shows Save as template; a Layers row opens the same menu; Show until… opens its panel; the menu key opens the menu of the selection | 5 passed |
+| `canvas.test.tsx` (extended): `context-menu` is read as a canvas message; right-click on a node posts it and blocks the browser menu; outside nodes nothing is sent; menu key and Shift+F10 (not F10 alone) reach the editor | 25 passed (file) |
+| Full frontend vitest (mini toolbar ⋯, Layers and Show on / Show until suites included) | 4571 passed, 3 skipped, 0 failed (592 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (no warnings in changed files) · 0 |
+
+Not checked in a real browser: the menu's position over the scaled canvas, and the browser's own handling of the menu key inside the iframe.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

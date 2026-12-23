@@ -46,6 +46,8 @@ describe('builder canvas protocol', () => {
     expect(readParentMessage(message(envelope({ type: 'ready' })), ORIGIN, window)).toBeNull()
     expect(readCanvasMessage(message(envelope({ type: 'click', id: 'e_x' })), ORIGIN, window)).toEqual({ type: 'click', id: 'e_x', source: BUILDER_SOURCE, v: PROTOCOL_VERSION })
     expect(readCanvasMessage(message(render), ORIGIN, window)).toBeNull()
+    // PB3: the right-click message is a canvas message.
+    expect(readCanvasMessage(message(envelope({ type: 'context-menu', id: 'e_x', x: 4, y: 8 })), ORIGIN, window)).toMatchObject({ type: 'context-menu', id: 'e_x', x: 4, y: 8 })
   })
 
   it('hands only the editor shortcuts to the editor', () => {
@@ -67,6 +69,10 @@ describe('builder canvas protocol', () => {
     expect(isEditorShortcut({ key: 'k', ctrlKey: false, metaKey: false })).toBe(false)
     expect(isEditorShortcut({ key: '?', ctrlKey: false, metaKey: false })).toBe(true)
     expect(isEditorShortcut({ key: '?', ctrlKey: true, metaKey: false })).toBe(false)
+    // PB3: the menu key and Shift+F10 (not F10 alone).
+    expect(isEditorShortcut({ key: 'ContextMenu', ctrlKey: false, metaKey: false })).toBe(true)
+    expect(isEditorShortcut({ key: 'F10', ctrlKey: false, metaKey: false, shiftKey: true })).toBe(true)
+    expect(isEditorShortcut({ key: 'F10', ctrlKey: false, metaKey: false })).toBe(false)
   })
 
   it('cleans unsaved rich text before drawing it', () => {
@@ -132,6 +138,31 @@ describe('builder canvas app', () => {
     // Editor shortcuts typed inside the canvas go to the editor.
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
     expect(posted.at(-1)).toMatchObject({ type: 'key', key: 'z', ctrl: true })
+  })
+
+  it('PB3: a right-click on a node asks the editor for its menu (no browser menu); the menu key reaches the editor', async () => {
+    const { posted, send } = mount()
+    send({ type: 'init', bootstrap: bootstrapFixture(), locale: 'en' })
+    send(frame())
+    const heading = await screen.findByRole('heading', { name: 'Made fresh every morning' })
+
+    const right = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 70 })
+    heading.dispatchEvent(right)
+    expect(right.defaultPrevented).toBe(true)
+    expect(posted.at(-1)).toEqual(expect.objectContaining({ type: 'context-menu', id: 'e_heading', x: 40, y: 70 }))
+
+    // Outside any node: no browser menu and nothing sent.
+    const count = posted.length
+    const outside = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    document.body.dispatchEvent(outside)
+    expect(outside.defaultPrevented).toBe(true)
+    expect(posted.length).toBe(count)
+
+    const menuKey = new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(menuKey)
+    expect(posted.at(-1)).toMatchObject({ type: 'key', key: 'ContextMenu' })
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+    expect(posted.at(-1)).toMatchObject({ type: 'key', key: 'F10', shift: true })
   })
 
   it('B12: clicks carry the modifier keys for multi-select; Shift never starts a text selection; Ctrl+K and ? reach the editor', async () => {

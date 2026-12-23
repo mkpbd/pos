@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: right-click menu (PB3)
+
+#### Added
+- **Right-click** an element, column or section on the page in the page builder, or its row in *Layers*, to open its actions where you clicked: edit text, replace picture, move up / down (columns: earlier / later, add a column), duplicate, the section's timeline / layouts / save as template, hide / show, *Show on* and *Show until…*, select the parent, copy / paste / styles / global section actions, and **Delete** last (it asks first, as the Delete key does).
+- The **menu key** or **Shift+F10** opens the same menu for the selected item, at the item.
+- Right-clicking selects only that item (a selection of several becomes that one item). When someone else is editing the page (read only), right-click only selects.
+
+#### Changed
+- The mini toolbar's ⋯ menu and the right-click menu share one list of items (`node-menu.tsx`), so they cannot drift apart. The ⋯ menu shows the same items as before.
+
+#### Notes
+- Frontend only; no API or data change. The page canvas sends one new message to the editor (`context-menu`, additive — protocol version stays 1). The browser's own menu still appears inside text being edited on the page (spelling suggestions).
+
 ### Page builder: Bangla first in the side panel (PB2 / B24e)
 
 #### Changed

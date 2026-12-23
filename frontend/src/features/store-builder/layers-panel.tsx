@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { DEVICE_ORDER_ROOT, ownDeviceOrder } from '@/storefront/builder/device-order'
 import type { Device, DeviceOrder, OrderDevice } from '@/storefront/builder/types'
 import { nodeLabel, nodeName, nodeSummary, useCommands, useEditorUi } from './commands'
+import { useOpenNodeMenu } from './node-menu-context'
 import { canMoveInDeviceOrder, isOrderDevice, placeInDeviceOrder, resetDeviceOrder } from './device-order-edit'
 import { canMoveGroup, moveLabels } from './group-ops'
 import type { Dragged, LayerPosition } from './drop-targets'
@@ -157,6 +158,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({ id: `layer-drag:${node.id}`, data: { dragged }, disabled: dragged === null })
   const { setNodeRef: setDropRef } = useDroppable({ id: `layer:${node.id}`, data: { nodeId: node.id, kind } })
   const ownColumnOrder = ordering && kind === 'column' && ownDeviceOrder(order, ordering, node.id) !== null
+  const openMenu = useOpenNodeMenu()
 
   return (
     <li
@@ -184,6 +186,17 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           hidden && 'text-muted-foreground',
         )}
         style={{ paddingLeft: 4 + (info.level - 1) * INDENT }}
+        // PB3: right-click (or the menu key on the row) opens the same menu as on the canvas.
+        onContextMenu={
+          openMenu
+            ? (event) => {
+                event.preventDefault()
+                const box = event.currentTarget.getBoundingClientRect()
+                const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
+                openMenu(node.id, inside && (event.clientX !== 0 || event.clientY !== 0) ? { x: event.clientX, y: event.clientY } : { x: box.left + 24, y: box.bottom })
+              }
+            : undefined
+        }
       >
         {/* B23b: indent guides, one per ancestor level, under the ancestors' chevrons. */}
         {Array.from({ length: info.level - 1 }, (_, i) => (

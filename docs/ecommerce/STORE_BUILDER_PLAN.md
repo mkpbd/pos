@@ -746,3 +746,12 @@ Original questions:
 - **English box:** `NodeBangla` reads `BanglaFirstContext` and renders the shared `BanglaTranslations` with `language="en"` (heading "English", `lang="en"` inputs, "<field> in English" labels, the Bangla text as placeholder), folded by default.
 - **Server:** unchanged. Base texts are still required where they were; a Bangla-default shop keeps its English defaults until someone edits them (the page check's sample-text item still flags them).
 - **Tests:** `inspector/bangla-first.test.ts` (round trip, unchanged texts, null, list add / remove, clearing, problems), `inspector/bangla-first-inspector.test.tsx` (heading through the real inspector in both languages).
+
+### As built — PB3 right-click menu (2026-12-23)
+
+- **Canvas:** `canvas-app.tsx` listens for `contextmenu` (capture). Inside the text being edited the browser menu stays; elsewhere it is suppressed and, over a node, the canvas posts `{ type: 'context-menu', id, x, y }` (canvas viewport px; additive, `v` stays 1). `isEditorShortcut` also forwards the menu key and Shift+F10.
+- **Frame:** `canvas-frame.tsx` maps the point to window px (`onContextMenu(id, at)`); the handle gains `menuPoint(id)` (a point near the node's top left, for the keyboard).
+- **Editor:** `openNodeMenu(id, at)` selects only the node (`ownerOf` first, so globals and ghost template sections behave as on click) and opens `NodeContextMenu` — a controlled Radix `DropdownMenu` anchored to a fixed 0×0 span at the point. Read only: selects, no menu. `OpenNodeMenuContext` lets Layers rows open it; the menu key / Shift+F10 in `handleKey` opens it at `menuPoint`. Focus goes back to what had it unless an item opened a dialog.
+- **Items:** `NodeMenuItems` (`node-menu.tsx`) is the mini toolbar ⋯ list; `full` adds the toolbar's buttons as items (edit text, replace picture, move / duplicate, column earlier / later / add) and Delete last. *Show until…* opens `ShowUntilPanel` in a popover at the same point.
+- **Not done (YAGNI):** a group menu for several selected items (the group toolbar has those actions); a right-click menu in the phone editor.
+- **Tests:** `pb3-node-menu.test.tsx` (canvas right-click selects one and lists the actions, Delete asks, Duplicate, Esc, section items, Layers row, Show until, menu key), `canvas.test.tsx` (message read, posted on right-click, suppressed outside nodes, keys forwarded).

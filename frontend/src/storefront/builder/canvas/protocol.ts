@@ -251,6 +251,11 @@ export type CanvasMessage =
   | { type: 'open-part'; part: ChromePart }
   /** B24c (additive, v stays 1): double-click on a slide / tile of a hero slider or banner grid `id` — open the banner form of `banner_id`. */
   | { type: 'banner-edit'; id: string; banner_id: string }
+  /**
+   * PB3 (additive, v stays 1): right-click on node `id` at (`x`, `y`) — canvas viewport CSS px.
+   * The editor selects the node and opens its actions menu there.
+   */
+  | { type: 'context-menu'; id: string; x: number; y: number }
 
 /** B24b: the store parts drawn around a page. */
 export type ChromePart = 'header' | 'footer'
@@ -297,7 +302,7 @@ export function envelope<M extends ParentMessage | CanvasMessage>(message: M): M
 }
 
 const PARENT_TYPES = new Set(['init', 'render', 'scroll-to', 'scroll-by', 'theme', 'play-motion', 'preview-motion', 'preview-scroll', 'edit-text', 'end-text-edit', 'set-locale', 'text-edit-link-result', 'preview-as', 'page-context', 'touch-targets', 'preview-dark', 'chrome'])
-const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets', 'open-part', 'banner-edit'])
+const CANVAS_TYPES = new Set(['ready', 'rects', 'click', 'hover', 'key', 'text-edit-start', 'text-edit-commit', 'text-edit-cancel', 'text-edit-link', 'image-drop', 'image-replace', 'drag-files', 'drop-files', 'small-targets', 'open-part', 'banner-edit', 'context-menu'])
 
 function accepted(event: MessageEvent, origin: string, from: MessageEventSource | null | undefined, types: Set<string>): boolean {
   if (event.origin !== origin) return false
@@ -352,11 +357,13 @@ export function readPreviewProduct(value: unknown): string | null {
 }
 
 /** Shortcut keys the canvas hands to the editor (so they work while focus is in the iframe). */
-export function isEditorShortcut(event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean }): boolean {
+export function isEditorShortcut(event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean; shiftKey?: boolean }): boolean {
   const mod = event.ctrlKey || event.metaKey
   const key = event.key.toLowerCase()
   // B9: c / v (copy and paste nodes) too, so they work while focus is in the canvas. B12: k (the command box). B24c: \ (the focus key).
   if (mod && ['z', 'y', 'd', 'c', 'v', 'k', '\\'].includes(key)) return true
   // B12: `?` opens the shortcut sheet (typed with Shift on most layouts, so Shift is not checked). B16: `c` comments on the selection.
+  // PB3: the menu key and Shift+F10 open the selected node's actions menu.
+  if (!mod && !event.altKey && (key === 'contextmenu' || (key === 'f10' && event.shiftKey === true))) return true
   return !mod && !event.altKey && ['delete', 'backspace', 'escape', 'arrowup', 'arrowdown', '?', 'c'].includes(key)
 }

@@ -1,18 +1,18 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { BUILDER_LIMITS } from '@/storefront/builder/registry'
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpLeftIcon, BookmarkPlusIcon, ChartGanttIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, LayoutDashboardIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, PlusIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, PlusIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Element, Section } from '@/storefront/builder/types'
-import { ShowOnMenuItems, ShowUntilPanel } from './easy/show-on'
+import { ShowUntilPanel } from './easy/show-on'
 import { nodeLabel, nodeName, useCommands, useEditorUi } from './commands'
 import type { Dragged } from './drop-targets'
 import { globalRefOf } from './global-sections'
-import { NodeClipboardItems } from './clipboard-menu'
+import { NodeMenuItems } from './node-menu'
 import { firstInlineField } from './inline-edit'
 import { QuickBar, type QuickTheme } from './quick-bar'
 import { QUICK_TEXT_TYPES, setNodeStyleValue } from './quick-style'
@@ -23,9 +23,6 @@ import { notSiblingsReason, siblingGroup } from './selection'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
 import { findNode, setNode } from './tree'
 import { dropTargetOf } from './media-upload'
-import { useMotionUi } from './timeline/motion-ui'
-import { useLayoutUi } from './building/layout-ui'
-import { hasLayoutVariants } from './building/layout-variants'
 
 /** B23b: the mini toolbar's buttons, on the builder accent (24 px+ targets, one focus ring). */
 export const MINI_BUTTON = 'flex size-7 shrink-0 items-center justify-center rounded-md text-builder-accent-foreground outline-none hover:bg-builder-accent-foreground/15 focus-visible:ring-3 focus-visible:ring-builder-accent-foreground/60 disabled:opacity-40 aria-disabled:opacity-40 aria-pressed:bg-builder-accent-foreground/25 [&_svg]:size-3.5'
@@ -63,8 +60,6 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const device = useEditor((s) => s.device)
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
-  const motionUi = useMotionUi()
-  const layoutUi = useLayoutUi()
   const info = findNode(content, selection)
   const dragged: Dragged | null = info && info.kind !== 'column' ? { kind: 'node', id: info.node.id, type: info.node.type } : null
   const { attributes, listeners, setNodeRef } = useDraggable({ id: `canvas-drag:${selection ?? ''}`, data: { dragged }, disabled: dragged === null })
@@ -73,19 +68,13 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const openingUntil = useRef(false)
   if (!info) return null
   const id = info.node.id
-  const hidden = (info.node as { hidden?: boolean }).hidden === true
   const label = nodeLabel(info.node, registry)
   const siblings = info.kind === 'section' ? content.sections.length : info.kind === 'element' ? ((findNode(content, info.parentId)?.node as { elements?: unknown[] } | undefined)?.elements?.length ?? 1) : 1
-  const parentLabel = info.parentId ? nodeLabel(findNode(content, info.parentId)!.node as Section, registry).toLowerCase() : null
   const name = nodeName(info.node, registry, globals)
   const ref = globalRefOf(info.node)
   const moves = moveLabels(content, device, [id])
   const canUp = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0
   const canDown = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1
-
-  const timeline = info.kind === 'section' && !ref ? motionUi : null
-  const layouts = info.kind === 'section' && !ref && hasLayoutVariants(info.node as Section) ? layoutUi : null
-  const saveTemplate = info.kind === 'section' ? commands.requestSaveTemplate : undefined
   const shown = info.kind !== 'column' ? (info.node as Section | Element) : null
   // A column: add one after it or delete it (with everything in it) right from the bar.
   const columnRow = info.kind === 'column' && info.parentId ? ((findNode(content, info.parentId)?.node ?? null) as { id: string; columns: unknown[] } | null) : null
@@ -182,50 +171,13 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
             event.preventDefault()
           }}
         >
-          {info.kind !== 'column' && (
-            <>
-              {/* B18: the section's motion timeline. */}
-              {timeline && (
-                <DropdownMenuItem onSelect={() => timeline.openTimeline(id)}>
-                  <ChartGanttIcon /> {t('builderEditor.mini.timeline')}
-                </DropdownMenuItem>
-              )}
-              {/* B21: other arrangements of the same content. */}
-              {layouts && (
-                <DropdownMenuItem onSelect={() => layouts.openLayouts(id)}>
-                  <LayoutDashboardIcon /> {t('builderEditor.mini.layouts')}
-                </DropdownMenuItem>
-              )}
-              {saveTemplate && (
-                <DropdownMenuItem onSelect={() => saveTemplate(id)}>
-                  <BookmarkPlusIcon /> {t('builderEditor.layers.saveTemplate')}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onSelect={() => commands.toggleHidden(id)}>
-                {hidden ? <EyeIcon /> : <EyeOffIcon />} {hidden ? t('builderEditor.mini.show') : t('builderEditor.mini.hide')}
-              </DropdownMenuItem>
-            </>
-          )}
-          {shown && (
-            <>
-              <DropdownMenuSeparator />
-              <ShowOnMenuItems
-                node={shown}
-                onChange={(next) => changeShown(next)}
-                onOpenUntil={() => {
-                  openingUntil.current = true
-                  setUntilFor(id)
-                }}
-              />
-            </>
-          )}
-          {parentLabel && (
-            <DropdownMenuItem onSelect={() => commands.selectParent(id)}>
-              <ArrowUpLeftIcon /> {t('builderEditor.mini.selectParent', { parent: parentLabel })}
-            </DropdownMenuItem>
-          )}
-          {(info.kind !== 'column' || parentLabel) && <DropdownMenuSeparator />}
-          <NodeClipboardItems id={id} kind={info.kind} />
+          <NodeMenuItems
+            id={id}
+            onOpenUntil={() => {
+              openingUntil.current = true
+              setUntilFor(id)
+            }}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
