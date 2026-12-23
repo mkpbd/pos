@@ -48,10 +48,10 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1.5 min and runs 24 steps:
+It takes about 1.5 min and runs 25 steps:
 
 1. **Layout checks that jsdom can't see:**
-   - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, after Duplicate all, after Ctrl+D on a section, and a new Image (empty, then with a tall picture).
+   - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, the text format bar, after Duplicate all, after Ctrl+D on a section, and a new Image (empty, then with a tall picture).
    - Right-click menus must show every item in full.
 2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Style tab, the three devices, layers, the command box, the `?` sheet and the publish dialog.
 3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
@@ -62,6 +62,7 @@ It was checked against the old bugs:
 - Without the menu's `w-max`, it fails with `menu items cut off`.
 - With the toolbar placed without the item boxes (`toolbarPosition(..., [])`), it fails 5 steps, for example `toolbar (425,90 356×32) covers text`.
 - With a mock restore that leaves the draft as it was, it fails `version-history`.
+- With the format bar always above on the left (before R10), it fails `format bar (425,67) covers heading`.
 - Without R7's own-corner spot, it fails the tablet, mobile and long-heading steps, for example `toolbar (439,98 356×32) covers text`.
 
 Environment variables:

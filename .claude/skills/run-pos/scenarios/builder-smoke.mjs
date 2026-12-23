@@ -102,6 +102,28 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await expect(canvas.getByRole('heading', { name: HEADING, exact: true })).toBeVisible()
   })
 
+  await step('format-bar', async () => {
+    await text().dblclick()
+    await expect(canvas.locator('[contenteditable="true"]')).toHaveCount(1)
+    // R10 (G18): the format bar sits clear of the heading's words and the button.
+    await page.waitForTimeout(300)
+    const fbar = await canvas.getByTestId('canvas-format-bar').boundingBox()
+    if (!fbar) throw new Error('no format bar')
+    for (const [name, locator] of Object.entries({ heading: heading(), button: button() })) {
+      const box = await locator.evaluate((el) => {
+        const r = document.createRange()
+        r.selectNodeContents(el)
+        const k = el.tagName === 'A' || el.querySelector('a') ? el.getBoundingClientRect() : r.getBoundingClientRect()
+        return { x: k.x, y: k.y, width: k.width, height: k.height }
+      })
+      const frame = await page.getByTestId('builder-canvas').boundingBox()
+      const scale = frame.width / (await canvas.locator('html').evaluate(() => window.innerWidth))
+      const onPage = { x: frame.x + box.x * scale, y: frame.y + box.y * scale, width: box.width * scale, height: box.height * scale }
+      if (fbar && overlaps(fbar, onPage)) throw new Error(`format bar (${Math.round(fbar.x)},${Math.round(fbar.y)}) covers ${name}`)
+    }
+    await page.keyboard.press('Escape') // nothing typed: no change
+  })
+
   // Right-click menus (PB3, PB9) and Duplicate all.
   await step('menu-single', async () => {
     await text().click({ button: 'right' })

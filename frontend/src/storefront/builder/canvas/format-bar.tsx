@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { BoldIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, RemoveFormattingIcon, type LucideIcon } from 'lucide-react'
+import { inkOf } from './ink'
+import type { Rect } from './protocol'
 import { formatState, type FormatCommand } from './text-edit'
 
 /*
@@ -20,9 +22,54 @@ const BUTTONS: readonly Button[] = [
 ]
 
 const BAR_HEIGHT = 40
+const GAP = 8
+const EDGE = 4
+
+/**
+ * R10: where the bar goes (viewport pixels) for the edited text at `box`: above it on the left,
+ * above on the right, below on the left, below on the right — the first that hides the least of
+ * the other items (`items`: what each draws, as shares of each item), of those that fit on screen.
+ * The right-hand spot sits beside a heading's words above a text; none fits → above, kept on screen.
+ */
+export function formatBarSpot(box: Rect, items: readonly Rect[], view: { w: number; h: number }, width: number) {
+  const clampLeft = (left: number) => Math.max(EDGE, Math.min(left, view.w - width - EDGE))
+  const above = box.y - BAR_HEIGHT - GAP
+  const below = box.y + box.h + GAP
+  const lefts = [...new Set([clampLeft(box.x), clampLeft(box.x + box.w - width)])]
+  const spots = [
+    ...(above >= EDGE ? lefts.map((left) => ({ top: above, left })) : []),
+    ...(below + BAR_HEIGHT <= view.h - EDGE ? lefts.map((left) => ({ top: below, left })) : []),
+  ]
+  const covered = (at: { top: number; left: number }) =>
+    items.reduce((sum, r) => {
+      const dx = Math.min(at.left + width, r.x + r.w) - Math.max(at.left, r.x)
+      const dy = Math.min(at.top + BAR_HEIGHT, r.y + r.h) - Math.max(at.top, r.y)
+      return dx > 0 && dy > 0 ? sum + (dx * dy) / (r.w * r.h) : sum
+    }, 0)
+  let best: { top: number; left: number } | null = null
+  let least = Infinity
+  for (const spot of spots) {
+    const hidden = covered(spot)
+    if (hidden < least - 0.001) [best, least] = [spot, hidden]
+  }
+  return best ?? { top: Math.max(EDGE, Math.min(above >= EDGE ? above : below, view.h - BAR_HEIGHT - EDGE)), left: lefts[0]! }
+}
+
+/** The page's items other than the edited one (and what holds it), as what each draws. */
+function otherItems(target: HTMLElement): Rect[] {
+  const doc = target.ownerDocument
+  const own = target.closest('[data-b]')
+  return Array.from(doc.querySelectorAll<HTMLElement>('[data-b]'))
+    .filter((el) => !el.querySelector('[data-b]') && el !== own && !el.contains(target) && !(own?.contains(el) ?? false))
+    .flatMap((el) => {
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0 || r.bottom < 0 || r.top > window.innerHeight) return []
+      return [inkOf(el, r) ?? { x: r.x, y: r.y, w: r.width, h: r.height }]
+    })
+}
 
 type Props = {
-  /** The element being edited (the bar sits above it, or below near the top of the canvas). */
+  /** The element being edited (the bar sits above or below it, where it hides the least: R10). */
   target: HTMLElement
   onCommand: (command: FormatCommand) => void
   onLink: () => void
@@ -30,13 +77,14 @@ type Props = {
 
 export function FormatBar({ target, onCommand, onLink }: Props) {
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Record<string, boolean>>({})
 
   useLayoutEffect(() => {
     const place = () => {
       const rect = target.getBoundingClientRect()
-      const top = rect.top - BAR_HEIGHT - 8 >= 4 ? rect.top - BAR_HEIGHT - 8 : rect.bottom + 8
-      setPosition({ top: Math.max(4, Math.min(top, window.innerHeight - BAR_HEIGHT - 4)), left: Math.max(4, Math.min(rect.left, window.innerWidth - 260)) })
+      const box = { x: rect.left, y: rect.top, w: rect.width, h: rect.height }
+      setPosition(formatBarSpot(box, otherItems(target), { w: window.innerWidth, h: window.innerHeight }, bar.current?.offsetWidth || 230))
     }
     place()
     window.addEventListener('scroll', place, { passive: true })
@@ -62,6 +110,7 @@ export function FormatBar({ target, onCommand, onLink }: Props) {
 
   return (
     <div
+      ref={bar}
       role="toolbar"
       aria-label="Text format"
       data-b-format-bar=""

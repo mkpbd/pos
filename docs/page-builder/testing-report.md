@@ -274,3 +274,17 @@ No product code changed in round 4. First-pass script misses, re-checked with ta
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront vitest | 2500 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+## R10 (format bar placement, G18)
+
+| Check | Result |
+|---|---|
+| `format-bar.test.ts` (new, 5 tests) | nothing around → above left; heading words on the left → above right `{16, 644}`; words across and the button below left → below right `{90, 644}`; no room above → below; neither fits → kept on screen; never past the right edge |
+| `builder-smoke.mjs`, new step `format-bar` (double-click the text under the heading, bar clear of the heading's words and the button) | 25 / 25 ok |
+| Same with the old `format-bar.tsx`, restored afterwards | fails: `format bar (425,67) covers heading` |
+| Screenshots | desktop: above, right of "Fresh sweets every morning"; mobile: below, right of "Order now" |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2505 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+First version of the smoke check sat in the `edit-on-page-esc` step and passed against the old code: by then earlier steps had put a divider between the heading and the text. It now runs on the untouched page.

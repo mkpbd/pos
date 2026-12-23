@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: text format bar stays off the item above (R10)
+
+#### Changed
+- Editing a text right on the page, its small format bar (bold, italic, link, lists) sat above it on the left and covered the heading above. It now tries above on the left, above on the right, below on the left and below on the right, and takes the first that hides the least of the other items, counting what they draw (a heading's words, not its full-width box). On a computer screen it usually sits above, right of the heading's words; on a phone, beside the button below.
+
+#### Notes
+- Frontend only; no API or saved-page change. The page-builder smoke scenario checks it.
+
 ### Web orders: back to pending, cancel from the list, delete test orders for good (WO1)
 
 #### Added
