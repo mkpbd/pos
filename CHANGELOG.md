@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: toolbar at the canvas's top edge (R7)
+
+#### Changed
+- With an item at the top edge of the canvas selected (the page's first heading, or any item scrolled to the top), the floating toolbar went below it and covered the next item whenever the item's words filled its top row: a long heading, or the normal heading on tablet and mobile. It now sits in the item's own top-right corner, over the end of its first line, instead. The item is outlined and its text is in the properties panel.
+- That spot is used only when there is no room above, below hides part of another item, there is no room beside the item's words, the item is taller than the toolbar, and the corner hides clearly less of the other items. Otherwise nothing changes.
+
+#### Notes
+- Frontend only; no API or saved-page change. The page-builder smoke scenario now checks the top heading's toolbar on tablet, on mobile and with a long heading.
+
 ### Products and Catalog: product counts, deletes explained up front, Archive selected, stock alerts
 
 #### Added

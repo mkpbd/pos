@@ -83,6 +83,24 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await button().click()
     await toolbarClearOf({ heading: heading(), text: text() })
   })
+  // R7 (G14): the top heading's words fill its top row (narrower frame, or a long heading).
+  for (const device of ['Tablet', 'Mobile']) {
+    await step(`toolbar-heading-${device.toLowerCase()}`, async () => {
+      await page.getByRole('button', { name: new RegExp(device) }).first().click()
+      await page.waitForTimeout(600)
+      await heading().click()
+      await toolbarClearOf({ text: text(), button: button() })
+    })
+  }
+  await page.getByRole('button', { name: /Desktop/ }).first().click()
+  await step('toolbar-long-heading', async () => {
+    await heading().click()
+    const field = page.getByRole('textbox', { name: 'Heading text' }).first()
+    await field.fill(`${HEADING}, baked by hand with ghee, jaggery and cardamom from our own kitchen in Old Dhaka since nineteen ninety-eight`)
+    await toolbarClearOf({ text: text(), button: button() })
+    await field.fill(HEADING)
+    await expect(canvas.getByRole('heading', { name: HEADING, exact: true })).toBeVisible()
+  })
 
   // Right-click menus (PB3, PB9) and Duplicate all.
   await step('menu-single', async () => {

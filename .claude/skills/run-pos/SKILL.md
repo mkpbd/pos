@@ -48,10 +48,10 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1.5 min and runs 19 steps:
+It takes about 1.5 min and runs 22 steps:
 
 1. **Layout checks that jsdom can't see:**
-   - The floating toolbar must not sit on another item: heading, text, button, after Duplicate all, after Ctrl+D on a section, and a new Image (empty, then with a tall picture).
+   - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, after Duplicate all, after Ctrl+D on a section, and a new Image (empty, then with a tall picture).
    - Right-click menus must show every item in full.
 2. **The editor walk:** library search, add by click, add by drag, inspector edit, undo / redo, Style tab, the three devices, layers, the command box, the `?` sheet and the publish dialog.
 3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), then open the page list (`/admin/storefront/pages`).
@@ -61,6 +61,7 @@ Every step runs even when an earlier one failed. The output has one `ok` / `FAIL
 It was checked against the old bugs:
 - Without the menu's `w-max`, it fails with `menu items cut off`.
 - With the toolbar placed without the item boxes (`toolbarPosition(..., [])`), it fails 5 steps, for example `toolbar (425,90 356×32) covers text`.
+- Without R7's own-corner spot, it fails the tablet, mobile and long-heading steps, for example `toolbar (439,98 356×32) covers text`.
 
 Environment variables:
 

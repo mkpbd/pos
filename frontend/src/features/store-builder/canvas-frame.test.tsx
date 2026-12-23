@@ -229,11 +229,19 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(top.heading, 1, area, 300, leafRects(top, half))).toEqual({ left: 666, top: 2 })
   })
 
-  it('R1: never over the selected item’s own words — no room right of them, it goes below as before', () => {
+  it('R7: no room right of the words — over the heading’s own top-right corner, not the text under it', () => {
     const narrow = { w: 900, h: 800 }
     const long = { ...words, heading: { x: 100, y: 4, w: 790, h: 40 } }
-    expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top, long))).toEqual({ left: 100, top: 50 })
-    expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top))).toEqual({ left: 100, top: 50 })
+    expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top, long))).toEqual({ left: 598, top: 2 })
+    expect(toolbarPosition(top.heading, 1, narrow, 300, leafRects(top))).toEqual({ left: 598, top: 2 })
+  })
+
+  it('R7: below as before for an item shorter than the toolbar, or when the corner hides about as much', () => {
+    const short = { ...top, heading: { x: 100, y: 0, w: 800, h: 36 } }
+    expect(toolbarPosition(short.heading, 1, { w: 900, h: 800 }, 300, leafRects(short))).toEqual({ left: 100, top: 38 })
+    // A badge in the top-right margin, right beside the heading: the corner hides it as much as below hides the text.
+    const badge = { ...top, badge: { x: 610, y: 0, w: 300, h: 30 }, heading: { x: 100, y: 0, w: 800, h: 48 } }
+    expect(toolbarPosition(badge.heading, 1, { w: 1200, h: 800 }, 300, [badge.badge, top.text, top.button])).toEqual({ left: 100, top: 50 })
   })
 
   it('R5: the text under the heading gets the spot right of its words — above hides the heading, below the button', () => {

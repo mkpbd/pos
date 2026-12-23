@@ -229,3 +229,15 @@ The backend tests read the stored document back through the API. They check the 
 | Console errors | only the expected 409, 422 and offline ones |
 
 No product code changed in round 3.
+
+## R7 (toolbar at the canvas's top edge, G14)
+
+| Check | Result |
+|---|---|
+| `canvas-frame.test.tsx` | 31 passed. The R1 test "no room right of the words → below" now expects the heading's own top-right corner `{598, 2}`. New: an item shorter than toolbar + 4 px, or a corner that hides a badge as much as below hides the text, → below as before |
+| `builder-smoke.mjs`, 3 new steps (top heading on tablet, on mobile, long heading on desktop) | 22 / 22 ok |
+| Same with R7 switched off, restored afterwards | fails the 3 new steps, e.g. `toolbar (439,98 356×32) covers text` |
+| Screenshots | tablet: over "rning"; long heading: over ", baked by hand with"; mobile: over the first line "Fresh sweets every" (the toolbar is as wide as the phone). Text and button clear in all three |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2499 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |

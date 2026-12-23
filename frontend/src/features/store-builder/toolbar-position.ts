@@ -39,6 +39,10 @@ export function leafRects(rects: Record<string, Box>, ink: Record<string, Box> =
  *   item's words, canvas pixels) shows no words of the node there, the node is taller than the
  *   toolbar and holds it across, and it hides less than half as much of the others. Over a
  *   picture, never over words; without `words` (an older canvas) never over the node.
+ * - R7: no room above (the canvas's top edge), below hides part of the next item and there is no
+ *   room beside the words (they fill the top row) — it sits in the node's own top-right corner, over
+ *   its words, when the node is taller than the toolbar and that hides less than half as much of the
+ *   others. The selected node is outlined and its text is in the inspector; the next item is not.
  * Items holding the node never count; the node's own content only decides whether the corner is free.
  */
 export function toolbarPosition(node: Box, scale: number, area: { w: number; h: number }, toolbarWidth: number, items: readonly Box[] = [], words?: readonly Box[]) {
@@ -95,6 +99,10 @@ export function toolbarPosition(node: Box, scale: number, area: { w: number; h: 
     if (items.length > 0) {
       const down = covered(below)
       if (down > 0 && side() < down / 2) return corner
+      // R7: no room above or beside the words (a heading whose words fill its top row, at the canvas's top edge):
+      // over the node's own top-right corner rather than the next item, if the node is taller than the toolbar.
+      const over = { left: clampLeft(x + w - toolbarWidth - 2), top: cornerTop }
+      if (down > 0 && h >= TOOLBAR_HEIGHT + 4 && covered(over) < down / 2) return over
     }
     return below
   }
