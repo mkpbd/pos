@@ -181,6 +181,9 @@ final class BuilderDocumentSchema
 
     public const SEO_DESCRIPTION_MAX = 160;
 
+    /** PB5: the longest custom canonical address. */
+    public const SEO_CANONICAL_MAX = 2048;
+
     /** @var list<array{path: string, node_id: ?string, message: string}> */
     private array $errors = [];
 
@@ -684,6 +687,10 @@ final class BuilderDocumentSchema
      * translations: {bn?: {title?, description?}}}` — pages and content pages only. Blank texts
      * are null (other texts kept as sent); the image's owner is checked by BuilderReferences.
      *
+     * PB5: `nofollow` (true: search engines don't follow the page's links) and `canonical` (the
+     * preferred address of the page: an http(s) URL or a path on the store, `/…`), each kept only
+     * when set, so pages saved before keep their exact shape.
+     *
      * @return array<string, mixed>|null
      */
     private function seo(mixed $value): ?array
@@ -733,6 +740,23 @@ final class BuilderDocumentSchema
             $noindex = false;
         }
         $result['noindex'] = $noindex;
+        $nofollow = $value['nofollow'] ?? false;
+        if (! is_bool($nofollow)) {
+            $this->error('seo.nofollow', null, 'Don\'t follow links is true or false.');
+        } elseif ($nofollow) {
+            $result['nofollow'] = true;
+        }
+        $canonical = $value['canonical'] ?? null;
+        if (is_string($canonical) && trim($canonical) !== '') {
+            $canonical = trim($canonical);
+            if (self::canonicalAddress($canonical)) {
+                $result['canonical'] = $canonical;
+            } else {
+                $this->error('seo.canonical', null, 'Enter a full web address (https://…) or a path on your shop (/p/…), at most '.self::SEO_CANONICAL_MAX.' characters.');
+            }
+        } elseif ($canonical !== null && ! is_string($canonical)) {
+            $this->error('seo.canonical', null, 'The preferred address must be text.');
+        }
 
         $translations = [];
         $raw = $value['translations'] ?? null;
@@ -758,6 +782,20 @@ final class BuilderDocumentSchema
         $result['translations'] = $translations;
 
         return $result;
+    }
+
+    /** PB5: an http(s) URL with a host, or a path on the store (`/…`, not `//…`); no spaces or control characters. */
+    public static function canonicalAddress(string $value): bool
+    {
+        if (mb_strlen($value) > self::SEO_CANONICAL_MAX || preg_match('/[\s\x00-\x1F\x7F]/u', $value) === 1) {
+            return false;
+        }
+        if (str_starts_with($value, '/')) {
+            return ! str_starts_with($value, '//') && ! str_starts_with($value, '/\\');
+        }
+        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true) && filter_var($value, FILTER_VALIDATE_URL) !== false && is_string(parse_url($value, PHP_URL_HOST));
     }
 
     /**

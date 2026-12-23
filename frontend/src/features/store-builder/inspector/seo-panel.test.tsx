@@ -55,9 +55,9 @@ function setup(options: { content?: BuilderContent; locales?: string[]; kind?: I
 
 describe('Search & sharing model', () => {
   it('reads and writes the server shape: blank texts null, translations always present, nothing set = no seo', () => {
-    expect(readSeo({})).toEqual({ title: '', description: '', image: null, noindex: false, bnTitle: '', bnDescription: '' })
+    expect(readSeo({})).toEqual({ title: '', description: '', image: null, noindex: false, nofollow: false, canonical: '', bnTitle: '', bnDescription: '' })
     expect(toSeo(readSeo({}))).toBeNull()
-    expect(toSeo({ title: 'Eid', description: '  ', image: UUID, noindex: true, bnTitle: 'ঈদ', bnDescription: '' })).toEqual({
+    expect(toSeo({ title: 'Eid', description: '  ', image: UUID, noindex: true, nofollow: false, canonical: ' ', bnTitle: 'ঈদ', bnDescription: '' })).toEqual({
       title: 'Eid', description: null, image: { media_id: UUID }, noindex: true, translations: { bn: { title: 'ঈদ' } },
     })
     expect(toSeo({ ...readSeo({}), noindex: true })).toEqual({ title: null, description: null, image: null, noindex: true, translations: {} })
@@ -65,8 +65,17 @@ describe('Search & sharing model', () => {
     expect(readSeo({ seo })).toMatchObject({ title: 'T', description: '', bnDescription: 'বিবরণ' })
   })
 
+  it('PB5: nofollow and the preferred address are stored only when set, in the server key order', () => {
+    const seo = toSeo({ ...readSeo({}), nofollow: true, canonical: '  https://brand.example/eid  ' })
+    expect(seo).toEqual({ title: null, description: null, image: null, noindex: false, nofollow: true, canonical: 'https://brand.example/eid', translations: {} })
+    expect(Object.keys(seo!)).toEqual(['title', 'description', 'image', 'noindex', 'nofollow', 'canonical', 'translations'])
+    expect(readSeo({ seo })).toMatchObject({ nofollow: true, canonical: 'https://brand.example/eid' })
+    expect(Object.keys(toSeo({ ...readSeo({}), title: 'A' })!)).toEqual(['title', 'description', 'image', 'noindex', 'translations'])
+    expect(toSeo({ ...readSeo({}), canonical: '/p/eid' })).toMatchObject({ canonical: '/p/eid' })
+  })
+
   it('withSeo sets seo after schema_version, removes it on null and keeps the same object when nothing changes', () => {
-    const seo = toSeo({ title: 'A', description: '', image: null, noindex: false, bnTitle: '', bnDescription: '' })
+    const seo = toSeo({ title: 'A', description: '', image: null, noindex: false, nofollow: false, canonical: '', bnTitle: '', bnDescription: '' })
     const next = withSeo(EMPTY, seo)
     expect(Object.keys(next)).toEqual(['schema_version', 'seo', 'sections'])
     expect(withSeo(next, { ...seo })).toBe(next)
@@ -147,6 +156,32 @@ describe('Page settings → Search & sharing', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }))
     expect(last()?.seo?.image).toBeNull()
     expect(within(screen.getByTestId('seo-social-preview')).getByText(/No picture chosen/)).toBeInTheDocument()
+  })
+
+  it('PB5: the nofollow switch and the preferred address (checked as typed; server problems shown)', async () => {
+    const { user, last } = setup()
+    await user.click(screen.getByRole('switch', { name: 'Don’t let search engines follow this page’s links' }))
+    expect(last()?.seo).toEqual({ title: null, description: null, image: null, noindex: false, nofollow: true, translations: {} })
+
+    const field = screen.getByLabelText('Preferred address (canonical)')
+    await user.type(field, 'javascript:alert(1)')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(within(screen.getByTestId('seo-panel')).getByRole('alert')).toHaveTextContent('Enter a full web address (https://…) or a path on your shop (/p/…).')
+    await user.clear(field)
+    await user.type(field, 'https://brand.example/eid')
+    expect(field).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByText('Search engines are asked to list https://brand.example/eid instead of this page.')).toBeInTheDocument()
+    expect(last()?.seo).toMatchObject({ nofollow: true, canonical: 'https://brand.example/eid' })
+    await user.clear(field)
+    await user.click(screen.getByRole('switch', { name: 'Don’t let search engines follow this page’s links' }))
+    // Nothing set any more: the seo key goes.
+    expect(last()).not.toHaveProperty('seo')
+  })
+
+  it('PB5: a server problem on the preferred address shows on the field', () => {
+    setup({ errors: [{ path: 'seo.canonical', message: 'Enter a full web address.' }] })
+    expect(screen.getByLabelText('Preferred address (canonical)')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(screen.getByTestId('seo-panel')).getByText('Enter a full web address.')).toBeInTheDocument()
   })
 
   it('shows server problems on the field', () => {

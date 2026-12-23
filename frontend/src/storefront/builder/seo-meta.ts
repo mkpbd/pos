@@ -1,6 +1,6 @@
 import type { DocumentMeta } from '../use-document-meta'
 import type { BuilderPage, RenderSeo } from './types'
-import { SEO_LIMITS } from './validate'
+import { canonicalAddress, SEO_LIMITS } from './validate'
 
 /*
  * B9 page SEO in the SPA (contract §4): the render payload's `document.seo` (the published SEO in
@@ -31,8 +31,11 @@ export function renderSeo(page: Pick<BuilderPage, 'document'> | null | undefined
     description: text(value.description, SEO_LIMITS.description) ?? null,
     image: url ? { url, alt: text(image?.alt, 300) ?? null } : null,
     noindex: value.noindex === true,
+    nofollow: value.nofollow === true,
+    canonical: canonicalAddress(value.canonical) ? value.canonical : null,
   }
 }
+
 
 /**
  * The meta of a builder page: `base` (the page's own title, description, canonical) with the page
@@ -49,5 +52,7 @@ export function withPageSeo(base: DocumentMeta, page: Pick<BuilderPage, 'documen
     meta.imageAlt = seo.image.alt ?? seo.title ?? undefined
   }
   if (seo.noindex) meta.noindex = true
+  if (seo.nofollow) meta.nofollow = true
+  if (seo.canonical) meta.preferredUrl = seo.canonical
   return meta
 }

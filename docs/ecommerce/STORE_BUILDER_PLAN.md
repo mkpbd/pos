@@ -764,3 +764,11 @@ Original questions:
 - **Audit / activity:** `storefront.builder_versions_pruned` (`old_values: {numbers, count}`, `context: {kept: 50}`), shown in the activity as "Removed N old published versions…"; theme: `storefront.theme_versions_pruned`.
 - **Measured before:** local `pos` DB 53 versions, 88 kB of content (largest document 9 versions, ~2 kB each).
 - **Tests:** `BuilderVersionRetentionPb4Test` (named and live kept, numbers not reused, review link cleared, checkpoint kept, removed id 404, activity text; long history cut at once, other documents and organizations untouched; theme).
+
+### As built — PB5 preferred address (canonical) and nofollow (2026-12-23)
+
+- **Schema:** `BuilderDocumentSchema::seo()` accepts `nofollow` (bool) and `canonical` (string), keeps each only when set; `canonicalAddress()` (≤ `SEO_CANONICAL_MAX` 2048, no whitespace / control characters, `/path` but not `//` or `/\`, or http(s) with a host) is shared by the shell. `BuilderJson::seo()` returns them before `translations` only when set.
+- **Render / shell:** `BuilderPageRenderer::seo()` adds `nofollow` and `canonical`. `StorefrontShellController` (200 pages only): canonical = the preferred address (a path made absolute), no hreflang alternates, no JSON-LD `inLanguage`; robots from `robots(noindex, nofollow)` → `noindex, nofollow` / `noindex, follow` / `nofollow`; `X-Robots-Tag` to match.
+- **SPA:** `use-document-meta.ts` (`preferredUrl`, `nofollow`, `robotsContent()`), `seo-meta.ts` (`renderSeo`, `withPageSeo`), client mirror `canonicalAddress()` in `storefront/builder/validate.ts` (normalize + problems).
+- **Panel:** `seo-panel.tsx` nofollow switch after *Hide from search engines*, `CanonicalField` (LTR URL input, inline check, server error at `seo.canonical`, note with the address); `seo-panel-model.ts` read / write.
+- **Tests:** `BuilderSeoCanonicalPb5Test` (saved shape, cleared keys, bad addresses 422, shell head and header, unchanged pages and 404), `pb5-seo-canonical.test.tsx` (helpers, head with Bangla on/off), `seo-panel.test.tsx` (model and panel).

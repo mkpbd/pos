@@ -29,4 +29,10 @@
 - Version history says so in English and Bangla; the activity log shows the removal.
 - No database change; saved copies keep their own limit of 20.
 
+## PB5 — Preferred address (canonical) and nofollow (2026-12-23)
+
+- Page SEO gains *Don't let search engines follow this page's links* and *Preferred address (canonical)* (a full address or a `/` path on the shop), checked in the panel and on the server.
+- The server-written head and the storefront's in-app head both use them; with a preferred address the page drops its language alternates.
+- No database change; older pages keep their saved shape.
+
 Earlier builder phases (B1–B24d) are listed in [STORE_BUILDER_PLAN.md](../ecommerce/STORE_BUILDER_PLAN.md).

@@ -51,6 +51,20 @@ Not checked in a real browser: the menu's position over the scaled canvas, and t
 
 An earlier backend run stopped part way (exit 4, no test output) when the session was interrupted; it was run again in full with the result above.
 
+## After PB5
+
+| Check | Result |
+|---|---|
+| `BuilderSeoCanonicalPb5Test` (new): nofollow and a trimmed preferred address are saved and returned before `translations`; off / blank leaves the keys out; a `/p/…` path is accepted; `javascript:`, `ftp:`, `//…`, `/\…`, a bare path, an address with a space and one over 2048 characters are 422 at `seo.canonical`, a non-boolean nofollow at `seo.nofollow`; the shell head has the preferred canonical (path made absolute), robots `nofollow` / `noindex, nofollow`, a matching `X-Robots-Tag`, no hreflang and no `inLanguage`; pages without the settings and a 404 are unchanged | 3 passed (81 assertions) |
+| `pb5-seo-canonical.test.tsx` (new): address check, normalize / problems, robots text, render payload, SPA head with Bangla on (canonical = preferred, no hreflang) and off; `seo-panel.test.tsx` (model read / write, switch and field, inline and server errors) | 45 passed (3 files with B9) |
+| Backend: `php artisan test --filter='Builder\|StoreBuilder\|Homepage\|Theme\|Storefront'` on `pos_test` | 873 passed, 0 failed (61 112 assertions) |
+| Full frontend vitest | 4581 passed, 3 skipped, 0 failed (594 files) |
+| `npm run typecheck` · `npm run lint` · `npm run build` · `vendor/bin/pint` | 0 · 0 (no warnings in changed files) · 0 · passed |
+
+Found while testing: the document API's `BuilderJson::seo()` rebuilt a fixed shape and dropped the new keys on save; fixed to keep them when set.
+
+Not checked in a real browser or with a search engine's URL inspection tool.
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

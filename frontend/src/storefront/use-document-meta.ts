@@ -25,10 +25,20 @@ export type DocumentMeta = {
   canonical?: string
   /** `noindex, follow` (filtered/sorted listings, search, private pages, previews). */
   noindex?: boolean
+  /** PB5: search engines don't follow the page's links (`nofollow`, with `noindex` when that is set too). */
+  nofollow?: boolean
+  /** PB5: the page's own preferred address (path or URL), used as is: no `lang`, no hreflang links. Wins over `canonical`. */
+  preferredUrl?: string
   type?: 'website' | 'product' | 'article'
 }
 
 export const ROBOTS_NOINDEX = 'noindex, follow'
+
+/** The robots meta content (null: index and follow), as the HTML shell writes it. */
+export function robotsContent(noindex: boolean, nofollow: boolean): string | null {
+  if (noindex) return nofollow ? 'noindex, nofollow' : ROBOTS_NOINDEX
+  return nofollow ? 'nofollow' : null
+}
 
 /** The page's language and the store's languages: canonical and hreflang links depend on them (ADR-011). */
 export type MetaLocale = { locale: Locale; defaultLocale: Locale; locales: readonly Locale[] }
@@ -115,13 +125,14 @@ export function applyDocumentMeta(meta: DocumentMeta, defaults: Defaults, locati
   const description = meta.description || defaults.description
   const language = defaults.language
   const base = meta.canonical ? absolute(meta.canonical) : canonicalFor(location.pathname, location.search)
-  const canonical = withLang(base, language?.locale, language?.defaultLocale)
+  const preferred = meta.preferredUrl ? absolute(meta.preferredUrl) : null
+  const canonical = preferred ?? withLang(base, language?.locale, language?.defaultLocale)
 
   document.title = title
   setMeta('name', 'description', description)
   setCanonical(canonical)
   // B23a: every page of a store opened with a phone preview link is a preview (canonical and og:url never carry the token).
-  setMeta('name', 'robots', meta.noindex || defaults.noindex || previewLinkActive() ? ROBOTS_NOINDEX : null)
+  setMeta('name', 'robots', robotsContent(meta.noindex === true || defaults.noindex || previewLinkActive(), meta.nofollow === true))
   setMeta('property', 'og:type', meta.type ?? 'website')
   setMeta('property', 'og:title', title)
   setMeta('property', 'og:description', description)
@@ -138,7 +149,8 @@ export function applyDocumentMeta(meta: DocumentMeta, defaults: Defaults, locati
   setMeta('name', 'twitter:image', image)
   setMeta('name', 'twitter:image:alt', imageAlt)
   setMeta('property', 'og:locale', language && language.locales.length > 1 ? OG_LOCALES[language.locale] : null)
-  setAlternates(base, language)
+  // PB5: a page that names another address as its own lists no language versions.
+  setAlternates(base, preferred ? undefined : language)
 }
 
 /**

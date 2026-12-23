@@ -41,6 +41,7 @@ final class BuilderJson
 
     /**
      * B9: `{title, description, image, noindex, translations}` (`{}` without translations).
+     * PB5: `nofollow` (true) and `canonical` sit before `translations`, only when set.
      *
      * @param  array<string, mixed>  $seo  normalized
      * @return array<string, mixed>
@@ -49,13 +50,22 @@ final class BuilderJson
     {
         $translations = is_array($seo['translations'] ?? null) ? $seo['translations'] : [];
 
-        return [
+        $result = [
             'title' => $seo['title'] ?? null,
             'description' => $seo['description'] ?? null,
             'image' => $seo['image'] ?? null,
             'noindex' => (bool) ($seo['noindex'] ?? false),
-            'translations' => $translations === [] ? new stdClass : $translations,
         ];
+        // PB5: only when set, so pages saved before PB5 keep their shape.
+        if (($seo['nofollow'] ?? false) === true) {
+            $result['nofollow'] = true;
+        }
+        if (is_string($seo['canonical'] ?? null) && $seo['canonical'] !== '') {
+            $result['canonical'] = $seo['canonical'];
+        }
+        $result['translations'] = $translations === [] ? new stdClass : $translations;
+
+        return $result;
     }
 
     /**

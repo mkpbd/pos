@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useMediaLookup } from '@/features/media/api'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { canonicalAddress } from '@/storefront/builder/validate'
 import { Segmented } from '../controls'
 import { ImageChooser } from './fields'
 import {
@@ -47,6 +48,8 @@ function seoErrors(problems: readonly Problem[]): Partial<Record<keyof SeoForm, 
     'seo.description': 'description',
     'seo.image': 'image',
     'seo.image.media_id': 'image',
+    'seo.nofollow': 'nofollow',
+    'seo.canonical': 'canonical',
     'seo.translations.bn.title': 'bnTitle',
     'seo.translations.bn.description': 'bnDescription',
   }
@@ -160,6 +163,40 @@ function SocialPreview({ title, description, domain, imageUrl, lang }: { title: 
   )
 }
 
+/** PB5: the preferred address; a wrong one is flagged here before the server refuses it. */
+function CanonicalField({ id, value, error, onChange }: { id: string; value: string; error?: string; onChange: (value: string) => void }) {
+  const t = useT()
+  const trimmed = value.trim()
+  const invalid = trimmed !== '' && !canonicalAddress(trimmed)
+  const message = error ?? (invalid ? t('builderInspector.seo.canonicalInvalid') : null)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{t('builderInspector.seo.canonical')}</Label>
+      <Input
+        id={id}
+        type="url"
+        inputMode="url"
+        dir="ltr"
+        spellCheck={false}
+        autoComplete="off"
+        value={value}
+        placeholder={t('builderInspector.seo.canonicalPlaceholder')}
+        aria-invalid={message ? true : undefined}
+        aria-describedby={`${id}-hint${message ? ` ${id}-error` : ''}`}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {trimmed !== '' && !invalid ? t('builderInspector.seo.canonicalNote', { address: trimmed }) : t('builderInspector.seo.canonicalHint')}
+      </p>
+      {message && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** Page settings → Search & sharing. */
 export function SeoPanel({ content, document, bangla, problems = [], onCommand }: Props) {
   const t = useT()
@@ -169,6 +206,8 @@ export function SeoPanel({ content, document, bangla, problems = [], onCommand }
   const { byId } = useMediaLookup(form.image ? [form.image] : [])
   const [chosenUrl, setChosenUrl] = useState<{ id: string; url: string } | null>(null)
   const switchId = useId()
+  const nofollowId = useId()
+  const canonicalId = useId()
 
   const set = (patch: Partial<SeoForm>, field: string) => onCommand({ type: 'set-seo', seo: toSeo({ ...form, ...patch }), coalesceKey: `seo:${field}` })
 
@@ -241,6 +280,16 @@ export function SeoPanel({ content, document, bangla, problems = [], onCommand }
         </div>
         <p id={`${switchId}-hint`} className="text-xs text-muted-foreground">{t('builderInspector.seo.noindexHint')}</p>
       </div>
+
+      {/* PB5: nofollow and the preferred (canonical) address. */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <Switch id={nofollowId} checked={form.nofollow} onCheckedChange={(nofollow) => set({ nofollow }, 'nofollow')} aria-describedby={`${nofollowId}-hint`} />
+          <Label htmlFor={nofollowId}>{t('builderInspector.seo.nofollow')}</Label>
+        </div>
+        <p id={`${nofollowId}-hint`} className="text-xs text-muted-foreground">{t('builderInspector.seo.nofollowHint')}</p>
+      </div>
+      <CanonicalField id={canonicalId} value={form.canonical} error={errors.canonical} onChange={(canonical) => set({ canonical }, 'canonical')} />
 
       <div className="flex flex-col gap-3 border-t pt-3">
         <div className="flex items-center gap-2">

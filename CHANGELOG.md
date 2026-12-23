@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: preferred address (canonical) and nofollow in page SEO (PB5)
+
+#### Added
+- *SEO* in the page side panel (home, landing pages and designed pages) has two new settings:
+  - **Don't let search engines follow this page's links** (`nofollow`). The page sends `nofollow` to search engines, or `noindex, nofollow` together with *Hide from search engines*.
+  - **Preferred address (canonical)**: a full web address (`https://…`) or a path on your shop (`/p/…`). Search engines are told that this address is the original, for example when the same content is also published elsewhere. The panel checks the address as you type.
+- Both are written by the server into the page head (and the `X-Robots-Tag` header) and kept up to date by the storefront on in-app navigation. Texts in English and Bangla.
+
+#### Notes
+- No database change. Pages saved before PB5 keep their exact shape; the two keys are stored only when set.
+- With a preferred address the page no longer lists its English / Bangla alternate addresses (they would point away from the original).
+- Error pages and previews are unchanged (always `noindex`, no custom canonical).
+
 ### Page builder: keep the newest 50 published versions (PB4)
 
 #### Changed

@@ -1739,6 +1739,22 @@ export const B9_DEFAULTS = {
 /** Maximum length of the page SEO texts (✱ translatable: `seo.translations.<lang>.title|description`). */
 export const SEO_LIMITS = { title: 70, description: 160 } as const
 
+/** PB5: the longest preferred address (backend SEO_CANONICAL_MAX). */
+export const CANONICAL_MAX = 2048
+
+/** PB5: an http(s) URL or a path on the store (`/…`, not `//…`), as the server accepts. */
+export function canonicalAddress(value: unknown): value is string {
+  // eslint-disable-next-line no-control-regex
+  if (typeof value !== 'string' || value.length === 0 || value.length > CANONICAL_MAX || /[\s\u0000-\u001f\u007f]/.test(value)) return false
+  if (value.startsWith('/')) return !value.startsWith('//') && !value.startsWith('/\\')
+  try {
+    const url = new URL(value)
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.host !== ''
+  } catch {
+    return false
+  }
+}
+
 /** Documents that carry `seo` (page and cms contexts). */
 export const SEO_CONTEXTS: readonly DocumentContext[] = ['page', 'cms']
 
@@ -1766,7 +1782,17 @@ export function normalizeSeo(value: unknown): PageSeo | null {
       if (Object.keys(out).length > 0) translations[lang] = out
     }
   }
-  return { title: text(value.title, SEO_LIMITS.title), description: text(value.description, SEO_LIMITS.description), image, noindex: value.noindex === true, translations }
+  const canonical = typeof value.canonical === 'string' ? value.canonical.trim() : ''
+  return {
+    title: text(value.title, SEO_LIMITS.title),
+    description: text(value.description, SEO_LIMITS.description),
+    image,
+    noindex: value.noindex === true,
+    // PB5: only when set (as the server keeps them).
+    ...(value.nofollow === true ? { nofollow: true as const } : {}),
+    ...(canonicalAddress(canonical) ? { canonical } : {}),
+    translations,
+  }
 }
 
 /** What the server would refuse in `seo` (paths relative to `seo`): too long, not text, a bad image, a non-boolean noindex. */
@@ -1783,6 +1809,8 @@ export function seoProblems(value: unknown): PropProblem[] {
   text('description', value.description, SEO_LIMITS.description)
   if (value.image !== undefined && value.image !== null && !(isObject(value.image) && isUuid(value.image.media_id))) problems.push({ path: 'image', code: 'invalid' })
   if (value.noindex !== undefined && typeof value.noindex !== 'boolean') problems.push({ path: 'noindex', code: 'invalid' })
+  if (value.nofollow !== undefined && typeof value.nofollow !== 'boolean') problems.push({ path: 'nofollow', code: 'invalid' })
+  if (value.canonical !== undefined && value.canonical !== null && !(typeof value.canonical === 'string' && (value.canonical.trim() === '' || canonicalAddress(value.canonical.trim())))) problems.push({ path: 'canonical', code: 'invalid' })
   if (value.translations !== undefined) {
     if (!isObject(value.translations)) problems.push({ path: 'translations', code: 'invalid' })
     else

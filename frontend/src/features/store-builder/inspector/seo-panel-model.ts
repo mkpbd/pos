@@ -22,24 +22,30 @@ export type SeoValue = {
   description: string | null
   image: { media_id: string } | null
   noindex: boolean
+  /** PB5: only when on. */
+  nofollow?: true
+  /** PB5: only when set. */
+  canonical?: string
   translations: { bn?: { title?: string; description?: string } }
 }
 
 /** The editable form of the settings (every text a string). */
-export type SeoForm = { title: string; description: string; image: string | null; noindex: boolean; bnTitle: string; bnDescription: string }
+export type SeoForm = { title: string; description: string; image: string | null; noindex: boolean; nofollow: boolean; canonical: string; bnTitle: string; bnDescription: string }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
 export function readSeo(content: Pick<BuilderContent, 'seo'> | { seo?: unknown }): SeoForm {
   const seo: unknown = (content as { seo?: unknown }).seo
-  if (!isObj(seo)) return { title: '', description: '', image: null, noindex: false, bnTitle: '', bnDescription: '' }
+  if (!isObj(seo)) return { title: '', description: '', image: null, noindex: false, nofollow: false, canonical: '', bnTitle: '', bnDescription: '' }
   const bn = isObj(seo.translations) && isObj(seo.translations.bn) ? seo.translations.bn : {}
   return {
     title: str(seo.title),
     description: str(seo.description),
     image: isObj(seo.image) && typeof seo.image.media_id === 'string' ? seo.image.media_id : null,
     noindex: seo.noindex === true,
+    nofollow: seo.nofollow === true,
+    canonical: str(seo.canonical),
     bnTitle: str(bn.title),
     bnDescription: str(bn.description),
   }
@@ -54,8 +60,10 @@ export function toSeo(form: SeoForm): SeoValue | null {
   if (form.bnDescription.trim() !== '') bn.description = form.bnDescription.slice(0, SEO_DESCRIPTION_MAX)
   const translations = Object.keys(bn).length > 0 ? { bn } : {}
   const image = form.image ? { media_id: form.image } : null
-  if (title === null && description === null && image === null && !form.noindex && Object.keys(translations).length === 0) return null
-  return { title, description, image, noindex: form.noindex, translations }
+  const canonical = form.canonical.trim()
+  if (title === null && description === null && image === null && !form.noindex && !form.nofollow && canonical === '' && Object.keys(translations).length === 0) return null
+  // Key order as the server stores it (nofollow and canonical only when set).
+  return { title, description, image, noindex: form.noindex, ...(form.nofollow ? { nofollow: true as const } : {}), ...(canonical !== '' ? { canonical } : {}), translations }
 }
 
 /** The content with `seo` set (null removes the key). Unchanged content is returned as is (no undo step). */

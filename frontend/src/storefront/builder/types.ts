@@ -1068,6 +1068,10 @@ export type PageSeo = {
   description: string | null
   image: { media_id: string } | null
   noindex: boolean
+  /** PB5: present (true) only when set. */
+  nofollow?: true
+  /** PB5: the preferred address (https URL or `/path`); present only when set. */
+  canonical?: string
   translations: Record<string, { title?: string; description?: string }>
 }
 
@@ -1168,6 +1172,9 @@ export type RenderSeo = {
   description: string | null
   image: { media_id?: string; url: string; width?: number; height?: number; alt?: string | null } | null
   noindex: boolean
+  /** PB5 (older payloads: absent = false / null). */
+  nofollow?: boolean
+  canonical?: string | null
 }
 
 export type BuilderMedia = Omit<MediaRef, 'id'>

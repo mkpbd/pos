@@ -47,7 +47,7 @@ Undo / redo, history, versions panel with restore, named checkpoints, side-by-si
 
 ## J. SEO
 
-Page title, description, OG image, `noindex`, Bangla title / description, Google / social previews (`inspector/seo-panel*.tsx`); canonical is emitted automatically (`storefront/builder/seo-meta.ts`). No custom canonical, no `nofollow`, no meta keywords (deliberately obsolete).
+Page title, description, OG image, `noindex`, Bangla title / description, Google / social previews (`inspector/seo-panel*.tsx`); canonical is emitted automatically (`storefront/builder/seo-meta.ts`). PB5 added a custom canonical (preferred address) and `nofollow`. No meta keywords (deliberately obsolete).
 
 ## K. Editing experience
 

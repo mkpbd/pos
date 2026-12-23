@@ -210,7 +210,8 @@ class BuilderPageRenderer
      * to the base text) with the image's media ref; null without settings.
      *
      * @param  array<string, array<string, mixed>>  $media
-     * @return array{title: ?string, description: ?string, image: ?array<string, mixed>, noindex: bool}|null
+     *                                                      PB5: `nofollow` and `canonical` (null = the page's own address) too.
+     * @return array{title: ?string, description: ?string, image: ?array<string, mixed>, noindex: bool, nofollow: bool, canonical: ?string}|null
      */
     private function seo(mixed $seo, array $media): ?array
     {
@@ -227,6 +228,8 @@ class BuilderPageRenderer
             'description' => Translations::value($translations, 'description', $locale, $seo['description'] ?? null),
             'image' => $image,
             'noindex' => ($seo['noindex'] ?? false) === true,
+            'nofollow' => ($seo['nofollow'] ?? false) === true,
+            'canonical' => is_string($seo['canonical'] ?? null) ? $seo['canonical'] : null,
         ];
     }
 

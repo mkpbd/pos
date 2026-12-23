@@ -48,3 +48,13 @@ Create page (blank / template / wizard / import / **duplicate**) → edit on the
 5. **Benefit:** bounded history with a clear way to keep important versions.
 6. **Frontend:** `VERSION_LIMIT` in `publishing-api.ts`; history texts (page and theme) in English and Bangla; an activity label.
 7. **Backend:** `Publishing/BuilderVersionRetention`, called from both publish paths; audited. **Database:** none.
+
+### PB5 — Preferred address (canonical) and nofollow (done)
+
+1. **Existing behavior:** page SEO had title, description, image and *Hide from search engines*; the canonical was always the page's own address and links were always followed.
+2. **User difficulty:** a shop that publishes the same content elsewhere (or two landing pages for one campaign) could not tell search engines which address is the original, nor keep them from following a page's links.
+3. **Root cause:** no `canonical` / `nofollow` in the SEO schema, render payload, shell or SPA head.
+4. **Improvement:** a *Don't let search engines follow this page's links* switch and a *Preferred address (canonical)* field with an inline check and a note showing what is sent.
+5. **Benefit:** standard SEO controls without custom code; bad addresses are refused before saving.
+6. **Frontend:** `seo-panel.tsx` (`CanonicalField`, switch), `seo-panel-model.ts`, `storefront/builder/validate.ts` (`canonicalAddress`), `seo-meta.ts`, `use-document-meta.ts`; English and Bangla texts.
+7. **Backend:** `BuilderDocumentSchema::seo()` / `canonicalAddress()`, `BuilderJson::seo()`, `BuilderPageRenderer::seo()`, `StorefrontShellController` head and `X-Robots-Tag`. **Database:** none.

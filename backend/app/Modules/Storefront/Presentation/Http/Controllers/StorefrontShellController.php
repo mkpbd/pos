@@ -13,6 +13,7 @@ use App\Modules\Storefront\Application\Builder\ManageThemeDraft;
 use App\Modules\Storefront\Application\Contracts\StoreTracking;
 use App\Modules\Storefront\Application\Queries\StorefrontBootstrap;
 use App\Modules\Storefront\Application\Redirects\StorefrontRedirects;
+use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use App\Modules\Storefront\Presentation\Http\Middleware\ResolveStorefront;
 use App\Modules\Storefront\Presentation\Http\Support\StaffPreview;
@@ -54,6 +55,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * page or content page design; the draft in a staff preview): the title as written (no store
  * suffix), the description and the share image replace the fallbacks; `noindex` makes the page
  * noindex. Products and the blog are unchanged.
+ *
+ * PB5: `nofollow` adds nofollow to the robots meta and X-Robots-Tag; `canonical` (a URL, or a
+ * path on the store made absolute) replaces the page's canonical and og:url — without hreflang
+ * alternates, since the page names another address as the one to index.
  *
  * B16: a path that would be a 404 and has a storefront redirect answers with that 301 / 302
  * (the request's query string kept), counted at most once a minute; live pages always win.
@@ -147,6 +152,8 @@ class StorefrontShellController
         }
         // B9: what the merchant wrote wins (title as written, no store suffix); the rest falls back.
         $seoNoindex = false;
+        $seoNofollow = false;
+        $seoCanonical = null;
         if ($pageSeo !== null) {
             if (is_string($pageSeo['title']) && trim($pageSeo['title']) !== '') {
                 $meta['title'] = $pageSeo['title'];
@@ -160,6 +167,8 @@ class StorefrontShellController
                 $meta['image_alt'] = is_string($alt) && trim($alt) !== '' ? $alt : $meta['title'];
             }
             $seoNoindex = $pageSeo['noindex'] === true;
+            $seoNofollow = ($pageSeo['nofollow'] ?? false) === true;
+            $seoCanonical = is_string($pageSeo['canonical'] ?? null) && BuilderDocumentSchema::canonicalAddress($pageSeo['canonical']) ? $pageSeo['canonical'] : null;
         }
         // The blog (E11): index, category pages and posts (staff may preview unpublished posts).
         if ($path === '/blog') {
@@ -283,21 +292,38 @@ class StorefrontShellController
         // E12b: the canonical URL is the page in its language (`lang` only when not the
         // default); indexable pages list every language and x-default.
         $alternates = [];
-        if ($locale->banglaEnabled() && ! $noindex) {
-            foreach ($locale->enabled() as $code) {
-                $alternates[$code] = $this->inLanguage($canonical, $code, $locale->defaultLocale());
+        if ($seoCanonical !== null && $status === 200) {
+            // PB5: the page's own preferred address, as the owner wrote it.
+            $canonical = str_starts_with($seoCanonical, '/') ? ($ld->absolute($seoCanonical) ?? $seoCanonical) : $seoCanonical;
+        } else {
+            if ($locale->banglaEnabled() && ! $noindex) {
+                foreach ($locale->enabled() as $code) {
+                    $alternates[$code] = $this->inLanguage($canonical, $code, $locale->defaultLocale());
+                }
+                $alternates['x-default'] = $canonical;
             }
-            $alternates['x-default'] = $canonical;
+            $canonical = $this->inLanguage($canonical, $lang, $locale->defaultLocale());
         }
-        $canonical = $this->inLanguage($canonical, $lang, $locale->defaultLocale());
+        $robots = self::robots($noindex, $seoNofollow && $status === 200);
         $languages = ['current' => $lang, 'others' => array_values(array_diff($locale->enabled(), [$lang])), 'alternates' => $alternates];
 
-        $html = $this->inject((string) file_get_contents($shell), $data, $meta, $canonical, $noindex, $documents, $languages, $trackingCode);
+        $html = $this->inject((string) file_get_contents($shell), $data, $meta, $canonical, $robots, $documents, $languages, $trackingCode);
 
         return response($html, $status, ['Content-Type' => 'text/html; charset=UTF-8', 'Vary' => 'Cookie'])
             // Previews of a closed store must never be cached or indexed.
             ->header('Cache-Control', $data['preview'] || $blogPreview || $draftPreview ? 'no-store' : 'no-cache')
-            ->header('X-Robots-Tag', $noindex ? 'noindex' : 'all');
+            ->header('X-Robots-Tag', $noindex ? 'noindex'.($seoNofollow && $status === 200 ? ', nofollow' : '') : ($seoNofollow && $status === 200 ? 'nofollow' : 'all'));
+    }
+
+    /** The robots meta content: null when the page may be indexed and its links followed. */
+    private static function robots(bool $noindex, bool $nofollow): ?string
+    {
+        return match (true) {
+            $noindex && $nofollow => 'noindex, nofollow',
+            $noindex => self::ROBOTS_NOINDEX,
+            $nofollow => 'nofollow',
+            default => null,
+        };
     }
 
     /**
@@ -337,7 +363,7 @@ class StorefrontShellController
      * @param  array{current: string, others: list<string>, alternates: array<string, string>}  $languages
      * @param  array{head_code?: ?string, body_code?: ?string}|null  $code  BD1c: pasted tracking code (public pages only)
      */
-    private function inject(string $html, array $data, array $meta, string $url, bool $noindex, array $documents, array $languages, ?array $code = null): string
+    private function inject(string $html, array $data, array $meta, string $url, ?string $robots, array $documents, array $languages, ?array $code = null): string
     {
         $e = fn (?string $v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $name = $data['store']['name'];
@@ -390,8 +416,8 @@ class StorefrontShellController
                 $head[] = '<link rel="preload" as="font" type="font/woff2" href="'.$e($font['url']).'" crossorigin>';
             }
         }
-        if ($noindex) {
-            $head[] = '<meta name="robots" content="'.self::ROBOTS_NOINDEX.'">';
+        if ($robots !== null) {
+            $head[] = '<meta name="robots" content="'.$e($robots).'">';
         }
         if ($documents !== []) {
             $head[] = StructuredData::scripts($documents);

@@ -360,7 +360,7 @@ class BuilderPages
      * payload shoppers get (`document.seo`, in the current language): published (cached), or the
      * draft for a staff preview; null without a document, a published version or settings.
      *
-     * @return array{title: ?string, description: ?string, image: ?array<string, mixed>, noindex: bool}|null
+     * @return array{title: ?string, description: ?string, image: ?array<string, mixed>, noindex: bool, nofollow?: bool, canonical?: ?string}|null
      */
     public function seo(string $key, bool $draft): ?array
     {
