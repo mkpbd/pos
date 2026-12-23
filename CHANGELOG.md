@@ -4,6 +4,23 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### COD remittances: courier money, statement paste, fee helper and print (CR1)
+
+#### Added
+- The COD remittances list shows the cash still with each courier (orders, amount, how old the oldest delivery is) with a button that opens a new remittance for that courier.
+- List search, date shortcuts, sort, page size and totals (count, collected, fee, net) of every remittance that matches.
+- New remittance: search the courier's orders (number, tracking, name, phone), sort them, select all shown, and paste the courier's statement to tick its orders; lines that cannot be paid are listed with why.
+- Fee as an amount, a percent of the collected cash or a rate per order; an optional "amount received" checked against the net, with a button that turns the difference into the fee.
+- Keys: **/** search, **J / K** move, **X** tick, **Ctrl + Enter** record. Record now shows a summary to confirm first.
+- Remittance page: tracking and phone per order, CSV download and a printable A4 statement.
+- API: `GET /cod-remittances/outstanding`, `GET /cod-remittances/candidates`, `POST /cod-remittances/lookup`; list `per_page` and `meta.totals`.
+
+#### Fixed
+- A partly paid COD order counts its due amount (total − paid) in the new-remittance total, as the server records it.
+
+#### Notes
+- No migration.
+
 ### Page builder: the Add panel finds elements by more words (R17)
 
 #### Changed

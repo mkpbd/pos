@@ -23,6 +23,7 @@ const ALLOWED: Record<string, { classes?: string[]; reason: string }> = {
   'features/labels/barcode/barcode-svg.tsx': { reason: 'printed barcode, black on white to scan' },
   'features/web-orders/pages/print-page.tsx': { reason: 'print page; forces a white page itself' },
   'features/web-returns/pages/return-print-page.tsx': { reason: 'return slip print page; forces a white page itself' },
+  'features/cod-remittances/pages/remittance-print-page.tsx': { reason: 'remittance statement print page; forces a white page itself' },
   'features/store-builder/canvas-frame.tsx': { reason: 'canvas iframe shows the (light) store; phone bezel drawing' },
   'features/store-builder/publishing/read-only-canvas.tsx': { reason: 'canvas iframe shows the (light) store' },
   'features/store-builder/insights/heat-overlay.tsx': { reason: 'drawn over the store canvas' },

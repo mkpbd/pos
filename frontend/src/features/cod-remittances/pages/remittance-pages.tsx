@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ArrowLeftIcon, Loader2Icon, PlusIcon, XIcon } from 'lucide-react'
+import { ArrowLeftIcon, ClipboardPasteIcon, DownloadIcon, Loader2Icon, PlusIcon, PrinterIcon, SearchIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
@@ -13,15 +13,30 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/use-auth'
-import { useCodRemittanceQuery, useCodRemittancesQuery, useCreateCodRemittanceMutation, type CodRemittanceInput, type RemittanceMethod } from '@/features/cod-remittances/api'
 import {
+  REMITTANCE_SORTS,
+  useCodCandidatesQuery,
+  useCodRemittanceQuery,
+  useCodRemittancesQuery,
+  useCreateCodRemittanceMutation,
+  type CodCandidate,
+  type CodRemittanceInput,
+  type RemittanceMethod,
+  type RemittanceSort,
+} from '@/features/cod-remittances/api'
+import { OutstandingCards } from '@/features/cod-remittances/components/outstanding-cards'
+import { StatementDialog } from '@/features/cod-remittances/components/statement-dialog'
+import {
+  computedFee,
   courierName,
+  FEE_MODES,
   feeError,
   formatDay,
   grossOf,
@@ -30,29 +45,38 @@ import {
   methodLabel,
   netOf,
   reasonLabel,
+  receivedDifference,
   REMITTANCE_METHODS,
+  remittanceCsv,
   remittanceFiltersFromSearchParams,
   remittanceFiltersToSearchParams,
   remittanceMethodLabel,
   todayIn,
   toRemittanceListParams,
+  type FeeMode,
   type InvalidOrder,
   type RemittanceFilters,
 } from '@/features/cod-remittances/remittances'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCouriersQuery } from '@/features/shipping/api'
 import { sortCouriers } from '@/features/shipping/shipping'
-import { useWebOrdersQuery, type WebOrderRow } from '@/features/web-orders/api'
-import { formatDateTime } from '@/features/web-orders/orders'
+import { usePageShortcuts } from '@/features/web-orders/order-shortcuts'
+import { DATE_PRESETS, datePresetRange, formatDateTime, matchingDatePreset, PAGE_SIZES, type DatePreset, type PageSize } from '@/features/web-orders/orders'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { saveBlob } from '@/lib/api/download'
 import { fieldErrorMap } from '@/lib/forms'
+import { compareDecimal, isZeroDecimal, subtractDecimal } from '@/lib/money'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useBackTo, useListState } from '@/lib/use-url-filters'
+import { cn } from '@/lib/utils'
 
 const ALL = 'all'
+const CUSTOM = 'custom'
 /** Server cap per remittance. */
 const MAX_ORDERS = 500
+/** Orders shown at once in the new form (all of the courier's are loaded). */
 const CANDIDATES_PER_PAGE = 100
 
 // ── List ─────────────────────────────────────────────────────────────────────
@@ -65,12 +89,16 @@ export function CodRemittancesPage() {
   const currency = me.organization?.base_currency
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = remittanceFiltersFromSearchParams(searchParams)
-  const params = toRemittanceListParams(filters)
+  const [search, setSearch] = useState(filters.search ?? '')
+  const term = useDebouncedValue(search.trim())
+  const params = toRemittanceListParams({ ...filters, search: term || undefined })
   const { data, error, isPending, refetch } = useCodRemittancesQuery(params)
   const couriers = useCouriersQuery()
   const listState = useListState()
-  const update = (patch: Partial<RemittanceFilters>) => setSearchParams(remittanceFiltersToSearchParams({ ...filters, page: 1, ...patch }), { replace: true })
-  const filtered = !!(filters.courierId || filters.from || filters.to)
+  const update = (patch: Partial<RemittanceFilters>) => setSearchParams(remittanceFiltersToSearchParams({ ...filters, search: search.trim() || undefined, page: 1, ...patch }), { replace: true })
+  const filtered = !!(filters.courierId || filters.from || filters.to || term)
+  const datePreset = matchingDatePreset(filters.from, filters.to, timeZone)
+  const totals = data?.totals
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,24 +112,67 @@ export function CodRemittancesPage() {
           </>
         }
       />
-      <div className="flex flex-wrap items-end gap-3">
+
+      <OutstandingCards currency={currency} listState={listState} />
+
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
+        <div className="relative col-span-2 min-w-0 sm:min-w-56 sm:flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            aria-label={t('cod.list.search')}
+            placeholder={t('cod.list.searchPlaceholder')}
+            className="pl-8"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              if (filters.page !== 1) update({ search: e.target.value.trim() || undefined })
+            }}
+          />
+        </div>
         <Select value={filters.courierId ?? ALL} onValueChange={(v) => update({ courierId: v === ALL ? null : v })}>
-          <SelectTrigger className="w-44" aria-label={t('webOrders.filter.courier')}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-44" aria-label={t('webOrders.filter.courier')}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{t('webOrders.filter.allCouriers')}</SelectItem>
             {sortCouriers(couriers.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select
+          value={datePreset ?? (filters.from || filters.to ? CUSTOM : ALL)}
+          onValueChange={(v) => {
+            if (v === ALL) update({ from: '', to: '' })
+            else if (v !== CUSTOM) update(datePresetRange(v as DatePreset, timeZone))
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.list.dates')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>{t('webOrders.list.dateOption.any')}</SelectItem>
+            {DATE_PRESETS.map((p) => <SelectItem key={p} value={p}>{t(`webOrders.list.dateOption.${p}`)}</SelectItem>)}
+            {!datePreset && (filters.from || filters.to) && <SelectItem value={CUSTOM}>{t('webOrders.list.dateOption.custom')}</SelectItem>}
+          </SelectContent>
+        </Select>
+        <Select value={filters.sort ?? '-number'} onValueChange={(v) => update({ sort: v === '-number' ? undefined : (v as RemittanceSort) })}>
+          <SelectTrigger className="w-full sm:w-48" aria-label={t('webOrders.list.sort')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {REMITTANCE_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`cod.sort.${o}`)}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="rem-from">{t('cod.list.receivedFrom')}</Label>
-          <Input id="rem-from" type="date" className="w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
+          <Input id="rem-from" type="date" className="w-full sm:w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="rem-to">{t('webOrders.filter.to')}</Label>
-          <Input id="rem-to" type="date" className="w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
+          <Input id="rem-to" type="date" className="w-full sm:w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
         </div>
         {filtered && (
-          <Button variant="ghost" onClick={() => setSearchParams(new URLSearchParams(), { replace: true })}>
+          <Button
+            variant="ghost"
+            className="justify-self-start"
+            onClick={() => {
+              setSearch('')
+              setSearchParams(remittanceFiltersToSearchParams({ page: 1, courierId: null, from: '', to: '', sort: filters.sort, perPage: filters.perPage }), { replace: true })
+            }}
+          >
             <XIcon data-icon="inline-start" /> {t('webOrders.filter.clear')}
           </Button>
         )}
@@ -118,7 +189,15 @@ export function CodRemittancesPage() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          {totals && (
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 rounded-md border bg-card px-4 py-2 text-sm" aria-label={t('cod.list.totals')} data-testid="remittance-totals">
+              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.list.count')}</dt><dd className="font-medium tabular-nums">{totals.count}</dd></div>
+              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.col.gross')}</dt><dd className="font-mono">{money(totals.gross_amount, currency)}</dd></div>
+              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.col.fee')}</dt><dd className="font-mono">{money(totals.fee_amount, currency)}</dd></div>
+              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.col.net')}</dt><dd className="font-mono font-semibold">{money(totals.net_amount, currency)}</dd></div>
+            </dl>
+          )}
+          <div className="overflow-x-auto rounded-md border bg-card">
             <Table aria-label={t('cod.list.title')}>
               <TableHeader>
                 <TableRow>
@@ -152,7 +231,15 @@ export function CodRemittancesPage() {
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
+          <div className="flex flex-col gap-2">
+            <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
+            <Select value={String(filters.perPage ?? PAGE_SIZES[0])} onValueChange={(v) => update({ perPage: Number(v) === PAGE_SIZES[0] ? undefined : (Number(v) as PageSize) })}>
+              <SelectTrigger size="sm" className="ms-auto w-36" aria-label={t('cod.list.perPage')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{t('webOrders.list.perPageOption', { count: n })}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </>
       )}
     </div>
@@ -161,14 +248,35 @@ export function CodRemittancesPage() {
 
 // ── New ──────────────────────────────────────────────────────────────────────
 
-type Draft = { fee: string; method: RemittanceMethod; reference: string; receivedAt: string; note: string }
+type Draft = { fee: string; feeMode: FeeMode; received: string; method: RemittanceMethod; reference: string; receivedAt: string; note: string }
 
-/** /cod-remittances/new — courier → its delivered unpaid COD orders → amounts → record. */
+const CANDIDATE_SORTS = ['delivered', '-delivered', '-amount', 'amount', 'number'] as const
+type CandidateSort = (typeof CANDIDATE_SORTS)[number]
+
+function sortCandidates(rows: CodCandidate[], sort: CandidateSort): CodCandidate[] {
+  const by = {
+    delivered: (a: CodCandidate, b: CodCandidate) => (a.delivered_at ?? '').localeCompare(b.delivered_at ?? ''),
+    '-delivered': (a: CodCandidate, b: CodCandidate) => (b.delivered_at ?? '').localeCompare(a.delivered_at ?? ''),
+    '-amount': (a: CodCandidate, b: CodCandidate) => compareDecimal(b.amount, a.amount),
+    amount: (a: CodCandidate, b: CodCandidate) => compareDecimal(a.amount, b.amount),
+    number: (a: CodCandidate, b: CodCandidate) => a.number.localeCompare(b.number),
+  }[sort]
+  return [...rows].sort(by)
+}
+
+function matches(o: CodCandidate, term: string): boolean {
+  if (!term) return true
+  const needle = term.toLowerCase()
+  return [o.number, o.tracking_number, o.contact_name, o.contact_phone].some((v) => (v ?? '').toLowerCase().includes(needle))
+}
+
+/** /cod-remittances/new — courier → its delivered unpaid COD orders → amounts → check → record. */
 export function NewCodRemittancePage() {
   const { t, money } = useI18n()
   const me = useAuth()
   const navigate = useNavigate()
   const back = useBackTo('/cod-remittances')
+  const [searchParams] = useSearchParams()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
   const today = todayIn(timeZone)
@@ -176,25 +284,38 @@ export function NewCodRemittancePage() {
   const create = useCreateCodRemittanceMutation()
   const idempotency = useIdempotencyKey()
 
-  const [courierId, setCourierId] = useState('')
+  // CR1: "Record payment" on a courier's card opens the form with that courier chosen.
+  const [courierId, setCourierId] = useState(() => searchParams.get('courier_id') ?? '')
   const [page, setPage] = useState(1)
-  // Selected orders keep their totals so the running total spans pages.
-  const [selected, setSelected] = useState<Map<string, WebOrderRow>>(new Map())
-  const [blankDraft] = useState<Draft>(() => ({ fee: '0.00', method: 'bank_transfer', reference: '', receivedAt: today, note: '' }))
+  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState<CandidateSort>('delivered')
+  // Selected orders keep their amounts so the running total spans pages and searches.
+  const [selected, setSelected] = useState<Map<string, CodCandidate>>(new Map())
+  const [blankDraft] = useState<Draft>(() => ({ fee: '0.00', feeMode: 'amount', received: '', method: 'bank_transfer', reference: '', receivedAt: today, note: '' }))
   const [draft, setDraft] = useState<Draft>(blankDraft)
   // UX-WO-02: ticked orders are not cleared by a courier change or by leaving without a question.
   const [switchTo, setSwitchTo] = useState<string | null>(null)
   const leavingRef = useRef(false)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [invalid, setInvalid] = useState<InvalidOrder[]>([])
   const [tried, setTried] = useState(false)
+  const [pasting, setPasting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [focus, setFocus] = useState(-1)
 
-  const candidates = useWebOrdersQuery({ page, per_page: CANDIDATES_PER_PAGE, courier_id: courierId || undefined, cod_unremitted: 1 }, { enabled: !!courierId })
+  const candidates = useCodCandidatesQuery(courierId || null)
   const showCandidates = !!courierId
-  const rows = showCandidates ? (candidates.data?.items ?? []) : []
-  const gross = grossOf([...selected.values()].map((o) => o.total))
-  const fee = feeError(draft.fee, gross)
-  const net = netOf(gross, draft.fee)
+  const all = candidates.data?.orders ?? []
+  const shown = sortCandidates(all.filter((o) => matches(o, search.trim())), sort)
+  const lastPage = Math.max(1, Math.ceil(shown.length / CANDIDATES_PER_PAGE))
+  const currentPage = Math.min(page, lastPage)
+  const rows = shown.slice((currentPage - 1) * CANDIDATES_PER_PAGE, currentPage * CANDIDATES_PER_PAGE)
+  const gross = grossOf([...selected.values()].map((o) => o.amount))
+  const feeValue = computedFee(draft.feeMode, draft.fee, gross, selected.size)
+  const fee = feeValue === null ? (draft.feeMode === 'percent' ? t('cod.error.percent') : t('cod.error.fee')) : feeError(feeValue, gross)
+  const net = netOf(gross, feeValue ?? '0')
+  const difference = receivedDifference(draft.received, net)
   const invalidById = new Map(invalid.map((o) => [o.id, o]))
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
 
@@ -207,29 +328,32 @@ export function NewCodRemittancePage() {
   const chooseCourier = (id: string) => {
     setCourierId(id)
     setPage(1)
+    setSearch('')
+    setFocus(-1)
     setSelected(new Map())
     setInvalid([])
   }
 
-  const toggle = (row: WebOrderRow, on: boolean) =>
+  const toggle = (row: CodCandidate, on: boolean) =>
     setSelected((current) => {
       const next = new Map(current)
       if (on) next.set(row.id, row)
       else next.delete(row.id)
       return next
     })
-
-  const pageAllSelected = rows.length > 0 && rows.every((r) => selected.has(r.id))
-  const pageSomeSelected = rows.some((r) => selected.has(r.id)) && !pageAllSelected
-  const togglePage = (on: boolean) =>
+  const selectMany = (list: CodCandidate[], on: boolean) =>
     setSelected((current) => {
       const next = new Map(current)
-      for (const r of rows) {
+      for (const r of list) {
         if (on) next.set(r.id, r)
         else next.delete(r.id)
       }
       return next
     })
+
+  const pageAllSelected = rows.length > 0 && rows.every((r) => selected.has(r.id))
+  const pageSomeSelected = rows.some((r) => selected.has(r.id)) && !pageAllSelected
+  const allShownSelected = shown.length > 0 && shown.every((r) => selected.has(r.id))
 
   const dropInvalid = () => {
     setSelected((current) => {
@@ -244,16 +368,20 @@ export function NewCodRemittancePage() {
   const dateError = !draft.receivedAt ? t('cod.error.required') : draft.receivedAt > today ? t('cod.error.future') : null
   const canSubmit = !!courierId && selected.size > 0 && !tooMany && !fee && !dateError && !create.isPending
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
+  // CR1: Record first shows what will be booked; the remittance cannot be undone.
+  const ask = (e?: FormEvent) => {
+    e?.preventDefault()
     setTried(true)
-    if (!canSubmit) return
+    if (canSubmit) setConfirming(true)
+  }
+  const record = () => {
+    if (!canSubmit || feeValue === null) return
     const input: CodRemittanceInput = {
       courier_id: courierId,
       reference: draft.reference.trim() || null,
       received_at: draft.receivedAt,
       method: draft.method,
-      fee_amount: draft.fee.trim(),
+      fee_amount: feeValue,
       order_ids: [...selected.keys()].sort(),
       note: draft.note.trim() || null,
     }
@@ -264,12 +392,14 @@ export function NewCodRemittancePage() {
       {
         onSuccess: (remittance) => {
           idempotency.settle()
+          setConfirming(false)
           toast.success(t('cod.new.recorded', { number: remittance.number, count: selected.size }))
           leavingRef.current = true
-          navigate(`/cod-remittances/${remittance.id}`, { state: { back } })
+          void navigate(`/cod-remittances/${remittance.id}`, { state: { back } })
         },
         onError: (error) => {
           idempotency.settle(error)
+          setConfirming(false)
           const refused = invalidOrders(error)
           if (refused.length > 0) {
             setInvalid(refused)
@@ -286,11 +416,36 @@ export function NewCodRemittancePage() {
     )
   }
 
+  // CR1: / search, J / K move through the orders, X ticks; Ctrl + Enter records (form below).
+  usePageShortcuts((key, e) => {
+    if (!showCandidates) return
+    if (key === '/') {
+      e.preventDefault()
+      searchRef.current?.focus()
+    } else if (key === 'j' || key === 'k') {
+      if (rows.length === 0) return
+      const next = key === 'j' ? Math.min(rows.length - 1, focus + 1) : Math.max(0, focus < 0 ? 0 : focus - 1)
+      setFocus(next)
+      document.querySelector<HTMLElement>(`[data-candidate-id="${rows[next]!.id}"]`)?.scrollIntoView?.({ block: 'nearest' })
+    } else if (key === 'x' && focus >= 0 && rows[focus]) {
+      const row = rows[focus]!
+      toggle(row, !selected.has(row.id))
+    }
+  })
+  const onFormKey = (e: KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault()
+      ask()
+    }
+  }
+
   const courierList = sortCouriers(couriers.data ?? [])
+  const courier = courierList.find((c) => c.id === courierId)
   const offPage = invalid.filter((o) => !rows.some((r) => r.id === o.id))
+  const feeFromReceived = draft.received.trim() && difference !== null ? subtractDecimal(gross, draft.received.trim(), 2) : null
 
   return (
-    <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <form noValidate onSubmit={ask} onKeyDown={onFormKey} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <ConfirmDialog
         open={switchTo !== null}
@@ -300,6 +455,11 @@ export function NewCodRemittancePage() {
         confirmLabel={t('cod.new.switch')}
         onConfirm={() => { const id = switchTo; setSwitchTo(null); if (id) chooseCourier(id) }}
       />
+      {courierId && <StatementDialog courierId={courierId} open={pasting} onOpenChange={setPasting} onApply={(ids) => {
+        const byId = new Map(all.map((o) => [o.id, o]))
+        selectMany(ids.map((id) => byId.get(id)).filter((o): o is CodCandidate => !!o), true)
+        toast.success(t('cod.statement.ticked', { count: ids.length }))
+      }} />}
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
         <h1 className="text-2xl font-semibold tracking-tight">{t('cod.new.title')}</h1>
@@ -328,7 +488,12 @@ export function NewCodRemittancePage() {
 
       {showCandidates && (
         <Card>
-          <CardHeader><CardTitle>{t('cod.new.stepOrders')}</CardTitle></CardHeader>
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>{t('cod.new.stepOrders')}</CardTitle>
+            <Button type="button" size="sm" variant="outline" onClick={() => setPasting(true)} disabled={all.length === 0}>
+              <ClipboardPasteIcon data-icon="inline-start" /> {t('cod.statement.button')}
+            </Button>
+          </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">{t('cod.new.ordersHint')}</p>
             {invalid.length > 0 && (
@@ -346,28 +511,66 @@ export function NewCodRemittancePage() {
               <LoadingState rows={4} label={t('cod.new.loadingOrders')} />
             ) : candidates.error ? (
               <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} />
-            ) : rows.length === 0 && candidates.data.pagination.total === 0 ? (
+            ) : all.length === 0 ? (
               <EmptyState title={t('cod.new.nothing')} description={t('cod.new.nothingHint')} />
             ) : (
               <>
+                {candidates.data.truncated && <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">{t('cod.new.truncated', { shown: all.length, count: candidates.data.total })}</p>}
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                  <div className="relative col-span-2 min-w-0 sm:min-w-56 sm:flex-1">
+                    <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input
+                      ref={searchRef}
+                      aria-label={t('cod.new.search')}
+                      aria-keyshortcuts="/"
+                      placeholder={t('cod.new.searchPlaceholder')}
+                      className="pl-8"
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value)
+                        setPage(1)
+                        setFocus(-1)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') e.currentTarget.blur()
+                        // Enter in the search box never submits the form.
+                        if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) e.preventDefault()
+                      }}
+                    />
+                  </div>
+                  <Select value={sort} onValueChange={(v) => { setSort(v as CandidateSort); setPage(1); setFocus(-1) }}>
+                    <SelectTrigger className="w-full sm:w-52" aria-label={t('cod.new.sort')}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CANDIDATE_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`cod.new.sortOption.${o}`)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => selectMany(shown, !allShownSelected)} disabled={shown.length === 0}>
+                    {allShownSelected ? t('cod.new.unselectAll', { count: shown.length }) : t('cod.new.selectAll', { count: shown.length })}
+                  </Button>
+                </div>
                 <div className="overflow-x-auto rounded-md border">
                   <Table aria-label={t('cod.new.ordersTable')}>
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-10">
-                          <Checkbox aria-label={t('webOrders.board.selectPage')} checked={pageAllSelected ? true : pageSomeSelected ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
+                          <Checkbox aria-label={t('webOrders.board.selectPage')} checked={pageAllSelected ? true : pageSomeSelected ? 'indeterminate' : false} onCheckedChange={(v) => selectMany(rows, v === true)} />
                         </TableHead>
                         <TableHead>{t('webOrders.col.order')}</TableHead>
-                        <TableHead className="hidden sm:table-cell">{t('webOrders.col.placed')}</TableHead>
+                        <TableHead className="hidden sm:table-cell">{t('cod.new.delivered')}</TableHead>
                         <TableHead className="hidden md:table-cell">{t('webOrders.col.customer')}</TableHead>
-                        <TableHead className="text-right">{t('webOrders.col.amount')}</TableHead>
+                        <TableHead className="text-right">{t('cod.new.due')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {rows.map((o) => {
+                      {rows.length === 0 && (
+                        <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground">{t('cod.new.noMatch')}</TableCell></TableRow>
+                      )}
+                      {rows.map((o, i) => {
                         const refused = invalidById.get(o.id)
+                        const focused = focus === i
+                        const partly = !isZeroDecimal(o.paid_total)
                         return (
-                          <TableRow key={o.id} data-state={selected.has(o.id) ? 'selected' : undefined}>
+                          <TableRow key={o.id} data-candidate-id={o.id} data-focused={focused || undefined} data-state={selected.has(o.id) ? 'selected' : undefined} className={cn(focused && 'outline-2 -outline-offset-2 outline-primary')}>
                             <TableCell>
                               <Checkbox aria-label={t('webOrders.board.selectOrder', { number: o.number })} checked={selected.has(o.id)} onCheckedChange={(v) => toggle(o, v === true)} aria-describedby={refused ? `refused-${o.id}` : undefined} />
                             </TableCell>
@@ -376,16 +579,25 @@ export function NewCodRemittancePage() {
                               {o.tracking_number && <div className="font-mono text-xs text-muted-foreground">{o.tracking_number}</div>}
                               {refused && <div id={`refused-${o.id}`} className="text-xs font-medium text-destructive" data-testid="invalid-reason">{reasonLabel(refused.reason)}</div>}
                             </TableCell>
-                            <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(o.placed_at, timeZone)}</TableCell>
-                            <TableCell className="hidden text-sm md:table-cell">{o.contact_name}</TableCell>
-                            <TableCell className="text-right font-mono whitespace-nowrap">{money(o.total, o.currency)}</TableCell>
+                            <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{o.delivered_at ? formatDateTime(o.delivered_at, timeZone) : '—'}</TableCell>
+                            <TableCell className="hidden text-sm md:table-cell">
+                              {o.contact_name}
+                              {o.contact_phone && <div className="text-xs text-muted-foreground">{o.contact_phone}</div>}
+                            </TableCell>
+                            <TableCell className="text-right font-mono whitespace-nowrap">
+                              {money(o.amount, o.currency)}
+                              {partly && <div className="text-xs font-normal whitespace-normal text-muted-foreground">{t('cod.new.ofTotal', { total: money(o.total, o.currency) })}</div>}
+                            </TableCell>
                           </TableRow>
                         )
                       })}
                     </TableBody>
                   </Table>
                 </div>
-                <PaginationBar pagination={candidates.data.pagination} onPageChange={setPage} />
+                {lastPage > 1 && (
+                  <PaginationBar pagination={{ current_page: currentPage, per_page: CANDIDATES_PER_PAGE, total: shown.length, last_page: lastPage }} onPageChange={(p) => { setPage(p); setFocus(-1) }} />
+                )}
+                <p className="text-xs text-muted-foreground max-md:hidden" data-testid="candidate-shortcuts">{t('cod.new.shortcuts')}</p>
               </>
             )}
             <p className="text-sm" aria-live="polite" data-testid="running-total">
@@ -402,7 +614,20 @@ export function NewCodRemittancePage() {
         <Card>
           <CardHeader><CardTitle>{t('cod.new.stepPayment')}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <FormField label={currency ? t('cod.new.feeCurrency', { currency }) : t('cod.amounts.fee')} error={(tried || draft.fee !== '0.00' ? fee : null) ?? errors.fee_amount} hint={t('cod.new.feeHint')}>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rem-fee-mode">{t('cod.fee.mode')}</Label>
+              <Select value={draft.feeMode} onValueChange={(v) => set({ feeMode: v as FeeMode, fee: v === 'amount' ? '0.00' : '' })}>
+                <SelectTrigger id="rem-fee-mode" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {FEE_MODES.map((m) => <SelectItem key={m} value={m}>{t(`cod.fee.modeOption.${m}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <FormField
+              label={draft.feeMode === 'percent' ? t('cod.fee.percent') : draft.feeMode === 'per_order' ? t('cod.fee.perOrder', { currency: currency ?? '' }) : currency ? t('cod.new.feeCurrency', { currency }) : t('cod.amounts.fee')}
+              error={(tried || (draft.fee !== '0.00' && draft.fee !== '') ? fee : null) ?? errors.fee_amount}
+              hint={draft.feeMode === 'amount' ? t('cod.new.feeHint') : feeValue !== null ? t('cod.fee.computed', { fee: money(feeValue, currency) }) : t('cod.new.feeHint')}
+            >
               <Input inputMode="decimal" className="font-mono" value={draft.fee} onChange={(e) => set({ fee: e.target.value })} />
             </FormField>
             <div className="flex flex-col gap-1.5">
@@ -420,19 +645,42 @@ export function NewCodRemittancePage() {
             <FormField label={t('cod.new.receivedOn')} error={(tried ? dateError : null) ?? errors.received_at}>
               <Input type="date" max={today} value={draft.receivedAt} onChange={(e) => set({ receivedAt: e.target.value })} />
             </FormField>
+            {/* CR1: what actually arrived, checked against the net before saving (not sent). */}
+            <FormField label={t('cod.received.label', { currency: currency ?? '' })} hint={t('cod.received.hint')}>
+              <Input inputMode="decimal" className="font-mono" value={draft.received} onChange={(e) => set({ received: e.target.value })} />
+            </FormField>
             <FormField label={t('webOrders.form.noteOptional')} error={errors.note} className="sm:col-span-2">
               <Textarea rows={2} maxLength={500} value={draft.note} onChange={(e) => set({ note: e.target.value })} />
             </FormField>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm sm:col-span-2 sm:max-w-sm" aria-label={t('cod.amounts.label')}>
-              <dt className="text-muted-foreground">{t('cod.amounts.gross')}</dt><dd className="text-right font-mono">{money(gross)}</dd>
-              <dt className="text-muted-foreground">{t('cod.amounts.fee')}</dt><dd className="text-right font-mono">−{money(fee ? '0' : draft.fee.trim())}</dd>
-              <dt className="font-semibold">{t('cod.amounts.net')}</dt><dd className="text-right font-mono font-semibold" data-testid="net-amount">{money(fee ? gross : net, currency)}</dd>
-            </dl>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm sm:max-w-sm" aria-label={t('cod.amounts.label')}>
+                <dt className="text-muted-foreground">{t('cod.amounts.gross')}</dt><dd className="text-right font-mono">{money(gross)}</dd>
+                <dt className="text-muted-foreground">{t('cod.amounts.fee')}</dt><dd className="text-right font-mono" data-testid="fee-amount">−{money(fee || feeValue === null ? '0' : feeValue)}</dd>
+                <dt className="font-semibold">{t('cod.amounts.net')}</dt><dd className="text-right font-mono font-semibold" data-testid="net-amount">{money(fee ? gross : net, currency)}</dd>
+              </dl>
+              {difference !== null && !fee && (
+                <div role="status" data-testid="received-check" className={cn('flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm sm:max-w-xl', isZeroDecimal(difference) ? 'border-success/40 bg-success/10' : 'border-warning/40 bg-warning/10')}>
+                  <span>
+                    {isZeroDecimal(difference)
+                      ? t('cod.received.matches')
+                      : difference.startsWith('-')
+                        ? t('cod.received.short', { amount: money(difference.slice(1), currency) })
+                        : t('cod.received.more', { amount: money(difference, currency) })}
+                  </span>
+                  {!isZeroDecimal(difference) && feeFromReceived && !feeFromReceived.startsWith('-') && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => set({ feeMode: 'amount', fee: feeFromReceived })}>
+                      {t('cod.received.useAsFee', { fee: money(feeFromReceived, currency) })}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
             {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
             {Object.entries(errors).filter(([k]) => k.startsWith('order_ids')).slice(0, 1).map(([k, m]) => <p key={k} role="alert" className="text-sm text-destructive sm:col-span-2">{m}</p>)}
-            <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
+              <span className="me-auto text-xs text-muted-foreground max-md:hidden">{t('cod.new.saveKey')}</span>
               <Button asChild variant="outline"><Link to="/cod-remittances">{t('common.cancel')}</Link></Button>
-              <Button type="submit" disabled={create.isPending || selected.size === 0}>
+              <Button type="submit" disabled={create.isPending || selected.size === 0} aria-keyshortcuts="Control+Enter">
                 {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
                 {t('cod.new.submit')}
               </Button>
@@ -440,6 +688,35 @@ export function NewCodRemittancePage() {
           </CardContent>
         </Card>
       )}
+
+      <Dialog open={confirming} onOpenChange={(open) => { if (!open && !create.isPending) setConfirming(false) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('cod.confirm.title')}</DialogTitle>
+            <DialogDescription>{t('cod.confirm.description')}</DialogDescription>
+          </DialogHeader>
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm" data-testid="confirm-summary">
+            <dt className="text-muted-foreground">{t('webOrders.detail.courier')}</dt><dd className="text-right">{courier?.name ?? '—'}</dd>
+            <dt className="text-muted-foreground">{t('webOrders.col.order')}</dt><dd className="text-right tabular-nums">{t('cod.orders', { count: selected.size })}</dd>
+            <dt className="text-muted-foreground">{t('cod.amounts.gross')}</dt><dd className="text-right font-mono">{money(gross, currency)}</dd>
+            <dt className="text-muted-foreground">{t('cod.amounts.fee')}</dt><dd className="text-right font-mono">−{money(feeValue ?? '0', currency)}</dd>
+            <dt className="font-semibold">{t('cod.amounts.net')}</dt><dd className="text-right font-mono font-semibold">{money(net, currency)}</dd>
+            {difference !== null && !isZeroDecimal(difference) && (
+              <>
+                <dt className="text-muted-foreground">{t('cod.confirm.received')}</dt>
+                <dd className="text-right font-mono text-warning-foreground">{money(draft.received.trim(), currency)}</dd>
+              </>
+            )}
+          </dl>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirming(false)} disabled={create.isPending}>{t('common.cancel')}</Button>
+            <Button onClick={record} disabled={create.isPending}>
+              {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {t('cod.new.submit')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   )
 }
@@ -470,13 +747,24 @@ export function CodRemittancePage() {
 
   const c = r.currency ?? currency
   const by = r.created_by ? (typeof r.created_by === 'string' ? r.created_by : r.created_by.name) : null
+  const download = () =>
+    saveBlob(
+      new Blob([remittanceCsv(r, { order: t('webOrders.col.order'), tracking: t('cod.detail.tracking'), customer: t('webOrders.col.customer'), phone: t('webOrders.detail.phone'), delivered: t('cod.new.delivered'), amount: t('webOrders.col.amount'), total: t('cod.detail.total') })], { type: 'text/csv;charset=utf-8' }),
+      `${r.number}.csv`,
+    )
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-mono text-2xl font-semibold tracking-tight">{r.number}</h1>
-        <Badge variant="success">{t('cod.detail.recorded')}</Badge>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
+          <h1 className="font-mono text-2xl font-semibold tracking-tight">{r.number}</h1>
+          <Badge variant="success">{t('cod.detail.recorded')}</Badge>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to={`/cod-remittances/${r.id}/print`}><PrinterIcon data-icon="inline-start" /> {t('cod.print.button')}</Link></Button>
+          <Button variant="outline" onClick={download}><DownloadIcon data-icon="inline-start" /> {t('cod.detail.csv')}</Button>
+        </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
@@ -509,6 +797,7 @@ export function CodRemittancePage() {
           <TableHeader>
             <TableRow>
               <TableHead>{t('webOrders.col.order')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('cod.detail.tracking')}</TableHead>
               <TableHead className="hidden sm:table-cell">{t('webOrders.col.customer')}</TableHead>
               <TableHead className="hidden md:table-cell">{t('webOrders.status.delivered')}</TableHead>
               <TableHead className="text-right">{t('webOrders.col.amount')}</TableHead>
@@ -518,7 +807,11 @@ export function CodRemittancePage() {
             {r.lines.map((l) => (
               <TableRow key={l.order_id}>
                 <TableCell><Link to={`/web-orders/${l.order_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{lineNumber(l)}</Link></TableCell>
-                <TableCell className="hidden text-sm sm:table-cell">{l.contact_name ?? '—'}</TableCell>
+                <TableCell className="hidden font-mono text-xs lg:table-cell">{l.tracking_number ?? '—'}</TableCell>
+                <TableCell className="hidden text-sm sm:table-cell">
+                  {l.contact_name ?? '—'}
+                  {l.contact_phone && <div className="text-xs text-muted-foreground">{l.contact_phone}</div>}
+                </TableCell>
                 <TableCell className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(l.delivered_at, timeZone)}</TableCell>
                 <TableCell className="text-right font-mono">{money(l.amount, c)}</TableCell>
               </TableRow>

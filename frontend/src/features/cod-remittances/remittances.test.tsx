@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import type { CodRemittance } from '@/features/cod-remittances/api'
 import { feeError, formatDay, invalidOrders, netOf, remittanceFiltersFromSearchParams, toRemittanceListParams } from '@/features/cod-remittances/remittances'
-import { couriers, orderManager, orderRow, remitter } from '@/features/web-orders/test-data'
+import { candidate, candidatesReply } from '@/features/cod-remittances/test-data'
+import { couriers, orderManager, remitter } from '@/features/web-orders/test-data'
 import { ApiError } from '@/lib/api/client'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 
@@ -47,9 +48,9 @@ const remittance = (overrides: Partial<CodRemittance> = {}): CodRemittance => ({
 })
 
 const delivered = [
-  orderRow({ id: 'wo-1', number: 'WEB-000001', status: 'delivered', payment_method: 'cod', total: '1560.00', courier_name: 'Pathao', tracking_number: 'PT 1' }),
-  orderRow({ id: 'wo-2', number: 'WEB-000002', status: 'delivered', payment_method: 'cod', total: '1000.00', courier_name: 'Pathao' }),
-  orderRow({ id: 'wo-3', number: 'WEB-000003', status: 'delivered', payment_method: 'cod', total: '500.50', courier_name: 'Pathao' }),
+  candidate({ id: 'wo-1', number: 'WEB-000001', amount: '1560.00', total: '1560.00', tracking_number: 'PT 1' }),
+  candidate({ id: 'wo-2', number: 'WEB-000002', amount: '1000.00', total: '1000.00' }),
+  candidate({ id: 'wo-3', number: 'WEB-000003', amount: '500.50', total: '500.50' }),
 ]
 
 describe('remittance helpers', () => {
@@ -81,6 +82,7 @@ describe('COD remittances pages', () => {
       'GET /auth/me': ok(remitter()),
       'GET /notifications/unread-count': ok({ count: 0 }),
       'GET /shipping/couriers': ok(couriers()),
+      'GET /cod-remittances/outstanding': ok([]),
       'GET /cod-remittances': (_init, url) => {
         queries.push(url.searchParams)
         return paged([remittance()])
@@ -117,9 +119,9 @@ describe('COD remittances pages', () => {
     mockApi({
       'GET /auth/me': ok(remitter()),
       'GET /shipping/couriers': ok(couriers()),
-      'GET /web-orders': (_init, url) => {
+      'GET /cod-remittances/candidates': (_init, url) => {
         candidateQuery = url.searchParams
-        return paged(delivered)
+        return candidatesReply(delivered)
       },
       'POST /cod-remittances': (init) => {
         body = JSON.parse(String(init.body))
@@ -133,13 +135,13 @@ describe('COD remittances pages', () => {
     await user.click(await screen.findByLabelText('Courier that paid'))
     await user.click(await screen.findByRole('option', { name: 'Pathao' }))
     const table = await screen.findByRole('table', { name: 'Orders to remit' })
-    expect(Object.fromEntries(candidateQuery ?? [])).toEqual({ page: '1', per_page: '100', courier_id: 'c-1', cod_unremitted: '1' })
+    expect(Object.fromEntries(candidateQuery ?? [])).toEqual({ courier_id: 'c-1' })
 
     await user.click(within(table).getByRole('checkbox', { name: 'Select WEB-000001' }))
     await user.click(within(table).getByRole('checkbox', { name: 'Select WEB-000002' }))
     expect(screen.getByTestId('running-total')).toHaveTextContent('2 orders selected · collected BDT 2,560.00')
 
-    const fee = screen.getByLabelText(/Courier fee/)
+    const fee = screen.getByLabelText(/^Courier fee \(/)
     await user.clear(fee)
     await user.type(fee, '9999')
     expect(screen.getByText('The fee cannot be more than the cash collected.')).toBeInTheDocument()
@@ -151,6 +153,9 @@ describe('COD remittances pages', () => {
     await user.clear(received)
     await user.type(received, '2026-10-30')
     await user.click(screen.getByRole('button', { name: 'Record remittance' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Record this remittance?' })
+    expect(within(confirm).getByTestId('confirm-summary')).toHaveTextContent('BDT 2,510.00')
+    await user.click(within(confirm).getByRole('button', { name: 'Record remittance' }))
 
     await waitFor(() => expect(body).toEqual({
       courier_id: 'c-1', reference: 'PTH-STMT-77', received_at: '2026-10-30', method: 'bank_transfer', fee_amount: '50', order_ids: ['wo-1', 'wo-2'], note: null,
@@ -167,7 +172,7 @@ describe('COD remittances pages', () => {
     mockApi({
       'GET /auth/me': ok(remitter()),
       'GET /shipping/couriers': ok(couriers()),
-      'GET /web-orders': paged(delivered),
+      'GET /cod-remittances/candidates': candidatesReply(delivered),
       'POST /cod-remittances': (init) => {
         keys.push(new Headers(init.headers).get('Idempotency-Key'))
         if (keys.length === 1) return fail(503, 'SERVICE_UNAVAILABLE', 'Down')
@@ -184,9 +189,13 @@ describe('COD remittances pages', () => {
     await user.click(within(table).getByRole('checkbox', { name: 'Select all orders on this page' }))
     expect(screen.getByTestId('running-total')).toHaveTextContent('3 orders selected · collected BDT 3,060.50')
 
-    await user.click(screen.getByRole('button', { name: 'Record remittance' }))
+    const recordAndConfirm = async () => {
+      await user.click(screen.getByRole('button', { name: 'Record remittance' }))
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Record remittance' }))
+    }
+    await recordAndConfirm()
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('Down'))
-    await user.click(screen.getByRole('button', { name: 'Record remittance' }))
+    await recordAndConfirm()
 
     const alert = await screen.findByRole('alert')
     expect(keys[0]).toBe(keys[1])
@@ -200,7 +209,7 @@ describe('COD remittances pages', () => {
 
   it('says when a courier has nothing to collect', async () => {
     const user = userEvent.setup()
-    mockApi({ 'GET /auth/me': ok(remitter()), 'GET /shipping/couriers': ok(couriers()), 'GET /web-orders': paged([]) })
+    mockApi({ 'GET /auth/me': ok(remitter()), 'GET /shipping/couriers': ok(couriers()), 'GET /cod-remittances/candidates': candidatesReply([]) })
     renderRoutes(routes, '/cod-remittances/new')
     await user.click(await screen.findByLabelText('Courier that paid'))
     await user.click(await screen.findByRole('option', { name: 'Steadfast' }))

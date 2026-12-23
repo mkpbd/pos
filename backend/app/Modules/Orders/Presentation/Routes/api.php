@@ -139,6 +139,10 @@ Route::prefix('web-order-returns')->middleware(['auth:sanctum', 'tenant'])->grou
 // Staff: couriers' cash-on-delivery remittances (E10a).
 Route::prefix('cod-remittances')->middleware(['auth:sanctum', 'tenant', 'can:web_orders.remit'])->group(function () {
     Route::get('/', [CodRemittanceController::class, 'index']);
+    // CR1: money still with couriers, one courier's unpaid orders and a statement check.
+    Route::get('outstanding', [CodRemittanceController::class, 'outstanding']);
+    Route::get('candidates', [CodRemittanceController::class, 'candidates']);
+    Route::post('lookup', [CodRemittanceController::class, 'lookup'])->middleware('throttle:60,1');
     Route::get('{codRemittance}', [CodRemittanceController::class, 'show'])->whereUuid('codRemittance');
     Route::post('/', [CodRemittanceController::class, 'store'])->middleware('idempotent');
 });

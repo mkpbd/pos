@@ -3,9 +3,11 @@
 namespace App\Modules\Orders\Presentation\Http\Controllers;
 
 use App\Modules\Orders\Application\Actions\RecordCodRemittance;
+use App\Modules\Orders\Application\Queries\CodRemittanceCandidates;
 use App\Modules\Orders\Domain\RemittanceMethod;
 use App\Modules\Orders\Infrastructure\Models\CodRemittance;
 use App\Modules\Orders\Infrastructure\Models\CodRemittanceLine;
+use App\Modules\Orders\Infrastructure\Models\Shipment;
 use App\Modules\Orders\Presentation\Http\Exports\CodRemittancesExport;
 use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
@@ -39,10 +41,13 @@ class CodRemittanceController
     /**
      * COD remittances
      *
-     * Filters: `courier_id`, `date_from`/`date_to` (received date). Newest first, 25 per page.
-     * Rows: `{id, number, courier: {id, name}, reference, received_at (Y-m-d), method,
-     * method_label, currency, gross_amount, fee_amount, net_amount, order_count, created_at,
-     * created_by: {id, name}}`.
+     * Filters: `courier_id`, `date_from`/`date_to` (received date), `search` (REM number or
+     * the courier's statement number). `sort`: received_at, number, created_at, gross_amount
+     * (`-` = descending; default `-number`); `per_page` ≤ 100. Rows: `{id, number, courier:
+     * {id, name}, reference, received_at (Y-m-d), method, method_label, currency,
+     * gross_amount, fee_amount, net_amount, order_count, created_at, created_by: {id, name}}`.
+     * CR1: `meta.totals` `{count, gross_amount, fee_amount, net_amount}` of every remittance
+     * that matches the filters (all pages).
      */
     public function index(Request $request, ListExporter $exports): Response
     {
@@ -61,10 +66,67 @@ class CodRemittanceController
         if ($format = ListExporter::requested($request)) {
             return $exports->download($request, $format, CodRemittancesExport::class, RowSource::fromQuery($query, fn (Collection $items) => $items->map($this->rows($items->all()))));
         }
+        $sums = (clone $query)->toBase()->cloneWithout(['columns', 'orders'])->cloneWithoutBindings(['select', 'order'])
+            ->selectRaw('count(*) as remittances, cast(coalesce(sum(gross_amount), 0) as numeric(18, 2)) as gross, cast(coalesce(sum(fee_amount), 0) as numeric(18, 2)) as fee, cast(coalesce(sum(net_amount), 0) as numeric(18, 2)) as net')
+            ->first();
         $page = $query->paginate(ListQuery::perPage($request));
         $row = $this->rows($page->items());
 
-        return ApiResponse::paginated($page, fn (CodRemittance $r) => new JsonResource($row($r)));
+        return ApiResponse::paginated($page, fn (CodRemittance $r) => new JsonResource($row($r)), ['totals' => [
+            'count' => (int) $sums->remittances,
+            'gross_amount' => (string) $sums->gross,
+            'fee_amount' => (string) $sums->fee,
+            'net_amount' => (string) $sums->net,
+        ]]);
+    }
+
+    /**
+     * Money still with couriers (CR1)
+     *
+     * Per courier, the delivered cash-on-delivery orders not yet paid in the caller's
+     * branches: `[{courier: {id, name}, order_count, amount (still due), oldest_delivered_at}]`,
+     * largest amount first. Orders without a courier are not counted.
+     */
+    public function outstanding(Request $request, CodRemittanceCandidates $candidates): JsonResponse
+    {
+        return ApiResponse::success($candidates->outstanding(OrderAccess::branches($request)));
+    }
+
+    /**
+     * A courier's unpaid COD orders (CR1)
+     *
+     * `courier_id` (required). Every delivered cash-on-delivery order of that courier still to
+     * be paid, oldest delivery first, up to 1000: `[{id, number, placed_at, delivered_at,
+     * contact_name, contact_phone, tracking_number, total, paid_total, amount (due), currency}]`;
+     * `meta.total` all of them, `meta.truncated` when more than 1000.
+     */
+    public function candidates(Request $request, CodRemittanceCandidates $candidates): JsonResponse
+    {
+        $data = $request->validate(['courier_id' => ['required', 'uuid']]);
+        $found = $candidates->forCourier($data['courier_id'], OrderAccess::branches($request));
+
+        return ApiResponse::success($found['orders'], meta: ['total' => $found['total'], 'truncated' => $found['truncated']]);
+    }
+
+    /**
+     * Check a courier's statement (CR1)
+     *
+     * `{courier_id, values: [string ≤ 80] (1–1000)}`: order numbers or tracking numbers, any
+     * case; blank and repeated values are dropped. Changes nothing. →
+     * `[{value, order_id, number, amount, reason}]` where `reason` is `ok` (can be in this
+     * courier's remittance) or as REMITTANCE_INVALID: not_found, not_cod, already_paid,
+     * not_delivered, other_courier.
+     */
+    public function lookup(Request $request, CodRemittanceCandidates $candidates): JsonResponse
+    {
+        $data = $request->validate([
+            'courier_id' => ['required', 'uuid'],
+            'values' => ['required', 'array', 'min:1', 'max:1000'],
+            'values.*' => ['present', 'nullable', 'string', 'max:80'],
+        ]);
+        $values = array_values(array_map(fn ($v) => (string) $v, array_filter($data['values'], fn ($v) => $v !== null)));
+
+        return ApiResponse::success($candidates->lookup($data['courier_id'], $values, OrderAccess::branches($request)));
     }
 
     /**
@@ -131,6 +193,8 @@ class CodRemittanceController
         $names = $this->users->names($remittance->organization_id, array_values(array_filter([$remittance->created_by])));
         $lines = CodRemittanceLine::query()->where('remittance_id', $remittance->id)->with('order')->get()
             ->sortBy(fn (CodRemittanceLine $l) => $l->order->number)->values();
+        // CR1: each order's tracking number.
+        $tracking = Shipment::query()->whereIn('order_id', $lines->pluck('order_id')->all())->pluck('tracking_number', 'order_id');
         $expense = $remittance->expense_id === null ? null : ['id' => $remittance->expense_id, 'number' => $remittance->expense_number];
 
         return $this->row($remittance, $couriers, $names) + [
@@ -142,6 +206,8 @@ class CodRemittanceController
                 'placed_at' => $l->order->placed_at->toIso8601String(),
                 'delivered_at' => $l->order->delivered_at?->toIso8601String(),
                 'contact_name' => $l->order->contact_name,
+                'contact_phone' => $l->order->contact_phone,
+                'tracking_number' => $tracking[$l->order_id] ?? null,
                 'amount' => (string) $l->amount,
             ])->all(),
         ];

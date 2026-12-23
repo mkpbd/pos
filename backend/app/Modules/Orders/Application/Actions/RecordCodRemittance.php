@@ -78,14 +78,7 @@ class RecordCodRemittance
             foreach ($orderIds as $id) {
                 /** @var Order|null $order */
                 $order = $orders->get($id);
-                $reason = match (true) {
-                    $order === null => 'not_found',
-                    $order->payment_method !== OrderPaymentMethod::CashOnDelivery => 'not_cod',
-                    ! $order->payment_status->owesMoney() => 'already_paid',
-                    $order->status !== OrderStatus::Delivered => 'not_delivered',
-                    $shipments->get($id)?->courier_id !== $courier['id'] => 'other_courier',
-                    default => null,
-                };
+                $reason = self::refusal($order, $shipments->get($id)?->courier_id, $courier['id']);
                 if ($reason !== null) {
                     $invalid[] = ['id' => $id, 'number' => $order?->number, 'reason' => $reason];
                 }
@@ -164,6 +157,23 @@ class RecordCodRemittance
 
             return $remittance;
         });
+    }
+
+    /**
+     * Why an order cannot be in a remittance of this courier (null = it can): not_found,
+     * not_cod, already_paid, not_delivered or other_courier. CR1: the statement lookup uses
+     * the same rules.
+     */
+    public static function refusal(?Order $order, ?string $shipmentCourierId, string $courierId): ?string
+    {
+        return match (true) {
+            $order === null => 'not_found',
+            $order->payment_method !== OrderPaymentMethod::CashOnDelivery => 'not_cod',
+            ! $order->payment_status->owesMoney() => 'already_paid',
+            $order->status !== OrderStatus::Delivered => 'not_delivered',
+            $shipmentCourierId !== $courierId => 'other_courier',
+            default => null,
+        };
     }
 
     /**

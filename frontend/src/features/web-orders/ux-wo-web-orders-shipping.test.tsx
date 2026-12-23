@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
+import { candidate, candidatesReply } from '@/features/cod-remittances/test-data'
 import type { WebOrder } from '@/features/web-orders/api'
 import { districts, divisions, orderClerk } from '@/features/web-orders/order-entry-test-data'
 import { couriers, orderManager, orderRow, remitter, webOrder } from '@/features/web-orders/test-data'
@@ -66,14 +67,14 @@ describe('New remittance keeps ticked orders (UX-WO-02)', () => {
     mockApi({
       'GET /auth/me': ok(remitter()),
       'GET /shipping/couriers': ok(couriers()),
-      'GET /web-orders': (_init: RequestInit, url: URL) => {
+      'GET /cod-remittances/candidates': (_init: RequestInit, url: URL) => {
         asked.push(url.searchParams.get('courier_id') ?? '')
         return url.searchParams.get('courier_id') === 'c-1'
-          ? paged([
-            orderRow({ id: 'wo-1', number: 'WEB-000001', status: 'delivered', payment_method: 'cod', total: '1560.00', courier_name: 'Pathao' }),
-            orderRow({ id: 'wo-2', number: 'WEB-000002', status: 'delivered', payment_method: 'cod', total: '1000.00', courier_name: 'Pathao' }),
+          ? candidatesReply([
+            candidate({ id: 'wo-1', number: 'WEB-000001', amount: '1560.00', total: '1560.00' }),
+            candidate({ id: 'wo-2', number: 'WEB-000002', amount: '1000.00', total: '1000.00' }),
           ])
-          : paged([])
+          : candidatesReply([])
       },
       'GET /cod-remittances': paged([]),
     })

@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { routes } from '@/app/routes'
-import { couriers, orderRow, remitter } from '@/features/web-orders/test-data'
+import { candidate, candidatesReply } from '@/features/cod-remittances/test-data'
+import { couriers, remitter } from '@/features/web-orders/test-data'
 import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
 import { englishLeftovers, screenText } from '@/test/english-leftovers'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
@@ -17,8 +18,8 @@ const remittance = {
 }
 
 const delivered = [
-  orderRow({ id: 'wo-1', number: 'WEB-000001', status: 'delivered', payment_method: 'cod', total: '1560.00', courier_name: 'Pathao' }),
-  orderRow({ id: 'wo-3', number: 'WEB-000003', status: 'delivered', payment_method: 'cod', total: '500.50', courier_name: 'Pathao' }),
+  candidate({ id: 'wo-1', number: 'WEB-000001', amount: '1560.00', total: '1560.00' }),
+  candidate({ id: 'wo-3', number: 'WEB-000003', amount: '500.50', total: '500.50' }),
 ]
 
 beforeEach(() => setAdminLocale('bn'))
@@ -29,6 +30,7 @@ describe('COD remittances in Bangla (BN2a)', () => {
     mockApi({
       'GET /auth/me': ok(remitter()),
       'GET /shipping/couriers': ok(couriers()),
+      'GET /cod-remittances/outstanding': ok([]),
       'GET /cod-remittances': paged([remittance]),
     })
     renderRoutes(routes, '/cod-remittances')
@@ -46,7 +48,7 @@ describe('COD remittances in Bangla (BN2a)', () => {
     mockApi({
       'GET /auth/me': ok(remitter()),
       'GET /shipping/couriers': ok(couriers()),
-      'GET /web-orders': paged(delivered),
+      'GET /cod-remittances/candidates': candidatesReply(delivered),
       'POST /cod-remittances': fail(422, 'REMITTANCE_INVALID', 'Some orders cannot be remitted.', { orders: [{ id: 'wo-3', number: 'WEB-000003', reason: 'already_paid' }] }),
     })
     renderRoutes(routes, '/cod-remittances/new')
@@ -60,6 +62,9 @@ describe('COD remittances in Bangla (BN2a)', () => {
     expect(englishLeftovers(screenText(screen.getByRole('main')))).toEqual([])
 
     await user.click(screen.getByRole('button', { name: 'জমা লিখুন' }))
+    const confirm = await screen.findByRole('dialog', { name: 'এই জমা লিখবেন?' })
+    expect(englishLeftovers(screenText(confirm))).toEqual([])
+    await user.click(within(confirm).getByRole('button', { name: 'জমা লিখুন' }))
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('কিছুই লেখা হয়নি: একটি অর্ডারের টাকা আর জমা নেওয়া যাবে না।')
     expect(within(table).getByTestId('invalid-reason')).toHaveTextContent('আগেই পরিশোধিত')

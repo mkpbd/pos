@@ -1530,6 +1530,17 @@ The list (`GET /web-orders`) already takes `sort` (`placed_at`, `number`, `total
 
 `GET /web-order-returns/{id}` (staff) adds: `contact` `{name, email, phone}` and `shipping_address` (recipient, phone, address line, area, district, division, postcode; `null` for pickup) from the order; `order.payment_status` / `payment_status_label`; `staff_notes` `[{id, body, at, author: {id, name} \| null}]`, newest first; `other_returns` `{count, returns: [{id, number, status, status_label, reason_label, refund_amount, created_at}] (up to 5, newest first)}` — the customer's other returns (by customer, or by the order's phone for a guest) inside the user's branches; per line `returned_elsewhere` (quantity of the same order line in the order's other requested / approved / received / refunded returns). Migration `2027_01_30_100000_create_order_return_notes` (table `order_return_notes` + trigger `order_return_notes_append_only`; manual SQL in its docblock). Without it the return page fails (it reads the notes).
 
+### E-commerce track — COD remittances: courier money and statement tools (CR1)
+
+| Method / path | Permission | Notes |
+|---|---|---|
+| GET `/cod-remittances` | `web_orders.remit` | Adds `per_page` (≤ 100) and `meta.totals` `{count, gross_amount, fee_amount, net_amount}`: the sums of every remittance matching the filters (all pages), NUMERIC strings. Filters, `search` and `sort` unchanged. |
+| GET `/cod-remittances/outstanding` | `web_orders.remit` | Cash still with each courier: delivered cash-on-delivery orders not yet paid (`unpaid` or `partially_paid`) with a shipment of that courier, inside the user's branches. → `[{courier: {id, name}, order_count, amount, oldest_delivered_at}]`, largest amount first; `amount` = sum of total − paid. |
+| GET `/cod-remittances/candidates` | `web_orders.remit` | `courier_id` (uuid, required). The courier's orders that `POST /cod-remittances` would accept, oldest delivery first, at most 1000. → `[{id, number, placed_at, delivered_at, contact_name, contact_phone, tracking_number, total, paid_total, amount, currency}]` (`amount` = due = total − paid), `meta: {total, truncated}`. The new-remittance form uses it instead of `GET /web-orders?cod_unremitted=1`. |
+| POST `/cod-remittances/lookup` | `web_orders.remit` · throttle 60/min | `{courier_id, values: [string ≤ 80] (1–1000)}`: order or tracking numbers from the courier's statement, any case; blank and repeated values are dropped. Changes nothing. → `[{value, order_id, number, amount, reason}]` in the order given; `reason` is `ok` or the `REMITTANCE_INVALID` reason the order would get (`not_found` also for another branch's or organization's order, `not_cod`, `already_paid`, `not_delivered`, `other_courier`). |
+
+`GET /cod-remittances/{id}` lines add `contact_phone` and `tracking_number` (from the order's shipment, `null` without one). The order page already links to its remittance (`cod_remittance`). No migration.
+
 ### E-commerce track — Bangla storefront and content translations (E12b)
 
 Languages `en` (base: the base columns hold English) and `bn` (ADR-011). Field names and paths are unchanged; texts are localized in place.

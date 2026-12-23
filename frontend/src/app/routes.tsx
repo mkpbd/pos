@@ -189,6 +189,7 @@ const pages = {
   codRemittances: page(() => import('@/features/cod-remittances/pages/remittance-pages'), 'CodRemittancesPage'),
   newCodRemittance: page(() => import('@/features/cod-remittances/pages/remittance-pages'), 'NewCodRemittancePage'),
   codRemittance: page(() => import('@/features/cod-remittances/pages/remittance-pages'), 'CodRemittancePage'),
+  codRemittancePrint: page(() => import('@/features/cod-remittances/pages/remittance-print-page'), 'CodRemittancePrintPage'),
   promotions: page(() => import('@/features/promotions/pages/promotions-page'), 'PromotionsPage'),
   promotion: page(() => import('@/features/promotions/pages/promotion-editor-page'), 'PromotionEditorPage'),
   reviews: page(() => import('@/features/reviews/pages/reviews-page'), 'ReviewsPage'),
@@ -281,6 +282,8 @@ export const routes: RouteObject[] = [
           guarded('web_orders.view', 'web-orders/print', pages.webOrdersPrint),
           // WR1: the return slip, same minimal layout.
           guarded('web_orders.view', 'web-returns/:returnId/print', pages.webReturnPrint),
+          // CR1: a remittance as an A4 statement, same minimal layout.
+          guarded('web_orders.remit', 'cod-remittances/:remittanceId/print', pages.codRemittancePrint),
           // Store builder editor (B2): full screen, outside the admin shell.
           guarded('storefront.manage', 'storefront/builder/:documentId', pages.storeBuilderEditor),
           {
