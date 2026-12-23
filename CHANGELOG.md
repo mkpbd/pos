@@ -13,6 +13,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 #### Notes
 - No migration. The check runs the same deletes and rolls them back, so the database decides and nothing changes. Tests: `ProductPermanentDeleteTest` (PostgreSQL), `products-purge.test.tsx`.
 
+### Page builder: check the live pages (R4)
+
+#### Added
+- `php artisan storefront:builder-check-live [--organization=<id>] [--dump=<dir>]`: a read-only check of every live builder document (pages, header, footer, zones, popups, global sections, product layouts). Each live version must pass today's save rules and render the way the storefront API serves it, in English and Bangla. The check runs in a READ ONLY transaction that is rolled back (a render path that tried to write would fail it), with an in-memory cache. It prints the failing documents and exits 1 on any failure.
+- `--dump` writes each render payload as JSON. `frontend/src/storefront/builder/live-pages.check.test.tsx` renders them with the storefront's renderer when `BUILDER_LIVE_DUMP` points at that folder (skipped otherwise): no error, no console error, every section drawn.
+
+#### Notes
+- No migration, no API change. Feature tests: `BuilderCheckLiveR4Test` (PostgreSQL).
+
 ### Page builder: wider mocked backend for browser checks (R3)
 
 #### Added

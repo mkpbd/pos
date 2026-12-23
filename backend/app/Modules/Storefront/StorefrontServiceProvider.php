@@ -33,6 +33,7 @@ use App\Modules\Storefront\Infrastructure\BuilderBlogReferences;
 use App\Modules\Storefront\Infrastructure\BuilderMediaReferences;
 use App\Modules\Storefront\Infrastructure\BuilderPageDesigns;
 use App\Modules\Storefront\Infrastructure\Caching\CacheStorefrontContentVersion;
+use App\Modules\Storefront\Infrastructure\Console\CheckLiveBuilderCommand;
 use App\Modules\Storefront\Infrastructure\Console\PublishScheduledBuilderCommand;
 use App\Modules\Storefront\Infrastructure\MenuBlogReferences;
 use App\Modules\Storefront\Infrastructure\MenuPageReferences;
@@ -115,7 +116,7 @@ class StorefrontServiceProvider extends ModuleServiceProvider
 
         // B11: "publish later" for builder pages and the theme (scheduled every minute in routes/console.php).
         if ($this->app->runningInConsole()) {
-            $this->commands([PublishScheduledBuilderCommand::class]);
+            $this->commands([PublishScheduledBuilderCommand::class, CheckLiveBuilderCommand::class]);
         }
     }
 

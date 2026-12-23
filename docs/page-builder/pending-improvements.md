@@ -15,7 +15,13 @@ Round 1 (G1–G8 and the PB3 follow-up, PB9) is done. Round 2 proposals, waiting
 
    The page list works with the existing documents route. The smoke scenario covers the three: inserting a template, picking a picture with the folder filter, and the page list. Calls only the catch-all answers are logged in `backend.unmocked`.
    - **R6 (new, proposed, G13):** the toolbar of an item with no free spot covers the item above it. Seen with a new Image (empty, or a tall picture) right under a heading or a button: above covers that item, below would cover the next one about as much or is off screen, and there are no words to sit beside. A possible rule: in that case, sit inside the item's own top-left corner when the item is taller than the toolbar. That changes where the toolbar usually sits for pictures, so it needs approval.
-4. **R4 — saved pages on the storefront.** Today saved pages are checked against the server's save rules (25 / 25 pass, see testing-report). Add a read-only check that each published page also renders in the storefront without errors.
+4. **R4 — saved pages on the storefront.** Done: `php artisan storefront:builder-check-live [--organization=<id>] [--dump=<dir>]` checks, read-only, every live builder document:
+   - It runs in a READ ONLY transaction that is rolled back, with an in-memory cache.
+   - Each live document must pass today's save rules.
+   - It must render the way the storefront API serves it, in English and Bangla.
+   - It exits 1 on any failure.
+
+   `--dump` writes the payloads. `BUILDER_LIVE_DUMP=<dir>` then runs `frontend/src/storefront/builder/live-pages.check.test.tsx`: each payload must render with the storefront's own renderer, with no error, no console error, and every section drawn. Local `pos` data: 17 / 17 live documents pass; 34 / 34 payloads render.
 
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 

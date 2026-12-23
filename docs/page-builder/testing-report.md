@@ -190,3 +190,17 @@ The backend tests read the stored document back through the API. They check the 
 | Calls only the catch-all answers (empty list) | comments, presence, globals, page check, reviews, insights, theme presets, demo stores: no screen errors |
 | First draft | `image-from-media-library` failed: the inspector kept the Style tab from an earlier step, so "Choose image" was hidden. The step now opens the Content tab |
 | Seen on the screenshots | G13: a new Image's toolbar covers the heading or button above it (R6 proposed) |
+
+## R4 (live pages on the storefront)
+
+| Check | Result |
+|---|---|
+| `storefront:builder-check-live` on the local `pos` database (development data, read-only, rolled back) | 17 / 17 live documents pass the save rules and render in English and Bangla; 34 payloads dumped (4 stores: home, header, footer, shop-page top zone; 1 landing page) |
+| First run | 4 home pages failed: the cache store is the database, so rendering wrote cache rows, and the READ ONLY transaction refused them. The command now uses an in-memory cache. Several stores' `home` pages overwrote each other's dump files; the file names now start with the organization id |
+| `live-pages.check.test.tsx` with the 34 payloads | 34 / 34 render: no error, no console error, every section drawn |
+| Same test without `BUILDER_LIVE_DUMP` | 1 skipped |
+| Same test on broken copies of a payload | a section without an id fails (React key error logged). `data`, `media`, an element's `props` or a column's `elements` set to null, or `columns` not a list, render quietly: the renderer guards them, so they pass |
+| First harness | every header, footer and home page failed with `useStorefront must be used inside the storefront layout`; the test now wraps the renderer like the storefront layout and the builder canvas do (bootstrap context and notices) |
+| `BuilderCheckLiveR4Test` (pos_test) | 3 passed. (1) 2 live pages of 3 (a draft-only one is skipped), 4 dumps, builder row counts and the document unchanged. (2) A live version with an unknown element type → exit 1, named with `save rules:`. (3) `--organization` limits the check |
+| Backend Storefront suite (pos_test) · Pint | 858 passed · ok |
+| Frontend `typecheck` · `lint` | 0 · 0 (only the existing warning) |
