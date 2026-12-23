@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { CANVAS_URL, DEVICE_WIDTHS } from './canvas-config'
 import { designNote, previewWidth, usePreviewPrefs } from './preview-size'
 import { ColumnHandles, type ResizePhase, type ResizeRow } from './column-handles'
-import { toolbarPosition } from './toolbar-position'
+import { leafRects, toolbarPosition } from './toolbar-position'
 import type { DropIndicator } from './drop-targets'
 import { dropLabel } from './file-drop'
 import { SpacingHandles, type SpacingPhase, type SpacingValues } from './spacing-handles'
@@ -484,6 +484,8 @@ export function CanvasFrame(props: CanvasFrameProps) {
   const others = (selectedIds ?? []).filter((id) => id !== selection)
   const group = others.length > 0 ? unionRect([selection, ...others].map((id) => (id ? rects[id] : undefined))) : undefined
   const selected = group ?? (selection ? rects[selection] : undefined)
+  // The items the toolbar tries not to cover (Duplicate puts the copies right under the originals).
+  const items = useMemo(() => leafRects(rects), [rects])
   const hovered = hover && hover !== selection && !others.includes(hover) ? rects[hover] : undefined
   const editingNow = editing !== null
   const spacingRect = spacing ? rects[spacing.nodeId] : undefined
@@ -538,7 +540,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
               return r && r.h > 0 ? <div key={id} data-testid="multi-outline" className="absolute rounded-[2px] outline-2 -outline-offset-2 outline-builder-accent" style={scaled(r)} /> : null
             })}
           {!dragging && !editingNow && selected && selected.h > 0 && (
-            <div ref={toolbarRef} className="pointer-events-auto absolute" style={toolbarPosition(selected, scale, { w: width * scale, h: frameHeight * scale }, toolbarWidth)}>
+            <div ref={toolbarRef} className="pointer-events-auto absolute" style={toolbarPosition(selected, scale, { w: width * scale, h: frameHeight * scale }, toolbarWidth, items)}>
               {toolbar(selected)}
             </div>
           )}

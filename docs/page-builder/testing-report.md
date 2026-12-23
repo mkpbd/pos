@@ -126,6 +126,15 @@ No backend change, so no backend tests were run. Not checked in a real browser.
 
 No backend change, so no backend tests were run. Not checked in a real browser.
 
+### Real-browser run and fixes after PB9
+
+The editor was driven in Chromium with a mocked backend (`/run-pos` skill, `scenarios/builder-right-click.mjs`). The screenshots showed two problems, both fixed:
+
+| Problem | Fix | Check |
+|---|---|---|
+| Right-click menus stuck at 128px wide, shortcuts cut off | `w-max max-w-72` on the menu (105a2498) | screenshots: one line per item, Ctrl+D in full |
+| After Duplicate all, the toolbar covered the original button | `toolbarPosition` goes below when above hides another item and below hides less than half as much (shares of each item) | `canvas-frame.test.tsx` 4 new tests (the wide-heading one fails with a pixel-area rule); screenshots: toolbar under the copies, single text keeps it above; store-builder + storefront vitest 2487 passed, 3 skipped; typecheck · lint · build 0 · 0 · 0 |
+
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.

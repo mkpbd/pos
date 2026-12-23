@@ -5,7 +5,7 @@ import { cloneSample, samplePage } from '@/storefront/builder/test-payload'
 import { POPUP_DEFAULTS } from '@/storefront/builder/validate'
 import { bootstrapFixture } from '@/storefront/test-fixtures'
 import { CanvasFrame, type CanvasHandle } from './canvas-frame'
-import { toolbarPosition } from './toolbar-position'
+import { leafRects, toolbarPosition } from './toolbar-position'
 import { toRenderTree } from './render-tree'
 
 const ORIGIN = window.location.origin
@@ -181,6 +181,35 @@ describe('toolbarPosition', () => {
 
   it('never runs off the right edge, whatever its width', () => {
     expect(toolbarPosition({ x: 1000, y: 300, w: 150, h: 40 }, 1, area, 420)).toEqual({ left: 780, top: 266 })
+  })
+
+  // A column after Duplicate on heading + button: originals, then the selected copies, nothing below.
+  const section = { x: 0, y: 0, w: 1200, h: 400 }
+  const column = { x: 100, y: 10, w: 800, h: 380 }
+  const heading = { x: 100, y: 20, w: 600, h: 40 }
+  const button = { x: 100, y: 70, w: 120, h: 40 }
+  const copyHeading = { x: 100, y: 120, w: 600, h: 40 }
+  const copyButton = { x: 100, y: 170, w: 120, h: 40 }
+  const copies = { x: 100, y: 120, w: 600, h: 90 }
+
+  it('PB9 fix: goes below the selection when above would cover another item and below is clear', () => {
+    const items = leafRects({ section, column, heading, button, copyHeading, copyButton })
+    expect(items).toEqual([heading, button, copyHeading, copyButton])
+    expect(toolbarPosition(copies, 1, area, 300, items)).toEqual({ left: 100, top: 212 })
+  })
+
+  it('stays above when below would cover about as much', () => {
+    const footer = { x: 100, y: 214, w: 600, h: 40 }
+    expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 100, top: 86 })
+  })
+
+  it('stays above a text between a wide heading and a small button: a strip of the heading, not the whole button', () => {
+    const items = [{ x: 100, y: 20, w: 800, h: 50 }, { x: 100, y: 80, w: 800, h: 20 }, { x: 100, y: 110, w: 120, h: 40 }]
+    expect(toolbarPosition(items[1]!, 1, area, 300, items)).toEqual({ left: 100, top: 46 })
+  })
+
+  it('stays above when it covers nothing; the selection and what holds it never count', () => {
+    expect(toolbarPosition(copyButton, 1, area, 300, [copyButton, column, { x: 400, y: 100, w: 200, h: 200 }])).toEqual({ left: 100, top: 136 })
   })
 })
 
