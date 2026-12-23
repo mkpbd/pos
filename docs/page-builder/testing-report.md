@@ -217,3 +217,15 @@ The backend tests read the stored document back through the API. They check the 
 | `builder-right-click.mjs` | passes |
 | Store-builder + storefront vitest | 2497 passed, 4 skipped; 1 failure in `storefront-checkout.test.tsx` (BD2a area message) under full-suite load. Re-run alone: 28 / 28 passed; not touched by R6 |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 (only the existing warning) · 0 |
+
+## Round 3 audit (2026-12-23)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenario): devices, keyboard delete, long heading, copy / paste style, hide, 409, 422, offline, undo after template, version history, Bangla, dark, 1280×720 | All work except G14. G15 is a mock gap |
+| Toolbar layout check per device | desktop: clear; tablet and mobile with the heading selected: toolbar covers the text below; long heading on desktop: same |
+| Delete dialog title, re-run on a clean editor | text → "Delete this text?", button → "Delete this button?", heading → "Delete this heading?" |
+| Text inspector in light and dark | both show the text in the rich-text field |
+| Console errors | only the expected 409, 422 and offline ones |
+
+No product code changed in round 3.

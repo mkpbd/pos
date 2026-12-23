@@ -31,3 +31,16 @@ The brief's "potential additions" all exist already: layers tree (`layers-panel.
 | G11 | With the first item of the page selected there is no room above, so the toolbar goes below and covers the next item (the text under the top heading) | screenshot `a04` | P2 | **Done** (R1; R5 for any item): beside the item's words in its top row; the canvas reports each item's ink |
 | G12 | Visual bugs pass every jsdom test: G9–G11 were only seen on screenshots | found by screenshots, not tests | P2 | **Done** (R2): `run-pos/scenarios/builder-smoke.mjs` checks toolbar overlap and menu clipping in Chromium; it fails on the old G9–G11 code |
 | G13 | The toolbar of a new Image (empty, or a tall picture) covers the heading or button right above it: no room below, and no words to sit beside | screenshots `fail-image-from-media-library`, `r3-image-set` (R3 run) | P2 | **Done** (R6): over the Image's own top-right corner when no words are there; the smoke scenario checks both the empty and the picked Image |
+
+## Round 3 — found in a real browser (2026-12-23)
+
+Walk: devices (tablet, mobile), keyboard delete + undo, a long heading, copy / paste style, hide an item, save conflict (409), invalid save (422), offline, undo after a template insert, version history, Bangla, dark, a 1280×720 window. Mocked backend, Chromium.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G14 | An item at the canvas's top edge (the first item, or any item scrolled to the top) whose words fill its top row: no room above, no room beside its words, so the toolbar goes below and covers the next item. Seen with a 3-line heading on desktop, and the normal heading on tablet and mobile (narrower frame, so the words reach the right edge) | screenshots `r3a-long-heading`, `r3a-toolbar-mobile`; layout check "heading toolbar covers e_story" on tablet, mobile, long heading | P2 | Proposed: R7 |
+| G15 | The browser mock has no version-history routes, so the history panel opens empty and restore / compare are never exercised in a browser | `backend.unmocked` lists the versions route; screenshot `r3a-version-history` | P3 | Proposed: R8 (test tooling only) |
+
+Checked and working (no change): Delete / Backspace opens "Delete this <type>?" with the right type for heading, text and button, and Ctrl+Z brings the item back; hide from Layers (struck through, gone from the canvas); 409 opens "This page changed in another tab" with *Load their version* / *Keep mine*; 422 shows "Can't save — 1 problem", which opens the problem; offline shows "Offline — will retry", then saves; undo after a template insert; every button has a name; Bangla: all editor text is Bangla (English left is page content and the effect sample "Abcd"); dark mode; 1280×720 has no horizontal scroll.
+
+Not a finding: the first walk saw "Delete this heading?" with text selected. A clean re-run gives the right title for each type; the first walk had left the heading selected after its mobile step failed. Also noted, no change proposed: at 1280×720 with both side panels open the desktop canvas drops to 44 %; both panels already collapse.
