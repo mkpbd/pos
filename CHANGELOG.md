@@ -14,6 +14,7 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 #### Fixed
 - Right-click menus (one item and several) were stuck at 128px wide: labels wrapped and keyboard shortcuts were cut off ("Ctrl" for Ctrl+D). The menu now sizes to its items, up to 18rem. Found by running the editor in a real browser.
 - After Duplicate (or Duplicate all), the floating toolbar sat above the selected copies, right over the originals. It now goes below the selection when the space above would hide part of another item and below hides less than half as much, counted as a share of each item, so a strip of a wide heading counts less than a whole small button. Otherwise it stays above, as before.
+- Follow-up: a column holding one item reports that item's exact box, and both were counted, so a spacer section under a duplicated section kept the toolbar above the copy (over the original's button). Identical boxes now count once.
 
 #### Notes
 - No API or database change. The group toolbar and the menu share one set of checks (`use-group-checks.ts`).

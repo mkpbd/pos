@@ -19,3 +19,14 @@ Not gaps (intentional):
 - **Real-time co-editing** — the lock + presence + comments model is deliberate; it avoids merge conflicts on structured JSON.
 - **Meta keywords** — ignored by search engines.
 - **Arbitrary page scripts** — refused by design; custom HTML is sanitized and permission-gated.
+
+## Round 2 — found in a real browser (2026-12-23)
+
+The brief's "potential additions" all exist already: layers tree (`layers-panel.tsx`), global design system (theme + global sections), reusable components (My sections, global sections), copy / paste between pages (`clipboard.ts`, `copy-to-pages.tsx`), autosave, version history (`publishing/`), keyboard shortcuts (`shortcut-sheet.tsx`), responsive controls (per-device styles, order, visibility), component search (Add panel search, Ctrl+K), beginner / advanced modes (Easy mode). No duplicates were added.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G9 | Right-click menus stuck at 128 px, shortcuts cut off | screenshot; `DropdownMenuContent` takes the 0 px anchor's width | P1 | **Done** (105a2498) |
+| G10 | After Duplicate the toolbar covers the originals | screenshot | P1 | **Done** (302da956); follow-up for a column with the same box as its item (uncommitted) |
+| G11 | With the first item of the page selected there is no room above, so the toolbar goes below and covers the next item (the text under the top heading) | screenshot `a04` | P2 | Proposed: see pending-improvements |
+| G12 | Visual bugs pass every jsdom test: G9–G11 were only seen on screenshots | found by screenshots, not tests | P2 | Proposed: a browser smoke scenario kept with the run-pos skill |

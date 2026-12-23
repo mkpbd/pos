@@ -9,7 +9,10 @@ const inside = (a: Box, b: Box) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x +
  * not the sections, columns and inner rows that hold them. The toolbar tries not to cover these.
  */
 export function leafRects(rects: Record<string, Box>): Box[] {
-  const list = Object.values(rects).filter((r) => r.w > 0 && r.h > 0)
+  // A column holding one item often has that item's exact box: count the box once.
+  const unique = new Map<string, Box>()
+  for (const r of Object.values(rects)) if (r.w > 0 && r.h > 0) unique.set(`${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}`, r)
+  const list = [...unique.values()]
   return list.filter((outer) => !list.some((r) => r !== outer && r.w * r.h < outer.w * outer.h && inside(r, outer)))
 }
 

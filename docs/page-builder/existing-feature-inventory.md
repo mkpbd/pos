@@ -52,3 +52,20 @@ Page title, description, OG image, `noindex`, Bangla title / description, Google
 ## K. Editing experience
 
 Guided tour, tips, Easy mode, element tree with search (`layers-search.ts`), breadcrumb, selection outlines, focus mode (Ctrl/⌘+\\), inspector fold, phone quick editor (B24d), comments with mentions, presence, page check with one-click fixes, bilingual UI (English / Bangla). **No right-click context menu.**
+
+## Round 2 — checked in a real browser (2026-12-23)
+
+Chromium, mocked backend, `/run-pos` driver. "Works" = done click by click and the saved draft or screen checked.
+
+| Area | Result |
+|---|---|
+| Component library search ("div" → Divider only) | Works |
+| Add by click (after the selection) | Works — draft: heading, divider, text, button |
+| Drag from the library onto the page | Works — blue drop line while dragging; lands as a new section, selected |
+| Properties panel: edit heading text | Works — canvas updates as you type |
+| Undo / redo (Ctrl+Z, Ctrl+Shift+Z) | Works |
+| Style tab, Desktop / Tablet / Mobile switch | Works (tablet 768 px at 100 %) |
+| Layers tree, select a section, Ctrl+D | Works — the copy lands after the original |
+| Global panel empty state, Ctrl+K command box, ? shortcut sheet, ⋯ menu, Publish dialog (page check, now / later, note), Easy mode switch | Work |
+| Right-click menus (one item, several) | Work after the width fix (105a2498) |
+| Templates panel, media library, page list | **Not checked** — the mocked backend returns no data in the shape these expect |

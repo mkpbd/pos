@@ -138,3 +138,11 @@ The editor was driven in Chromium with a mocked backend (`/run-pos` skill, `scen
 ## What the tests check
 
 The backend tests read the stored document back through the API. They check the copied draft content and revision, that the source is unchanged, and the audit row in `audit_logs`, so the check covers what is actually saved, not just what the screen shows.
+
+## Round 2 audit (2026-12-23)
+
+| Check | Result |
+|---|---|
+| Saved pages, local `pos` DB, read-only (`SET TRANSACTION READ ONLY`, rolled back): every builder document's draft and live version through `PrepareBuilderContent` (the save rules: schema, sanitizer, references) in its own context | 25 documents (10 pages, 4 headers, 4 footers, 5 zones, 2 popups): 25 / 25 drafts and 17 / 17 live versions pass; all schema v1 |
+| Browser walk (Chromium, mocked backend): 18 steps across the library, canvas, properties panel, devices, layers, sections, undo / redo, shortcuts, publish dialog, Easy mode | All work. Templates, media and page list not checked (mock limits) |
+| Toolbar follow-up: a column with its item's exact box was counted twice | `canvas-frame.test.tsx` 24 passed (the new test fails without the fix); browser: after Ctrl+D on a section with a spacer section below, the toolbar sits under the copy (y 261–293), not over the original's button |

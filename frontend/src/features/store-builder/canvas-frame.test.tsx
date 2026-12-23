@@ -198,6 +198,17 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition(copies, 1, area, 300, items)).toEqual({ left: 100, top: 212 })
   })
 
+  it('counts a column and its only item, same box, once (a spacer section under the copy)', () => {
+    // Measured in the browser after Ctrl+D on a section, with a spacer section below the copy.
+    const rects = {
+      s_intro: { x: 0, y: 0, w: 1366, h: 151 }, c_intro: { x: 114, y: 0, w: 1138, h: 151 }, e_title: { x: 114, y: 0, w: 1138, h: 48 }, e_story: { x: 114, y: 64, w: 1138, h: 27 }, e_buy: { x: 114, y: 107, w: 126, h: 44 },
+      s_copy: { x: 0, y: 151, w: 1366, h: 151 }, c_copy: { x: 114, y: 151, w: 1138, h: 151 }, e_copy: { x: 114, y: 258, w: 126, h: 44 },
+      s_space: { x: 0, y: 302, w: 1366, h: 24 }, c_space: { x: 114, y: 302, w: 1138, h: 24 }, e_space: { x: 114, y: 302, w: 1138, h: 24 },
+    }
+    expect(leafRects(rects).filter((r) => r.y === 302)).toHaveLength(1)
+    expect(toolbarPosition(rects.s_copy, 0.67, { w: 915, h: 630 }, 296, leafRects(rects))).toEqual({ left: 0, top: 151 * 0.67 + 151 * 0.67 + 2 })
+  })
+
   it('stays above when below would cover about as much', () => {
     const footer = { x: 100, y: 214, w: 600, h: 40 }
     expect(toolbarPosition(copies, 1, area, 300, leafRects({ section, column, heading, button, copyHeading, copyButton, footer }))).toEqual({ left: 100, top: 86 })
