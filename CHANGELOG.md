@@ -11,6 +11,9 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - Works on the canvas, on a Layers row and with the menu key / Shift+F10. An action that can't be used now is greyed out and says why, with the same reasons as the group toolbar.
 - A right-click on an item outside the selection still selects only that item and opens its own menu, as before.
 
+#### Fixed
+- Right-click menus (one item and several) were stuck at 128px wide: labels wrapped and keyboard shortcuts were cut off ("Ctrl" for Ctrl+D). The menu now sizes to its items, up to 18rem. Found by running the editor in a real browser.
+
 #### Notes
 - No API or database change. The group toolbar and the menu share one set of checks (`use-group-checks.ts`).
 

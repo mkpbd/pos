@@ -232,7 +232,8 @@ export function NodeContextMenu({ menu, onClose, onEditText, onReplacePicture }:
           <DropdownMenuContent
             align="start"
             side="bottom"
-            className="max-w-72"
+            // Sized to its items: the shared menu takes its trigger's width, and this one opens from a 0px anchor.
+            className="w-max max-w-72"
             // Named after the node (the hidden anchor it opens from has no name).
             aria-labelledby={undefined}
             aria-label={group ? t('builderEditor.groupbar.label', { count: group.length }) : t('builderEditor.mini.actions', { label: nodeName(node, registry, globals) })}
