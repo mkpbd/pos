@@ -33,8 +33,9 @@ Output, about 12 s on a cold start:
 group menu: Move up | Move down | Duplicate all | … | Delete all (2) Del
 [shot] …\02-group-menu.png
 saved draft: heading, text, button, heading, button
+[shot] …\03-after-duplicate.png
 single menu: Text: Baked by hand since 1998. actions
-[shot] …\03-single-menu.png
+[shot] …\04-single-menu.png
 [driver] scenario passed
 ```
 

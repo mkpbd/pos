@@ -21,10 +21,12 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   await menu.getByRole('menuitem', { name: /^Duplicate all/ }).click()
   await expect.poll(() => elementTypes(backend).length, { timeout: 10_000 }).toBe(5)
   console.log('saved draft:', elementTypes(backend).join(', '))
+  await expect(menu).toHaveCount(0)
+  await shot('03-after-duplicate')
 
   await page.keyboard.press('Escape')
   await canvas.getByText('Baked by hand since 1998.').first().click({ button: 'right' })
   await expect(page.getByRole('menu')).toBeVisible()
   console.log('single menu:', await page.getByRole('menu').getAttribute('aria-label'))
-  await shot('03-single-menu')
+  await shot('04-single-menu')
 }
