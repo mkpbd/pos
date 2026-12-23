@@ -318,6 +318,20 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await expect(page.getByRole('dialog')).toBeVisible()
     await shot('smoke-05-publish')
   })
+  await step('tablet-window', async () => {
+    // R13 (G21): a tablet-sized window opens with the left panel closed, so the canvas keeps a usable size.
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 820, height: 1180 })
+    await page.reload()
+    await expect(canvas.getByRole('heading').first()).toBeVisible({ timeout: 30_000 }) // version 2's heading, after the restore above
+    await expect(page.getByTestId('left-panel')).toBeHidden()
+    const width = (await page.getByTestId('builder-canvas').boundingBox()).width
+    if (width < 380) throw new Error(`canvas only ${Math.round(width)} px wide at 820 px`)
+    await page.getByRole('toolbar', { name: 'Panels' }).getByRole('button', { name: 'Layers', exact: true }).click()
+    await expect(page.getByTestId('left-panel')).toBeVisible()
+    await shot('smoke-09-tablet-window')
+    await page.setViewportSize({ width: 1600, height: 1000 })
+  })
   await step('page-list', async () => {
     await page.keyboard.press('Escape')
     await page.goto('/admin/storefront/pages')

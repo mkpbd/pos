@@ -102,7 +102,7 @@ import { applyPageTranslations } from './inspector/ai-writer-page'
 import { usePublishFlow } from './publishing/use-publish-flow'
 import { Toolbar } from './toolbar'
 import { InspectorDock, LeftRail, RAIL_BADGE, type RailEntry, type RailItem } from './left-rail'
-import { isNarrowScreen, readInspectorFolded, writeInspectorFolded } from './panel-layout'
+import { isNarrowScreen, isTabletWindow, readInspectorFolded, writeInspectorFolded } from './panel-layout'
 import { PanelHeader } from './panel-header'
 import { findNode, setColumnPreset, setNode, type DropTarget } from './tree'
 import { useTemplateInserter, type TemplateInserter } from './templates/use-insert-template'
@@ -1622,6 +1622,13 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   // What is open; a change (any panel opened from anywhere) shows a hidden panel again.
   const railKey = `${checkOpen}|${insights.open}|${ab?.open ?? false}|${comments.open}|${tab}`
   // B24c: the focus key hides it too (a rail press ends that).
+  // R13: a tablet-sized window opens with the left panel closed, so the canvas gets the room (set before the first paint).
+  // Its rail item, or any panel opened from elsewhere, shows it again. After Easy mode's start (B24a), which may pick Templates.
+  const [tabletStart, setTabletStart] = useState(isTabletWindow)
+  if (tabletStart && phoneStart !== null) {
+    setTabletStart(false)
+    setCollapsed({ item: railActive, key: railKey })
+  }
   const panelHidden = focusMode || (collapsed !== null && collapsed.item === railActive && collapsed.key === railKey)
   const pickRail = (item: RailItem) => {
     // B24a: Colours & fonts opens the Site styles drawer; the panel stays as it is.

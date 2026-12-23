@@ -199,6 +199,53 @@ describe('B24c Show on / Show until', () => {
   })
 })
 
+describe('R13 tablet-sized windows', () => {
+  const rail = () => within(screen.getByRole('toolbar', { name: 'Panels' }))
+
+  it('a window under 1280 px opens with the left panel closed; its rail item opens it', async () => {
+    const user = userEvent.setup()
+    seedEase(false)
+    screenWidth(1024)
+    mockEditor()
+    await openEditor()
+    expect(panel()).not.toBeVisible()
+    await user.click(rail().getByRole('button', { name: 'Add' }))
+    expect(panel()).toBeVisible()
+    expect(within(panel()).getByTestId('add-heading')).toBeVisible()
+  })
+
+  it('another rail item opens its own panel straight away', async () => {
+    const user = userEvent.setup()
+    seedEase(false)
+    screenWidth(820)
+    mockEditor()
+    await openEditor()
+    expect(panel()).not.toBeVisible()
+    await user.click(rail().getByRole('button', { name: 'Layers' }))
+    expect(panel()).toBeVisible()
+    expect(within(panel()).getByRole('tree')).toBeInTheDocument()
+  })
+
+  it('Easy mode in a tablet window: the panel it picks (Templates) starts closed too; its rail item opens it', async () => {
+    const user = userEvent.setup()
+    seedEase(true)
+    screenWidth(820)
+    mockEditor()
+    await openEditor()
+    expect(panel()).not.toBeVisible()
+    await user.click(rail().getByRole('button', { name: 'Templates' }))
+    expect(panel()).toBeVisible()
+  })
+
+  it('a 1280 px window opens with the panel as before', async () => {
+    seedEase(false)
+    screenWidth(1280)
+    mockEditor()
+    await openEditor()
+    expect(panel()).toBeVisible()
+  })
+})
+
 describe('B24c roomier shell', () => {
   it('on a laptop (1280 px) the Add panel steps aside after an insert; its rail item shows it again', async () => {
     const user = userEvent.setup()

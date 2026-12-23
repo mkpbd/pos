@@ -324,3 +324,17 @@ No product code changed in round 5. First-pass script misses, re-checked with ta
 | Browser look (desktop, mobile, Spacer) | desktop: above on the right, clear; mobile: the heading wraps and counts as one box, so it stays on the left; Spacer right under the Divider: stays on the left (the right side covers the Divider about as much) |
 | Store-builder + storefront vitest | 2510 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |
+
+## R13 (tablet-sized windows, G21)
+
+| Check | Result |
+|---|---|
+| `b24c-easy-shell.test.tsx`, new "R13 tablet-sized windows" | 15 passed: 1024 px opens with the panel closed and Add opens it; 820 px and Layers; Easy mode at 820 px (Templates starts closed too, its rail item opens it); 1280 px as before |
+| Same with the old `editor.tsx` / without the Easy-mode guard | 2 / 1 of the new tests fail |
+| `builder-smoke.mjs`, new step `tablet-window` | 27 / 27 ok: at 820 × 1180 the left panel is closed, the canvas is at least 380 px wide, Layers opens the panel |
+| Same with the old `editor.tsx`, restored afterwards | fails `tablet-window` |
+| Browser: canvas width and zoom at 820 / 1024 / 1280 px | 423 px 31 % / 627 px 46 % / 595 px 44 % (before: 135 px 10 % / 339 px 25 % / 595 px 44 %) |
+| Browser: Easy mode at 820 px | panel closed, phone view at 100 % (before the Easy-mode guard: Templates open, canvas 115 px) |
+| `builder-right-click.mjs` | passes |
+| Store-builder + storefront vitest | 2514 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 · 0 |

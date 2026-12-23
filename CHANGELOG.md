@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: room for the page on tablet-sized screens (R13)
+
+#### Changed
+- The page builder opened in a window narrower than 1280 px (an iPad, a small laptop window) now starts with the left panel closed, so the page gets the room: at 820 px it shows at 31 % instead of 10 %, at 1024 px at 46 % instead of 25 %. The icons on the left (Add, Layers, Templates…) open the panel as before. In Easy mode the phone view then shows at full size. Wider windows are unchanged.
+
+#### Notes
+- Frontend only. Decided when the editor opens; resizing an open editor changes nothing. The page-builder smoke scenario checks it.
+
 ### Page builder: a thin item's toolbar keeps off the heading above (R12)
 
 #### Fixed
