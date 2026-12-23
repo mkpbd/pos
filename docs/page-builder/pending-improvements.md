@@ -33,6 +33,15 @@ Round 3 proposals (2026-12-23), waiting for approval:
 5. **R7 — toolbar at the canvas's top edge (G14).** Done (owner chose the own corner). When there is no room above, below would cover another item and there is no room beside the item's words, the toolbar sits in the item's own top-right corner, over the end of its first line, instead of over the next item. Only when the item is taller than the toolbar and the corner hides less than half as much of the others. On mobile the toolbar is as wide as the phone, so it hides the heading's first line; the text and button stay clear. Not done: the narrower, icons-only toolbar. The smoke scenario checks tablet, mobile and a long heading.
 6. **R8 — version history in the browser mock (G15).** Done: `builder-mock.mjs` answers the version routes (list, render, compare, restore, named copy, rename, delete) with version 2 live; the smoke step `version-history` saves a named copy, compares version 2 with the draft and restores it. No product code.
 
+Round 4 proposals (2026-12-23), waiting for approval:
+
+7. **R9 — Esc while editing text (G17).** Two ways:
+   - (a) Esc keeps the typing and finishes, as Tab and a click outside do; Ctrl+Z takes it back. Recommended: nothing typed is lost by surprise.
+   - (b) Esc keeps cancelling, and the shortcut sheet and the format bar say so: "Esc: cancel, your typing is dropped", "Tab: save".
+   Either way the sheet gets a Tab row, in English and Bangla.
+8. **R10 — format bar off the item above (G18).** Place the format bar below the edited text when above would cover another item and below covers less, the same rule as the floating toolbar.
+9. **R11 — named disabled buttons (G19).** The wrapper span of a disabled Preview / phone-preview button gets the button's name and its reason ("Preview — this page has no address yet"), or the button becomes `aria-disabled` and stays focusable itself.
+
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 
 Not verified: PB1–PB9 and MF1 were not exercised in a real browser (no Playwright run, per the project's default); coverage is unit / feature tests only.

@@ -46,3 +46,29 @@ Walk: devices (tablet, mobile), keyboard delete + undo, a long heading, copy / p
 Checked and working (no change): Delete / Backspace opens "Delete this <type>?" with the right type for heading, text and button, and Ctrl+Z brings the item back; hide from Layers (struck through, gone from the canvas); 409 opens "This page changed in another tab" with *Load their version* / *Keep mine*; 422 shows "Can't save — 1 problem", which opens the problem; offline shows "Offline — will retry", then saves; undo after a template insert; every button has a name; Bangla: all editor text is Bangla (English left is page content and the effect sample "Abcd"); dark mode; 1280×720 has no horizontal scroll.
 
 Not a finding: the first walk saw "Delete this heading?" with text selected. A clean re-run gives the right title for each type; the first walk had left the heading selected after its mobile step failed. Also noted, no change proposed: at 1280×720 with both side panels open the desktop canvas drops to 44 %; both panels already collapse.
+
+## Round 4 — found in a real browser (2026-12-23)
+
+Walk: keyboard-only editing (arrows, Enter to edit, Tab order, focus mode, Layers shortcuts), editing text on the page with the format bar, inner row, Style tab on mobile, Easy mode, the zoom label, the checks panel, Bangla toolbar labels, a 40-section page, an item scrolled to the top edge. Mocked backend, Chromium.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G17 | Editing text on the page: Esc throws the typing away, but the shortcut sheet (`?`) lists Esc as "Finish editing" ("এডিট শেষ করুন"). Tab, Enter in a one-line field, or a click outside keep it. Only the field's screen-reader label says "Escape cancels" | probe: type, Esc → draft unchanged; type, Tab or click away → saved | P2 | Proposed: R9 |
+| G18 | While a text is edited on the page, its format bar (bold, italic, link, lists) sits right above it and covers the item above (the heading over the text) | screenshot `r4e-dblclick` | P3 | Proposed: R10 |
+| G19 | With no page address, the disabled Preview and phone-preview buttons sit in `<span tabindex="0">` wrappers (so their tooltip still shows). The phone-preview one is a tab stop with no name; screen readers say nothing there | Tab walk: `… Preview > SPAN > Publish` | P3 | Proposed: R11 |
+
+Checked and working (no change):
+- ↑ / ↓ move the selection (heading → text → button → text).
+- Enter starts editing the selected text on the page. So do a double-click and a click away; Tab saves.
+- Ctrl+F and Alt+↑ / ↓ work in the Layers panel, where the sheet lists them ("In the Layers panel").
+- Ctrl+\ hides both panels (canvas 915 → 1366 px) and brings them back.
+- Tab reaches the canvas.
+- Inner row is added after the selection, with its toolbar clear.
+- The Style tab on mobile says "Styling for Mobile".
+- Easy mode shows fewer controls and a "More options" link; its switch is labelled.
+- The zoom percentage is a label ("scaled to fit the space between the panels"), not a control.
+- The checks panel lists the warning, the tip and the speed score. The rail button reads "Check page 1 warning".
+- Bangla toolbar labels and placement are fine.
+- A 40-section page (161 layers, 38 KB draft): load 1.2 s, select 161 ms, edit to canvas 69 ms, Ctrl+D 78 ms, Layers 259 ms. No console errors.
+- An item scrolled to the top edge has its toolbar clear (R7).
+- Local `pos` live pages: `storefront:builder-check-live` 17 / 17 pass.

@@ -250,3 +250,16 @@ No product code changed in round 3.
 | Same with a mock restore that leaves the draft as it was, restored afterwards | fails `version-history` (the canvas never shows "Sweets for Eid") |
 | Screenshots | history: saved copy, "Eid sale" with Live and View, version 1; compare: version 2 on the left, the draft on the right, the change list with the heading and button text changes. Found G16 (a toast over the compare screen's top-right buttons) |
 | `builder-right-click.mjs` (same mock, now with a live version) | passes |
+
+## Round 4 audit (2026-12-23)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenarios): keyboard, editing text on the page, inner row, Style on mobile, Easy mode, zoom, checks panel, Bangla, a 40-section page, a scrolled item | All work except G17–G19 |
+| Editing text on the page: Enter / double-click to start; Tab / click away / Esc to end | Enter and double-click start it; Tab and click away save; Esc drops the typing (G17) |
+| 40-section page (161 layers) | load 1171 ms, select 161 ms, edit 69 ms, duplicate 78 ms, Layers 259 ms |
+| Accessible name of the checks rail button | "Check page 1 warning" |
+| `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
+| Console errors | none |
+
+No product code changed in round 4. First-pass script misses, re-checked with targeted probes and not counted as findings: Easy mode (the Column inspector was showing), zoom (it is a label), Ctrl+F and Alt+↑ (Layers panel closed), Enter (checked too early).
