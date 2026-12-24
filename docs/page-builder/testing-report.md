@@ -491,3 +491,16 @@ No jsdom test: jsdom lays nothing out, so a menu's width can only be seen in the
 
 The search box's name comes from cmdk's own `label` (an `aria-label` on the input is overridden by the label cmdk links to it).
 
+## R22 (Paste style says why it is unavailable, G30)
+
+| Check | Result |
+|---|---|
+| `editor-r22.test.tsx`: nothing copied (right-click menu: greyed out, "Copy the style of something first."); a button's style on a heading (the sentence with button / heading) while heading → text pastes with plain "Paste style"; the "2 selected" menu's Paste style to all ("…doesn’t fit any of the selected items."); Bangla (no English words in the item) | 4 new tests pass; with the old five files 3 fail (the Bangla one passes there, as no reason is shown at all) |
+| `pb3-node-menu.test.tsx` | passes; the group item's expected name now includes its reason |
+| `builder-smoke.mjs`, new `paste-style-reason` step (Copy style on the button; the heading's toolbar ⋯ shows the reason, each item's name still on one line; heading + text: the group ⋯ shows the "fits none" reason) | 34 / 34 ok |
+| Same with the old five files, restored afterwards | fails `paste-style-reason` (the item has no reason under its name) |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4724 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+The reason wraps under the item's name inside the menu's 288 px (screenshot `smoke-paste-style-reason`).

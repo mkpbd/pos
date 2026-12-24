@@ -42,7 +42,7 @@ export function GroupMenuItems({ ids }: { ids: string[] }) {
       />
       <DropdownMenuSeparator />
       <Item icon={<PaintbrushIcon />} label={t('builderEditor.groupbar.copyStyleLast')} disabled={!primary} onSelect={() => primary && commands.copyStyleOf(primary)} />
-      <Item icon={<PaintBucketIcon />} label={t('builderEditor.groupbar.pasteStyleAll')} disabled={!checks.canPasteStyle} onSelect={() => commands.pasteStyleToMany(ids)} />
+      <Item icon={<PaintBucketIcon />} label={t('builderEditor.groupbar.pasteStyleAll')} reason={checks.pasteStyleReason} onSelect={() => commands.pasteStyleToMany(ids)} />
       <DropdownMenuSeparator />
       <Item icon={<RowsIcon />} label={t('builderEditor.groupbar.wrapRow')} reason={checks.innerReason} onSelect={() => commands.wrapInInnerRow(ids)} />
       <Item icon={<SquareDashedIcon />} label={t('builderEditor.groupbar.wrapSection')} reason={checks.sectionReason} onSelect={() => commands.wrapInSection(ids)} />

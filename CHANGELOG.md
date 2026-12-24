@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: Paste style says why it is unavailable (R22)
+
+#### Changed
+- When Paste style is greyed out, a second line under it now says why: "Copy the style of something first." when nothing has been copied, or "The copied style is from a button, so it can’t go on a heading." when the copied style does not fit. Paste style to all (several items selected) says when the style fits none of them. Shown in the right-click menu, the item toolbar's ⋯, the "2 selected" toolbar's ⋯ and the Layers ⋯, in English and Bangla.
+
+#### Notes
+- Frontend only; saved pages are unchanged. The page-builder smoke scenario checks it.
+
 ### Page builder: search in the Link field (R21)
 
 #### Added

@@ -197,7 +197,7 @@ function GroupToolbar({ ids }: { ids: string[] }) {
   const store = useEditorStoreApi()
   const commands = useCommands()
   const count = ids.length
-  const { moves, upReason, downReason, atEnd, siblingReason, deletable, hides, innerReason, sectionReason, canPasteStyle } = useGroupChecks(ids)
+  const { moves, upReason, downReason, atEnd, siblingReason, deletable, hides, innerReason, sectionReason, pasteStyleReason } = useGroupChecks(ids)
   const primary = store.getState().selection
 
   return (
@@ -238,8 +238,12 @@ function GroupToolbar({ ids }: { ids: string[] }) {
           <DropdownMenuItem disabled={!primary} onSelect={() => primary && commands.copyStyleOf(primary)}>
             <PaintbrushIcon /> {t('builderEditor.groupbar.copyStyleLast')}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canPasteStyle} onSelect={() => commands.pasteStyleToMany(ids)}>
-            <PaintBucketIcon /> {t('builderEditor.groupbar.pasteStyleAll')}
+          <DropdownMenuItem disabled={pasteStyleReason !== null} onSelect={() => commands.pasteStyleToMany(ids)}>
+            <PaintBucketIcon />
+            <span className="flex flex-col">
+              {t('builderEditor.groupbar.pasteStyleAll')}
+              {pasteStyleReason && <span className="text-xs text-muted-foreground">{pasteStyleReason}</span>}
+            </span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={innerReason !== null} onSelect={() => commands.wrapInInnerRow(ids)}>

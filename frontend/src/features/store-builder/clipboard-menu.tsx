@@ -22,7 +22,8 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
   const store = useEditorStoreApi()
   const node = findNode(store.getState().content, id)?.node
   const ref = globalRefOf(node)
-  const canPasteStyle = commands.canPasteStyle(id)
+  // R22: why Paste style is off (nothing copied, or a style of another kind), shown under it.
+  const pasteReason = commands.pasteStyleReason(id)
   const { requestCopyToPages } = useEditorUi()
 
   return (
@@ -48,8 +49,12 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
           <DropdownMenuItem onSelect={() => commands.copyStyleOf(id)}>
             <PaintbrushIcon /> {t('builderEditor.clip.copyStyle')}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canPasteStyle} onSelect={() => commands.pasteStyleTo(id)}>
-            <PaintBucketIcon /> {t('builderEditor.clip.pasteStyle')}
+          <DropdownMenuItem disabled={pasteReason !== null} onSelect={() => commands.pasteStyleTo(id)}>
+            <PaintBucketIcon />
+            <span className="flex flex-col">
+              {t('builderEditor.clip.pasteStyle')}
+              {pasteReason && <span className="text-xs text-muted-foreground">{pasteReason}</span>}
+            </span>
           </DropdownMenuItem>
         </>
       )}

@@ -158,7 +158,7 @@ describe('store builder editor (PB3 right-click menu)', () => {
     const selected = screen.getAllByRole('treeitem', { hidden: true }).filter((row) => row.getAttribute('aria-selected') === 'true')
     expect(selected.map((row) => row.getAttribute('aria-label')?.split(':')[0])).toEqual(['Text', 'Button'])
     const names = itemNames(m)
-    expect(names).toEqual(expect.arrayContaining(['Duplicate all', 'Copy all (paste them on any page)', 'Hide all', 'Paste style to all', 'Clear the selection' + 'Esc']))
+    expect(names).toEqual(expect.arrayContaining(['Duplicate all', 'Copy all (paste them on any page)', 'Hide all', 'Paste style to all' + 'Copy the style of something first.', 'Clear the selection' + 'Esc']))
     expect(names.at(-1)).toBe('Delete all (2)' + 'Del')
     expect(within(m).getByRole('menuitem', { name: /^Wrap in an inner row/ })).not.toHaveAttribute('aria-disabled')
 

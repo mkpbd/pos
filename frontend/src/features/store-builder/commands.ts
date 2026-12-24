@@ -359,14 +359,17 @@ export function useCommands() {
     [store, org, registry],
   )
 
-  /** Whether the copied style fits the node `id` (menus enable Paste style with it). */
-  const canPasteStyle = useCallback(
-    (id: string): boolean => {
+  /** R22: why the copied style cannot go on the node `id` (null: it can); the menus show it under Paste style. */
+  const pasteStyleReason = useCallback(
+    (id: string): string | null => {
       const clip = readStyleClip(org)
       const info = findNode(store.getState().content, id)
-      return clip !== null && info !== null && !isGlobalRef(info.node) && stylesCompatible(clip.node_type, info.node.type)
+      if (!clip || !info) return translate('builderEditor.style.nothing')
+      if (isGlobalRef(info.node) || !stylesCompatible(clip.node_type, info.node.type))
+        return translate('builderEditor.style.mismatch', { from: typeLabel(clip.node_type, registry).toLowerCase(), to: typeLabel(info.node.type, registry).toLowerCase() })
+      return null
     },
-    [store, org],
+    [store, org, registry],
   )
 
   const pasteStyleTo = useCallback(
@@ -505,14 +508,15 @@ export function useCommands() {
     [store, org, registry],
   )
 
-  /** Whether the copied style fits any of the items. */
-  const canPasteStyleToMany = useCallback(
-    (ids: string[]): boolean => {
+  /** R22: why the copied style fits none of the items (null: it fits at least one). */
+  const pasteStyleManyReason = useCallback(
+    (ids: string[]): string | null => {
       const clip = readStyleClip(org)
-      if (!clip) return false
-      return selectedNodes(store.getState().content, ids).some((n) => !isGlobalRef(n.node) && stylesCompatible(clip.node_type, n.node.type))
+      if (!clip) return translate('builderEditor.style.nothing')
+      const fits = selectedNodes(store.getState().content, ids).some((n) => !isGlobalRef(n.node) && stylesCompatible(clip.node_type, n.node.type))
+      return fits ? null : translate('builderEditor.style.mismatchMany', { from: typeLabel(clip.node_type, registry).toLowerCase() })
     },
-    [store, org],
+    [store, org, registry],
   )
 
   const wrapInInnerRow = useCallback(
@@ -552,13 +556,13 @@ export function useCommands() {
   return useMemo(
     () => ({
       insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate,
-      copy, paste, copyStyleOf, canPasteStyle, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
-      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, canPasteStyleToMany, wrapInInnerRow, wrapInSection,
+      copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
+      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection,
     }),
     [
       insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate,
-      copy, paste, copyStyleOf, canPasteStyle, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
-      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, canPasteStyleToMany, wrapInInnerRow, wrapInSection,
+      copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
+      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection,
     ],
   )
 }

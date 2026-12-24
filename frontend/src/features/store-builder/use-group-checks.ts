@@ -35,6 +35,7 @@ export function useGroupChecks(ids: string[]) {
     hides: groupHides(content, ids),
     innerReason: canWrapInInnerRow(content, ids),
     sectionReason: canWrapInSection(content, ids, single),
-    canPasteStyle: commands.canPasteStyleToMany(ids),
+    /** R22: why Paste style to all is off (null: it fits at least one item). */
+    pasteStyleReason: commands.pasteStyleManyReason(ids),
   }
 }
