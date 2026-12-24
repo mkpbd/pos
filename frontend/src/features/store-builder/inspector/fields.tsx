@@ -5,11 +5,13 @@
 
 import { useContext, useId, useMemo, useState, useSyncExternalStore } from 'react'
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { mediaKeys, useMediaLookup, type MediaItem } from '@/features/media/api'
 import { MediaPicker, MediaThumb } from '@/features/media/components/media-picker'
 import { useLinkTargetsQuery, useThemeQuery } from '@/features/storefront/api'
@@ -26,6 +28,7 @@ import type { MediaRef } from '@/storefront/types'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 import type { Section } from '@/storefront/builder/types'
 import { builderAdminKeys, type CanvasContext } from '../api'
+import { matchScore } from '../command-model'
 import { EditorStoreContext, type EditorStore } from '../store'
 import { contactLinks, newAnchor, orderFormSection, pageSections, readWhatsApp, sectionAnchor, sectionText, whatsAppLink, withSectionAnchor } from './link-choices'
 
@@ -132,6 +135,8 @@ export function LinkField({ label, value, onChange, required = false, error, hin
   const sectionMode = choosingFrom !== undefined && (value === choosingFrom || value?.startsWith('#') === true)
   const selected = custom ? CUSTOM : sectionMode ? SECTION : (special ?? (value !== null && !match ? CUSTOM : (match?.key ?? (required ? CUSTOM : NONE))))
   const messageId = `${id}-message`
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
 
   const contacts = contactLinks(canvas.data?.bootstrap)
   const extra: { group: string; options: LinkOption[] }[] = siteOnly
@@ -173,53 +178,89 @@ export function LinkField({ label, value, onChange, required = false, error, hin
     if (history.past.length >= 2 && history.past.at(-2) === mark) store.setState({ history: { ...history, past: history.past.slice(0, -1) } })
   }
 
+  const choose = (key: string) => {
+    setOpen(false)
+    setSearch('')
+    setCustom(false)
+    setChoosingFrom(undefined)
+    if (key === NONE) return onChange(null)
+    if (key === CUSTOM) {
+      setCustom(true)
+      return onChange(value ?? (required ? '' : null))
+    }
+    if (key === ORDER_FORM) return orderSection ? linkToSection(orderSection, 'order') : undefined
+    if (key === SECTION) return setChoosingFrom(value)
+    const option = [...all, ...extra.flatMap((g) => g.options)].find((o) => o.key === key)
+    if (option?.url) onChange(option.url)
+  }
+  const top: LinkOption[] = [...(required ? [] : [{ key: NONE, label: t('builderInspector.link.none'), url: '' }]), { key: CUSTOM, label: t('builderInspector.link.custom'), url: '' }]
+  const selectedLabel = [...top, ...shown.flatMap((g) => g.options)].find((o) => o.key === selected)?.label ?? ''
+  const listed = search.trim() === ''
+    ? { top, groups: shown }
+    : {
+        top: top.filter((o) => matchScore(search, o.label, false) > 0),
+        groups: shown.map((g) => ({ ...g, options: g.options.filter((o) => matchScore(search, `${o.label} ${g.group}`, false) > 0) })).filter((g) => g.options.length > 0),
+      }
+
   const whatsApp = selected === WHATSAPP ? readWhatsApp(value) : null
   const linkedSection = value?.startsWith('#') ? sections.find((s) => sectionAnchor(s) === value.slice(1)) : undefined
 
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`${id}-target`}>{label}</Label>
-      <Select
-        value={selected}
-        onValueChange={(key) => {
-          setCustom(false)
-          setChoosingFrom(undefined)
-          if (key === NONE) return onChange(null)
-          if (key === CUSTOM) {
-            setCustom(true)
-            return onChange(value ?? (required ? '' : null))
-          }
-          if (key === ORDER_FORM) return orderSection ? linkToSection(orderSection, 'order') : undefined
-          if (key === SECTION) return setChoosingFrom(value)
-          const option = [...all, ...extra.flatMap((g) => g.options)].find((o) => o.key === key)
-          if (option?.url) onChange(option.url)
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setSearch('')
         }}
       >
-        <SelectTrigger id={`${id}-target`} className="w-full" aria-describedby={error || hint ? messageId : undefined}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {!required && <SelectItem value={NONE}>{t('builderInspector.link.none')}</SelectItem>}
-          <SelectItem value={CUSTOM}>{t('builderInspector.link.custom')}</SelectItem>
-          {shown.map((g) => (
-            <SelectGroup key={g.group}>
-              <SelectLabel>{g.group}</SelectLabel>
-              {g.options.map((o) => (
-                <SelectItem key={o.key} value={o.key} disabled={o.disabled}>
-                  {o.disabled && o.hint ? (
-                    <span className="flex flex-col items-start">
-                      <span>{o.label}</span>
-                      <span className="text-xs text-muted-foreground">{o.hint}</span>
-                    </span>
-                  ) : (
-                    o.label
-                  )}
-                </SelectItem>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            id={`${id}-target`}
+            aria-expanded={open}
+            aria-describedby={error || hint ? messageId : undefined}
+            // Looks like the inspector's other dropdowns (SelectTrigger).
+            className="w-full justify-between border-input bg-transparent pr-2 pl-2.5 font-normal aria-expanded:bg-transparent dark:bg-input/30 dark:aria-expanded:bg-input/30"
+          >
+            <span className="truncate">{selectedLabel}</span>
+            <ChevronDownIcon className="opacity-50" aria-hidden />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-(--radix-popover-trigger-width) min-w-72 p-0" align="start">
+          {/* R21 (G29): every word of the search is looked for in the name and its group, in any order. */}
+          <Command label={t('builderInspector.link.search')} shouldFilter={false} defaultValue={selected} loop>
+            <CommandInput placeholder={t('builderInspector.link.search')} value={search} onValueChange={setSearch} />
+            <CommandList className="max-h-80">
+              <CommandEmpty>{t('builderInspector.link.noMatch')}</CommandEmpty>
+              {listed.top.map((o) => (
+                <CommandItem key={o.key} value={o.key} data-checked={selected === o.key} onSelect={() => choose(o.key)}>
+                  {o.label}
+                </CommandItem>
               ))}
-            </SelectGroup>
-          ))}
-        </SelectContent>
-      </Select>
+              {listed.groups.map((g) => (
+                <CommandGroup key={g.group} heading={g.group}>
+                  {g.options.map((o) => (
+                    <CommandItem key={o.key} value={o.key} disabled={o.disabled} data-checked={selected === o.key} onSelect={() => choose(o.key)}>
+                      {o.disabled && o.hint ? (
+                        <span className="flex flex-col items-start">
+                          <span>{o.label}</span>
+                          <span className="text-xs text-muted-foreground">{o.hint}</span>
+                        </span>
+                      ) : (
+                        o.label
+                      )}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
       {selected === CUSTOM && (
         <Input
           aria-label={t('builderInspector.link.address', { label })}

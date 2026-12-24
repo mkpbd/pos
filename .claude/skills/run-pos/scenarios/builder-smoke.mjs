@@ -251,6 +251,25 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await open(page.getByRole('button', { name: 'More page actions', exact: true }), 'top bar More')
     await panel('Add')
   })
+  // R21 (G29): the Link field searches by any word; Enter picks the first match; Ctrl+Z takes it back.
+  await step('link-search', async () => {
+    const link = () => allNodes(backend).find((e) => e.type === 'button')?.props?.link?.url
+    await button().click({ position: { x: 8, y: 6 } })
+    const opens = page.getByTestId('inspector-panel').getByRole('combobox', { name: 'Opens' })
+    await expect(opens).toHaveText(/All products/)
+    await opens.click()
+    const search = page.getByRole('combobox', { name: 'Search pages, categories, posts…' })
+    await expect(search).toBeFocused()
+    await page.keyboard.type('chat') // a word inside "WhatsApp chat", and the group "Chat or call"
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveText([/WhatsApp chat/, /Messenger chat/, /Call us/])
+    await search.fill('checkout')
+    await page.keyboard.press('Enter')
+    await expect(opens).toHaveText(/Checkout/)
+    await expect.poll(link, { timeout: 10_000 }).toBe('/checkout')
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.keyboard.press(`${mod}+z`)
+    await expect.poll(link, { timeout: 10_000 }).toBe('/shop')
+  })
   await step('menu-group-duplicate', async () => {
     await button().click()
     await heading().click({ modifiers: [mod] })

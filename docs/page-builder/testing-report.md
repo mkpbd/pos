@@ -475,3 +475,19 @@ No product code changed in round 8. The first probes read the wrong panel (the E
 
 No jsdom test: jsdom lays nothing out, so a menu's width can only be seen in the browser. The Comments and Templates ⋯ menus got the same class but were not opened in the browser (the mocked backend has no comments or saved templates).
 
+## R21 (a Link field you can search, G29)
+
+| Check | Result |
+|---|---|
+| `r21-link-search.test.tsx`: "eid" finds the page and the post under their groups, picking the post links `/blog/p7` and closes the list, the current link is marked, the search starts empty when opened again; words in any order and the group name ("sweets categories", "3 brand"); Enter picks the first match, Esc closes without a change; nothing matching says so, No link and Custom link… stay findable | 4 new tests pass (fail before: the list has no search box) |
+| Existing link tests (`b24a-links`, `inspector`, `b17-forms`, `b19-forms` and the rest of `inspector/`) | 402 pass; the Bangla check now reads the list's group headings from `[cmdk-group-heading]` |
+| Browser, 3 pages + 40 categories + 20 brands + 60 posts (134 options) | "eid" leaves "Eid offers" and "Best Eid offers this year" (list 136 px tall); ↓ and Enter pick the post; the focus returns to the field |
+| Browser, the field closed next to the Look dropdown | same height, width, border, background, radius, font and padding |
+| `builder-smoke.mjs`, new `link-search` step ("chat" lists WhatsApp chat, Messenger chat and Call us; "checkout" + Enter links `/checkout`; Ctrl+Z puts `/shop` back) | 33 / 33 ok |
+| Same with the old `fields.tsx`, restored afterwards | fails `link-search` (no search box takes the focus) |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4720 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+The search box's name comes from cmdk's own `label` (an `aria-label` on the input is overridden by the label cmdk links to it).
+

@@ -82,6 +82,8 @@ export const builderInspector = {
   'builderInspector.link.postState.scheduled': 'scheduled',
   'builderInspector.link.none': 'No link',
   'builderInspector.link.custom': 'Custom link…',
+  'builderInspector.link.search': 'Search pages, categories, posts…',
+  'builderInspector.link.noMatch': 'Nothing matches. Pick Custom link… to type an address.',
   'builderInspector.link.address': '{label} address',
   'builderInspector.link.placeholder': '/sale or https://…',
   'builderInspector.link.cart': 'Cart',

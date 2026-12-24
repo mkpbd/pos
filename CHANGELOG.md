@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: search in the Link field (R21)
+
+#### Added
+- The Link field (buttons, pictures, banners and every other link in the page builder) now has a search box at the top of its list. Type any word of a page, category, brand or blog post name, in any order ("eid" finds both "Eid offers" and "Best Eid offers this year"); a group name works too ("brands"). Enter picks the first match, Esc closes. The list, its groups and the saved links are the same as before.
+
+#### Notes
+- Frontend only; saved pages are unchanged. The page-builder smoke scenario checks it.
+
 ### Page builder: ⋯ menus wide enough for their items (R20)
 
 #### Fixed

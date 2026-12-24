@@ -77,6 +77,8 @@ export const builderInspector: Translations<typeof en> = {
   'builderInspector.link.postState.scheduled': 'শিডিউল করা',
   'builderInspector.link.none': 'লিংক নেই',
   'builderInspector.link.custom': 'নিজের লিংক…',
+  'builderInspector.link.search': 'পেজ, ক্যাটাগরি, পোস্ট খুঁজুন…',
+  'builderInspector.link.noMatch': 'কিছু মেলেনি। ঠিকানা লিখতে নিজের লিংক… বেছে নিন।',
   'builderInspector.link.address': '{label}-এর ঠিকানা',
   'builderInspector.link.placeholder': '/sale বা https://…',
   'builderInspector.link.cart': 'কার্ট',

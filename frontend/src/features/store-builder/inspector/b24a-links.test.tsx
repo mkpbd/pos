@@ -170,7 +170,7 @@ describe('link picker: this page', () => {
     expect(within(list).getByRole('option', { name: 'এই পেজের অর্ডার ফর্ম' })).toBeInTheDocument()
     expect(within(list).getByRole('option', { name: /আমাদের কল করুন/ })).toHaveTextContent('অনলাইন স্টোর → থিম → ফুটার-এ যোগাযোগের ফোন যোগ করুন।')
     // (The list's own inline <style> is not text people read.)
-    const words = [...list.querySelectorAll<HTMLElement>('[role="option"], [data-slot="select-label"]')].map((node) => screenText(node)).join(' | ')
+    const words = [...list.querySelectorAll<HTMLElement>('[role="option"], [cmdk-group-heading]')].map((node) => screenText(node)).join(' | ')
     expect(words).toContain('এই পেজে')
     expect(englishLeftovers(words)).toEqual([])
   })
