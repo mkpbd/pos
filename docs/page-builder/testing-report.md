@@ -504,3 +504,16 @@ The search box's name comes from cmdk's own `label` (an `aria-label` on the inpu
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
 
 The reason wraps under the item's name inside the menu's 288 px (screenshot `smoke-paste-style-reason`).
+
+## Round 9 audit (2026-12-24)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenarios `r9a`–`r9f`): Delete and Ctrl+Z, a section's background colour, a second section from Add and from a drop, Spacer and Inner row, the heading moved by its toolbar grip, a Layers row moved by its grip | All work |
+| A new Image right after using the Style tab | opens on Style; Choose image is hidden on Content (G31) |
+| An Image with no picture, on the page | an empty white box, no icon or words (G32) |
+| A column with every item deleted | a striped strip with no words; the nearby + adds a column (G33) |
+| A Layers row dragged by its name | words of the rows highlighted, the row stays (G34) |
+| `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
+
+No product code changed in round 9. The first probes pressed Delete without answering its confirmation, clicked the column toolbar's + expecting an element (it adds a column), and dragged a Layers row by its name; each was re-run the right way, and the last one became G34.
