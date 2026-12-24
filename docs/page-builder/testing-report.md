@@ -432,3 +432,19 @@ No product code changed in round 6. A first probe read the saved draft before au
 | `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
 
 No product code changed in round 7. The palette probe first read the old colour because the mocked backend answered each save with the old settings; with a mock that keeps what was saved, the canvas turns blue at once and stays.
+
+## R19 (Alt+↑ / Alt+↓ move the item on the page, G27)
+
+| Check | Result |
+|---|---|
+| `editor-r19.test.tsx`: from the canvas (moves one place, stays selected, stops at the end without the selection jumping, one undo step, a plain ↓ still selects); from the editor window with the focus on the page; several selected move as a block; in the phone view only the phone order changes (saved `device_order`); the shortcut sheet lists the keys under "Changing the selection" | 5 new tests pass |
+| `canvas.test.tsx`: `isEditorShortcut` passes Alt+↑ / Alt+↓ (not Alt+←, not Ctrl+Alt+↑); the canvas posts `alt: true` with the key | pass (21 in the file) |
+| Same tests before the change | all 5 editor tests and both canvas tests fail |
+| Browser (Chromium, mocked backend): Alt+↑ with the focus on the editor page and with the focus inside the canvas frame | the text moves above the heading in both |
+| `builder-smoke.mjs`, new `alt-move` step (Alt+↑ on the text, a plain ↓, Ctrl+Z) | 31 / 31 ok |
+| Same with the old `editor.tsx`, restored afterwards | fails `alt-move` |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4708 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+The first smoke runs failed on the step itself, not on R19: an earlier step had put a Divider between the heading and the text (so Alt+↑ rightly swapped the text with the Divider), the heading's toolbar covered the middle of the text's row, and the key was pressed before the canvas had reported the click. The step now checks the text's place among its column's items, clicks the text's first words, and waits for its toolbar. One run failed to open the editor with "Invalid hook call" (Vite optimising its dependencies on a cold start); the next run was clean.

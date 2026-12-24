@@ -287,6 +287,27 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await page.keyboard.press(`${mod}+z`)
     await expect.poll(story, { timeout: 10_000 }).not.toContain('Fresh daily.')
   })
+  // R19 (G27): Alt+↑ / Alt+↓ on the page move the selected item one place (focus on the page); Ctrl+Z takes it back.
+  await step('alt-move', async () => {
+    const t = await text().evaluate((el) => el.closest('[data-b]').dataset.b)
+    // The text's place among the items of its column (earlier steps added some above it).
+    const place = () => canvas.locator(`[data-b="${t}"]`).evaluate((el) => [...el.parentElement.closest('[data-b]').querySelectorAll('[data-b]')].filter((n) => n.parentElement.closest('[data-b]') === el.parentElement.closest('[data-b]')).findIndex((n) => n === el))
+    const before = await place()
+    if (before < 1) throw new Error(`the text is item ${before} of its column; it needs one above it`)
+    // A click on the text selected already would start editing it (the step above left it selected).
+    // Then on the text's first words: the heading's toolbar sits over the middle of the text's row.
+    await canvas.getByRole('heading').first().click()
+    await text().click({ position: { x: 12, y: 4 } })
+    await expect(page.getByTestId('mini-toolbar')).toContainText('Text') // the canvas reports the click by message
+    await page.keyboard.press('Alt+ArrowUp')
+    await expect.poll(place, { timeout: 10_000 }).toBe(before - 1)
+    if ((await page.getByTestId('mini-toolbar').getByText(/^Text/).count()) === 0) throw new Error('the moved text is no longer selected')
+    await page.keyboard.press('ArrowDown') // a plain arrow selects, it does not move
+    await page.waitForTimeout(300)
+    if ((await place()) !== before - 1) throw new Error('a plain ↓ moved the text')
+    await page.keyboard.press(`${mod}+z`)
+    await expect.poll(place, { timeout: 10_000 }).toBe(before)
+  })
   await step('style-tab', async () => {
     await canvas.getByRole('heading').first().click()
     await page.getByRole('tab', { name: 'Style' }).click()

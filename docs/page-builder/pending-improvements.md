@@ -54,7 +54,7 @@ Round 6 proposals (2026-12-24), waiting for approval:
 
 Round 7 proposals (2026-12-24), waiting for approval:
 
-17. **R19 — Alt+↑ / Alt+↓ move the item on the page too (G27).** With an item selected on the page (not while editing its text or typing in a field), Alt+↑ / Alt+↓ move it one place up or down, as the Layers panel and the toolbar's Move up / Move down already do (the same move, so it follows the current device's order and is one undo step). The canvas passes Alt with ↑ / ↓ to the editor (`isEditorShortcut`), the editor's key handler gets the Alt flag, plain ↑ / ↓ keep selecting, and the shortcut sheet lists Alt+↑ / Alt+↓ in the page group as well. An item already first or last stays put.
+17. **R19 — Alt+↑ / Alt+↓ move the item on the page too (G27).** Done: with an item selected on the page (not while editing its text or typing in a field), Alt+↑ / Alt+↓ move it one place up or down with the toolbar's own Move up / Move down (`commands.step`; several selected: `stepMany`, as a block), so the move follows the current device's order, keeps the item selected and is one undo step. A column moves only in the computer order, as in Layers. The canvas passes Alt with ↑ / ↓ to the editor (`isEditorShortcut`, the `key` message's new optional `alt`), the editor's key handler and its window listener read it, plain ↑ / ↓ keep selecting, and the shortcut sheet lists Alt+↑ / Alt+↓ under "Changing the selection" as well as under Layers. An item already first or last stays put, and the selection does not jump. Someone else editing (read-only): the move is refused as every other edit is.
 
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 

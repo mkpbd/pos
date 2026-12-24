@@ -101,7 +101,7 @@ export type CanvasFrameProps = {
   indicator: DropIndicator | null
   onSelect: (id: string | null, gesture?: SelectGesture) => void
   onHover: (id: string | null) => void
-  onKey: (key: { key: string; ctrl: boolean; shift: boolean; meta: boolean }) => void
+  onKey: (key: { key: string; ctrl: boolean; shift: boolean; meta: boolean; alt?: boolean }) => void
   /** PB3: right-click on node `id`; `at` is the point in window px. */
   onContextMenu?: (id: string, at: { x: number; y: number }) => void
   /** The selected node's floating toolbar, placed above its rect. */

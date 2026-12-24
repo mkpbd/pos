@@ -41,6 +41,7 @@ const SHORTCUT_GROUPS: { title: AdminMessageKey; items: Shortcut[] }[] = [
       { keys: [['Delete'], ['Backspace']], what: 'builderEditor.sc.delete' },
       { keys: [['mod', 'C']], what: 'builderEditor.mini.copy' },
       { keys: [['mod', 'V']], what: 'builderEditor.sc.paste' },
+      { keys: [['alt', '↑'], ['alt', '↓']], what: 'builderEditor.sc.moveItem' },
     ],
   },
   {

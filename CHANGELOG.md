@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: Alt+↑ / Alt+↓ move the selected item on the page (R19)
+
+#### Added
+- With an item selected on the page, Alt+↑ / Alt+↓ (Option on a Mac) move it one place up or down, as they already did in the Layers panel and as the toolbar's Move up / Move down do. Several selected items move together. In the tablet or phone view only that device's order changes. Plain ↑ / ↓ still move the selection. The keyboard shortcuts sheet lists the keys for the page too.
+
+#### Notes
+- Frontend only; saved pages are unchanged. The page-builder smoke scenario checks it.
+
 ### Page builder: the first heading's toolbar keeps off the text on laptops (R18)
 
 #### Fixed

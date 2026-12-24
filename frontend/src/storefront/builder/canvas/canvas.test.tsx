@@ -73,6 +73,11 @@ describe('builder canvas protocol', () => {
     expect(isEditorShortcut({ key: 'ContextMenu', ctrlKey: false, metaKey: false })).toBe(true)
     expect(isEditorShortcut({ key: 'F10', ctrlKey: false, metaKey: false, shiftKey: true })).toBe(true)
     expect(isEditorShortcut({ key: 'F10', ctrlKey: false, metaKey: false })).toBe(false)
+    // R19: Alt+↑ / Alt+↓ move the selected item (Alt with other keys, and Ctrl+Alt+arrows, stay in the canvas).
+    expect(isEditorShortcut({ key: 'ArrowDown', ctrlKey: false, metaKey: false, altKey: true })).toBe(true)
+    expect(isEditorShortcut({ key: 'ArrowUp', ctrlKey: false, metaKey: false, altKey: true })).toBe(true)
+    expect(isEditorShortcut({ key: 'ArrowLeft', ctrlKey: false, metaKey: false, altKey: true })).toBe(false)
+    expect(isEditorShortcut({ key: 'ArrowUp', ctrlKey: true, metaKey: false, altKey: true })).toBe(false)
   })
 
   it('cleans unsaved rich text before drawing it', () => {
@@ -138,6 +143,9 @@ describe('builder canvas app', () => {
     // Editor shortcuts typed inside the canvas go to the editor.
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
     expect(posted.at(-1)).toMatchObject({ type: 'key', key: 'z', ctrl: true })
+    // R19: Alt travels with the arrows.
+    fireEvent.keyDown(document.body, { key: 'ArrowDown', altKey: true })
+    expect(posted.at(-1)).toMatchObject({ type: 'key', key: 'ArrowDown', alt: true })
   })
 
   it('PB3: a right-click on a node asks the editor for its menu (no browser menu); the menu key reaches the editor', async () => {

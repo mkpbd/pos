@@ -105,6 +105,7 @@ import { InspectorDock, LeftRail, RAIL_BADGE, type RailEntry, type RailItem } fr
 import { isNarrowScreen, isTabletWindow, readInspectorFolded, writeInspectorFolded } from './panel-layout'
 import { hiddenOnDevice } from './device-hidden'
 import { PanelHeader } from './panel-header'
+import { isOrderDevice } from './device-order-edit'
 import { findNode, setColumnPreset, setNode, type DropTarget } from './tree'
 import { useTemplateInserter, type TemplateInserter } from './templates/use-insert-template'
 import { insertSections } from './templates/model'
@@ -991,7 +992,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     }
   })
   const handleKey = useCallback(
-    (key: { key: string; ctrl: boolean; shift: boolean; meta: boolean }): boolean => {
+    (key: { key: string; ctrl: boolean; shift: boolean; meta: boolean; alt?: boolean }): boolean => {
       const state = store.getState()
       const mod = key.ctrl || key.meta
       const k = key.key.toLowerCase()
@@ -1086,6 +1087,17 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         state.select(info?.parentId ?? null)
         return true
       }
+      if ((k === 'arrowup' || k === 'arrowdown') && key.alt) {
+        // R19: Alt+↑ / Alt+↓ move the selection one place, as in Layers and the toolbar's Move up / Move down
+        // (tablet / phone view: in that device's order; columns move only in the computer order, as in Layers).
+        const direction = k === 'arrowdown' ? 1 : -1
+        if (several) commands.stepMany(state.selectedIds, direction)
+        else if (state.selection) {
+          const info = findNode(state.content, state.selection)
+          if (info && !(info.kind === 'column' && isOrderDevice(state.device))) commands.step(state.selection, direction)
+        }
+        return true
+      }
       if (k === 'arrowup' || k === 'arrowdown') {
         // B12: on a tablet or phone the canvas shows things in that device's order.
         const rows = flattenLayers(state.content, state.device)
@@ -1115,7 +1127,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if ((event.key === 'ContextMenu' || event.key === 'F10') && target && target !== document.body && !target.closest('[data-canvas-keys]')) return
       // Enter on a button, link or tree row is theirs; on the page it edits the selected text.
       if (event.key === 'Enter' && target && target !== document.body && (target.closest('button, a, [role="tree"], [role="slider"], [role="separator"]') || !target.closest('[data-canvas-keys]'))) return
-      if (handleKey({ key: event.key, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey })) event.preventDefault()
+      if (handleKey({ key: event.key, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey, alt: event.altKey })) event.preventDefault()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

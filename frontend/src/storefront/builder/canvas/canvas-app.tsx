@@ -753,7 +753,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       }
       if (!isEditorShortcut(event)) return
       event.preventDefault()
-      post({ type: 'key', key: event.key, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey })
+      post({ type: 'key', key: event.key, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey, alt: event.altKey })
     }
     const options = { capture: true }
     document.addEventListener('click', onClick, options)
