@@ -517,3 +517,14 @@ The reason wraps under the item's name inside the menu's 288 px (screenshot `smo
 | `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
 
 No product code changed in round 9. The first probes pressed Delete without answering its confirmation, clicked the column toolbar's + expecting an element (it adds a column), and dragged a Layers row by its name; each was re-run the right way, and the last one became G34.
+
+## R23 (a new item opens on its Content tab, G31)
+
+| Check | Result |
+|---|---|
+| `editor-r23.test.tsx`: the heading on Style, Add → Image opens on Content with Choose image; a new Button opens on Content, then Style picked, the text and heading keep Style; the command box ("divider") adds on Content | 3 new tests pass; with the old `inspector.tsx` the first and the last fail |
+| `builder-smoke.mjs`, `image-from-media-library` now puts the heading on Style first and expects the new Image's Content tab selected (it used to click Content itself) | 34 / 34 ok |
+| Same with the old `inspector.tsx`, restored afterwards | fails `image-from-media-library` (the Content tab is not selected) |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4727 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |

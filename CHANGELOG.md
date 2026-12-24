@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: a new item opens on its Content tab (R23)
+
+#### Changed
+- An element just added (Add panel click or drag, the command box, or the page check) now opens on the inspector's Content tab, whatever tab the last item was on, so a new Image shows Choose image straight away. Clicking items that are already on the page keeps the tab you are on, as before.
+
+#### Notes
+- Frontend only; saved pages are unchanged. The page-builder smoke scenario checks it.
+
 ### Page builder: Paste style says why it is unavailable (R22)
 
 #### Changed

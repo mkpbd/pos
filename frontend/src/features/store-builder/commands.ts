@@ -51,6 +51,8 @@ export type EditorUi = {
   requestDetach?: (refId: string) => void
   /** B9: opens a global's document in the editor. */
   openGlobal?: (globalId: string) => void
+  /** R23: an element was just added (Add panel, command box, page check). */
+  onInserted?: (id: string) => void
 }
 
 export const EditorUiContext = createContext<EditorUi | null>(null)
@@ -170,7 +172,7 @@ const singleSectionNote = () => translate('builderEditor.singleSectionNote')
 export function useCommands() {
   const store = useEditorStoreApi()
   const ui = useEditorUi()
-  const { registry, canvas, requestDelete: askDelete, canCustomHtml = true, context = 'page', template = null, requestSaveTemplate, org = '', single = false, noun = 'page', globals, requestMakeGlobal, requestDetach, openGlobal } = ui
+  const { registry, canvas, requestDelete: askDelete, canCustomHtml = true, context = 'page', template = null, requestSaveTemplate, org = '', single = false, noun = 'page', globals, requestMakeGlobal, requestDetach, openGlobal, onInserted } = ui
 
   const reveal = useCallback(
     (id: string | null) => {
@@ -202,10 +204,13 @@ export function useCommands() {
       let where = target ?? insertionTarget(current.content, current.selection, type)
       if (single) where = singleSectionTarget(current.content, where)
       const ok = current.apply((content) => insertElement(content, node as Element, where, new Set([...collectIds(content), ...existing])), { select: node.id })
-      if (ok) reveal(node.id)
+      if (ok) {
+        reveal(node.id)
+        onInserted?.(node.id)
+      }
       return ok
     },
-    [registry, reveal, store, canCustomHtml, context, single, template],
+    [registry, reveal, store, canCustomHtml, context, single, template, onInserted],
   )
 
   const move = useCallback(

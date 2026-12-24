@@ -57,7 +57,7 @@ It takes about 1.5 min and runs 34 steps:
    - A laptop window (1366 × 768, reloaded): no toolbar of the first section's items covers another item's words.
    - A tablet-sized window (820 × 1180, reloaded) opens with the left panel closed and a canvas at least 380 px wide; Layers opens the panel.
 2. **The editor walk:** library search (by name, a Bangla name and an everyday word), add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Alt+↑ moving the selected text one place (a plain ↓ only selects; Ctrl+Z takes it back), the button's Link field searched by a word (Enter picks the first match; Ctrl+Z takes it back), Paste style greyed out with its reason (one item and a group), Ctrl+K in the text for a link, Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers, the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
-3. **The panels that need more of the backend:** insert a template, add an Image and pick a picture from the media library (folder filter included), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
+3. **The panels that need more of the backend:** insert a template, add an Image right after the heading was on the Style tab (it opens on Content) and pick a picture from the media library (folder filter included), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
 
 Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line and the API calls only the catch-all answered. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
 
@@ -76,6 +76,7 @@ It was checked against the old bugs:
 - Without R18's spot below on the right, it fails `laptop-window` with `toolbar of item 1 (406,82) covers the words of item 2`.
 - Without R19's Alt+arrows in the editor, it fails `alt-move` (the text keeps its place).
 - Without R21's search in the Link field, it fails `link-search` (no search box takes the focus).
+- Without R23's fresh-item tab, it fails `image-from-media-library` (the new Image opens on Style).
 - Without R22's reasons, it fails `paste-style-reason` (Paste style is greyed out with nothing under its name).
 - Without R20's `w-max` on the ⋯ menus, it fails `menus-one-line` with `toolbar ⋯: items on more than one line: Computers and tablets only | Select the column | Paste after this Ctrl+V`.
 

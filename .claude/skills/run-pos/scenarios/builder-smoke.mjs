@@ -456,6 +456,7 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   })
   await step('image-from-media-library', async () => {
     await heading().click()
+    await page.getByTestId('inspector-panel').getByRole('tab', { name: 'Style' }).click()
     await panel('Add')
     await page.getByPlaceholder('Search elements').fill('image')
     await page.getByRole('button', { name: 'Add Image' }).first().click()
@@ -463,7 +464,8 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     const image = allNodes(backend).find((e) => e.type === 'image').id
     // G13 / R6: the new (empty) Image's toolbar stays off the heading above and the button below.
     await toolbarClearOf(await itemsBut(image))
-    await page.getByRole('tab', { name: 'Content' }).click() // the inspector keeps the tab of the last item (Style, above)
+    // R23 (G31): the new Image opens on its Content tab although the heading was on Style.
+    await expect(page.getByTestId('inspector-panel').getByRole('tab', { name: 'Content' })).toHaveAttribute('aria-selected', 'true')
     await page.getByRole('button', { name: 'Choose image' }).first().click()
     const picker = page.getByRole('dialog', { name: 'Choose an image' })
     await expect(picker.locator('img')).toHaveCount(MEDIA.length)

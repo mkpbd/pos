@@ -356,7 +356,7 @@ function InspectorPanel(props: InspectorProps) {
   return <SingleInspector {...props} />
 }
 
-function SingleInspector({ content, node, document, registry, locales, errors: serverProblems, onChange, onCommand, device = 'desktop', theme, canCustomHtml = false, focus, readOnly }: InspectorProps) {
+function SingleInspector({ content, node, document, registry, locales, errors: serverProblems, onChange, onCommand, device = 'desktop', theme, canCustomHtml = false, focus, freshNodeId = null, readOnly }: InspectorProps) {
   const t = useT()
   const [tab, setTab] = useState<Tab>('content')
   const panel = useRef<HTMLElement | null>(null)
@@ -372,6 +372,13 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
   if (focusToken !== null && focusToken !== seenToken && focusNode === nodeId) {
     setSeenToken(focusToken)
     if (nodeId && focus) setTab(focus.tab)
+  }
+  // R23: a just-added item opens on its Content tab (a new Image: Choose image), once; picking an item
+  // that is already on the page keeps the tab, so several can be styled in a row.
+  const [seenFresh, setSeenFresh] = useState(freshNodeId)
+  if (freshNodeId !== null && freshNodeId !== seenFresh && freshNodeId === nodeId) {
+    setSeenFresh(freshNodeId)
+    setTab('content')
   }
   const handled = useRef<number | null>(null)
   useEffect(() => {

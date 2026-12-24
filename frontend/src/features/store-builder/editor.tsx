@@ -250,6 +250,8 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
   const [deleteIds, setDeleteIds] = useState<string[]>([])
   const [copySectionId, setCopySectionId] = useState<string | null>(null)
   const [saveTemplateId, setSaveTemplateId] = useState<string | null>(null)
+  // R23: the element added last; the inspector opens it on its Content tab.
+  const [insertedId, setInsertedId] = useState<string | null>(null)
 
   const autosave = useMemo(
     () =>
@@ -312,6 +314,7 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
       requestMakeGlobal: single || !globalContextFor(context) ? undefined : setMakeGlobalId,
       requestDetach: setDetachId,
       openGlobal,
+      onInserted: setInsertedId,
     }
   }, [registry, canCustomHtml, documentKind, documentKey, globalContext, org, globals, openGlobal])
   // RP: columns without a phone width stack on phones, except in the header (its phone layout keeps its row).
@@ -323,7 +326,7 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
       <TooltipProvider delayDuration={300}>
         <ExperimentsProvider autosave={autosave}>
           <PhoneStacksProvider value={phoneStacks}>
-            <EditorLayout autosave={autosave} canPublish={canPublish} canSubmit={canSubmit} canCustomHtml={canCustomHtml} canvasContext={canvasContext} registry={registry} queryClient={queryClient} />
+            <EditorLayout autosave={autosave} canPublish={canPublish} canSubmit={canSubmit} canCustomHtml={canCustomHtml} canvasContext={canvasContext} registry={registry} queryClient={queryClient} insertedId={insertedId} />
           </PhoneStacksProvider>
         </ExperimentsProvider>
         <DeleteConfirm ids={deleteIds} onClose={() => setDeleteIds([])} />
@@ -419,6 +422,8 @@ type LayoutProps = {
   canvasContext: CanvasContext
   registry: ElementsMetadata
   queryClient: ReturnType<typeof useQueryClient>
+  /** R23: the element added last (opens on the inspector's Content tab). */
+  insertedId: string | null
 }
 
 /** Where a published header, footer or zone can be seen on the store (version history's "View"). */
@@ -438,7 +443,7 @@ function livePath(doc: { kind: string; key: string; path: string | null; preview
 
 /** B24b: no publish run of the dialog's dependencies yet. */
 
-function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasContext, registry, queryClient }: LayoutProps) {
+function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasContext, registry, queryClient, insertedId }: LayoutProps) {
   const t = useT()
   const store = useEditorStoreApi()
   const commands = useCommands()
@@ -2047,6 +2052,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 theme={inspectorTheme}
                 canCustomHtml={canCustomHtml}
                 focus={focus}
+                freshNodeId={insertedId}
                 readOnly={readOnly}
                 onCommand={(command) => {
                   const state = store.getState()

@@ -133,6 +133,8 @@ export type InspectorProps = {
   canCustomHtml?: boolean
   /** B10: show and focus a field (page check "Fix it"). */
   focus?: InspectorFocus | null
+  /** R23: the item added last (Add panel, command box, page check); it opens on its Content tab, once. */
+  freshNodeId?: string | null
   /**
    * B12: every selected item (page order) when two or more are selected; `node` stays the item
    * picked last. The panel then shows the Common style form and Line up.
