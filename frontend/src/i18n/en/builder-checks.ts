@@ -135,6 +135,7 @@ export const builderChecks = {
   'builderChecks.issue.coreConditional': 'This page needs {name} for every shopper, at all times and on every device. Remove its schedule, “Who sees this” rule or device switches (and those of the section around it) before publishing.',
   'builderChecks.issue.coreMissing': 'This store page needs its main part: {name}. Without it the page can’t be published. Add it, then design around it.',
   'builderChecks.issue.coreDuplicate': 'This store page has {name} more than once. Keep one and delete the others.',
+  'builderChecks.issue.checkoutMixed': 'This page holds the whole checkout form and parts of it as well. Keep the form or the parts: delete one of them.',
 
   // Product layouts (B22b)
   'builderChecks.issue.productNoTitle': 'This product page has no product name block. Shoppers and search engines need the name: add it (it is the page’s main heading).',

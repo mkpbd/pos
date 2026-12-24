@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { BD_MOBILE, bdPhoneFrom, normalizeBdPhone } from '../account/schemas'
+import type { CheckoutDesign, CheckoutOwnField } from '../builder/templates/checkout-parts'
 import type { MessageKey } from '../i18n/en'
 import { isPlaceableMethod } from '../payments/manual-methods'
 import type { CheckoutCustomField, CheckoutDivisionMode, CheckoutEmailMode, CheckoutPostcodeMode, CheckoutPreviewInput, Customer, CustomerAddress, Fulfilment, GeoId, PaymentMethodCode, PhoneVerificationMode, PlaceOrderInput } from '../types'
+import { ownFieldAnswers, ownFieldError } from './own-fields'
 
 /** The "New address" choice of the address radio list (the other choices are address ids). */
 export const NEW_ADDRESS = 'new'
@@ -33,10 +35,11 @@ const emailFor = (mode: CheckoutEmailMode) =>
  * checked when "New address" is chosen (always for guests). BD1a: the e-mail is required,
  * optional or not asked for, as the store chose. TH1: so are the division (required unless
  * the store says otherwise) and the postcode. CF1: the store's own fields (`customFields`).
+ * CB3: and the checkout design's own inputs (`ownFields`).
  */
 export const checkoutSchemaFor = (
   emailMode: CheckoutEmailMode,
-  options: { areas?: boolean; division?: CheckoutDivisionMode; postcode?: CheckoutPostcodeMode; customFields?: readonly CheckoutCustomField[] } = {},
+  options: { areas?: boolean; division?: CheckoutDivisionMode; postcode?: CheckoutPostcodeMode; customFields?: readonly CheckoutCustomField[]; ownFields?: readonly CheckoutOwnField[] } = {},
 ) => z
   .object({
     name: z.string().trim().min(2, m('checkout.validation.name')).max(120, m('checkout.validation.max120')),
@@ -61,12 +64,18 @@ export const checkoutSchemaFor = (
     notes: z.string().max(500, m('checkout.validation.max500')),
     /** CF1: answers to the store's own fields, by key. */
     custom_fields: z.record(z.string(), z.string()),
+    /** CB3: answers to the inputs of the checkout design's own, by element id (absent without any). */
+    design_fields: z.record(z.string(), z.union([z.string(), z.boolean(), z.array(z.string())])).optional(),
   })
   .superRefine((values, ctx) => {
     const issue = (path: keyof typeof values, message: MessageKey) => ctx.addIssue({ code: 'custom', path: [path], message })
     for (const field of options.customFields ?? []) {
       const message = customFieldIssue(field, values.custom_fields[field.key] ?? '')
       if (message) ctx.addIssue({ code: 'custom', path: ['custom_fields', field.key], message })
+    }
+    for (const field of options.ownFields ?? []) {
+      const error = ownFieldError(field, values.design_fields?.[field.id])
+      if (error) ctx.addIssue({ code: 'custom', path: ['design_fields', field.id], message: error.key })
     }
     // BD3: a pickup order needs a pickup point and nothing of the address or delivery method.
     if (values.fulfilment === 'pickup') {
@@ -114,8 +123,8 @@ export const checkoutSchema = checkoutSchemaFor('required')
 
 export type CheckoutValues = z.input<typeof checkoutSchema>
 export type CheckoutField = keyof CheckoutValues
-/** A form path errors can be put on: a field, or (CF1) one of the store's own fields. */
-export type CheckoutErrorPath = CheckoutField | `custom_fields.${string}`
+/** A form path errors can be put on: a field, (CF1) one of the store's own fields or (CB3) one of the design's own inputs. */
+export type CheckoutErrorPath = CheckoutField | `custom_fields.${string}` | `design_fields.${string}`
 
 /** The fields in the order they appear on the page (the first one with an error gets the focus). */
 export const FIELD_ORDER: CheckoutField[] = [
@@ -138,6 +147,7 @@ export const FIELD_ORDER: CheckoutField[] = [
   'payment_method',
   'notes',
   'custom_fields',
+  'design_fields',
 ]
 
 /** Server field keys (422 details) → form fields. */
@@ -162,10 +172,12 @@ export const SERVER_FIELDS: Record<string, CheckoutField> = {
   notes: 'notes',
 }
 
-/** "address.district_id.0" → district_id; CF1: "custom_fields.<key>" as it is; null for keys the form does not show. */
+/** "address.district_id.0" → district_id; CF1: "custom_fields.<key>" as it is; CB3: "checkout_design.fields.<id>" → design_fields.<id>; null for keys the form does not show. */
 export function formFieldFor(serverKey: string): CheckoutErrorPath | null {
   const key = serverKey.replace(/\.\d+$/, '')
   if (/^custom_fields\.[a-z][a-z0-9_]*$/.test(key)) return key as `custom_fields.${string}`
+  const own = /^checkout_design\.fields\.([a-z][a-z0-9_-]*)$/.exec(serverKey)
+  if (own) return `design_fields.${own[1]!}`
   return SERVER_FIELDS[key] ?? null
 }
 
@@ -243,7 +255,7 @@ export function isAccountVerifiedPhone(customer: Customer | null, phone: string)
 export function toPlaceInput(
   values: CheckoutValues,
   expectedTotal: string,
-  options: { signedIn: boolean; geoId?: GeoIdLookup; emailMode?: CheckoutEmailMode; postcode?: CheckoutPostcodeMode; customFields?: readonly CheckoutCustomField[] },
+  options: { signedIn: boolean; geoId?: GeoIdLookup; emailMode?: CheckoutEmailMode; postcode?: CheckoutPostcodeMode; customFields?: readonly CheckoutCustomField[]; design?: Pick<CheckoutDesign, 'version' | 'fields'> | null },
 ): PlaceOrderInput {
   const geoId = options.geoId ?? asIs
   const emailMode = options.emailMode ?? 'required'
@@ -261,6 +273,8 @@ export function toPlaceInput(
     if (value !== '') answers[field.key] = value
   }
   if (Object.keys(answers).length > 0) input.custom_fields = answers
+  // CB3: the design filled in and the answers to its own inputs.
+  if (options.design && options.design.fields.length > 0) input.checkout_design = { version: options.design.version, fields: ownFieldAnswers(options.design.fields, values.design_fields ?? {}) }
   const notes = values.notes.trim()
   // BD3: a pickup order carries its pickup point instead of an address and delivery method.
   if (values.fulfilment === 'pickup') {

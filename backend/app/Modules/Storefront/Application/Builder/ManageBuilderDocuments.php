@@ -420,20 +420,29 @@ class ManageBuilderDocuments
         // B14: a store page template goes live only with its main part.
         $template = $locked->templateKey();
         if ($template !== null) {
-            $core = ElementRegistry::TEMPLATE_CORE[$template];
-            $found = BuilderDocumentSchema::coreElements($content, $template);
-            if ($found === []) {
-                throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_MISSING, 'This store page needs its main part ('.ElementRegistry::label($core).'). Add it before publishing.', ['element' => $core]);
-            }
-            // Shoppers would get the page without it (a category page with no products).
-            if ($found[0]['hidden']) {
-                throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_MISSING, 'This store page\'s main part is hidden. Show it before publishing.', ['element' => $core, 'node_id' => $found[0]['id']]);
+            // CB1: a checkout made of parts needs each of the required ones.
+            $parts = BuilderDocumentSchema::mainParts($content, $template);
+            foreach ($parts as $core) {
+                $found = BuilderDocumentSchema::coreElements($content, $template, $core);
+                if ($found === []) {
+                    throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_MISSING, 'This store page needs its main part ('.ElementRegistry::label($core).'). Add it before publishing.', ['element' => $core]);
+                }
+                // Shoppers would get the page without it (a category page with no products).
+                if ($found[0]['hidden']) {
+                    throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_MISSING, 'This store page\'s main part is hidden. Show it before publishing.', ['element' => $core, 'node_id' => $found[0]['id']]);
+                }
             }
             // B23c: the cart and checkout stay usable for every shopper, and safe.
             if (in_array($template, ElementRegistry::SAFE_TEMPLATES, true)) {
                 $this->assertSafePage($content, $template);
-                if (BuilderDocumentSchema::coreConditional($content, $template)) {
-                    throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_CONDITIONAL, 'The '.ElementRegistry::label($core).' must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches (and those of the section around it) before publishing.', ['element' => $core, 'node_id' => $found[0]['id']]);
+                $conditional = BuilderDocumentSchema::conditionalCheckoutInputs($content);
+                foreach (array_reverse($parts) as $core) {
+                    if (BuilderDocumentSchema::coreConditional($content, $template, $core)) {
+                        array_unshift($conditional, ['type' => $core, 'id' => BuilderDocumentSchema::coreElements($content, $template, $core)[0]['id']]);
+                    }
+                }
+                if ($conditional !== []) {
+                    throw new BusinessRuleViolation(BuilderDocumentSchema::CORE_CONDITIONAL, 'The '.ElementRegistry::label($conditional[0]['type']).' must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches (and those of the section around it) before publishing.', ['element' => $conditional[0]['type'], 'node_id' => $conditional[0]['id']]);
                 }
             }
         }

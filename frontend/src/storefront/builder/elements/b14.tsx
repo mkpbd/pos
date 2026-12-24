@@ -15,12 +15,13 @@ import { DraftPlaceholder } from '../preview-mark'
 import { useElementData, usePage } from '../render-context'
 import { fieldText, formatDynamicText, storeContext } from '../templates/context'
 import { useStorePage } from '../templates/runtime'
-import { readListingData, readSampleListing, sampleCart, sampleCheckoutPreview, type SampleNames } from '../templates/sample'
+import { readListingData, readSampleListing, sampleCart, sampleCheckoutPreview } from '../templates/sample'
 import { B14_ENUMS, B14_LIMITS, B14_TEXT_LIMITS, normalizeCardHover, oneOf } from '../validate'
 import type { RenderElement } from '../types'
 import { accentStyle } from './accent'
 import { ornamentColorCss } from './ornament-names'
 import { isB14Type } from './b14-types'
+import { useIsCanvas, useSampleNames } from './canvas-sample'
 import { bool, isObject, PRIMARY_BUTTON, SECONDARY_BUTTON, str, type El } from './shared'
 
 /*
@@ -30,13 +31,6 @@ import { bool, isObject, PRIMARY_BUTTON, SECONDARY_BUTTON, str, type El } from '
  * (../templates/runtime); the editor canvas gives them its sample instead and nothing is fetched
  * there. Each draws its root with `data-b={id}`.
  */
-
-/** The editor canvas draws the document under the key `canvas` (it fetches nothing). */
-function useIsCanvas(): boolean {
-  const { page } = usePage()
-  const runtime = useStorePage()
-  return page.document?.key === 'canvas' || runtime?.canvas === true
-}
 
 /** What the canvas draws where a main part has no sample yet (an outline that says so). */
 function CanvasOutline({ element, label, children }: { element: RenderElement; label: string; children?: ReactNode }) {
@@ -332,17 +326,6 @@ const CartBody = lazy(() => import('../../cart/cart-page').then((m) => ({ defaul
 const CartContent = lazy(() => import('../../cart/cart-page').then((m) => ({ default: m.CartContent })))
 const CheckoutBody = lazy(() => import('../../checkout/checkout-page').then((m) => ({ default: m.CheckoutBody })))
 const CheckoutSample = lazy(() => import('../../checkout/checkout-page').then((m) => ({ default: m.CheckoutSample })))
-
-function useSampleNames(): SampleNames {
-  const { t } = useLocale()
-  return {
-    items: [t('content.builder.template.sampleItem1'), t('content.builder.template.sampleItem2'), t('content.builder.template.sampleItem3')],
-    insideDhaka: t('content.builder.template.sampleInsideDhaka'),
-    outsideDhaka: t('content.builder.template.sampleOutsideDhaka'),
-    cod: t('content.builder.template.sampleCod'),
-    bankTransfer: t('content.builder.template.sampleBank'),
-  }
-}
 
 function summaryLayout(props: Record<string, unknown>) {
   return { summary: oneOf(props.summary_position, B14_ENUMS.summaryPosition) ?? 'right', sticky: bool(props.sticky_summary, true) }

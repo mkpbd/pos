@@ -26,40 +26,9 @@ final class B8ElementFormProps extends ElementProps
 
         $replyTo = 0;
         $fields = $this->list('fields', ElementRegistry::LIST_LIMITS['form.fields'], function (array $field, string $path) use ($max, &$replyTo) {
-            $kind = $this->enumOf($field['kind'] ?? null, "{$path}.kind", ElementRegistry::FORM_FIELD_KINDS, 'text');
-            $result = [
-                'kind' => $kind,
-                'label' => $this->text($field['label'] ?? null, "{$path}.label", 1, $max('fields.label')),
-                'placeholder' => $this->text($field['placeholder'] ?? null, "{$path}.placeholder", 0, $max('fields.placeholder')),
-                'help' => $this->text($field['help'] ?? null, "{$path}.help", 0, $max('fields.help')),
-                'required' => $this->boolOf($field['required'] ?? false, "{$path}.required"),
-                'options' => in_array($kind, ElementRegistry::FORM_CHOICE_KINDS, true)
-                    ? $this->listOf($field['options'] ?? [], "{$path}.options", ElementRegistry::LIST_LIMITS['form.fields.options'], fn (array $option, string $optionPath) => [
-                        'label' => $this->text($option['label'] ?? null, "{$optionPath}.label", 1, $max('fields.options.label')),
-                    ])
-                    : [],
-                'min' => null,
-                'max' => null,
-                'max_length' => null,
-                'reply_to' => $this->boolOf($field['reply_to'] ?? false, "{$path}.reply_to"),
-            ];
-            if ($kind === 'number') {
-                $bound = [-ElementRegistry::FORM_NUMBER_BOUND, ElementRegistry::FORM_NUMBER_BOUND];
-                $result['min'] = ($field['min'] ?? null) === null ? null : $this->decimal($field['min'], "{$path}.min", $bound, 2);
-                $result['max'] = ($field['max'] ?? null) === null ? null : $this->decimal($field['max'], "{$path}.max", $bound, 2);
-                if ($result['min'] !== null && $result['max'] !== null && $result['min'] > $result['max']) {
-                    $this->fail("{$path}.max", 'The largest number must not be below the smallest.');
-                }
-            }
-            if (in_array($kind, ['text', 'textarea'], true) && ($field['max_length'] ?? null) !== null) {
-                $length = $field['max_length'];
-                [$min, $maxLength] = ElementRegistry::FORM_MAX_LENGTH;
-                if (is_int($length) && $length >= $min && $length <= $maxLength) {
-                    $result['max_length'] = $length;
-                } else {
-                    $this->fail("{$path}.max_length", "Enter a whole number from {$min} to {$maxLength}, or leave it empty.");
-                }
-            }
+            $result = $this->formField($field, "{$path}.", ElementRegistry::FORM_FIELD_KINDS, fn (string $key) => $max("fields.{$key}"));
+            $kind = $result['kind'];
+            $result['reply_to'] = $this->boolOf($field['reply_to'] ?? false, "{$path}.reply_to");
             if ($result['reply_to']) {
                 if ($kind !== 'email') {
                     $this->fail("{$path}.reply_to", 'Only an e-mail field can be the address to reply to.');

@@ -1,5 +1,6 @@
 import {
   BadgePercentIcon,
+  TextCursorInputIcon,
   CalendarDaysIcon,
   FlowerIcon,
   TruckIcon,
@@ -204,6 +205,16 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   product_related: LayoutGridIcon,
   product_frequently_bought: PackagePlusIcon,
   product_recently_viewed: HistoryIcon,
+  // CB1–CB3: the checkout's own parts (its template only).
+  checkout_contact: UserIcon,
+  checkout_address: MapPinIcon,
+  checkout_delivery: TruckIcon,
+  checkout_payment: WalletIcon,
+  checkout_extra: ClipboardListIcon,
+  checkout_notes: MessageSquareTextIcon,
+  checkout_summary: ShoppingBagIcon,
+  checkout_submit: MousePointerClickIcon,
+  checkout_field: TextCursorInputIcon,
 }
 
 export function elementIcon(type: string): LucideIcon {
@@ -221,6 +232,7 @@ const HINT_TYPES = [
   'progress_bars', 'form', 'order_form', 'ornament', 'payment_badges', 'delivery_promise', 'bangla_date', 'scroll_story', 'horizontal_gallery', 'animated_icon',
   'illustration', 'product_breadcrumbs', 'product_gallery', 'product_title', 'product_rating', 'product_price', 'product_short_description', 'product_buy',
   'product_wishlist', 'product_meta', 'product_share', 'product_details', 'product_related', 'product_frequently_bought', 'product_recently_viewed',
+  'checkout_contact', 'checkout_address', 'checkout_delivery', 'checkout_payment', 'checkout_extra', 'checkout_notes', 'checkout_summary', 'checkout_submit', 'checkout_field',
 ] as const
 
 /** A record whose values are getters reading the admin dictionary when used (a language switch needs no reload). */
@@ -233,8 +245,8 @@ export function translatedRecord<T extends string>(keys: readonly T[], key: (k: 
 /** One-line explanations of the element types, in the admin's language (BN3c). */
 export const ELEMENT_HINTS: Record<string, string> = translatedRecord(HINT_TYPES, (type) => `hint.${type}`)
 
-/** B4: the server may group the header / footer parts as `site`; B22b: `product`, the product page's own blocks (only in product layouts). */
-export const GROUP_LABELS: Record<ElementGroup | 'site', string> = translatedRecord(['product', 'layout', 'content', 'commerce', 'marketing', 'site', 'media'] as const, (group) => `group.${group}`)
+/** B4: the server may group the header / footer parts as `site`; B22b: `product`, the product page's own blocks (only in product layouts); CB1: `checkout`, the checkout's own parts (only on the checkout). */
+export const GROUP_LABELS: Record<ElementGroup | 'site', string> = translatedRecord(['checkout', 'product', 'layout', 'content', 'commerce', 'marketing', 'site', 'media'] as const, (group) => `group.${group}`)
 
 const localized = new WeakMap<ElementsMetadata, ElementsMetadata>()
 
@@ -260,4 +272,4 @@ export function localizeElements(metadata: ElementsMetadata): ElementsMetadata {
   return value
 }
 
-export const GROUP_ORDER: (ElementGroup | 'site')[] = ['layout', 'product', 'site', 'content', 'media', 'commerce', 'marketing']
+export const GROUP_ORDER: (ElementGroup | 'site')[] = ['checkout', 'layout', 'product', 'site', 'content', 'media', 'commerce', 'marketing']

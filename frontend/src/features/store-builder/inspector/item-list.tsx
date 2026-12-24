@@ -42,12 +42,14 @@ export type ItemListProps<T extends ItemWithId> = {
   lead?: (item: T) => ReactNode
   /** Opens the newest item after "Add" (default true). */
   openNew?: boolean
+  /** CB2: always the same items: they are only reordered (no add, duplicate or remove). */
+  fixed?: boolean
   /** B19: opens this item's card and scrolls to it (a canvas click on the item); a new `token` asks again. */
   reveal?: { itemId: string; token: number } | null
 }
 
 export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
-  const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, reveal = null } = props
+  const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, fixed = false, reveal = null } = props
   const t = useT()
   const headingId = useId()
   const listRef = useRef<HTMLElement | null>(null)
@@ -112,7 +114,7 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
     <section ref={listRef} aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`item-list-${errorPrefix}`} data-item-list={errorPrefix}>
       <div className="flex items-center gap-2">
         <h3 id={headingId} className="flex-1 text-sm font-medium">{label}</h3>
-        <span className="text-xs text-muted-foreground tabular-nums">{t('builderInspector.list.count', { count: String(items.length), max: String(max) })}</span>
+        {!fixed && <span className="text-xs text-muted-foreground tabular-nums">{t('builderInspector.list.count', { count: String(items.length), max: String(max) })}</span>}
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: t('builderInspector.list.dragHelp', { noun }) } }}>
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
@@ -131,6 +133,7 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
                   lead={lead?.(item)}
                   open={open.has(item.id) || hasError}
                   hasError={hasError}
+                  fixed={fixed}
                   canAdd={canAdd}
                   canRemove={canRemove}
                   onToggle={() => toggle(item.id)}
@@ -146,15 +149,17 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
         </SortableContext>
       </DndContext>
       <FieldError message={listError} />
-      <Button type="button" variant="outline" size="sm" className="self-start" disabled={!canAdd} onClick={add} title={canAdd ? undefined : t('builderInspector.list.atMost', { max: String(max) })}>
-        <PlusIcon data-icon="inline-start" /> {t('builderInspector.list.add', { noun })}
-      </Button>
-      {min > 0 && items.length <= min && !listError && <p className="text-xs text-muted-foreground">{t('builderInspector.list.needs', { count: min, noun })}</p>}
+      {!fixed && (
+        <Button type="button" variant="outline" size="sm" className="self-start" disabled={!canAdd} onClick={add} title={canAdd ? undefined : t('builderInspector.list.atMost', { max: String(max) })}>
+          <PlusIcon data-icon="inline-start" /> {t('builderInspector.list.add', { noun })}
+        </Button>
+      )}
+      {!fixed && min > 0 && items.length <= min && !listError && <p className="text-xs text-muted-foreground">{t('builderInspector.list.needs', { count: min, noun })}</p>}
     </section>
   )
 }
 
-function SortableItem({ id, index, count, noun, title, lead, open, hasError, canAdd, canRemove, onToggle, onMove, onDuplicate, onRemove, children }: {
+function SortableItem({ id, index, count, noun, title, lead, open, hasError, fixed, canAdd, canRemove, onToggle, onMove, onDuplicate, onRemove, children }: {
   id: string
   index: number
   count: number
@@ -163,6 +168,7 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, can
   lead?: ReactNode
   open: boolean
   hasError: boolean
+  fixed: boolean
   canAdd: boolean
   canRemove: boolean
   onToggle: () => void
@@ -208,8 +214,12 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, can
         </button>
         <IconAction label={t('builderInspector.list.up', { name })} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUpIcon /></IconAction>
         <IconAction label={t('builderInspector.list.down', { name })} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDownIcon /></IconAction>
-        <IconAction label={t('builderInspector.list.duplicate', { name })} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></IconAction>
-        <IconAction label={t('builderInspector.list.remove', { name })} disabled={!canRemove} onClick={onRemove}><Trash2Icon /></IconAction>
+        {!fixed && (
+          <>
+            <IconAction label={t('builderInspector.list.duplicate', { name })} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></IconAction>
+            <IconAction label={t('builderInspector.list.remove', { name })} disabled={!canRemove} onClick={onRemove}><Trash2Icon /></IconAction>
+          </>
+        )}
       </div>
       {open && (
         <div id={panelId} role="group" aria-label={name} className="flex flex-col gap-3 border-t p-3">

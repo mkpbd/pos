@@ -9,7 +9,7 @@
  */
 
 import { useId, useState } from 'react'
-import { TypeIcon } from 'lucide-react'
+import { TypeIcon, type LucideIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/i18n/use-i18n'
@@ -31,7 +31,7 @@ export type B8bFormProps<N> = ElementFormProps<N>
 const T = B8B_TEXT_LIMITS.form
 
 /** A number that may be empty (null): decimals allowed. */
-function OptionalNumber({ label, value, onChange, error, hint, integer = false }: { label: string; value: number | null; onChange: (n: number | null) => void; error?: string; hint?: string; integer?: boolean }) {
+export function OptionalNumber({ label, value, onChange, error, hint, integer = false }: { label: string; value: number | null; onChange: (n: number | null) => void; error?: string; hint?: string; integer?: boolean }) {
   const [text, setText] = useState(value === null ? '' : String(value))
   const [seen, setSeen] = useState(value)
   if (seen !== value) {
@@ -56,14 +56,15 @@ function OptionalNumber({ label, value, onChange, error, hint, integer = false }
   )
 }
 
-function KindPicker({ value, onChange }: { value: FormFieldKind; onChange: (kind: FormFieldKind) => void }) {
+/** The kind of answer a field takes. */
+export function KindPicker<K extends string>({ kinds, value, onChange }: { kinds: readonly { kind: K; label: string; hint: string; icon: LucideIcon }[]; value: K; onChange: (kind: K) => void }) {
   const t = useT()
   const name = useId()
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="mb-1 text-sm font-medium">{t('builderForms.b8b.kindPicker')}</legend>
       <div className="grid grid-cols-2 gap-1.5" data-testid="field-kinds">
-        {FORM_FIELD_KINDS.map(({ kind, label, hint, icon: Icon }) => (
+        {kinds.map(({ kind, label, hint, icon: Icon }) => (
           <label
             key={kind}
             title={hint}
@@ -78,7 +79,7 @@ function KindPicker({ value, onChange }: { value: FormFieldKind; onChange: (kind
           </label>
         ))}
       </div>
-      <p className="text-sm text-muted-foreground">{KIND_INFO[value].hint}</p>
+      <p className="text-sm text-muted-foreground">{kinds.find((option) => option.kind === value)?.hint}</p>
     </fieldset>
   )
 }
@@ -189,7 +190,7 @@ export function FormElementForm(props: B8bFormProps<FormElement>) {
             const e = itemErrors(errors, 'fields', i)
             return (
               <>
-                <KindPicker value={field.kind} onChange={(kind) => setFields(p.fields.map((f) => (f.id === field.id ? withKind(f, kind) : f)))} />
+                <KindPicker<FormFieldKind> kinds={FORM_FIELD_KINDS} value={field.kind} onChange={(kind) => setFields(p.fields.map((f) => (f.id === field.id ? withKind(f, kind) : f)))} />
                 <TextField label={t('builderForms.b8b.question')} value={field.label} max={T['fields.*.label']} error={e.label} onChange={(label) => update({ label }, 'label')} />
                 {hasPlaceholder(field.kind) && (
                   <TextField

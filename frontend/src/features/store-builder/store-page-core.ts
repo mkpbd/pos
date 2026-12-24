@@ -1,6 +1,8 @@
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { currentI18n, translate } from '@/i18n/use-i18n'
-import type { BuilderContent } from '@/storefront/builder/types'
+import { CHECKOUT_FIELDS_MAX, CHECKOUT_PART_TYPES, CHECKOUT_REQUIRED_PARTS, isCheckoutPartType, type CheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
+import type { BuilderContent, Element } from '@/storefront/builder/types'
+import { elementName } from './builder-text'
 
 /*
  * B14 (pure): a store page design's main part — the element it must hold exactly once (the
@@ -26,6 +28,9 @@ function coreName(type: string): string {
 
 export const coreElementOf = (template: StoreTemplateKey): string => TEMPLATE_CORE_ELEMENT[template]
 
+/** A main part's (CB1: a checkout part's) name in the admin's language, for the page check. */
+export const mainPartName = (type: string): string => (currentI18n().locale === 'en' ? (CORE_NAMES[type] ?? `“${elementName(type)}”`) : elementName(type))
+
 type Obj = Record<string, unknown>
 const isObj = (value: unknown): value is Obj => typeof value === 'object' && value !== null
 
@@ -48,14 +53,16 @@ export function elementsOfTypeWithState(content: BuilderContent, type: string): 
   return found
 }
 
+/** A schedule, an audience or a device switched off on the node itself. */
+const conditional = (node: Obj) =>
+  (node.schedule !== null && node.schedule !== undefined) || (node.audience !== null && node.audience !== undefined) || (isObj(node.visibility) && Object.values(node.visibility).includes(false))
+
 /**
  * B23c: whether the first element of a type shows only at some times, to some visitors or on some
  * devices — a schedule, an audience or a device switched off on it or on what holds it (the server's
  * BuilderDocumentSchema::coreConditional; the cart and checkout refuse to publish then).
  */
 export function elementIsConditional(content: BuilderContent, type: string): boolean {
-  const conditional = (node: Obj) =>
-    (node.schedule !== null && node.schedule !== undefined) || (node.audience !== null && node.audience !== undefined) || (isObj(node.visibility) && Object.values(node.visibility).includes(false))
   let result: boolean | null = null
   const columns = (list: unknown, outer: boolean) => {
     if (!Array.isArray(list)) return
@@ -74,8 +81,37 @@ export function elementIsConditional(content: BuilderContent, type: string): boo
   return result === true
 }
 
+/**
+ * CB1: the shown elements a checkout cannot do without at times (`needed`) that show only at some
+ * times, to some visitors or on some devices (the server's conditionalCheckoutInputs).
+ */
+export function conditionalElements(content: BuilderContent, needed: (element: Element) => boolean): string[] {
+  const found: string[] = []
+  const columns = (list: unknown, outer: boolean) => {
+    if (!Array.isArray(list)) return
+    for (const column of list) {
+      if (!isObj(column) || !Array.isArray(column.elements)) continue
+      for (const element of column.elements) {
+        if (!isObj(element) || element.hidden === true) continue
+        const off = outer || conditional(column) || conditional(element)
+        if (off && typeof element.id === 'string' && needed(element as unknown as Element)) found.push(element.id)
+        columns(element.columns, off)
+      }
+    }
+  }
+  for (const section of content.sections as unknown[]) if (isObj(section) && section.hidden !== true && section.type !== 'global_section') columns(section.columns, conditional(section))
+  return found
+}
+
 /** The ids of the elements of a type, in page order. */
 export const elementsOfType = (content: BuilderContent, type: string): string[] => elementsOfTypeWithState(content, type).map((e) => e.id)
+
+/** CB1: the types of checkout parts on the page (none: it holds the whole form, or nothing yet). */
+export const checkoutParts = (content: BuilderContent): CheckoutPartType[] => CHECKOUT_PART_TYPES.filter((type) => elementsOfType(content, type).length > 0)
+
+/** What a store page can't go live without: its main part — or, for a checkout made of parts, each required one (the server's mainParts). */
+export const mainPartsOf = (content: BuilderContent, template: StoreTemplateKey): readonly string[] =>
+  template === 'checkout' && checkoutParts(content).length > 0 ? CHECKOUT_REQUIRED_PARTS : [coreElementOf(template)]
 
 /** B22b: why a second Buy block can't be added (English; shown text: `translate('builderEditor.core.buyTaken')`). */
 export const PRODUCT_BUY_TAKEN = 'This product page already has its Buy block. A page holds one — move the one you have instead.'
@@ -84,6 +120,16 @@ export const PRODUCT_BUY_TAKEN = 'This product page already has its Buy block. A
 export function coreInsertRefusal(content: BuilderContent, type: string, template: StoreTemplateKey | null): string | null {
   // B22b: a product page layout holds its Buy block once (only product layouts can hold one).
   if (type === 'product_buy') return elementsOfType(content, type).length > 0 ? translate('builderEditor.core.buyTaken') : null
+  if (template === 'checkout') {
+    // CB1: the whole form, or its parts — never both; each part once, and a few inputs of the store's own.
+    if (type === 'checkout_body' && checkoutParts(content).length > 0) return translate('builderEditor.core.partsThere')
+    if (isCheckoutPartType(type)) {
+      if (elementsOfType(content, 'checkout_body').length > 0) return translate('builderEditor.core.wholeThere')
+      const there = elementsOfType(content, type).length
+      if (type === 'checkout_field') return there >= CHECKOUT_FIELDS_MAX ? translate('builderEditor.core.fieldsMax', { max: CHECKOUT_FIELDS_MAX }) : null
+      return there > 0 ? translate('builderEditor.core.partTaken', { name: elementName(type) }) : null
+    }
+  }
   if (!template || coreElementOf(template) !== type) return null
   if (elementsOfType(content, type).length === 0) return null
   return translate('builderEditor.core.taken', { name: coreName(type) })

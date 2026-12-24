@@ -75,6 +75,8 @@ export type InspectorCommand =
    * the menu elements showing it (their props are unchanged, the menu is not).
    */
   | { type: 'menu-edited'; menuId: string }
+  /** CB1: the checkout form taken apart into its own parts (../checkout-parts-edit.ts; one undo step). */
+  | { type: 'split-checkout'; nodeId: string }
 
 export type InspectorChangeOptions = {
   /** Edits with the same key within a short time are one undo step (typing). */

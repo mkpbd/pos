@@ -409,6 +409,18 @@ html:lang(bn) body {
 .b-spacer { height: 1.5rem; }
 
 /*
+ * CB1: a checkout made of parts. Each part's heading counts itself down the page (the number is
+ * decoration: hidden from the heading's name), and on phones the summary's column can come first,
+ * as on the standard page (:where: an order chosen for phones in the builder wins).
+ */
+.b-page { counter-reset: checkout-step; }
+.sf-step-count::before { counter-increment: checkout-step; content: counter(checkout-step); }
+.sf-step-count-bn::before { counter-increment: checkout-step; content: counter(checkout-step, bengali); }
+@media (max-width: 639px) {
+  :where(.b-checkout-first, .b-col:has(> .b-checkout-first), .b-inner-row:has(.b-checkout-first)) { order: -1; }
+}
+
+/*
  * Store builder B6: section layers (shape dividers, background video), the sticky section, the
  * gallery grid, moving strips (logo carousel, marquee) and the entrance keyframes. Only nodes that
  * use these features get the classes, so pre-B6 pages render exactly as before.

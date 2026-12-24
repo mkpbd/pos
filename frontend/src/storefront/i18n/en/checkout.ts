@@ -102,6 +102,7 @@ export const checkout = {
   'checkout.extra.heading': 'More details',
   'checkout.extra.optional': '{label} (optional)',
   'checkout.extra.choose': 'Choose…',
+  'checkout.own.noMatch': 'No matches',
 
   'checkout.notes.heading': 'Order notes',
   'checkout.notes.label': 'Notes for the delivery (optional)',

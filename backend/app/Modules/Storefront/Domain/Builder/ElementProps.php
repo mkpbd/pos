@@ -101,6 +101,62 @@ abstract class ElementProps
         return $result;
     }
 
+    /**
+     * B8b: an input visitors fill in — a form's field, and (CB3) the checkout's own input — with
+     * every key present: `options` only for select / radio / checkboxes (otherwise `[]`), `min` /
+     * `max` only for numbers, `max_length` only for text and textarea (otherwise null).
+     *
+     * @param  array<string, mixed>  $field
+     * @param  string  $prefix  the field's path with its dot (`fields.0.`), '' for the props themselves
+     * @param  list<string>  $kinds
+     * @param  Closure(string): int  $max  the longest `label`, `placeholder`, `help` and `options.label`
+     * @return array<string, mixed>
+     */
+    protected function formField(array $field, string $prefix, array $kinds, Closure $max): array
+    {
+        $kind = $this->enumOf($field['kind'] ?? null, "{$prefix}kind", $kinds, 'text');
+        $result = [
+            'kind' => $kind,
+            'label' => $this->text($field['label'] ?? null, "{$prefix}label", 1, $max('label')),
+            'placeholder' => $this->text($field['placeholder'] ?? null, "{$prefix}placeholder", 0, $max('placeholder')),
+            'help' => $this->text($field['help'] ?? null, "{$prefix}help", 0, $max('help')),
+            'required' => $this->boolOf($field['required'] ?? false, "{$prefix}required"),
+            'options' => in_array($kind, ElementRegistry::FORM_CHOICE_KINDS, true)
+                ? $this->listOf($field['options'] ?? [], "{$prefix}options", ElementRegistry::LIST_LIMITS['form.fields.options'], fn (array $option, string $optionPath) => [
+                    'label' => $this->text($option['label'] ?? null, "{$optionPath}.label", 1, $max('options.label')),
+                ])
+                : [],
+            'min' => null,
+            'max' => null,
+            'max_length' => null,
+        ];
+        if ($kind === 'number') {
+            $bound = [-ElementRegistry::FORM_NUMBER_BOUND, ElementRegistry::FORM_NUMBER_BOUND];
+            $result['min'] = ($field['min'] ?? null) === null ? null : $this->decimal($field['min'], "{$prefix}min", $bound, 2);
+            $result['max'] = ($field['max'] ?? null) === null ? null : $this->decimal($field['max'], "{$prefix}max", $bound, 2);
+            if ($result['min'] !== null && $result['max'] !== null && $result['min'] > $result['max']) {
+                $this->fail("{$prefix}max", 'The largest number must not be below the smallest.');
+            }
+        }
+        if (in_array($kind, ['text', 'textarea'], true)) {
+            $result['max_length'] = $this->length($field['max_length'] ?? null, "{$prefix}max_length");
+        }
+
+        return $result;
+    }
+
+    /** A number of characters for a text answer, or null for no limit of its own. */
+    protected function length(mixed $length, string $path): ?int
+    {
+        [$min, $max] = ElementRegistry::FORM_MAX_LENGTH;
+        if ($length === null || (is_int($length) && $length >= $min && $length <= $max)) {
+            return $length;
+        }
+        $this->fail($path, "Enter a whole number from {$min} to {$max}, or leave it empty.");
+
+        return null;
+    }
+
     /** A colour (#rrggbb, #rrggbbaa or a theme colour), or null for none. */
     protected function nullableColor(string $key): ?string
     {

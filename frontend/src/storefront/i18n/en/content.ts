@@ -139,6 +139,8 @@ export const content = {
   'content.builder.form.errorMax': 'Please enter {max} or less.',
   'content.builder.form.errorLength': 'Please use at most {max} characters.',
   'content.builder.form.errorDate': 'Please enter a date.',
+  'content.builder.form.errorTime': 'Please enter a time.',
+  'content.builder.form.errorMinLength': 'Please use at least {min} characters.',
   'content.builder.form.errorConsent': 'Please tick the box to agree before sending.',
   'content.builder.form.errorNotFound': 'This form is no longer available. Please reload the page.',
   'content.builder.form.errorTooLarge': 'Your answers are too long to send. Please shorten them.',
@@ -185,6 +187,10 @@ export const content = {
   'content.builder.template.sampleOutsideDhaka': 'Outside Dhaka',
   'content.builder.template.sampleCod': 'Cash on delivery',
   'content.builder.template.sampleBank': 'Bank transfer',
+  // CB1–CB3: the checkout's parts on the editor canvas.
+  'content.builder.checkout.noExtra': 'Your store’s own checkout fields (Settings → Checkout) show here. There are none yet.',
+  'content.builder.checkout.notesOff': 'The order note is switched off in Settings → Checkout, so shoppers do not see this part.',
+  'content.builder.checkout.hiddenField': 'Hidden field — shoppers do not see it. {label}: {value}',
   'content.motion.pause': 'Pause animations',
   'content.motion.play': 'Play animations',
   // B19 scroll stories.

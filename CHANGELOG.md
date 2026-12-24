@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the checkout, part by part (CB1–CB3)
+
+#### Added
+- **Edit each part separately** on the checkout form of a checkout design takes it apart into Contact details, Delivery address, Delivery method, Payment method, More details, Order note, Checkout summary and Place order button. Each can be moved, put in any column, sized and styled (box, colours, border, corners, shadow, spacing, per device). The look is kept, one undo brings the form back, and shoppers see nothing until you publish.
+- **Fields of Contact details and Delivery address**: order, width on computers and phones, name, example and help text. E-mail, division and postcode can be left out, unless the store settings require them.
+- **Input field**: your own questions anywhere on the checkout (at most 20) — short or long text, e-mail, mobile number, number, date, time, drop-down (also with search), radio buttons, checkboxes, or a hidden value. Answers are checked by the server against the published design and kept on the order with the store's other own fields.
+- **Place order button**: its words, size, place and colours.
+- The page check and publishing refuse a checkout made of parts that not everyone can order from (a missing, hidden or limited part, a part twice, or the form and its parts together).
+- API: `POST /store/checkout` takes `checkout_design: {version, fields}`; field errors `checkout_design.fields.<id>`.
+
+#### Notes
+- No database change. Existing checkout designs and the standard checkout are unchanged. English and Bangla. See `docs/page-builder/checkout-customization.md`.
+
 ### Web orders: quick actions — shipped, delivered, delivered without courier, delete (WO4)
 
 #### Added

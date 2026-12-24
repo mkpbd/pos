@@ -663,6 +663,7 @@ Original questions:
   - `template:cart` and `template:checkout` join the B14 keys (`ElementRegistry` TEMPLATES / TEMPLATE_CORE, preview paths `/cart` and `/checkout`).
   - Main parts `cart_body` / `checkout_body` (exactly once, only in their own template) have layout-only props: `summary_position`, `sticky_summary`, and cart-only `show_coupon` / `show_continue`.
   - `checkout_body` also has look-only props: `delivery_style` / `payment_style` (`cards`, `grid`, `list`), `section_style` (`filled`, `outlined`, `plain`), `show_icons` and `accent_color` (a colour or null). Older designs without them keep the first look.
+  - CB1–CB3 (2026-12-24): a checkout design may hold the checkout's own parts and own inputs instead of `checkout_body`: see [checkout-customization.md](../page-builder/checkout-customization.md).
   - The storefront renders `CartBody` / `CheckoutBody`, extracted from the old pages without logic changes, inside `StoreTemplateView`, and falls back on any error or a missing main part (`requires`).
   - Starters: `resources/builder-templates/store-pages/cart.json`, `checkout.json`.
 - **Safety:**

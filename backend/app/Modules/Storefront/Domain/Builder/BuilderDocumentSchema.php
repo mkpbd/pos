@@ -161,6 +161,9 @@ final class BuilderDocumentSchema
     /** B23c: the cart / checkout main part shows only at some times, to some visitors or on some devices. */
     public const CORE_CONDITIONAL = 'TEMPLATE_CORE_CONDITIONAL';
 
+    /** CB1: a checkout design holds the whole form in one piece and parts of it as well. */
+    public const PARTS_MIXED = 'CHECKOUT_PARTS_MIXED';
+
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
     private const INSTANT = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})$/';
@@ -271,20 +274,67 @@ final class BuilderDocumentSchema
     }
 
     /**
+     * CB1: the element types a template cannot go live without: its main part — or, for a
+     * checkout made of parts (ElementRegistry::CHECKOUT), each of the required ones.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<string>
+     */
+    public static function mainParts(array $document, string $template): array
+    {
+        if ($template === 'checkout' && self::checkoutParts($document) !== []) {
+            return ElementRegistry::CHECKOUT_REQUIRED;
+        }
+
+        return [ElementRegistry::TEMPLATE_CORE[$template]];
+    }
+
+    /**
+     * CB1: the checkout parts of a document by type, in document order.
+     *
+     * @param  array<string, mixed>  $document
+     * @return array<string, list<array{id: string, path: string, hidden: bool, node: array<string, mixed>}>>
+     */
+    public static function checkoutParts(array $document): array
+    {
+        $parts = [];
+        foreach (self::elements($document, ElementRegistry::CHECKOUT) as $found) {
+            $parts[$found['node']['type']][] = $found;
+        }
+
+        return $parts;
+    }
+
+    /**
      * B14: the element ids of a template's main part in a (normalized) document, in document
      * order (sections, columns, inner rows; global sections are not looked into).
      *
      * `hidden`: the element or a section / column / inner row around it is hidden (eye icon).
      *
      * @param  array<string, mixed>  $document
+     * @param  string|null  $part  CB1: another element type than the template's main part (mainParts)
      * @return list<array{id: string, path: string, hidden: bool}>
      */
-    public static function coreElements(array $document, string $template): array
+    public static function coreElements(array $document, string $template, ?string $part = null): array
     {
-        $core = ElementRegistry::TEMPLATE_CORE[$template] ?? null;
+        return array_map(
+            fn (array $found) => ['id' => $found['id'], 'path' => $found['path'], 'hidden' => $found['hidden']],
+            self::elements($document, [$part ?? ElementRegistry::TEMPLATE_CORE[$template] ?? '']),
+        );
+    }
+
+    /**
+     * The elements of some types in document order; `hidden`: they or something around them is.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  list<string>  $types
+     * @return list<array{id: string, path: string, hidden: bool, node: array<string, mixed>}>
+     */
+    private static function elements(array $document, array $types): array
+    {
         $found = [];
         $hiddenPaths = [];
-        self::walk($document, function (array $node, string $path, string $kind) use ($core, &$found, &$hiddenPaths) {
+        self::walk($document, function (array $node, string $path, string $kind) use ($types, &$found, &$hiddenPaths) {
             $hidden = ($node['hidden'] ?? false) === true;
             foreach ($hiddenPaths as $hiddenPath) {
                 $hidden = $hidden || str_starts_with($path, $hiddenPath.'.');
@@ -292,8 +342,8 @@ final class BuilderDocumentSchema
             if ($hidden) {
                 $hiddenPaths[] = $path;
             }
-            if ($kind === 'element' && ($node['type'] ?? null) === $core && is_string($node['id'] ?? null)) {
-                $found[] = ['id' => $node['id'], 'path' => $path, 'hidden' => $hidden];
+            if ($kind === 'element' && in_array($node['type'] ?? null, $types, true) && is_string($node['id'] ?? null)) {
+                $found[] = ['id' => $node['id'], 'path' => $path, 'hidden' => $hidden, 'node' => $node];
             }
         });
 
@@ -341,20 +391,55 @@ final class BuilderDocumentSchema
 
     /**
      * B23c: whether the template's (first) main part shows only at some times, to some visitors
-     * or on some devices — a schedule, an audience or a device switched off on it or on a
-     * section / column / inner row around it.
+     * or on some devices (conditionalElements).
      *
      * @param  array<string, mixed>  $document
+     * @param  string|null  $part  CB1: another element type than the template's main part (mainParts)
      */
-    public static function coreConditional(array $document, string $template): bool
+    public static function coreConditional(array $document, string $template, ?string $part = null): bool
     {
-        $core = ElementRegistry::TEMPLATE_CORE[$template] ?? null;
-        $conditionalPaths = [];
-        $result = null;
-        self::walk($document, function (array $node, string $path, string $kind) use ($core, &$conditionalPaths, &$result) {
-            if ($result !== null) {
-                return;
+        $first = self::coreElements($document, $template, $part)[0]['id'] ?? null;
+
+        return $first !== null && isset(self::conditionalElements($document)[$first]);
+    }
+
+    /**
+     * CB1: the elements shoppers must be able to fill in although a design can do without them —
+     * the settings' own fields and the design's required inputs — that show only at some times,
+     * to some visitors or on some devices: the others could not place an order.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<array{id: string, path: string, type: string}>
+     */
+    public static function conditionalCheckoutInputs(array $document): array
+    {
+        $conditional = self::conditionalElements($document);
+        $found = [];
+        foreach (self::checkoutParts($document) as $type => $parts) {
+            foreach ($parts as $part) {
+                $needed = $type === 'checkout_extra' || ($type === 'checkout_field' && ($part['node']['props']['required'] ?? false) === true);
+                if ($needed && ! $part['hidden'] && isset($conditional[$part['id']])) {
+                    $found[] = ['id' => $part['id'], 'path' => $part['path'], 'type' => $type];
+                }
             }
+        }
+
+        return $found;
+    }
+
+    /**
+     * B23c: the ids of the elements that show only at some times, to some visitors or on some
+     * devices — a schedule, an audience or a device switched off on the element or on a section /
+     * column / inner row around it.
+     *
+     * @param  array<string, mixed>  $document
+     * @return array<string, true>
+     */
+    private static function conditionalElements(array $document): array
+    {
+        $conditionalPaths = [];
+        $ids = [];
+        self::walk($document, function (array $node, string $path, string $kind) use (&$conditionalPaths, &$ids) {
             $visibility = is_array($node['visibility'] ?? null) ? $node['visibility'] : [];
             $conditional = ($node['schedule'] ?? null) !== null || ($node['audience'] ?? null) !== null || in_array(false, $visibility, true);
             foreach ($conditionalPaths as $conditionalPath) {
@@ -362,13 +447,13 @@ final class BuilderDocumentSchema
             }
             if ($conditional) {
                 $conditionalPaths[] = $path;
-            }
-            if ($kind === 'element' && ($node['type'] ?? null) === $core) {
-                $result = $conditional;
+                if ($kind === 'element' && is_string($node['id'] ?? null)) {
+                    $ids[$node['id']] = true;
+                }
             }
         });
 
-        return $result === true;
+        return $ids;
     }
 
     /**
@@ -526,6 +611,9 @@ final class BuilderDocumentSchema
         if ($this->template !== null) {
             foreach (array_slice(self::coreElements(['sections' => $sections], $this->template), 1) as $extra) {
                 $this->error($extra['path'], $extra['id'], 'This store page can hold its main part only once.', self::CORE_DUPLICATE);
+            }
+            if ($this->template === 'checkout') {
+                $this->checkCheckoutParts(['sections' => $sections]);
             }
             // B23c: the cart and checkout hold no code, embeds, forms, globals or A/B tests.
             foreach (self::safePageErrors(['sections' => $sections, 'experiments' => $experiments], $this->template) as $unsafe) {
@@ -1040,6 +1128,31 @@ final class BuilderDocumentSchema
     }
 
     /**
+     * CB1: a checkout holds the whole form in one piece or its parts — each part once, the
+     * store's own inputs up to CHECKOUT_FIELDS_MAX times.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function checkCheckoutParts(array $document): void
+    {
+        $parts = self::checkoutParts($document);
+        if ($parts === []) {
+            return;
+        }
+        foreach (self::coreElements($document, 'checkout') as $whole) {
+            $this->error($whole['path'], $whole['id'], 'This page holds the whole checkout form and parts of it as well. Keep one of them.', self::PARTS_MIXED);
+        }
+        foreach ($parts as $type => $found) {
+            $most = $type === 'checkout_field' ? ElementRegistry::CHECKOUT_FIELDS_MAX : 1;
+            foreach (array_slice($found, $most) as $extra) {
+                $most === 1
+                    ? $this->error($extra['path'], $extra['id'], 'The checkout can hold '.ElementRegistry::label($type).' only once.', self::CORE_DUPLICATE)
+                    : $this->error($extra['path'], $extra['id'], "The checkout can hold at most {$most} input fields of your own.");
+            }
+        }
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     private function element(mixed $node, string $path, bool $inInnerRow): ?array
@@ -1066,6 +1179,8 @@ final class BuilderDocumentSchema
         // listing templates).
         $otherTemplate = $this->template !== null && in_array($type, ElementRegistry::TEMPLATE_CORE, true)
             && ElementRegistry::TEMPLATE_CORE[$this->template] !== $type;
+        // CB1: the checkout's parts only on the checkout.
+        $otherTemplate = $otherTemplate || ($this->template !== null && $this->template !== 'checkout' && in_array($type, ElementRegistry::CHECKOUT, true));
         if ($otherTemplate || ! in_array($this->context, ElementRegistry::allowedIn($type), true)) {
             $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page', 'product' => 'the product page layout'][$this->context];
             $this->error("{$path}.type", $id, 'The '.ElementRegistry::label($type).' element cannot be used in '.$noun.'.', 'ELEMENT_NOT_ALLOWED');
@@ -1476,6 +1591,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::PRODUCT, true)) {
             return (new ProductElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::CHECKOUT, true)) {
+            return (new CheckoutElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::B14, true)) {
             return (new B14ElementProps(

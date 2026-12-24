@@ -1,5 +1,9 @@
 # Page builder — completed in this effort
 
+## CB1–CB3 — The checkout, part by part (2026-12-24)
+
+- A checkout design can hold the checkout's parts as separate elements, set the order, width and words of the standard fields, and add own inputs whose answers are kept on the order. No database change. Details: [checkout-customization.md](checkout-customization.md).
+
 ## PB1 — Duplicate page (2026-12-23)
 
 - Start screen rows for the home page, campaign pages and content page designs have a **Duplicate** (copy icon) action for people with `storefront.manage`.

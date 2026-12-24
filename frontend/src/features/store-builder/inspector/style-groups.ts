@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import type { AdminMessageKey, AdminTranslate } from '@/i18n/types'
 import { isWrappedSectionType } from '@/storefront/builder/registry'
+import { CHECKOUT_TYPES } from './checkout-model'
 import type { BuilderNode } from './types'
 import { B6_TYPES, B8A_TYPES, P2A_TYPES } from './validate'
 
@@ -65,6 +66,8 @@ export function groupsFor(node: BuilderNode): GroupSpec[] {
 function baseGroups(node: BuilderNode): GroupSpec[] {
   // P2a: the order form's fields and summary follow the theme; its box can be styled.
   if (P2A_TYPES.has(node.type)) return [{ id: 'spacing', open: true }, { id: 'background' }, { id: 'border' }, { id: 'effects' }]
+  // CB1: a checkout part's box, words and spacing (its inputs and choices: Content tab).
+  if (CHECKOUT_TYPES.has(node.type)) return [{ id: 'background', open: true }, { id: 'spacing', open: true }, { id: 'typography' }, { id: 'color' }, { id: 'size' }, { id: 'border' }, { id: 'effects' }]
   if (B8A_TYPES.has(node.type)) {
     if (B8A_MEDIA.has(node.type)) return [{ id: 'spacing', open: true }, { id: 'size' }, { id: 'background' }, { id: 'border' }, { id: 'effects' }]
     if (node.type === 'progress_bars') return [{ id: 'spacing', open: true }, { id: 'background' }, { id: 'border' }, { id: 'effects' }]

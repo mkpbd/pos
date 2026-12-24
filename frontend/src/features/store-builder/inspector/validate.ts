@@ -8,6 +8,7 @@
 import type { SectionConfigs, SectionType, SectionTypeInfo } from '@/features/storefront/api'
 import { validateSectionDraft } from '@/features/storefront/components/section-draft'
 import { isWrappedSectionType, matchesTranslatable, NODE_ID } from '@/storefront/builder/registry'
+import { CHECKOUT_PART_TEXT_LIMITS, isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
 import type { Column, DocumentContext, Element, Section, WrappedElement, WrappedSectionType } from '@/storefront/builder/types'
 import { ICON_NAMES } from '@/storefront/builder/icons'
 import { B8A_TYPES as B8A_TYPE_LIST } from '@/storefront/builder/elements/b8a-types'
@@ -53,6 +54,7 @@ import { B19_TYPES, b19Message } from './b19-model'
 import { B20_TYPES, b20Message } from './b20-model'
 import { kenBurnsProblems } from './b19-scroll'
 import { B14_TYPES, b14Problems } from './b14-model'
+import { CHECKOUT_TYPES, checkoutPartProblems } from './checkout-model'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { audienceProblems } from '../audience/words'
 
@@ -137,6 +139,7 @@ function ownTranslatableFields(type: string): Record<string, number> {
   // B14: live text (words before / after, text when empty) and the page-not-found message.
   const b14 = (B14_TEXT_LIMITS as Record<string, Record<string, number>>)[type]
   if (b14) return b14
+  if (isCheckoutPartType(type)) return CHECKOUT_PART_TEXT_LIMITS[type]
   switch (type) {
     case 'heading':
       return { text: TEXT_LIMITS.heading }
@@ -612,6 +615,11 @@ function validateElement(node: Element, add: (path: string, message: string) => 
   if (B14_TYPES.has(node.type)) {
     // B14: live text and the store page main parts (the field and the listing scope depend on the page).
     for (const problem of b14Problems(node.type, node.props, template, context === 'template')) add(problem.path, problem.message)
+    return
+  }
+  if (CHECKOUT_TYPES.has(node.type)) {
+    // CB1–CB3: the checkout's own parts and the store's own inputs.
+    for (const problem of checkoutPartProblems(node.type, node.props)) add(problem.path, problem.message)
     return
   }
   if (P2A_TYPES.has(node.type)) {

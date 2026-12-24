@@ -19,6 +19,7 @@ import { isB19Type } from './elements/b19-types'
 import { B20ElementContent } from './elements/b20'
 import { isB20Type } from './elements/b20-types'
 import { ProductElementContent } from './elements/product'
+import { CheckoutPartContent } from './elements/checkout'
 import { isProductElementType } from './elements/product-types'
 import { isB14Type } from './elements/b14-types'
 import { isB17Type } from './elements/b17-types'
@@ -47,6 +48,7 @@ import type { BuilderPage, Device, DeviceOrder, NodeState, RenderColumn, RenderE
 import { buttonAction, ENUMS, normalizeCardHover, normalizeWidth, oneOf, safeLink, sectionBackgroundScroll } from './validate'
 import { globalInfo, isUnavailableGlobalSection } from './global-sections'
 import { ImagePriorityCtx, priorityImageElement, useImagePriority } from './image-priority'
+import { isCheckoutPartType } from './templates/checkout-parts'
 import { usePageInsights } from '../insights/use-page-insights'
 import { trackingRefused } from '../insights/privacy'
 import { useAudienceShows } from './audience/audience-ctx'
@@ -250,6 +252,8 @@ function ElementContent({ element }: { element: RenderElement }): ReactNode {
       if (isB20Type(element.type)) return <B20ElementContent element={element} />
       // B22b: the product page's own blocks (product layouts).
       if (isProductElementType(element.type)) return <ProductElementContent element={element} />
+      // CB1: the checkout's own parts (the checkout's template).
+      if (isCheckoutPartType(element.type)) return <CheckoutPartContent element={element} />
       // A type this build does not know yet (newer API): skip it rather than break the page.
       return null
   }

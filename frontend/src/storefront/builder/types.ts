@@ -4,6 +4,7 @@
  * BuilderDocumentSchema::normalize is the source of truth; ./validate.ts mirrors its value rules.
  */
 
+import type { CheckoutExtraProps, CheckoutFieldProps, CheckoutFieldsPartProps, CheckoutNotesProps, CheckoutOptionsPartProps, CheckoutSubmitProps, CheckoutSummaryProps } from './templates/checkout-parts'
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
 import type { CatalogImage, FaqGroup, MediaRef, PaymentMethodCode, ProductCard, ProductDetail, ShippingMethod, StoreSection, StorefrontMenu, ThemeColors } from '../types'
@@ -894,6 +895,22 @@ export type CheckoutBodyElement = ElementOf<'checkout_body', CheckoutBodyProps>
 export type B14Element = DynamicTextElement | ProductListingElement | BlogPostBodyElement | OrderSummaryElement | NotFoundMessageElement | CartBodyElement | CheckoutBodyElement
 
 /* ----------------------------------------------------------------------------------------------
+ * CB1–CB3: the checkout's own parts (group `checkout`, only in `template:checkout`) and the store's
+ * own inputs. Props: ./templates/checkout-parts.ts.
+ * -------------------------------------------------------------------------------------------- */
+
+export type CheckoutPartElement =
+  | ElementOf<'checkout_contact', CheckoutFieldsPartProps>
+  | ElementOf<'checkout_address', CheckoutFieldsPartProps>
+  | ElementOf<'checkout_delivery', CheckoutOptionsPartProps>
+  | ElementOf<'checkout_payment', CheckoutOptionsPartProps>
+  | ElementOf<'checkout_extra', CheckoutExtraProps>
+  | ElementOf<'checkout_notes', CheckoutNotesProps>
+  | ElementOf<'checkout_summary', CheckoutSummaryProps>
+  | ElementOf<'checkout_submit', CheckoutSubmitProps>
+  | ElementOf<'checkout_field', CheckoutFieldProps>
+
+/* ----------------------------------------------------------------------------------------------
  * B22b: the product page's own blocks (group `product`, only in `product_layout*` documents —
  * context `product`). All props optional; defaults in the registry (PRODUCT_ELEMENT_TYPES).
  * -------------------------------------------------------------------------------------------- */
@@ -951,6 +968,7 @@ export type Element =
   | B19Element
   | B20Element
   | ProductPageElement
+  | CheckoutPartElement
 
 export type ElementType = Element['type']
 

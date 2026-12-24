@@ -24,6 +24,7 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Shipping\Application\Contracts\PickupPointDirectory;
 use App\Modules\Storefront\Application\Queries\CheckoutContact;
+use App\Modules\Storefront\Application\Queries\CheckoutDesignFields;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 use App\Modules\Storefront\Domain\CheckoutCustomFields;
 use Illuminate\Http\JsonResponse;
@@ -195,8 +196,14 @@ class StoreCheckoutController
      * (number, date `YYYY-MM-DD`, one of a select's options, text ≤ 255, textarea ≤ 1000), is a
      * field error `custom_fields.<key>`; keys the store does not have are ignored. The order
      * keeps `[{key, label, type, value}]` with the labels of the time.
+     *
+     * CB3: `checkout_design` `{version, fields: {element id: value}}` — answers to the inputs of
+     * its own the store put on its checkout design, checked against the published design (errors
+     * `checkout_design.fields.<element id>`) and kept with the ones above. `version` is the design
+     * the shopper saw (`document.version` of the checkout template); required inputs count only
+     * when it is the one online now.
      */
-    public function place(Request $request, PlaceOrder $place, OrderPresenter $presenter, CheckoutPhoneCheck $phoneCheck, TenantContext $tenant): JsonResponse
+    public function place(Request $request, PlaceOrder $place, OrderPresenter $presenter, CheckoutPhoneCheck $phoneCheck, CheckoutDesignFields $designFields, TenantContext $tenant): JsonResponse
     {
         $account = $this->account();
         foreach (['contact.phone', 'address.phone'] as $field) {
@@ -240,6 +247,8 @@ class StoreCheckoutController
             'notes' => ['sometimes', 'nullable', 'string', 'max:500'],
             // CF1: checked against the store's fields below.
             'custom_fields' => ['sometimes', 'nullable', 'array'],
+            // CB3: checked against the published checkout design below.
+            'checkout_design' => ['sometimes', 'nullable', 'array'],
             'expected_total' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             // P2a: campaign attribution (sanitized; invalid parts dropped, never an error).
             'attribution' => ['sometimes', 'nullable'],
@@ -260,6 +269,11 @@ class StoreCheckoutController
         $data['notes'] = $this->contact->notesMode() !== 'hidden' && filled($data['notes'] ?? null) ? trim($data['notes']) : null;
         // CF1: the answers to the store's own fields, with their labels of today.
         [$answers, $errors] = CheckoutCustomFields::answers($this->contact->customFields(), $data['custom_fields'] ?? null);
+        // CB3: and to the inputs of the published checkout design.
+        [$designAnswers, $designErrors] = $designFields->answers($data['checkout_design'] ?? null);
+        unset($data['checkout_design']);
+        $answers = [...$answers, ...$designAnswers];
+        $errors += $designErrors;
         if ($errors !== []) {
             throw ValidationException::withMessages(array_map(fn (string $message) => [$message], $errors));
         }

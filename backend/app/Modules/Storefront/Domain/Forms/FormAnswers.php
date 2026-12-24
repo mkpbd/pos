@@ -140,6 +140,10 @@ final class FormAnswers
             'date' => is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
                 ? [$value, null]
                 : [null, 'Enter a date as YYYY-MM-DD.'],
+            // CB3: the checkout's own inputs only (ElementRegistry::CHECKOUT_FIELD_KINDS).
+            'time' => is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) === 1
+                ? [$value, null]
+                : [null, 'Enter a time as HH:MM.'],
             'select', 'radio' => self::choice($field, $value),
             'checkbox' => is_bool($value) ? [$value, null] : [false, 'This is ticked or not (true or false).'],
             'checkboxes' => self::choices($field, $value),
@@ -159,6 +163,11 @@ final class FormAnswers
         $max = $field['max_length'] ?? ElementRegistry::FORM_DEFAULT_MAX_LENGTH[$field['kind']];
         if (mb_strlen($value) > $max) {
             return [null, "Use at most {$max} characters."];
+        }
+        // CB3: the checkout's own inputs may ask for a shortest answer.
+        $min = $field['min_length'] ?? null;
+        if ($min !== null && mb_strlen($value) < $min) {
+            return [null, "Use at least {$min} characters."];
         }
 
         return [$value, null];

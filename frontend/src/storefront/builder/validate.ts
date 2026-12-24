@@ -5,6 +5,7 @@
  * invalid values are dropped, unknown keys are dropped, nothing is filled in.
  */
 
+import { CHECKOUT_FIELD_READ_ONLY_KINDS, CHECKOUT_OPTIONAL_FIELDS, CHECKOUT_PART_ENUMS, CHECKOUT_PART_TEXT, isCheckoutPartType, standardPartFields } from './templates/checkout-parts'
 import type { AddToCartEffect, ListingColumns, LogoHeight, ThemeColors, ThemeEffects } from '../types'
 import { ICON_NAMES } from './icons'
 import { ANIMATED_ICON_NAMES, ILLUSTRATION_NAMES } from './graphics/names'
@@ -1337,6 +1338,7 @@ export function elementPropProblems(type: string, props: unknown): PropProblem[]
     ...(type === 'order_form' ? orderFormPropProblems(props) : []),
     ...b17PropProblems(type, props),
     ...b14PropProblems(type, props),
+    ...checkoutPartPropProblems(type, props),
     ...b19PropProblems(type, props),
     ...b20PropProblems(type, props),
   ]
@@ -2098,6 +2100,99 @@ export function b14PropProblems(type: string, props: unknown): PropProblem[] {
       break
     default:
       return []
+  }
+  return problems
+}
+
+/** CB1–CB3: the client mirror of the server's rules for the checkout's parts and own inputs (empty = valid; other types []). */
+export function checkoutPartPropProblems(type: string, props: unknown): PropProblem[] {
+  if (!isCheckoutPartType(type)) return []
+  const p: Obj = isObject(props) ? props : {}
+  const problems: Problems = []
+  const E = CHECKOUT_PART_ENUMS
+  const T = CHECKOUT_PART_TEXT
+  const inputs = () => {
+    enumOf(problems, 'input_style', p.input_style, B14_ENUMS.checkoutInputStyle)
+    enumOf(problems, 'label_style', p.label_style, B14_ENUMS.checkoutLabelStyle)
+  }
+  if (type !== 'checkout_field') enumOf(problems, 'box', p.box, E.box)
+  if (type !== 'checkout_field' && type !== 'checkout_submit') {
+    text(problems, 'title', p.title, T.title)
+    flag(problems, 'show_title', p.show_title)
+    if (type !== 'checkout_summary') flag(problems, 'show_number', p.show_number)
+  }
+  switch (type) {
+    case 'checkout_contact':
+    case 'checkout_address': {
+      inputs()
+      const known = standardPartFields(type).map((field) => field.id as string)
+      const seen = new Set<unknown>()
+      if (!Array.isArray(p.fields)) problems.push({ path: 'fields', code: 'invalid' })
+      else
+        p.fields.forEach((field: unknown, i) => {
+          const at = `fields.${i}`
+          if (!isObject(field) || !known.includes(String(field.id))) return void problems.push({ path: `${at}.id`, code: 'invalid' })
+          if (seen.has(field.id)) problems.push({ path: `${at}.id`, code: 'duplicate' })
+          seen.add(field.id)
+          enumOf(problems, `${at}.width`, field.width, E.fieldWidth)
+          enumOf(problems, `${at}.phone_width`, field.phone_width, E.fieldPhoneWidth)
+          for (const key of ['label', 'placeholder', 'help'] as const) text(problems, `${at}.${key}`, field[key], T.part_field[key])
+          flag(problems, `${at}.hidden`, field.hidden)
+          if (field.hidden === true && !(CHECKOUT_OPTIONAL_FIELDS as readonly unknown[]).includes(field.id)) problems.push({ path: `${at}.hidden`, code: 'invalid' })
+        })
+      break
+    }
+    case 'checkout_delivery':
+    case 'checkout_payment':
+      enumOf(problems, 'option_style', p.option_style, B14_ENUMS.checkoutOptionStyle)
+      flag(problems, 'show_icons', p.show_icons)
+      optionalColor(problems, 'accent_color', p.accent_color)
+      break
+    case 'checkout_extra':
+      inputs()
+      break
+    case 'checkout_notes':
+      inputs()
+      flag(problems, 'open', p.open)
+      break
+    case 'checkout_summary':
+      for (const key of ['sticky', 'phone_first', 'show_coupon', 'show_edit_cart']) flag(problems, key, p[key])
+      break
+    case 'checkout_submit':
+      text(problems, 'label', p.label, T.submit_label)
+      enumOf(problems, 'button_size', p.button_size, E.buttonSize)
+      enumOf(problems, 'button_align', p.button_align, E.buttonAlign)
+      optionalColor(problems, 'button_color', p.button_color)
+      optionalColor(problems, 'button_text_color', p.button_text_color)
+      flag(problems, 'show_trust', p.show_trust)
+      text(problems, 'trust_text', p.trust_text, T.trust_text)
+      flag(problems, 'mobile_bar', p.mobile_bar)
+      break
+    case 'checkout_field': {
+      inputs()
+      const kind = oneOf(p.kind, E.fieldKind)
+      if (!kind) problems.push({ path: 'kind', code: 'invalid' })
+      text(problems, 'label', p.label, T.field.label, true)
+      text(problems, 'placeholder', p.placeholder, T.field.placeholder)
+      text(problems, 'help', p.help, T.field.help)
+      for (const key of ['required', 'searchable', 'read_only']) flag(problems, key, p[key])
+      if (kind && FORM_OPTION_KINDS.includes(kind)) list(problems, 'options', p.options, B8B_LIMITS.formOptions, (option, at) => text(problems, `${at}.label`, option.label, T.field.option, true))
+      if (kind === 'number') {
+        nullableNumber(problems, 'min', p.min)
+        nullableNumber(problems, 'max', p.max)
+        if (isNumber(p.min) && isNumber(p.max) && p.min > p.max) problems.push({ path: 'max', code: 'out_of_range' })
+      }
+      if (kind === 'text' || kind === 'textarea') {
+        for (const key of ['min_length', 'max_length']) if (p[key] !== null) int(problems, key, p[key], B8B_LIMITS.formMaxLength)
+        if (isNumber(p.min_length) && p.min_length > (isNumber(p.max_length) ? p.max_length : kind === 'text' ? 255 : 2000)) problems.push({ path: 'min_length', code: 'out_of_range' })
+      }
+      text(problems, 'default_value', p.default_value, T.field.default_value)
+      const readOnly = p.read_only === true && (CHECKOUT_FIELD_READ_ONLY_KINDS as readonly unknown[]).includes(kind)
+      const value = typeof p.default_value === 'string' ? p.default_value.trim() : ''
+      if (value === '' && (kind === 'hidden' || readOnly)) problems.push({ path: 'default_value', code: 'required' })
+      if (kind === 'number' && value !== '' && !/^-?\d{1,10}(\.\d{1,2})?$/.test(value)) problems.push({ path: 'default_value', code: 'invalid' })
+      break
+    }
   }
   return problems
 }

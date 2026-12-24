@@ -985,6 +985,8 @@ export type PlaceOrderInput = {
   notes?: string
   /** CF1: answers to the store's own fields, by key (empty ones left out). */
   custom_fields?: Record<string, string>
+  /** CB3: answers to the inputs of its own the store put on its checkout design, by element id, with the published version filled in. */
+  checkout_design?: { version: number | null; fields: Record<string, string | number | boolean | string[]> }
   expected_total: string
   /** P2a: the visitor's last campaign touch (UTM / short link) of the past 30 days; B15: `builder`, the page and section clicked toward a product. */
   attribution?: OrderAttribution

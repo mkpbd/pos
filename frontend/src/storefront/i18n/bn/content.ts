@@ -139,6 +139,8 @@ export const content: Translations<typeof en> = {
   'content.builder.form.errorMax': 'অনুগ্রহ করে {max} বা তার কম লিখুন।',
   'content.builder.form.errorLength': 'অনুগ্রহ করে সর্বোচ্চ {max}টি অক্ষর ব্যবহার করুন।',
   'content.builder.form.errorDate': 'অনুগ্রহ করে একটি তারিখ দিন।',
+  'content.builder.form.errorTime': 'অনুগ্রহ করে একটি সময় দিন।',
+  'content.builder.form.errorMinLength': 'অনুগ্রহ করে কমপক্ষে {min}টি অক্ষর লিখুন।',
   'content.builder.form.errorConsent': 'পাঠানোর আগে সম্মতির ঘরে টিক দিন।',
   'content.builder.form.errorNotFound': 'এই ফর্মটি আর পাওয়া যাচ্ছে না। অনুগ্রহ করে পেজটি আবার লোড করুন।',
   'content.builder.form.errorTooLarge': 'আপনার উত্তরগুলো পাঠানোর জন্য বেশি লম্বা। অনুগ্রহ করে ছোট করুন।',
@@ -185,6 +187,10 @@ export const content: Translations<typeof en> = {
   'content.builder.template.sampleOutsideDhaka': 'ঢাকার বাইরে',
   'content.builder.template.sampleCod': 'ক্যাশ অন ডেলিভারি',
   'content.builder.template.sampleBank': 'ব্যাংক ট্রান্সফার',
+  // CB1–CB3: the checkout's parts on the editor canvas.
+  'content.builder.checkout.noExtra': 'সেটিংস → চেকআউট-এ আপনার দোকানের নিজের ফিল্ডগুলো এখানে দেখাবে। এখনো কোনো ফিল্ড নেই।',
+  'content.builder.checkout.notesOff': 'সেটিংস → চেকআউট-এ অর্ডার নোট বন্ধ আছে, তাই ক্রেতারা এই অংশটি দেখেন না।',
+  'content.builder.checkout.hiddenField': 'লুকানো ফিল্ড — ক্রেতারা এটি দেখেন না। {label}: {value}',
   'content.motion.pause': 'অ্যানিমেশন থামান',
   'content.motion.play': 'অ্যানিমেশন চালান',
   // B19 scroll stories.

@@ -102,6 +102,7 @@ export const checkout: Translations<typeof en> = {
   'checkout.extra.heading': 'আরও তথ্য',
   'checkout.extra.optional': '{label} (ঐচ্ছিক)',
   'checkout.extra.choose': 'বেছে নিন…',
+  'checkout.own.noMatch': 'কিছু মেলেনি',
 
   'checkout.notes.heading': 'অর্ডার নোট',
   'checkout.notes.label': 'ডেলিভারির জন্য নোট (ঐচ্ছিক)',

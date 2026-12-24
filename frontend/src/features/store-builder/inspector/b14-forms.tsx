@@ -7,7 +7,7 @@
 
 import { useId, useState } from 'react'
 import { rich } from '@/lib/i18n/rich'
-import { EyeIcon } from 'lucide-react'
+import { EyeIcon, SplitIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -60,6 +60,8 @@ import { FormGroup, FormGroups } from './inspector-group'
 export type B14FormProps<N> = ElementFormProps<N> & {
   /** The store page of a template document (null: a normal page). */
   template: StoreTemplateKey | null
+  /** CB1: takes the checkout form apart into its own parts (absent: not offered). */
+  onSplitCheckout?: () => void
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -450,6 +452,14 @@ export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
   return (
     <div className="flex flex-col gap-4">
       <Note>{t('builderForms.b14.checkout.note')}</Note>
+      {props.onSplitCheckout && (
+        <div className="flex flex-col items-start gap-2 rounded-md border bg-muted/40 p-3">
+          <p className="text-sm">{t('builderForms.cb.splitText')}</p>
+          <Button type="button" size="sm" variant="outline" onClick={props.onSplitCheckout} data-testid="split-checkout">
+            <SplitIcon data-icon="inline-start" /> {t('builderForms.cb.split')}
+          </Button>
+        </div>
+      )}
       <ChoiceField label={t('builderForms.b14.checkout.delivery')} value={p.delivery_style ?? 'cards'} options={CHECKOUT_OPTION_STYLES} error={errors.delivery_style} onChange={(delivery_style) => set({ delivery_style })} />
       <ChoiceField label={t('builderForms.b14.checkout.payment')} value={p.payment_style ?? 'cards'} options={CHECKOUT_OPTION_STYLES} error={errors.payment_style} onChange={(payment_style) => set({ payment_style })} />
       <ToggleField label={t('builderForms.b14.checkout.icons')} hint={t('builderForms.b14.checkout.iconsHint')} checked={p.show_icons ?? false} onChange={(show_icons) => set({ show_icons })} />
@@ -512,7 +522,7 @@ export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
  * CF2: the checkout's fields — which are asked, their names and the store's own fields. They are
  * store settings (the same panel as Settings → Checkout), so they apply at once, not on Publish.
  */
-function CheckoutFieldsSettings() {
+export function CheckoutFieldsSettings() {
   const t = useT()
   const id = useId()
   const can = useCan()

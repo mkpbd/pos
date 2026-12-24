@@ -4,6 +4,15 @@
  */
 
 export const ELEMENT_WORDS: Record<string, string> = {
+  checkout_contact: 'যোগাযোগ নাম ফোন ইমেইল contact name phone email',
+  checkout_address: 'ঠিকানা ডেলিভারি জেলা shipping billing address district',
+  checkout_delivery: 'ডেলিভারি শিপিং shipping courier',
+  checkout_payment: 'পেমেন্ট বিকাশ ক্যাশ payment cod bkash',
+  checkout_extra: 'আরও তথ্য ফিল্ড custom fields',
+  checkout_notes: 'নোট নির্দেশনা note instructions',
+  checkout_summary: 'হিসাব মোট কুপন summary total coupon tax discount',
+  checkout_submit: 'অর্ডার বাটন place order submit button',
+  checkout_field: 'ইনপুট ফিল্ড টেক্সট ড্রপডাউন চেকবক্স রেডিও তারিখ input text dropdown checkbox radio date textarea',
   heading: 'শিরোনাম হেডিং title headline',
   text: 'লেখা টেক্সট অনুচ্ছেদ paragraph words copy',
   image: 'ছবি ইমেজ picture photo',

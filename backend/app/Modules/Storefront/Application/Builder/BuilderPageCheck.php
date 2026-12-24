@@ -157,20 +157,25 @@ class BuilderPageCheck
         // B14: a store page template needs its main part, shown.
         $template = $document->templateKey();
         if ($template !== null) {
-            $core = ElementRegistry::TEMPLATE_CORE[$template];
-            $found = BuilderDocumentSchema::coreElements($tree, $template);
-            $label = ElementRegistry::label($core);
-            if ($found === []) {
-                $issue(BuilderDocumentSchema::CORE_MISSING, 'error', null, "This store page needs its main part ({$label}). Add it before publishing.", 'sections', ['element' => $core]);
-            } elseif ($found[0]['hidden']) {
-                $issue(BuilderDocumentSchema::CORE_MISSING, 'error', $found[0]['id'], "This store page's main part ({$label}) is hidden. Show it before publishing.", $found[0]['path'], ['element' => $core]);
-            } elseif (in_array($template, ElementRegistry::SAFE_TEMPLATES, true)) {
-                // B23c: on the cart and checkout it is an error (publishing refuses it).
-                if (BuilderDocumentSchema::coreConditional($tree, $template)) {
-                    $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'error', $found[0]['id'], "This store page's main part ({$label}) must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches (and those of the section around it).", $found[0]['path'], ['element' => $core]);
+            // CB1: a checkout made of parts needs each of the required ones.
+            foreach (BuilderDocumentSchema::mainParts($tree, $template) as $core) {
+                $found = BuilderDocumentSchema::coreElements($tree, $template, $core);
+                $label = ElementRegistry::label($core);
+                if ($found === []) {
+                    $issue(BuilderDocumentSchema::CORE_MISSING, 'error', null, "This store page needs its main part ({$label}). Add it before publishing.", 'sections', ['element' => $core]);
+                } elseif ($found[0]['hidden']) {
+                    $issue(BuilderDocumentSchema::CORE_MISSING, 'error', $found[0]['id'], "This store page's main part ({$label}) is hidden. Show it before publishing.", $found[0]['path'], ['element' => $core]);
+                } elseif (in_array($template, ElementRegistry::SAFE_TEMPLATES, true)) {
+                    // B23c: on the cart and checkout it is an error (publishing refuses it).
+                    if (BuilderDocumentSchema::coreConditional($tree, $template, $core)) {
+                        $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'error', $found[0]['id'], "This store page's main part ({$label}) must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches (and those of the section around it).", $found[0]['path'], ['element' => $core]);
+                    }
+                } elseif (isset($nodes[$found[0]['id']]) && (($nodes[$found[0]['id']]['node']['schedule'] ?? null) !== null || ($nodes[$found[0]['id']]['node']['audience'] ?? null) !== null)) {
+                    $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'warning', $found[0]['id'], "This store page's main part ({$label}) shows only at some times or to some visitors. The others get the page without it.", $found[0]['path'], ['element' => $core]);
                 }
-            } elseif (isset($nodes[$found[0]['id']]) && (($nodes[$found[0]['id']]['node']['schedule'] ?? null) !== null || ($nodes[$found[0]['id']]['node']['audience'] ?? null) !== null)) {
-                $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'warning', $found[0]['id'], "This store page's main part ({$label}) shows only at some times or to some visitors. The others get the page without it.", $found[0]['path'], ['element' => $core]);
+            }
+            foreach (BuilderDocumentSchema::conditionalCheckoutInputs($tree) as $input) {
+                $issue(BuilderDocumentSchema::CORE_CONDITIONAL, 'error', $input['id'], ElementRegistry::label($input['type']).' must show to every shopper, at all times and on every device, or some could not order. Remove its schedule, audience or device switches (and those of the section around it).', $input['path'], ['element' => $input['type']]);
             }
             // B23c: what the cart and checkout may not hold (a draft saved before these rules).
             foreach (BuilderDocumentSchema::safePageErrors($tree, $template) as $unsafe) {

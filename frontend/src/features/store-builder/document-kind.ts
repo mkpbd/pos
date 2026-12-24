@@ -1,4 +1,5 @@
 import { documentContext, elementMeta } from '@/storefront/builder/registry'
+import { isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
 import { isSafeTemplate, SAFE_TEMPLATE_BLOCKED, TEMPLATE_CORE_ELEMENT, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { DocumentContext } from '@/storefront/builder/types'
 import type { DocumentKind, ProductLayoutKey, ProductZoneKey, TargetedZoneKey, ZoneDocumentKey as ZoneKey, ZoneTarget } from './api'
@@ -87,6 +88,8 @@ export function allowedIn(meta: { type: string; allowed_in?: readonly string[] }
   if (!(meta.allowed_in ?? elementMeta(meta.type)?.allowed_in ?? ['page', 'cms', 'zone']).includes(context)) return false
   // B23c: no code, embeds or forms on the cart and checkout.
   if (context === 'template' && isSafeTemplate(template) && SAFE_TEMPLATE_BLOCKED.has(meta.type)) return false
+  // CB1: the checkout's own parts only on the checkout.
+  if (isCheckoutPartType(meta.type)) return template === 'checkout'
   // B14: a store page's main part only in its own templates (the product listing also on normal pages).
   return context !== 'template' || !isCoreElement(meta.type) || (template !== null && TEMPLATE_CORE_ELEMENT[template] === meta.type)
 }

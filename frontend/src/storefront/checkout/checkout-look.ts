@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react'
 import { BanknoteIcon, CreditCardIcon, LandmarkIcon, SmartphoneIcon, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { CheckoutCardRadius, CheckoutInputStyle, CheckoutLabelStyle, CheckoutOptionStyle, CheckoutSectionStyle } from '../builder/templates/types'
+import type { CheckoutPartBox } from '../builder/templates/checkout-parts'
+import type { CheckoutCardRadius, CheckoutInputStyle, CheckoutLabelStyle, CheckoutOptionStyle } from '../builder/templates/types'
+import type { MessageKey } from '../i18n/en'
 import { isManualMethod } from '../payments/manual-methods'
 
 /*
@@ -13,7 +15,8 @@ import { isManualMethod } from '../payments/manual-methods'
 export type CheckoutLook = {
   delivery: CheckoutOptionStyle
   payment: CheckoutOptionStyle
-  sections: CheckoutSectionStyle
+  /** CB1: `none` = no box at all (a part placed on its own draws its box itself). */
+  sections: CheckoutPartBox
   icons: boolean
   /** Sets the accent colour of the delivery and payment choices (undefined = the theme's). */
   accent: CSSProperties | undefined
@@ -50,10 +53,11 @@ export const optionClass = (style: CheckoutOptionStyle): string =>
       : 'rounded-lg border-2 border-sf-border has-checked:border-sf-accent has-checked:bg-sf-accent/5',
   )
 
-const CHECKOUT_BOXES: Record<CheckoutSectionStyle, string> = {
+const CHECKOUT_BOXES: Record<CheckoutPartBox, string> = {
   filled: 'border p-5 md:p-6',
   outlined: 'border-2 border-sf-border p-5 md:p-6',
   plain: 'border-b border-sf-border pb-6',
+  none: '',
 }
 
 const CARD_RADII: Record<CheckoutCardRadius, string> = { theme: 'rounded-sf-card', none: 'rounded-none', small: 'rounded-md', large: 'rounded-3xl' }
@@ -63,7 +67,7 @@ const CARD_RADII: Record<CheckoutCardRadius, string> = { theme: 'rounded-sf-card
  * (none of them for "no box, only a line"); the colour comes from the page's `--checkout-card`.
  */
 export const checkoutBoxClass = (look: Pick<CheckoutLook, 'sections' | 'radius' | 'shadow' | 'cardColor'>): string => {
-  const boxed = look.sections !== 'plain'
+  const boxed = look.sections !== 'plain' && look.sections !== 'none'
   return cn('flex flex-col', CHECKOUT_BOXES[look.sections], boxed && CARD_RADII[look.radius ?? 'theme'], boxed && look.shadow && 'shadow-md', boxed && (look.cardColor ? 'bg-(--checkout-card)' : 'bg-sf-surface'))
 }
 
@@ -80,6 +84,12 @@ export const checkoutRootClass = (look: CheckoutLook): string => INPUT_STYLES[lo
 
 /** CF3: the style of the checkout's outer element (the boxes' own colour). */
 export const checkoutRootStyle = (look: CheckoutLook): CSSProperties | undefined => (look.cardColor ? ({ '--checkout-card': look.cardColor } as CSSProperties) : undefined)
+
+/** What the standard payment methods say under their names. */
+export const PAYMENT_DESCRIPTIONS: Record<string, MessageKey> = {
+  cod: 'checkout.payment.cod',
+  bank_transfer: 'checkout.payment.bankTransfer',
+}
 
 /** The icon of a payment method. */
 export function paymentIcon(code: string): LucideIcon {

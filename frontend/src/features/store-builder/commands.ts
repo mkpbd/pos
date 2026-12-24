@@ -248,13 +248,19 @@ export function useCommands() {
         toast.info(singleSectionNote())
         return false
       }
+      // B14, CB1: what a store page holds once can't be copied beside itself.
+      const refusal = info?.kind === 'element' ? coreInsertRefusal(state.content, info.node.type, template) : null
+      if (refusal) {
+        toast.error(refusal)
+        return false
+      }
       const result = duplicateNode(state.content, id)
       if (!result.id) return false
       const ok = state.apply(() => result.content, { select: result.id })
       if (ok) reveal(result.id)
       return ok
     },
-    [reveal, store, canCustomHtml, single],
+    [reveal, store, canCustomHtml, single, template],
   )
 
   const requestDelete = useCallback(

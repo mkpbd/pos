@@ -71,6 +71,7 @@ import { applyPageCheckFix } from './page-check-fix'
 import { hasSpacingHandles, setSpacing, spacingAt } from './spacing-drag'
 import type { ResizePhase, ResizeRow } from './column-handles'
 import { resetColumnWidth, resizeColumns, setColumnWidth } from './column-resize'
+import { splitCheckoutBody } from './checkout-parts-edit'
 import { EditorUiContext, nodeLabel, nodeName, useCommands, useEditorUi, type EditorUi } from './commands'
 import { PhoneStacksProvider, phoneStacksIn, usePhoneStacks } from './phone-stacks'
 import { ElementIcon } from './element-icon'
@@ -2113,6 +2114,11 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                       return setAddressOpen(true)
                     case 'banner-edited':
                       return bannerEdited(command.bannerId, command.replaced)
+                    case 'split-checkout': {
+                      const split = splitCheckoutBody(state.content, command.nodeId)
+                      if (split.id) state.apply(() => split.content, { select: split.id })
+                      return
+                    }
                     case 'menu-edited':
                       // MB: the menu's items were saved; its elements on the canvas (globals' too) draw them again.
                       return refreshPreview(elementsShowingMenu(expanded.content, command.menuId))

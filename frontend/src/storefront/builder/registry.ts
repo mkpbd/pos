@@ -5,11 +5,12 @@
  * know which types it can draw.
  */
 
+import { CHECKOUT_PART_TYPES, isCheckoutPartType, standardPartFields, type CheckoutPartType } from './templates/checkout-parts'
 import type { DocumentContext, ElementType, FormField, FormFieldKind, ProductPageElement, WrappedSectionType } from './types'
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
-export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product'
+export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout'
 
 export type ElementMeta = {
   type: ElementType
@@ -774,6 +775,63 @@ const B20: BaseMeta[] = [
   },
 ]
 
+const PART_HEADING = { title: '', show_title: true, show_number: true, box: 'filled' }
+const PART_INPUTS = { input_style: 'outlined', label_style: 'above' }
+const PART_OPTIONS = { ...PART_HEADING, option_style: 'cards', show_icons: false, accent_color: null }
+const PART_FIELD_TEXTS = ['title', 'fields.*.label', 'fields.*.placeholder', 'fields.*.help']
+
+/**
+ * CB1–CB3: the checkout's own parts, only in the checkout's template (instead of `checkout_body`),
+ * and the store's own inputs (../elements/checkout.tsx).
+ */
+const CHECKOUT_PARTS: BaseMeta[] = [
+  { type: 'checkout_contact', group: 'checkout', label: 'Contact details', translatable: PART_FIELD_TEXTS, props: { ...PART_HEADING, ...PART_INPUTS, fields: standardPartFields('checkout_contact') }, children: null },
+  { type: 'checkout_address', group: 'checkout', label: 'Delivery address', translatable: PART_FIELD_TEXTS, props: { ...PART_HEADING, ...PART_INPUTS, fields: standardPartFields('checkout_address') }, children: null },
+  { type: 'checkout_delivery', group: 'checkout', label: 'Delivery method', translatable: ['title'], props: PART_OPTIONS, children: null },
+  { type: 'checkout_payment', group: 'checkout', label: 'Payment method', translatable: ['title'], props: PART_OPTIONS, children: null },
+  { type: 'checkout_extra', group: 'checkout', label: 'More details', translatable: ['title'], props: { ...PART_HEADING, ...PART_INPUTS }, children: null },
+  { type: 'checkout_notes', group: 'checkout', label: 'Order note', translatable: ['title'], props: { ...PART_HEADING, ...PART_INPUTS, open: false }, children: null },
+  {
+    type: 'checkout_summary',
+    group: 'checkout',
+    label: 'Checkout summary',
+    translatable: ['title'],
+    props: { title: '', show_title: true, box: 'filled', sticky: true, phone_first: true, show_coupon: true, show_edit_cart: true },
+    children: null,
+  },
+  {
+    type: 'checkout_submit',
+    group: 'checkout',
+    label: 'Place order button',
+    translatable: ['label', 'trust_text'],
+    props: { label: '', box: 'filled', button_size: 'md', button_align: 'full', button_color: null, button_text_color: null, show_trust: true, trust_text: '', mobile_bar: true },
+    children: null,
+  },
+  {
+    type: 'checkout_field',
+    group: 'checkout',
+    label: 'Input field',
+    translatable: ['label', 'placeholder', 'help', 'options.*.label'],
+    props: {
+      kind: 'text',
+      label: 'Your question',
+      placeholder: '',
+      help: '',
+      required: false,
+      options: [],
+      min: null,
+      max: null,
+      max_length: null,
+      min_length: null,
+      searchable: false,
+      default_value: '',
+      read_only: false,
+      ...PART_INPUTS,
+    },
+    children: null,
+  },
+]
+
 /**
  * B22b (contract §1.3): the product page's own blocks, only in product layouts (context `product`).
  * They draw the product of the page they sit on (../elements/product.tsx); `product_buy` at most once.
@@ -889,6 +947,8 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   // B20: the animated icon wherever the icon goes; illustrations in page-like documents and popups.
   animated_icon: IN_POPUP(ALL),
   illustration: IN_POPUP(PAGES),
+  // CB1: the checkout's own parts, in its template only (isAllowedInTemplate).
+  ...(Object.fromEntries(CHECKOUT_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<CheckoutPartType, readonly DocumentContext[]>),
   // B22b: the product page's own blocks, in product layouts only.
   ...(Object.fromEntries(PRODUCT_PAGE.map((meta) => [meta.type, ['product'] as readonly DocumentContext[]])) as Record<ProductPageElement['type'], readonly DocumentContext[]>),
 }
@@ -920,6 +980,7 @@ export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
   ...B19,
   ...B20,
   ...PRODUCT_PAGE,
+  ...CHECKOUT_PARTS,
 ].map((meta) => ({ ...meta, allowed_in: withTemplate(ALLOWED_IN[meta.type]) }))
 
 /** B22b: the product page block types (group `product`). */
@@ -943,10 +1004,12 @@ export function documentContext(key: string): DocumentContext {
 
 /**
  * B14: whether a type may sit in this store page template: a template's main part only in its own
- * templates (the listing in shop / category / brand / search), everything else as in any template.
+ * templates (the listing in shop / category / brand / search), CB1: the checkout's parts only on
+ * the checkout, everything else as in any template.
  */
 export function isAllowedInTemplate(type: string, template: StoreTemplateKey): boolean {
   if (!isAllowedIn(type, 'template')) return false
+  if (isCheckoutPartType(type)) return template === 'checkout'
   const cores = Object.entries(TEMPLATE_CORE_ELEMENT) as [StoreTemplateKey, string][]
   if (!cores.some(([, core]) => core === type)) return true
   return TEMPLATE_CORE_ELEMENT[template] === type

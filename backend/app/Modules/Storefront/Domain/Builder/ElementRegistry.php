@@ -86,6 +86,53 @@ final class ElementRegistry
         'product_details', 'product_related', 'product_frequently_bought', 'product_recently_viewed',
     ];
 
+    /**
+     * CB1: the checkout's own parts (group `checkout`, the checkout template only), each one block
+     * of the standard checkout that can be moved, styled and arranged on its own instead of the
+     * whole form in one piece (`checkout_body`). A design holds one or the other
+     * (BuilderDocumentSchema::mainParts). CB3: `checkout_field` — an input of the store's own.
+     */
+    public const CHECKOUT = [
+        'checkout_contact', 'checkout_address', 'checkout_delivery', 'checkout_payment',
+        'checkout_extra', 'checkout_notes', 'checkout_summary', 'checkout_submit', 'checkout_field',
+    ];
+
+    /** CB1: the parts without which nobody can order; a design made of parts needs each, shown to everyone. */
+    public const CHECKOUT_REQUIRED = [
+        'checkout_contact', 'checkout_address', 'checkout_delivery', 'checkout_payment', 'checkout_summary', 'checkout_submit',
+    ];
+
+    /** CB1: the box around a part — as CHECKOUT_SECTION_STYLES, or none at all. */
+    public const CHECKOUT_PART_BOXES = ['filled', 'outlined', 'plain', 'none'];
+
+    public const CHECKOUT_BUTTON_SIZES = ['sm', 'md', 'lg'];
+
+    public const CHECKOUT_BUTTON_ALIGNS = ['full', 'left', 'center', 'right'];
+
+    /** CB2: the standard fields of the contact and address parts with their starting widths, in their starting order. */
+    public const CHECKOUT_PART_FIELDS = [
+        'checkout_contact' => ['name' => 'full', 'email' => 'half', 'phone' => 'half'],
+        'checkout_address' => ['division' => 'half', 'district' => 'half', 'area' => 'half', 'postcode' => 'half', 'address_line' => 'full'],
+    ];
+
+    /** CB2: the standard fields a design may leave out (an order can be placed without them). */
+    public const CHECKOUT_OPTIONAL_FIELDS = ['email', 'division', 'postcode'];
+
+    public const CHECKOUT_FIELD_WIDTHS = ['full', 'half', 'third', 'two_thirds'];
+
+    public const CHECKOUT_FIELD_PHONE_WIDTHS = ['full', 'half'];
+
+    /** CB3: what the store's own input asks for: the form builder's kinds, a time and a value sent unseen. No files, no passwords. */
+    public const CHECKOUT_FIELD_KINDS = [...self::FORM_FIELD_KINDS, 'time', 'hidden'];
+
+    /** CB3: the kinds that may start with a value. */
+    public const CHECKOUT_FIELD_DEFAULT_KINDS = ['text', 'textarea', 'number', 'select', 'radio', 'hidden'];
+
+    public const CHECKOUT_FIELD_DEFAULT_MAX = 255;
+
+    /** CB3: the most inputs of its own one checkout design holds. */
+    public const CHECKOUT_FIELDS_MAX = 20;
+
     public const PRODUCT_GALLERY_THUMBNAILS = ['bottom', 'left', 'none'];
 
     public const PRODUCT_TITLE_TAGS = ['h1', 'h2'];
@@ -492,6 +539,10 @@ final class ElementRegistry
         // B8b.
         'form.fields' => [1, 20],
         'form.fields.options' => [2, 20],
+        // CB2 (standard fields missing from the list are added, so it always ends up whole), CB3.
+        'checkout_contact.fields' => [0, 3],
+        'checkout_address.fields' => [0, 5],
+        'checkout_field.options' => [2, 20],
         // B19 (`horizontal_gallery.product_ids` is a list of product ids, no item ids).
         'scroll_story.steps' => [2, 6],
         'horizontal_gallery.items' => [2, 12],
@@ -606,6 +657,10 @@ final class ElementRegistry
         // B19.
         'scroll_story' => ['steps' => ['alt' => 200, 'kicker' => 60, 'heading' => 120, 'text' => 600]],
         'horizontal_gallery' => ['items' => ['alt' => 200, 'caption' => 120]],
+        // CB2: the standard fields' own names, examples and help; CB3: a choice's options.
+        'checkout_contact' => ['fields' => ['label' => 60, 'placeholder' => 80, 'help' => 160]],
+        'checkout_address' => ['fields' => ['label' => 60, 'placeholder' => 80, 'help' => 160]],
+        'checkout_field' => ['options' => ['label' => 80]],
     ];
 
     /**
@@ -788,6 +843,17 @@ final class ElementRegistry
         'not_found_message' => ['heading' => 120, 'text' => 400],
         // CX2: the line under the checkout's order button ('' = the standard words).
         'checkout_body' => ['trust_text' => 160],
+        // CB1: the checkout parts' own headings and the order button ('' = the standard words).
+        'checkout_contact' => ['title' => 80],
+        'checkout_address' => ['title' => 80],
+        'checkout_delivery' => ['title' => 80],
+        'checkout_payment' => ['title' => 80],
+        'checkout_extra' => ['title' => 80],
+        'checkout_notes' => ['title' => 80],
+        'checkout_summary' => ['title' => 80],
+        'checkout_submit' => ['label' => 60, 'trust_text' => 160],
+        // CB3 (options: LIST_TRANSLATABLE).
+        'checkout_field' => ['label' => 80, 'placeholder' => 80, 'help' => 160],
         // B20: an icon's accessible name and an illustration's description ('' = decorative).
         'animated_icon' => ['label' => 80],
         'illustration' => ['alt' => 200],
@@ -875,7 +941,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT];
     }
 
     public static function exists(mixed $type): bool
@@ -891,6 +957,7 @@ final class ElementRegistry
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
             || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
+            || in_array($type, self::CHECKOUT, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -930,6 +997,10 @@ final class ElementRegistry
         // B22b: the product page's own blocks only in its layout.
         if (in_array($type, self::PRODUCT, true)) {
             return ['product'];
+        }
+        // CB1: the checkout's parts only in store page templates (and there only the checkout's).
+        if (in_array($type, self::CHECKOUT, true)) {
+            return ['template'];
         }
         $contexts = match ($type) {
             'inner_row', 'heading', 'text', 'button', 'icon', 'image', 'divider', 'spacer',
@@ -971,6 +1042,9 @@ final class ElementRegistry
     {
         if (in_array($type, self::PRODUCT, true)) {
             return 'product';
+        }
+        if (in_array($type, self::CHECKOUT, true)) {
+            return 'checkout';
         }
 
         return match ($type) {
@@ -1066,6 +1140,16 @@ final class ElementRegistry
             'not_found_message' => 'Page not found message',
             'cart_body' => 'Cart',
             'checkout_body' => 'Checkout form',
+            // CB1.
+            'checkout_contact' => 'Contact details',
+            'checkout_address' => 'Delivery address',
+            'checkout_delivery' => 'Delivery method',
+            'checkout_payment' => 'Payment method',
+            'checkout_extra' => 'More details',
+            'checkout_notes' => 'Order note',
+            'checkout_summary' => 'Checkout summary',
+            'checkout_submit' => 'Place order button',
+            'checkout_field' => 'Input field',
             'scroll_story' => 'Scroll story',
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
@@ -1648,6 +1732,39 @@ final class ElementRegistry
                 // CF3.
                 'card_radius' => 'theme', 'card_shadow' => false, 'card_color' => null, 'input_style' => 'outlined', 'label_style' => 'above',
             ],
+            // CB1: the checkout's parts.
+            'checkout_contact', 'checkout_address' => [
+                'title' => '', 'show_title' => true, 'show_number' => true, 'box' => 'filled',
+                'input_style' => 'outlined', 'label_style' => 'above', 'fields' => self::checkoutPartFields($type),
+            ],
+            'checkout_delivery', 'checkout_payment' => [
+                'title' => '', 'show_title' => true, 'show_number' => true, 'box' => 'filled',
+                'option_style' => 'cards', 'show_icons' => false, 'accent_color' => null,
+            ],
+            'checkout_extra' => [
+                'title' => '', 'show_title' => true, 'show_number' => true, 'box' => 'filled',
+                'input_style' => 'outlined', 'label_style' => 'above',
+            ],
+            'checkout_notes' => [
+                'title' => '', 'show_title' => true, 'show_number' => true, 'box' => 'filled',
+                'input_style' => 'outlined', 'label_style' => 'above', 'open' => false,
+            ],
+            'checkout_summary' => [
+                'title' => '', 'show_title' => true, 'box' => 'filled', 'sticky' => true, 'phone_first' => true,
+                'show_coupon' => true, 'show_edit_cart' => true,
+            ],
+            'checkout_submit' => [
+                'label' => '', 'box' => 'filled', 'button_size' => 'md', 'button_align' => 'full',
+                'button_color' => null, 'button_text_color' => null,
+                'show_trust' => true, 'trust_text' => '', 'mobile_bar' => true,
+            ],
+            // CB3.
+            'checkout_field' => [
+                'kind' => 'text', 'label' => 'Your question', 'placeholder' => '', 'help' => '', 'required' => false,
+                'options' => [], 'min' => null, 'max' => null, 'max_length' => null, 'min_length' => null,
+                'searchable' => false, 'default_value' => '', 'read_only' => false,
+                'input_style' => 'outlined', 'label_style' => 'above',
+            ],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
             'scroll_story' => [
@@ -1690,6 +1807,21 @@ final class ElementRegistry
             'product_related', 'product_recently_viewed' => ['title' => ''],
             default => ['title' => null, 'subtitle' => null, 'config' => SectionType::from($type)->defaults(), 'items' => []],
         };
+    }
+
+    /**
+     * CB2: a checkout part's standard fields as a new design has them.
+     *
+     * @return list<array{id: string, width: string, phone_width: string, label: string, placeholder: string, help: string, hidden: bool}>
+     */
+    public static function checkoutPartFields(string $type): array
+    {
+        $fields = [];
+        foreach (self::CHECKOUT_PART_FIELDS[$type] as $id => $width) {
+            $fields[] = ['id' => $id, 'width' => $width, 'phone_width' => 'full', 'label' => '', 'placeholder' => '', 'help' => '', 'hidden' => false];
+        }
+
+        return $fields;
     }
 
     /**
@@ -1966,6 +2098,16 @@ final class ElementRegistry
                 'checkout_card_radii' => self::CHECKOUT_CARD_RADII,
                 'checkout_input_styles' => self::CHECKOUT_INPUT_STYLES,
                 'checkout_label_styles' => self::CHECKOUT_LABEL_STYLES,
+                // CB1–CB3.
+                'checkout_parts' => self::CHECKOUT,
+                'checkout_required_parts' => self::CHECKOUT_REQUIRED,
+                'checkout_part_boxes' => self::CHECKOUT_PART_BOXES,
+                'checkout_button_sizes' => self::CHECKOUT_BUTTON_SIZES,
+                'checkout_button_aligns' => self::CHECKOUT_BUTTON_ALIGNS,
+                'checkout_field_widths' => self::CHECKOUT_FIELD_WIDTHS,
+                'checkout_field_phone_widths' => self::CHECKOUT_FIELD_PHONE_WIDTHS,
+                'checkout_optional_fields' => self::CHECKOUT_OPTIONAL_FIELDS,
+                'checkout_field_kinds' => self::CHECKOUT_FIELD_KINDS,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

@@ -1,11 +1,10 @@
 import { contrastRatio } from '@/storefront/color'
 import { documentContext } from '@/storefront/builder/registry'
-import type { Breakpoint, BuilderContent, Column, DocumentContext } from '@/storefront/builder/types'
+import type { Breakpoint, BuilderContent, Column, DocumentContext, Element } from '@/storefront/builder/types'
 import { safeUrl } from '@/storefront/builder/validate'
 import { hasSeo, readSeo } from './inspector/seo-panel-model'
 import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
-import { currentI18n } from '@/i18n/use-i18n'
-import { ct, elementName } from './builder-text'
+import { ct } from './builder-text'
 import { translatedRecord } from './catalogue'
 import { runSpeedCheck, type CheckFonts } from './page-check-speed'
 import { runMotionCheck } from './page-check-motion'
@@ -14,8 +13,9 @@ import { runGraphicsCheck } from './page-check-graphics'
 import { runProductLayoutCheck } from './page-check-product'
 import { checkBangla, checkContentElement } from './page-check-content'
 import { resolveStyleValue } from './inspector/style-model'
-import { isSafeTemplate, templateKeyOf } from '@/storefront/builder/templates/types'
-import { CORE_NAMES, coreElementOf, elementIsConditional, elementsOfTypeWithState } from './store-page-core'
+import { CHECKOUT_REQUIRED_PARTS, type CheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
+import { isSafeTemplate, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
+import { checkoutParts, conditionalElements, elementIsConditional, elementsOfType, elementsOfTypeWithState, mainPartName, mainPartsOf } from './store-page-core'
 
 /*
  * B10 page check (spec §2), the pure part: what a shop owner should look at before publishing.
@@ -765,9 +765,14 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
   if ((input.document.kind ?? 'page') !== 'page') return
   const template = templateKeyOf(input.document.key ?? '')
   if (!template) return
-  const type = coreElementOf(template)
-  // English: the store page's own words for it; Bangla: the element's name.
-  const name = currentI18n().locale === 'en' ? (CORE_NAMES[type] ?? ct('mainPart')) : elementName(type)
+  const parts = template === 'checkout' ? checkoutParts(input.content) : []
+  for (const type of mainPartsOf(input.content, template)) checkMainPart(input, out, template, type)
+  if (parts.length > 0) checkCheckoutParts(input, out, parts)
+}
+
+/** One main part: there exactly once, shown — on the cart and checkout to everyone. */
+function checkMainPart(input: PageCheckInput, out: Collector, template: StoreTemplateKey, type: string): void {
+  const name = mainPartName(type)
   const found = elementsOfTypeWithState(input.content, type)
   const ids = found.map((e) => e.id)
   if (ids.length === 1 && found[0]!.hidden) {
@@ -803,33 +808,26 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
     return
   }
   // B23c: the cart and checkout show their main part to every shopper, always, on every device.
-  if (isSafeTemplate(template) && elementIsConditional(input.content, type)) {
-    out.add(
-      {
-        code: 'TEMPLATE_CORE_CONDITIONAL',
-        severity: 'error',
-        message: ct('issue.coreConditional', { name }),
-        node_id: ids[0]!,
-        field: null,
-        fix: focus(ct('fix.selectIt'), ids[0]!, null),
-        details: { element: type },
-      },
-      null,
-    )
+  if (isSafeTemplate(template) && elementIsConditional(input.content, type)) addPartIssue(out, 'TEMPLATE_CORE_CONDITIONAL', ct('issue.coreConditional', { name }), ids[0]!, type)
+  for (const id of ids.slice(1)) addPartIssue(out, 'TEMPLATE_CORE_DUPLICATE', ct('issue.coreDuplicate', { name }), id, type)
+}
+
+function addPartIssue(out: Collector, code: string, message: string, id: string, element: string): void {
+  out.add({ code, severity: 'error', message, node_id: id, field: null, fix: focus(ct('fix.selectIt'), id, null), details: { element } }, null)
+}
+
+/** CB1: a checkout made of parts — not the whole form as well, no part twice, and nothing shoppers must fill in shown only to some. */
+function checkCheckoutParts(input: PageCheckInput, out: Collector, parts: readonly CheckoutPartType[]): void {
+  for (const id of elementsOfType(input.content, 'checkout_body')) addPartIssue(out, 'CHECKOUT_PARTS_MIXED', ct('issue.checkoutMixed'), id, 'checkout_body')
+  const required: readonly string[] = CHECKOUT_REQUIRED_PARTS
+  for (const type of parts) {
+    if (type === 'checkout_field' || required.includes(type)) continue
+    for (const id of elementsOfType(input.content, type).slice(1)) addPartIssue(out, 'TEMPLATE_CORE_DUPLICATE', ct('issue.coreDuplicate', { name: mainPartName(type) }), id, type)
   }
-  for (const id of ids.slice(1)) {
-    out.add(
-      {
-        code: 'TEMPLATE_CORE_DUPLICATE',
-        severity: 'error',
-        message: ct('issue.coreDuplicate', { name }),
-        node_id: id,
-        field: null,
-        fix: focus(ct('fix.selectIt'), id, null),
-        details: { element: type },
-      },
-      null,
-    )
+  const mustAnswer = (element: Element) => element.type === 'checkout_extra' || (element.type === 'checkout_field' && element.props.required)
+  for (const id of conditionalElements(input.content, mustAnswer)) {
+    const type = parts.includes('checkout_field') && elementsOfType(input.content, 'checkout_field').includes(id) ? 'checkout_field' : 'checkout_extra'
+    addPartIssue(out, 'TEMPLATE_CORE_CONDITIONAL', ct('issue.coreConditional', { name: mainPartName(type) }), id, type)
   }
 }
 
