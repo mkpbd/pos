@@ -433,6 +433,22 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await toolbarClearOf(await itemsOfSection(0))
     await shot('smoke-03-section-duplicate')
   })
+  // R25 (G34): a press and drag on Layers rows off their grips (here from a row's left edge, outside its
+  // buttons, where the browser would start a text selection) selects no words and moves nothing.
+  await step('layers-no-text-select', async () => {
+    await panel('Layers')
+    const rows = page.getByRole('tree').locator('[role="treeitem"][aria-level="2"] > div.group')
+    const from = await rows.nth(2).boundingBox()
+    const to = await rows.nth(0).boundingBox()
+    const order = allTypes(backend).join()
+    await page.mouse.move(from.x + 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + 60, to.y + to.height / 2, { steps: 12 })
+    await page.mouse.up()
+    expect(await page.evaluate(() => window.getSelection().toString()), 'words selected in Layers').toBe('')
+    await page.waitForTimeout(600)
+    expect(allTypes(backend).join(), 'a drag off the grip moved an item').toBe(order)
+  })
   await step('command-box', async () => {
     // R14 (G22): its code is already here, so the first Ctrl+K opens it at once and fast typing lands in it.
     if (!commandBoxFetched) throw new Error('the command box code was not fetched before the first Ctrl+K')

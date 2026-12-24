@@ -143,4 +143,12 @@ describe('Layers panel (B12)', () => {
     expect(sectionOrder()).toEqual(['s_hero', 's_story', 's_features', 's_products', 's_hidden'])
     expect(screen.queryByText('Own tablet order')).not.toBeInTheDocument()
   })
+
+  it('R25: a press and drag off the grips selects no words in the rows (the search box keeps its text selectable)', async () => {
+    mockEditor()
+    await openLayers()
+    // jsdom selects no text; the smoke scenario drags in a real browser (layers-no-text-select).
+    expect(tree()).toHaveClass('select-none')
+    expect(screen.getByRole('searchbox').closest('.select-none')).toBeNull()
+  })
 })

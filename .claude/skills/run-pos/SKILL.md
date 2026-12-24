@@ -48,7 +48,7 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1.5 min and runs 35 steps:
+It takes about 1.5 min and runs 36 steps:
 
 1. **Layout checks that jsdom can't see:**
    - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, the text format bar, after Duplicate all, after Ctrl+D on a section, a new Divider under the heading (clear of the heading's words), and a new Image (empty, then with a tall picture).
@@ -56,7 +56,7 @@ It takes about 1.5 min and runs 35 steps:
    - The top bar's unavailable buttons (Preview and the phone preview: the mock page has no address) keep their names and say why; no tab stop there lacks a name.
    - A laptop window (1366 × 768, reloaded): no toolbar of the first section's items covers another item's words.
    - A tablet-sized window (820 × 1180, reloaded) opens with the left panel closed and a canvas at least 380 px wide; Layers opens the panel.
-2. **The editor walk:** library search (by name, a Bangla name and an everyday word), add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Alt+↑ moving the selected text one place (a plain ↓ only selects; Ctrl+Z takes it back), the button's Link field searched by a word (Enter picks the first match; Ctrl+Z takes it back), Paste style greyed out with its reason (one item and a group), Ctrl+K in the text for a link, Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers, the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
+2. **The editor walk:** library search (by name, a Bangla name and an everyday word), add by click, add by drag, inspector edit, undo / redo, editing the text on the page (Esc keeps it, Ctrl+Z takes it back), Alt+↑ moving the selected text one place (a plain ↓ only selects; Ctrl+Z takes it back), the button's Link field searched by a word (Enter picks the first match; Ctrl+Z takes it back), Paste style greyed out with its reason (one item and a group), Ctrl+K in the text for a link, Style tab, the three devices, an item set off on phones (still on the canvas in Mobile view, faded and tagged), layers (Ctrl+D on a section; a press and drag from a row's edge, off its grip, selects no words and moves nothing), the command box (its code already fetched; typing straight after Ctrl+K lands in it), the `?` sheet and the publish dialog.
 3. **The panels that need more of the backend:** insert a template, add an Image right after the heading was on the Style tab (it opens on Content; its empty box on the page says "Choose a picture" and a click on it opens the picker) and pick a picture from the media library (folder filter included), add an Inner row (its empty columns say "Drag an element here, or click one in Add"; Ctrl+Z takes it off), open version history (save a named copy, compare version 2 with the draft, restore it), then open the page list (`/admin/storefront/pages`).
 
 Every step runs even when an earlier one failed. The output has one `ok` / `FAIL <step>: <reason>` line per step, then a `saved draft:` line and the API calls only the catch-all answered. Each failed step gets a `fail-<step>.png`, and the run exits 1 with the list of failed steps.
@@ -79,6 +79,7 @@ It was checked against the old bugs:
 - Without R23's fresh-item tab, it fails `image-from-media-library` (the new Image opens on Style).
 - Without R22's reasons, it fails `paste-style-reason` (Paste style is greyed out with nothing under its name).
 - Without R24's canvas hints (the old `canvas-app.tsx`), it fails `image-from-media-library` and `empty-column-hint`.
+- Without R25's `select-none` on the Layers tree, it fails `layers-no-text-select` with `words selected in Layers`.
 - Without R20's `w-max` on the ⋯ menus, it fails `menus-one-line` with `toolbar ⋯: items on more than one line: Computers and tablets only | Select the column | Paste after this Ctrl+V`.
 
 Environment variables:

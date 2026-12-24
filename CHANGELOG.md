@@ -9,6 +9,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 #### Changed
 - When the checkout cannot be loaded, the box under "Check your connection and try again" shows the server's reference (the request id that is also in `storage/logs/laravel.log`), so the exact error is easy to find on the server.
 
+### Page builder: no stray text selection in Layers (R25)
+
+#### Fixed
+- Pressing on a Layers row off its grip (its edge or indent) and dragging no longer highlights the words of the rows it passes over. Rows still move by their grip and with Alt+↑ / Alt+↓; the Layers search box is unchanged.
+
+#### Notes
+- Frontend only; saved pages are unchanged. The page-builder smoke scenario checks it.
+
 ### Page builder: empty boxes say what to do (R24)
 
 #### Changed

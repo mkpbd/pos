@@ -741,7 +741,8 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
   }
 
   const tree = (
-    <ul ref={treeRef} role="tree" aria-label={ordering ? t(`builderEditor.layers.treeOrdering.${ordering}`) : t('builderEditor.layers.tree')} aria-multiselectable="true" className="flex flex-col" onKeyDown={onKeyDown}>
+    // R25 (G34): a press and drag that misses a row's grip selects no words across the rows.
+    <ul ref={treeRef} role="tree" aria-label={ordering ? t(`builderEditor.layers.treeOrdering.${ordering}`) : t('builderEditor.layers.tree')} aria-multiselectable="true" className="flex flex-col select-none" onKeyDown={onKeyDown}>
       {drawn}
     </ul>
   )

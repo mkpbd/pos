@@ -541,3 +541,16 @@ No product code changed in round 9. The first probes pressed Delete without answ
 | `builder-right-click.mjs` | passes |
 | Full vitest | 4732 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+## R25 (no text selection in Layers rows, G34)
+
+| Check | Result |
+|---|---|
+| Browser probe (`r25c`), old `layers-panel.tsx`: a press on the Button row and a drag to the Heading row, from five start points | from the name (inside the row's button) nothing is selected; from the row's left edge, indent, placeholder and right edge the words of Heading and Text are selected ("Heading Fresh sweets every morning … Text Baked by hand…") |
+| Same probe with R25 | no words selected from any start point |
+| `layers-panel.test.tsx`: the tree is `select-none`, the search box is not inside it | 1 new test passes (jsdom selects no text; the browser step below is the real check) |
+| `builder-smoke.mjs`, new step `layers-no-text-select` (drag from a row's left edge to another row: no selection, order unchanged) | 36 / 36 ok |
+| Same with the old `layers-panel.tsx`, restored afterwards | fails `layers-no-text-select`: `words selected in Layers` |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4733 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
