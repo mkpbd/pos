@@ -56,6 +56,12 @@ Round 7 proposals (2026-12-24), waiting for approval:
 
 17. **R19 — Alt+↑ / Alt+↓ move the item on the page too (G27).** Done: with an item selected on the page (not while editing its text or typing in a field), Alt+↑ / Alt+↓ move it one place up or down with the toolbar's own Move up / Move down (`commands.step`; several selected: `stepMany`, as a block), so the move follows the current device's order, keeps the item selected and is one undo step. A column moves only in the computer order, as in Layers. The canvas passes Alt with ↑ / ↓ to the editor (`isEditorShortcut`, the `key` message's new optional `alt`), the editor's key handler and its window listener read it, plain ↑ / ↓ keep selecting, and the shortcut sheet lists Alt+↑ / Alt+↓ under "Changing the selection" as well as under Layers. An item already first or last stays put, and the selection does not jump. Someone else editing (read-only): the move is refused as every other edit is.
 
+Round 8 proposals (2026-12-24), waiting for approval:
+
+18. **R20 — ⋯ menus wide enough for their items (G28).** Give the item toolbar's, the group toolbar's and the Layers rows' ⋯ menus the right-click menu's `w-max` (they keep `max-w-72`), so each item reads on one line beside its shortcut. Style only; the smoke scenario's menu check gets a "no item takes more than one line" rule for these menus.
+19. **R21 — a Link field you can search (G29).** Turn the Link field's dropdown into a list with a search box at the top (the existing Popover and Command parts, as the command box uses), with the same groups, options, values and greyed-out set-up hints. Any word of the search matches, in any order (the command box's matcher), and the keyboard keeps working (↑ / ↓, Enter, Esc). Saved links do not change.
+20. **R22 — Paste style says why it is unavailable (G30).** When Paste style is greyed out, a second line says why, as Make global… does: nothing copied yet ("Copy the style of an item first"), the copied style does not fit ("The copied style is from a button; paste it on a button"), or a global block ("Edit the global block to change its style"). Same in the group toolbar's Paste style to all.
+
 Not planned (by design): file-upload form field, real-time co-editing, meta keywords, page scripts.
 
 Not verified: PB1–PB9 and MF1 were not exercised in a real browser (no Playwright run, per the project's default); coverage is unit / feature tests only.

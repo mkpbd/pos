@@ -448,3 +448,16 @@ No product code changed in round 7. The palette probe first read the old colour 
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
 
 The first smoke runs failed on the step itself, not on R19: an earlier step had put a Divider between the heading and the text (so Alt+↑ rightly swapped the text with the Divider), the heading's toolbar covered the middle of the text's row, and the key was pressed before the canvas had reported the click. The step now checks the text's place among its column's items, clicks the text's first words, and waits for its toolbar. One run failed to open the editor with "Invalid hook call" (Vite optimising its dependencies on a cold start); the next run was clean.
+
+## Round 8 audit (2026-12-24)
+
+| Check | Result |
+|---|---|
+| Browser walk (Chromium, mocked backend, scratch scenarios): Spacing and Border fields with the keyboard, the Link field's labels and set-up hints, Copy style, the Page panel, Easy mode | All work |
+| Width of the ⋯ menus (toolbar, group toolbar, Layers item and section) against the right-click menu | 128 px each, items wrap onto two or three lines (G28); right-click 229 px |
+| Link field with 3 pages, 40 categories, 20 brands and 60 posts | 134 options, no search, first-letters typing only (G29) |
+| Paste style after copying a button's style, on a heading | greyed out with no reason (G30) |
+| `php artisan storefront:builder-check-live` on local `pos` (read-only) | 17 / 17 live documents pass |
+
+No product code changed in round 8. The first probes read the wrong panel (the Escape that closed nothing selected the column), and a check for wrapped menu items counted every item, the right-click menu's too; the menus were judged by their measured widths and screenshots instead.
+

@@ -132,3 +132,20 @@ Checked and working (no change):
 - Colours & fonts opens the Site styles drawer beside the page; a ready-made palette (Ocean Blue) recolours the canvas at once (the button turns blue within 150 ms) and stays after the autosave. A first probe showed no change because the mocked backend answered every save with the old colours.
 - In the Mobile view the heading's toolbar covers the text under it: the toolbar is wider than the phone-wide heading (the known R7 limit, a toolbar with icons only was not done).
 
+## Round 8 — found in a real browser (2026-12-24)
+
+Walk: a button's Link field with a short and a long list of pages, categories, brands and posts; the Style tab's Spacing and Border fields with the keyboard; Copy style / Paste style; the ⋯ menus of the toolbar, the group toolbar and the Layers rows next to the right-click menu; the Page panel's search and sharing fields; the Easy mode switch.
+
+| # | Finding | Evidence | Priority | Decision |
+|---|---|---|---|---|
+| G28 | The ⋯ menus of the item toolbar, the group toolbar ("2 selected") and the Layers rows (items and sections) are 128 px wide, so most of their items wrap onto two or three lines beside their shortcuts: "Paste / after / this  Ctrl+V", "Computers and tablets / only", "Duplicate 2 / items", "Test a different version" with its hint. The right-click menu with the same items is 229 px wide and reads on one line each. Same cause as G9: the shared dropdown takes its trigger's width (a 30 px icon button, so its 128 px minimum); the right-click menu got `w-max` in 105a2498, these four menus did not (`mini-toolbar.tsx` twice, `layers-panel.tsx` twice) | screenshots `r8f-paste` (toolbar ⋯ on the heading), `r8g-layers-menu` (Layers row ⋯, 2 selected); measured widths: toolbar ⋯ 128, group ⋯ 128, Layers item ⋯ 128, Layers section ⋯ 128, right-click 229 | P2 | Proposed (R20) |
+| G29 | The Link field (buttons, images, menus, every `LinkField`, 32 places) is a plain dropdown of every page, category, brand, blog category and post (the link-targets API returns them all). With 3 pages, 40 categories, 20 brands and 60 posts it holds 134 options; the pages start below the bottom of the list, and the only way to find one is to scroll or type its first letters: typing "Eid" cannot find the post "Best Eid offers this year". The command box and the Add panel already search by any word | probe `r8e`: 134 options, list 523 px tall with a scroll arrow, typing "Best" reaches the post, a word from its middle does not; screenshot `r8e-long` | P3 | Proposed (R21) |
+| G30 | Paste style is greyed out with no reason when the copied style does not fit (a button's style on a heading), when nothing has been copied yet, or on a global block. The other unavailable items of the same menu say why on a second line ("Make global… Select just one section to make it global."); the toast after Copy style only says "Select another one" | screenshot `r8f-paste`: heading's ⋯ menu after copying the button's style, Paste style `aria-disabled` with no description; `canPasteStyle` in `commands.ts` has the three reasons | P3 | Proposed (R22) |
+
+Checked and working (no change):
+- Spacing fields (margin, padding) take the keyboard: ↑ adds 1, Shift+↑ adds 10, ↓ takes 1 away, and the canvas follows at once. Border rounding applies at once too.
+- The Link field is labelled ("Opens"); typing the first letters of an option jumps to it ("Car" → Cart); options that need set-up first (WhatsApp, Messenger, Call us, Order form) are greyed out and say where to set them up.
+- Copy style says "Style of the button copied. Select another one and choose Paste style."
+- The Page panel shows the title, the address with Change address…, the last published version, and the search and sharing fields with their counters ("0 of 70 characters").
+- The Easy mode switch turns it on and the rail drops A/B tests.
+
