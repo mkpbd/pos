@@ -1995,6 +1995,10 @@ export const B14_ENUMS = {
   summaryPosition: ['right', 'left'],
   checkoutOptionStyle: ['cards', 'grid', 'list'],
   checkoutSectionStyle: ['filled', 'outlined', 'plain'],
+  /** CF3. */
+  checkoutCardRadius: ['theme', 'none', 'small', 'large'],
+  checkoutInputStyle: ['outlined', 'filled', 'underline'],
+  checkoutLabelStyle: ['above', 'inside'],
 } as const
 
 export const B14_LIMITS = {
@@ -2084,6 +2088,12 @@ export function b14PropProblems(type: string, props: unknown): PropProblem[] {
         // CX2.
         for (const key of ['show_steps', 'show_coupon', 'show_edit_cart', 'show_trust', 'notes_open', 'mobile_bar']) if (p[key] !== undefined) flag(problems, key, p[key])
         if (p.trust_text !== undefined) text(problems, 'trust_text', p.trust_text, B14_TEXT_LIMITS.checkout_body.trust_text)
+        // CF3.
+        if (p.card_radius !== undefined) enumOf(problems, 'card_radius', p.card_radius, E.checkoutCardRadius)
+        if (p.card_shadow !== undefined) flag(problems, 'card_shadow', p.card_shadow)
+        optionalColor(problems, 'card_color', p.card_color)
+        if (p.input_style !== undefined) enumOf(problems, 'input_style', p.input_style, E.checkoutInputStyle)
+        if (p.label_style !== undefined) enumOf(problems, 'label_style', p.label_style, E.checkoutLabelStyle)
       }
       break
     default:

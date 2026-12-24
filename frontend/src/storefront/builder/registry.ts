@@ -696,6 +696,12 @@ const B14: BaseMeta[] = [
       trust_text: '',
       notes_open: false,
       mobile_bar: true,
+      // CF3.
+      card_radius: 'theme',
+      card_shadow: false,
+      card_color: null,
+      input_style: 'outlined',
+      label_style: 'above',
     },
     children: null,
   },

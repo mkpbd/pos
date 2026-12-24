@@ -1,10 +1,23 @@
-import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { createContext, useContext, useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useLocale } from '../i18n/locale'
 
+/** `sf-input` marks the store's input boxes, so a checkout design can restyle them (CF3). */
 export const inputClass =
-  'w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60'
+  'sf-input w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60'
+
+/**
+ * CF3: a checkout design with the field names inside the boxes — a name is not shown above its
+ * box (screen readers still read it) and the empty box shows it instead.
+ */
+export const FieldNamesInsideContext = createContext(false)
+
+/** Whether the names go inside the boxes (CF3). */
+export const useFieldNamesInside = () => useContext(FieldNamesInsideContext)
+
+/** The classes of a field's name (hidden but read out when the names go inside the boxes). */
+export const fieldNameClass = (inside: boolean) => (inside ? 'sr-only' : 'text-sm font-medium text-sf-heading')
 
 export const primaryButtonClass =
   'inline-flex items-center justify-center gap-2 rounded-sf-button bg-sf-accent px-6 py-3 text-sm font-bold text-sf-accent-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60'
@@ -30,6 +43,8 @@ export function TextField({ label, error, hint, className, ref, ...props }: Text
   const messageId = `${id}-message`
   const password = props.type === 'password'
   const [shown, setShown] = useState(false)
+  // CF3: the name inside the box (a date box shows no placeholder, so its name stays above).
+  const inside = useFieldNamesInside() && props.type !== 'date'
   const input = (
     <input
       ref={ref}
@@ -38,12 +53,13 @@ export function TextField({ label, error, hint, className, ref, ...props }: Text
       aria-describedby={error || hint ? messageId : undefined}
       className={cn(inputClass, password && 'pr-12')}
       {...props}
+      placeholder={inside ? label : props.placeholder}
       type={password && shown ? 'text' : props.type}
     />
   )
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-sf-heading">
+      <label htmlFor={id} className={fieldNameClass(inside)}>
         {label}
       </label>
       {password ? (

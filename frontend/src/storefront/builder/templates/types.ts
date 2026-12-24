@@ -284,6 +284,12 @@ export type CartBodyProps = {
 export type CheckoutOptionStyle = 'cards' | 'grid' | 'list'
 /** The boxes around the checkout's parts. */
 export type CheckoutSectionStyle = 'filled' | 'outlined' | 'plain'
+/** CF3: the corners of those boxes (`theme` = the theme's card corners). */
+export type CheckoutCardRadius = 'theme' | 'none' | 'small' | 'large'
+/** CF3: the checkout's input boxes. */
+export type CheckoutInputStyle = 'outlined' | 'filled' | 'underline'
+/** CF3: where a field's name goes: above its box, or inside it as its placeholder. */
+export type CheckoutLabelStyle = 'above' | 'inside'
 
 /** B23c: the checkout form and its summary — layout and look only, the checkout's logic stays. The optional keys are missing in older designs. */
 export type CheckoutBodyProps = {
@@ -310,4 +316,14 @@ export type CheckoutBodyProps = {
   notes_open?: boolean
   /** CX2: the total and the order button at the bottom of the screen on phones. */
   mobile_bar?: boolean
+  /** CF3: the boxes' corners. */
+  card_radius?: CheckoutCardRadius
+  /** CF3: a shadow under the boxes. */
+  card_shadow?: boolean
+  /** CF3: the boxes' colour (`#rrggbb` or `theme:<role>`); null = the theme's surface. */
+  card_color?: string | null
+  /** CF3: the input boxes. */
+  input_style?: CheckoutInputStyle
+  /** CF3: where the field names go. */
+  label_style?: CheckoutLabelStyle
 }

@@ -19,6 +19,7 @@ import { readListingData, readSampleListing, sampleCart, sampleCheckoutPreview, 
 import { B14_ENUMS, B14_LIMITS, B14_TEXT_LIMITS, normalizeCardHover, oneOf } from '../validate'
 import type { RenderElement } from '../types'
 import { accentStyle } from './accent'
+import { ornamentColorCss } from './ornament-names'
 import { isB14Type } from './b14-types'
 import { bool, isObject, PRIMARY_BUTTON, SECONDARY_BUTTON, str, type El } from './shared'
 
@@ -380,6 +381,12 @@ function checkoutLook(props: Record<string, unknown>): CheckoutLook {
     sections: oneOf(props.section_style, B14_ENUMS.checkoutSectionStyle) ?? 'filled',
     icons: bool(props.show_icons, false),
     accent: accentStyle(props.accent_color),
+    // CF3: the boxes and inputs as before in designs made before these choices existed.
+    radius: oneOf(props.card_radius, B14_ENUMS.checkoutCardRadius) ?? 'theme',
+    shadow: bool(props.card_shadow, false),
+    cardColor: ornamentColorCss(props.card_color),
+    inputs: oneOf(props.input_style, B14_ENUMS.checkoutInputStyle) ?? 'outlined',
+    labels: oneOf(props.label_style, B14_ENUMS.checkoutLabelStyle) ?? 'above',
   }
 }
 

@@ -233,6 +233,15 @@ final class ElementRegistry
     /** The boxes around the checkout's parts. */
     public const CHECKOUT_SECTION_STYLES = ['filled', 'outlined', 'plain'];
 
+    /** CF3: the corners of those boxes — the theme's card corners, square, slightly or very round. */
+    public const CHECKOUT_CARD_RADII = ['theme', 'none', 'small', 'large'];
+
+    /** CF3: the checkout's input boxes — a framed box, a shaded box without a frame, or a line under. */
+    public const CHECKOUT_INPUT_STYLES = ['outlined', 'filled', 'underline'];
+
+    /** CF3: where a field's name goes — above its box, or inside it (no name above; still read out). */
+    public const CHECKOUT_LABEL_STYLES = ['above', 'inside'];
+
     /** B14: the templates showing a product listing of their own (product_listing scope `current`). */
     public const LISTING_TEMPLATES = ['shop', 'category', 'brand', 'search'];
 
@@ -1636,6 +1645,8 @@ final class ElementRegistry
                 // CX2.
                 'show_steps' => true, 'show_coupon' => true, 'show_edit_cart' => true, 'show_trust' => true,
                 'trust_text' => '', 'notes_open' => false, 'mobile_bar' => true,
+                // CF3.
+                'card_radius' => 'theme', 'card_shadow' => false, 'card_color' => null, 'input_style' => 'outlined', 'label_style' => 'above',
             ],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
@@ -1952,6 +1963,9 @@ final class ElementRegistry
                 'summary_positions' => self::SUMMARY_POSITIONS,
                 'checkout_option_styles' => self::CHECKOUT_OPTION_STYLES,
                 'checkout_section_styles' => self::CHECKOUT_SECTION_STYLES,
+                'checkout_card_radii' => self::CHECKOUT_CARD_RADII,
+                'checkout_input_styles' => self::CHECKOUT_INPUT_STYLES,
+                'checkout_label_styles' => self::CHECKOUT_LABEL_STYLES,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

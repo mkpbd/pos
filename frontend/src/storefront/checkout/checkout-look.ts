@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { BanknoteIcon, CreditCardIcon, LandmarkIcon, SmartphoneIcon, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { CheckoutOptionStyle, CheckoutSectionStyle } from '../builder/templates/types'
+import type { CheckoutCardRadius, CheckoutInputStyle, CheckoutLabelStyle, CheckoutOptionStyle, CheckoutSectionStyle } from '../builder/templates/types'
 import { isManualMethod } from '../payments/manual-methods'
 
 /*
@@ -17,6 +17,16 @@ export type CheckoutLook = {
   icons: boolean
   /** Sets the accent colour of the delivery and payment choices (undefined = the theme's). */
   accent: CSSProperties | undefined
+  /** CF3: the boxes' corners (absent = the theme's card corners). */
+  radius?: CheckoutCardRadius
+  /** CF3: a shadow under the boxes. */
+  shadow?: boolean
+  /** CF3: the boxes' colour as CSS (absent = the theme's surface). */
+  cardColor?: string
+  /** CF3: the input boxes (absent = outlined). */
+  inputs?: CheckoutInputStyle
+  /** CF3: where the field names go (absent = above the box). */
+  labels?: CheckoutLabelStyle
 }
 
 export const STANDARD_CHECKOUT_LOOK: CheckoutLook = { delivery: 'cards', payment: 'cards', sections: 'filled', icons: false, accent: undefined }
@@ -41,13 +51,35 @@ export const optionClass = (style: CheckoutOptionStyle): string =>
   )
 
 const CHECKOUT_BOXES: Record<CheckoutSectionStyle, string> = {
-  filled: 'rounded-sf-card border bg-sf-surface p-5 md:p-6',
-  outlined: 'rounded-sf-card border-2 border-sf-border bg-sf-surface p-5 md:p-6',
+  filled: 'border p-5 md:p-6',
+  outlined: 'border-2 border-sf-border p-5 md:p-6',
   plain: 'border-b border-sf-border pb-6',
 }
 
-/** The classes of the box around a part of the checkout. */
-export const checkoutBoxClass = (style: CheckoutSectionStyle): string => cn('flex flex-col', CHECKOUT_BOXES[style])
+const CARD_RADII: Record<CheckoutCardRadius, string> = { theme: 'rounded-sf-card', none: 'rounded-none', small: 'rounded-md', large: 'rounded-3xl' }
+
+/**
+ * The classes of the box around a part of the checkout. CF3: a box's corners, shadow and colour
+ * (none of them for "no box, only a line"); the colour comes from the page's `--checkout-card`.
+ */
+export const checkoutBoxClass = (look: Pick<CheckoutLook, 'sections' | 'radius' | 'shadow' | 'cardColor'>): string => {
+  const boxed = look.sections !== 'plain'
+  return cn('flex flex-col', CHECKOUT_BOXES[look.sections], boxed && CARD_RADII[look.radius ?? 'theme'], boxed && look.shadow && 'shadow-md', boxed && (look.cardColor ? 'bg-(--checkout-card)' : 'bg-sf-surface'))
+}
+
+/* CF3: the input boxes, by the `sf-input` mark every checkout input carries (the invalid frame stays). */
+const INPUT_STYLES: Record<CheckoutInputStyle, string> = {
+  outlined: '',
+  filled: '[&_.sf-input]:border-transparent [&_.sf-input]:bg-sf-canvas [&_.sf-input[aria-invalid=true]]:border-sf-sale',
+  underline:
+    '[&_.sf-input]:rounded-none [&_.sf-input]:border-0 [&_.sf-input]:border-b-2 [&_.sf-input]:bg-transparent [&_.sf-input]:px-1 [&_.sf-input[aria-invalid=true]]:border-sf-sale',
+}
+
+/** CF3: the classes of the checkout's outer element (the input boxes). */
+export const checkoutRootClass = (look: CheckoutLook): string => INPUT_STYLES[look.inputs ?? 'outlined']
+
+/** CF3: the style of the checkout's outer element (the boxes' own colour). */
+export const checkoutRootStyle = (look: CheckoutLook): CSSProperties | undefined => (look.cardColor ? ({ '--checkout-card': look.cardColor } as CSSProperties) : undefined)
 
 /** The icon of a payment method. */
 export function paymentIcon(code: string): LucideIcon {

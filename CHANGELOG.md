@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: checkout design — box corners, shadow and colour, input boxes, names inside; the preview shows the store's fields (CF3)
+
+#### Added
+- **Box design** in the checkout section's settings: *Box corners* (as the theme, square, slightly round, very round), *Shadow under the boxes* and *Own box colour*. They apply to the boxes around Contact, Delivery address, Delivery method, Payment, More details, the note, the order button and the order summary. "No box, only a line" has none of them.
+- **Input boxes**: box with a border (as before), shaded box without a border, or only a line underneath.
+- **Field names**: above the box (as before) or inside the box. Inside the box, no name shows above a field; the empty box shows the name instead, and a list shows it as its empty choice. Screen readers still read every name. A date field keeps its name above, because a date box cannot show it.
+
+#### Changed
+- **The builder's checkout preview shows the store's fields**: fields switched off are left out (e-mail, division, postcode, delivery note), the store's own names and its own fields ("More details") are shown, and the steps are numbered to match. A change in *Checkout fields* shows in the preview at once. These stay store settings, not part of the design.
+
 ### Page builder: Alt+↑ / Alt+↓ move the selected item on the page (R19)
 
 #### Added

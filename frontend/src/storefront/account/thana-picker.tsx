@@ -2,7 +2,7 @@ import { useState, type ReactNode, type SelectHTMLAttributes, type Ref } from 'r
 import { cn } from '@/lib/utils'
 import { useLocale } from '../i18n/locale'
 import type { GeoThana } from '../types'
-import { inputClass } from './form-controls'
+import { fieldNameClass, inputClass, useFieldNamesInside } from './form-controls'
 
 const OTHER = '__other'
 
@@ -32,12 +32,15 @@ export function ThanaPicker({ id, thanas, value, onChange, error, selectProps, t
   const listed = thanas.some((thana) => thana.name === value)
   const pick = listed ? value : other || value.trim() !== '' ? OTHER : ''
   const showError = error !== undefined && error !== '' && pick !== OTHER
+  const name = label ?? t('checkout.address.thana')
+  // CF3: a checkout with the names inside the boxes names the list in its empty choice.
+  const inside = useFieldNamesInside()
 
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-sm font-medium text-sf-heading">
-          {label ?? t('checkout.address.thana')}
+        <label htmlFor={id} className={fieldNameClass(inside)}>
+          {name}
         </label>
         <select
           id={id}
@@ -52,7 +55,7 @@ export function ThanaPicker({ id, thanas, value, onChange, error, selectProps, t
             onChange(next === OTHER ? '' : next)
           }}
         >
-          <option value="">{t('checkout.address.chooseThana')}</option>
+          <option value="">{inside ? name : t('checkout.address.chooseThana')}</option>
           {thanas.map((thana) => (
             <option key={String(thana.id)} value={thana.name}>
               {thana.name}

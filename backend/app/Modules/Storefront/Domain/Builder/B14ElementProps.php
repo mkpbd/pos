@@ -19,7 +19,8 @@ use Closure;
  * - blog_post_body / order_summary / not_found_message: what the main part shows.
  * - cart_body / checkout_body (B23c): the cart's and the checkout's layout (summary side, sticky
  *   summary; the cart's coupon box and "continue shopping"; CX2: the checkout's numbered steps,
- *   coupon field, "Edit cart", the line under the order button, the note and the phone order bar).
+ *   coupon field, "Edit cart", the line under the order button, the note and the phone order bar;
+ *   CF3: the boxes' corners, shadow and colour, the input boxes and where the field names go).
  *
  * `$context` is the document context (`template` for store page templates) and `$template` the
  * template key, or null when it is not known (a section template checked for where it fits).
@@ -96,6 +97,12 @@ final class B14ElementProps extends ElementProps
                 'trust_text' => $this->text($this->raw('trust_text'), 'trust_text', 0, $max['trust_text']),
                 'notes_open' => $this->bool('notes_open'),
                 'mobile_bar' => $this->bool('mobile_bar'),
+                // CF3: the boxes' corners, shadow and colour, the input boxes and where the names go.
+                'card_radius' => $this->enum('card_radius', ElementRegistry::CHECKOUT_CARD_RADII),
+                'card_shadow' => $this->bool('card_shadow'),
+                'card_color' => $this->nullableColor('card_color'),
+                'input_style' => $this->enum('input_style', ElementRegistry::CHECKOUT_INPUT_STYLES),
+                'label_style' => $this->enum('label_style', ElementRegistry::CHECKOUT_LABEL_STYLES),
             ],
             default => [],
         };

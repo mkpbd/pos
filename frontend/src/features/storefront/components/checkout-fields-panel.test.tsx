@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { routes } from '@/app/routes'
 import { CheckoutBodyForm } from '@/features/store-builder/inspector/b14-forms'
 import { makeCurrentUser } from '@/test/fixtures'
-import { fail, mockApi, ok, renderRoutes, renderWithQuery } from '@/test/utils'
+import { createTestQueryClient, fail, mockApi, ok, renderRoutes, renderWithQuery } from '@/test/utils'
+import { QueryClientProvider } from '@tanstack/react-query'
 import type { CheckoutBodyElement } from '@/storefront/builder/types'
 
 /*
@@ -115,5 +116,38 @@ describe('checkout fields panel (CF2)', () => {
     expect(await within(section).findByTestId('checkout-field-names')).toBeInTheDocument()
     expect(within(section).getByTestId('checkout-custom-fields-editor')).toBeInTheDocument()
     expect(within(section).getByRole('combobox', { name: 'Delivery note at checkout' })).toBeInTheDocument()
+  })
+
+  it('offers the boxes’, input boxes’ and names’ design in the checkout section (CF3)', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(makeCurrentUser({ permissions: ['storefront.view', 'storefront.manage'] })),
+      'GET /storefront/settings': ok(base),
+    })
+    const changes: unknown[] = []
+    const node = { id: 'n1', type: 'checkout_body', props: {} } as unknown as CheckoutBodyElement
+    const { rerender } = renderWithQuery(
+      <MemoryRouter>
+        <CheckoutBodyForm node={node} onChange={(next) => changes.push(next)} errors={{}} bangla={false} template="checkout" />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('combobox', { name: 'Box corners' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Shadow under the boxes' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Input boxes' })).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'Field names' }))
+    await user.click(await screen.findByRole('option', { name: 'Inside the box' }))
+    expect(JSON.stringify(changes.at(-1))).toContain('"label_style":"inside"')
+
+    // "No box, only a line" has no corners, shadow or colour to choose.
+    const plain = { ...node, props: { section_style: 'plain' } } as unknown as CheckoutBodyElement
+    rerender(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter>
+          <CheckoutBodyForm node={plain} onChange={() => {}} errors={{}} bangla={false} template="checkout" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.queryByRole('combobox', { name: 'Box corners' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Shadow under the boxes' })).not.toBeInTheDocument()
   })
 })

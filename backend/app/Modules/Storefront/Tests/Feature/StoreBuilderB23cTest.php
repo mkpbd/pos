@@ -147,6 +147,8 @@ class StoreBuilderB23cTest extends TestCase
         $look = ['delivery_style' => 'cards', 'payment_style' => 'cards', 'section_style' => 'filled', 'show_icons' => false, 'accent_color' => null];
         // CX2: the helpers around the form (all shown, the note closed, when not chosen).
         $parts = ['show_steps' => true, 'show_coupon' => true, 'show_edit_cart' => true, 'show_trust' => true, 'trust_text' => '', 'notes_open' => false, 'mobile_bar' => true];
+        // CF3: the boxes and inputs as before when not chosen.
+        $parts += ['card_radius' => 'theme', 'card_shadow' => false, 'card_color' => null, 'input_style' => 'outlined', 'label_style' => 'above'];
         $this->assertEquals(['summary_position' => 'left', 'sticky_summary' => true, ...$look, ...$parts, 'show_coupon' => false], $saved);
 
         // How the delivery and payment choices look: checked like the layout.
@@ -166,6 +168,16 @@ class StoreBuilderB23cTest extends TestCase
         $bad = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['delivery_style' => 'table', 'section_style' => 'none', 'show_icons' => 'yes', 'accent_color' => 'red;}']]]))->assertUnprocessable();
         $this->assertSame(
             array_map(fn (string $key) => "sections.0.columns.0.elements.0.props.{$key}", ['delivery_style', 'section_style', 'show_icons', 'accent_color']),
+            array_column($bad->json('error.details.errors'), 'path'),
+        );
+
+        // CF3: the boxes' corners, shadow and colour, the input boxes and the names inside them.
+        $cards = ['card_radius' => 'large', 'card_shadow' => true, 'card_color' => '#fff7ed', 'input_style' => 'underline', 'label_style' => 'inside'];
+        $saved = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => $cards]]))->assertOk()->json('data.content.sections.0.columns.0.elements.0.props');
+        $this->assertEquals($cards, array_intersect_key($saved, $cards));
+        $bad = $this->save($checkout, self::page([['id' => 'e_co', 'type' => 'checkout_body', 'props' => ['card_radius' => 'huge', 'card_shadow' => 'yes', 'card_color' => 'red', 'input_style' => 'boxed', 'label_style' => 'left']]]))->assertUnprocessable();
+        $this->assertSame(
+            array_map(fn (string $key) => "sections.0.columns.0.elements.0.props.{$key}", ['card_radius', 'card_shadow', 'card_color', 'input_style', 'label_style']),
             array_column($bad->json('error.details.errors'), 'path'),
         );
 

@@ -26,6 +26,9 @@ import { sampleOptions, useLinkTargetsForSample } from '../store-pages-api'
 import { sampleLabel, useTemplateSample } from '../template-sample-state'
 import { sampleFieldText } from '../template-sample-text'
 import {
+  CHECKOUT_CARD_RADII,
+  CHECKOUT_INPUT_STYLES,
+  CHECKOUT_LABEL_STYLES,
   CHECKOUT_OPTION_STYLES,
   CHECKOUT_SECTION_STYLES,
   COLUMN_DEVICES,
@@ -459,6 +462,25 @@ export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
         onChange={(accent_color) => set({ accent_color }, 'accent_color')}
       />
       <ChoiceField label={t('builderForms.b14.checkout.sections')} value={p.section_style ?? 'filled'} options={CHECKOUT_SECTION_STYLES} error={errors.section_style} onChange={(section_style) => set({ section_style })} />
+      {/* CF3: the boxes' corners, shadow and colour, the input boxes and where the field names go. */}
+      {/* Corners, shadow and colour are the boxes': "no box, only a line" has none. */}
+      {(p.section_style ?? 'filled') !== 'plain' && (
+        <>
+          <ChoiceField label={t('builderForms.b14.checkout.cardRadius')} value={p.card_radius ?? 'theme'} options={CHECKOUT_CARD_RADII} error={errors.card_radius} onChange={(card_radius) => set({ card_radius })} />
+          <ToggleField label={t('builderForms.b14.checkout.cardShadow')} checked={p.card_shadow ?? false} onChange={(card_shadow) => set({ card_shadow })} />
+          <OwnAccentField
+            label={t('builderForms.b14.checkout.cardColour')}
+            hint={t('builderForms.b14.checkout.cardColourHint')}
+            colorLabel={t('builderForms.b14.checkout.colour')}
+            value={p.card_color ?? null}
+            error={errors.card_color}
+            initial="#ffffff"
+            onChange={(card_color) => set({ card_color }, 'card_color')}
+          />
+        </>
+      )}
+      <ChoiceField label={t('builderForms.b14.checkout.inputStyle')} value={p.input_style ?? 'outlined'} options={CHECKOUT_INPUT_STYLES} error={errors.input_style} onChange={(input_style) => set({ input_style })} />
+      <ChoiceField label={t('builderForms.b14.checkout.labelStyle')} hint={t('builderForms.b14.checkout.labelStyleHint')} value={p.label_style ?? 'above'} options={CHECKOUT_LABEL_STYLES} error={errors.label_style} onChange={(label_style) => set({ label_style })} />
       <SummaryFields props={p} errors={errors} set={set} />
       <ToggleField label={t('builderForms.b14.checkout.steps')} hint={t('builderForms.b14.checkout.stepsHint')} checked={p.show_steps ?? true} onChange={(show_steps) => set({ show_steps })} />
       <ToggleField label={t('builderForms.b14.checkout.coupon')} hint={t('builderForms.b14.checkout.couponHint')} checked={p.show_coupon ?? true} onChange={(show_coupon) => set({ show_coupon })} />

@@ -440,9 +440,10 @@ export const storefrontKeys = {
   sectionTypes: ['storefront', 'homepage-sections', 'types'] as const,
 }
 
-export function useStorefrontSettingsQuery() {
+export function useStorefrontSettingsQuery(enabled = true) {
   return useQuery({
     queryKey: storefrontKeys.settings,
+    enabled,
     queryFn: ({ signal }) => api.get<StorefrontSettings>('/storefront/settings', { signal }).then((r) => r.data),
   })
 }

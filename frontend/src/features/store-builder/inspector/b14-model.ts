@@ -5,7 +5,7 @@
  * (`@/storefront/builder/templates/types`, `b14PropProblems` / `dynamicFieldAllowed` in validate.ts).
  */
 
-import { fieldsFor, type CheckoutOptionStyle, type CheckoutSectionStyle, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey, type SummaryPosition } from '@/storefront/builder/templates/types'
+import { fieldsFor, type CheckoutCardRadius, type CheckoutInputStyle, type CheckoutLabelStyle, type CheckoutOptionStyle, type CheckoutSectionStyle, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey, type SummaryPosition } from '@/storefront/builder/templates/types'
 import type { SortKey } from '@/storefront/types'
 import { B14_LIMITS, B14_TEXT_LIMITS, b14PropProblems, dynamicFieldAllowed, type PropProblem } from '@/storefront/builder/validate'
 import { translate } from '@/i18n/use-i18n'
@@ -48,6 +48,10 @@ export const SUMMARY_POSITIONS: { value: SummaryPosition; label: string }[] = wi
 /** How the checkout's delivery and payment choices, and the boxes around its parts, look. */
 export const CHECKOUT_OPTION_STYLES: { value: CheckoutOptionStyle; label: string }[] = withLabels('builderForms.b14.optionStyle', 'value', [{ value: 'cards' }, { value: 'grid' }, { value: 'list' }] as const)
 export const CHECKOUT_SECTION_STYLES: { value: CheckoutSectionStyle; label: string }[] = withLabels('builderForms.b14.sectionStyle', 'value', [{ value: 'filled' }, { value: 'outlined' }, { value: 'plain' }] as const)
+/** CF3: the boxes' corners, the input boxes and where the field names go. */
+export const CHECKOUT_CARD_RADII: { value: CheckoutCardRadius; label: string }[] = withLabels('builderForms.b14.cardRadius', 'value', [{ value: 'theme' }, { value: 'none' }, { value: 'small' }, { value: 'large' }] as const)
+export const CHECKOUT_INPUT_STYLES: { value: CheckoutInputStyle; label: string }[] = withLabels('builderForms.b14.inputStyle', 'value', [{ value: 'outlined' }, { value: 'filled' }, { value: 'underline' }] as const)
+export const CHECKOUT_LABEL_STYLES: { value: CheckoutLabelStyle; label: string }[] = withLabels('builderForms.b14.labelStyle', 'value', [{ value: 'above' }, { value: 'inside' }] as const)
 
 export const FORMAT_OPTIONS: { value: DynamicTextFormat; label: string }[] = withLabels('builderForms.b14.format', 'value', [{ value: 'default' }, { value: 'money' }, { value: 'number' }, { value: 'date' }] as const)
 

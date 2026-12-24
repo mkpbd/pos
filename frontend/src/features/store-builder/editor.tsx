@@ -27,6 +27,7 @@ import { useCurrentUserQuery } from '@/features/auth/api'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useT } from '@/i18n/use-i18n'
 import { useStoreFonts } from '@/features/storefront/api'
+import { useCanvasBootstrap } from './checkout-canvas'
 import { useCan } from '@/features/auth/use-auth'
 import { ApiError } from '@/lib/api/client'
 import type { CanvasProduct, SmallTarget } from '@/storefront/builder/canvas/protocol'
@@ -465,6 +466,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   // Only the two fields it needs (passing documentInfo itself makes the React Compiler treat it as mutable).
   const template = documentTemplate({ kind: documentInfo.kind, key: documentInfo.key })
   const templateSample = useTemplateSampleState({ template, lang: canvasLocale, bootstrap: canvasContext.bootstrap })
+  // CF3: the checkout design's canvas shows the store's checkout fields.
+  const canvasBootstrap = useCanvasBootstrap(canvasContext.bootstrap, template)
   const showSample = hasSamplePicker(template)
   const livesText = context === 'page' || context === 'cms' || context === 'template'
   const surroundings = canvasSurroundings(documentInfo)
@@ -1963,7 +1966,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               previewProduct={layoutSlug}
               scrollProgress={content.scroll_progress}
               emptyText={info.empty}
-              bootstrap={canvasContext.bootstrap}
+              bootstrap={canvasBootstrap}
               locale={canvasLocale}
               sections={canvasArms.sections}
               data={preview.data}

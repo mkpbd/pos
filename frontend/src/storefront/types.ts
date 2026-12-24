@@ -257,6 +257,13 @@ export type StorefrontBootstrap = {
     division?: CheckoutDivisionMode
     postcode?: CheckoutPostcodeMode
     area?: CheckoutAreaMode
+    /**
+     * CF3: in the store builder's canvas only — the editor adds the store's checkout field
+     * settings, so the checkout preview shows them (the live checkout reads GET checkout/options).
+     */
+    notes?: 'optional' | 'hidden'
+    field_labels?: CheckoutFieldLabels
+    custom_fields?: CheckoutCustomField[]
   }
   /** BD1a: `phone_login` = shoppers can sign in with a code sent to their mobile (SMS gateway ready). */
   account?: { phone_login: boolean }
