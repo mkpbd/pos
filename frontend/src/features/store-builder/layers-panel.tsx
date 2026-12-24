@@ -284,7 +284,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
                 <EllipsisIcon />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-max max-w-72">
               {group && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('builderEditor.layers.selectedItems', { count: group.length })}</DropdownMenuLabel>}
               <LayerMoveItems id={node.id} group={group} device={device} first={row.index === 0} last={row.index === row.count - 1} />
               <DropdownMenuItem onSelect={() => (group ? commands.duplicateMany(group) : commands.duplicate(node.id))}>
@@ -320,7 +320,7 @@ function ColumnMenu({ id, rowId, name, index, count, selected }: { id: string; r
           <EllipsisIcon />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-max max-w-72">
         <DropdownMenuItem disabled={index === 0} onSelect={() => commands.step(id, -1)}>
           <ArrowUpIcon /> {t('builderEditor.layers.columnEarlier')}
         </DropdownMenuItem>

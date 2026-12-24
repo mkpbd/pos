@@ -461,3 +461,17 @@ The first smoke runs failed on the step itself, not on R19: an earlier step had 
 
 No product code changed in round 8. The first probes read the wrong panel (the Escape that closed nothing selected the column), and a check for wrapped menu items counted every item, the right-click menu's too; the menus were judged by their measured widths and screenshots instead.
 
+## R20 (⋯ menus wide enough for their items, G28)
+
+| Check | Result |
+|---|---|
+| Browser, menu widths (English): toolbar ⋯, group toolbar ⋯, Layers item ⋯, Layers section ⋯ | 229 / 270 / 189 / 288 px (were 128 each); the right-click menu stays 229 |
+| Browser, the same menus in Bangla | 185 / 234 / 180 / 282 px; no item's words on more than one line |
+| `builder-smoke.mjs`, new `menus-one-line` step (toolbar, group, Layers item and section, top bar More page actions) | 32 / 32 ok |
+| Same with the five menu files as before, restored afterwards | fails `menus-one-line`: `toolbar ⋯: items on more than one line: Computers and tablets only \| Select the column \| Paste after this Ctrl+V` |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4716 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+No jsdom test: jsdom lays nothing out, so a menu's width can only be seen in the browser. The Comments and Templates ⋯ menus got the same class but were not opened in the browser (the mocked backend has no comments or saved templates).
+

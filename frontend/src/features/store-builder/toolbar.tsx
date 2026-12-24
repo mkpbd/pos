@@ -518,7 +518,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
               </Button>
             </DropdownMenuTrigger>
           </Hint>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-max max-w-72">
             <DropdownMenuItem onSelect={onHistory}>
               <HistoryIcon /> {t('builderEditor.cmd.history')}
             </DropdownMenuItem>

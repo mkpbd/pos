@@ -75,6 +75,24 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     const count = await items.count()
     return Object.fromEntries(await Promise.all(Array.from({ length: count }, async (_, i) => [`item ${await items.nth(i).getAttribute('data-b')}`, items.nth(i)])))
   }
+  // R20 (G28): every item's own words fit on one line (hints under an item and shortcuts are left out).
+  const menuOneLine = async (menu, label) => {
+    const wrapped = await menu.evaluate((m) =>
+      [...m.querySelectorAll('[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]')]
+        .filter((item) => {
+          const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT)
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!n.textContent.trim() || n.parentElement.closest('[data-slot="dropdown-menu-shortcut"], .text-muted-foreground, .text-xs')) continue
+            const r = document.createRange()
+            r.selectNodeContents(n)
+            if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) return true
+          }
+          return false
+        })
+        .map((item) => item.innerText.replace(/\s+/g, ' ')),
+    )
+    if (wrapped.length) throw new Error(`${label}: items on more than one line: ${wrapped.join(' | ')}`)
+  }
   // An open menu shows every item in full: nothing cut off on the right (G9).
   const menuNotClipped = async (menu) => {
     const clipped = await menu.evaluate((m) => [...m.querySelectorAll('[role="menuitem"]')].filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.textContent))
@@ -211,6 +229,27 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     const menu = page.getByRole('menu')
     await expect(menu).toBeVisible()
     await menuNotClipped(menu)
+  })
+  // R20 (G28): the ⋯ menus opened from small icon buttons are as wide as their items.
+  await step('menus-one-line', async () => {
+    const open = async (trigger, label) => {
+      await trigger.click()
+      const menu = page.getByRole('menu').last()
+      await expect(menu).toBeVisible()
+      await menuOneLine(menu, label)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+    }
+    await heading().click()
+    await open(page.getByTestId('mini-toolbar').getByRole('button', { name: /More actions/ }), 'toolbar ⋯')
+    await button().click({ modifiers: [mod] })
+    await expect(page.getByTestId('group-toolbar').getByTestId('selected-count')).toHaveText('2 selected')
+    await open(page.getByTestId('group-toolbar').getByRole('button', { name: /More/ }), 'group toolbar ⋯')
+    await panel('Layers')
+    await open(page.getByTestId(/^layer-e_/).first().getByRole('button', { name: /More actions/ }), 'Layers item ⋯')
+    await open(page.getByTestId(/^layer-s_/).first().getByRole('button', { name: /More actions/ }), 'Layers section ⋯')
+    await open(page.getByRole('button', { name: 'More page actions', exact: true }), 'top bar More')
+    await panel('Add')
   })
   await step('menu-group-duplicate', async () => {
     await button().click()

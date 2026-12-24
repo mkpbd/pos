@@ -4,6 +4,14 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: ⋯ menus wide enough for their items (R20)
+
+#### Fixed
+- The ⋯ menus of the item toolbar, the "2 selected" toolbar, the Layers rows, comments, templates and the top bar's More page actions were squeezed to 128 px, so items like "Paste after this" or "Computers and tablets only" broke over two or three lines. They are now as wide as their items (up to 288 px), like the right-click menu.
+
+#### Notes
+- Frontend only, style only. The page-builder smoke scenario checks that each item reads on one line.
+
 ### Page builder: checkout design — box corners, shadow and colour, input boxes, names inside; the preview shows the store's fields (CF3)
 
 #### Added

@@ -48,11 +48,11 @@ with the error and a `fail.png`. Browser console errors are printed at the end.
 node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/builder-smoke.mjs
 ```
 
-It takes about 1.5 min and runs 31 steps:
+It takes about 1.5 min and runs 32 steps:
 
 1. **Layout checks that jsdom can't see:**
    - The floating toolbar must not sit on another item: heading, text, button, the top heading on tablet, on mobile and with a long heading, the text format bar, after Duplicate all, after Ctrl+D on a section, a new Divider under the heading (clear of the heading's words), and a new Image (empty, then with a tall picture).
-   - Right-click menus must show every item in full.
+   - Right-click menus must show every item in full; the ⋯ menus of the toolbar, the group toolbar, the Layers rows and the top bar must show each item's words on one line.
    - The top bar's unavailable buttons (Preview and the phone preview: the mock page has no address) keep their names and say why; no tab stop there lacks a name.
    - A laptop window (1366 × 768, reloaded): no toolbar of the first section's items covers another item's words.
    - A tablet-sized window (820 × 1180, reloaded) opens with the left panel closed and a canvas at least 380 px wide; Layers opens the panel.
@@ -75,6 +75,7 @@ It was checked against the old bugs:
 - Without R17's search words in the Add panel, it fails `add-search` ("ছবি" finds nothing).
 - Without R18's spot below on the right, it fails `laptop-window` with `toolbar of item 1 (406,82) covers the words of item 2`.
 - Without R19's Alt+arrows in the editor, it fails `alt-move` (the text keeps its place).
+- Without R20's `w-max` on the ⋯ menus, it fails `menus-one-line` with `toolbar ⋯: items on more than one line: Computers and tablets only | Select the column | Paste after this Ctrl+V`.
 
 Environment variables:
 

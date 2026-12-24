@@ -200,7 +200,7 @@ function CommentRow({ comment, documentId, timeZone, onChanged, onDelete, reply 
               <EllipsisIcon />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-max max-w-72">
             {editable && (
               <DropdownMenuItem onSelect={() => setEditing(true)}>
                 <PencilIcon /> {t('builderPanels.comments.edit')}

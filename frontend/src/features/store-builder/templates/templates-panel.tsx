@@ -66,7 +66,7 @@ function MineMenu({ template, actions }: { template: BuilderTemplate; actions: M
           <EllipsisIcon />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-max max-w-72">
         <DropdownMenuItem onSelect={() => actions.onEdit(template)}>
           <PencilIcon /> {t('builderChecks.templates.edit')}
         </DropdownMenuItem>

@@ -164,7 +164,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="max-w-72"
+          className="w-max max-w-72"
           onCloseAutoFocus={(event) => {
             if (!openingUntil.current) return
             openingUntil.current = false
@@ -234,7 +234,7 @@ function GroupToolbar({ ids }: { ids: string[] }) {
             <EllipsisIcon aria-hidden />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-w-72">
+        <DropdownMenuContent align="end" className="w-max max-w-72">
           <DropdownMenuItem disabled={!primary} onSelect={() => primary && commands.copyStyleOf(primary)}>
             <PaintbrushIcon /> {t('builderEditor.groupbar.copyStyleLast')}
           </DropdownMenuItem>
