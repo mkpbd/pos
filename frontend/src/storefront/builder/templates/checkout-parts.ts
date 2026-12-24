@@ -85,7 +85,8 @@ export type CheckoutSubmitProps = {
   mobile_bar: boolean
 }
 
-export type CheckoutFieldKind = FormFieldKind | 'time' | 'hidden'
+/** `label` (CB4): words between the inputs, asking nothing. */
+export type CheckoutFieldKind = FormFieldKind | 'time' | 'hidden' | 'label'
 /** CB3: an input of the store's own; its answer is kept on the order under its name. */
 export type CheckoutFieldProps = PartInputs & {
   kind: CheckoutFieldKind
@@ -108,6 +109,55 @@ export type CheckoutFieldProps = PartInputs & {
   default_value: string
   /** Shown but not changeable (text, textarea, number); the server uses `default_value`. */
   read_only: boolean
+  /** CB4: '' = by itself, else its place inside a part's box. */
+  place: CheckoutFieldPlace
+  /** Of the box's width, as a standard field's. */
+  width: CheckoutFieldWidth
+  phone_width: CheckoutFieldPhoneWidth
+}
+
+/**
+ * CB4: the places for own inputs inside a part's box: at its start or end, or right after one of its
+ * standard fields. Each of these parts is on every published checkout, shown to everyone, so what is
+ * asked there is never lost. A part is on a page once, so a place says whose box it is.
+ */
+export const CHECKOUT_BOX_PLACES = {
+  checkout_contact: ['contact_start', 'name', 'email', 'phone', 'contact_end'],
+  checkout_address: ['address_start', 'division', 'district', 'area', 'postcode', 'address_line', 'address_end'],
+  checkout_delivery: ['delivery'],
+  checkout_payment: ['payment'],
+  checkout_submit: ['submit'],
+} as const satisfies Partial<Record<CheckoutPartType, readonly string[]>>
+export type CheckoutBoxPart = keyof typeof CHECKOUT_BOX_PLACES
+export type CheckoutBoxPlace = (typeof CHECKOUT_BOX_PLACES)[CheckoutBoxPart][number]
+export type CheckoutFieldPlace = '' | CheckoutBoxPlace
+
+export const CHECKOUT_BOX_PARTS = Object.keys(CHECKOUT_BOX_PLACES) as CheckoutBoxPart[]
+
+/** The part whose box a place is in (null: by itself). */
+export const placePart = (place: unknown): CheckoutBoxPart | null => CHECKOUT_BOX_PARTS.find((part) => (CHECKOUT_BOX_PLACES[part] as readonly unknown[]).includes(place)) ?? null
+
+type PlacedElement = { id: string; type: string; props?: unknown; columns?: readonly { elements?: readonly PlacedElement[] }[] }
+
+/**
+ * CB4: the own inputs a page draws inside a part's box, by part, in the page's order. One whose
+ * part is not on the page is left out: it is drawn where it stands.
+ */
+export function boxedFields<E extends PlacedElement>(sections: readonly { columns?: readonly { elements?: readonly E[] }[] }[]): ReadonlyMap<CheckoutBoxPart, readonly E[]> {
+  const boxed = new Map<CheckoutBoxPart, E[]>()
+  const parts = new Set<string>()
+  const visit = (columns: readonly { elements?: readonly PlacedElement[] }[] | undefined) => {
+    for (const element of (columns ?? []).flatMap((column) => column.elements ?? [])) {
+      if (element.type === 'inner_row') visit(element.columns)
+      else if (element.type === 'checkout_field') {
+        const part = placePart(isObject(element.props) ? element.props.place : null)
+        if (part) boxed.set(part, [...(boxed.get(part) ?? []), element as E])
+      } else parts.add(element.type)
+    }
+  }
+  for (const section of sections) visit(section.columns)
+  for (const part of boxed.keys()) if (!parts.has(part)) boxed.delete(part)
+  return boxed
 }
 
 export const CHECKOUT_PART_ENUMS = {
@@ -116,8 +166,9 @@ export const CHECKOUT_PART_ENUMS = {
   buttonAlign: ['full', 'left', 'center', 'right'],
   fieldWidth: ['full', 'half', 'third', 'two_thirds'],
   fieldPhoneWidth: ['full', 'half'],
-  fieldKind: ['text', 'email', 'phone', 'textarea', 'number', 'select', 'radio', 'checkbox', 'checkboxes', 'date', 'time', 'hidden'],
-} as const satisfies { fieldKind: readonly CheckoutFieldKind[]; box: readonly CheckoutPartBox[] } & Record<string, readonly string[]>
+  fieldPlace: ['', 'contact_start', 'name', 'email', 'phone', 'contact_end', 'address_start', 'division', 'district', 'area', 'postcode', 'address_line', 'address_end', 'delivery', 'payment', 'submit'],
+  fieldKind: ['text', 'email', 'phone', 'textarea', 'number', 'select', 'radio', 'checkbox', 'checkboxes', 'date', 'time', 'hidden', 'label'],
+} as const satisfies { fieldKind: readonly CheckoutFieldKind[]; fieldPlace: readonly CheckoutFieldPlace[]; box: readonly CheckoutPartBox[] } & Record<string, readonly string[]>
 
 /** Text limits (✱ translatable). */
 export const CHECKOUT_PART_TEXT = {
@@ -258,7 +309,8 @@ export function checkoutDesignOf(page: { sections: readonly RenderPageSection[];
   const submit = propsOf('checkout_submit')
   return {
     version: page?.document?.source === 'draft' ? null : (page?.document?.version ?? null),
-    fields: elements.flatMap((element) => (element.type === 'checkout_field' ? (readOwnField(element.id, element.props) ?? []) : [])),
+    // A label asks nothing.
+    fields: elements.flatMap((element) => (element.type === 'checkout_field' ? (readOwnField(element.id, element.props) ?? []) : [])).filter((field) => field.kind !== 'label'),
     hidden: new Set((['checkout_contact', 'checkout_address'] as const).flatMap((type) => readPartFields(type, propsOf(type).fields).filter((field) => field.hidden).map((field) => field.id))),
     hasExtra: elements.some((element) => element.type === 'checkout_extra'),
     submit: { label: textOf(submit.label, CHECKOUT_PART_TEXT.submit_label).trim(), mobileBar: submit.mobile_bar !== false },

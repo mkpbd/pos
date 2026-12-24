@@ -1,24 +1,24 @@
 import { useContext, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { cn } from '@/lib/utils'
 import { FieldNamesInsideContext } from '../account/form-controls'
 import { useStorefront } from '../api'
 import { accentStyle } from '../builder/elements/accent'
 import { ornamentColorCss } from '../builder/elements/ornament-names'
 import { bool, isObject, str } from '../builder/elements/shared'
-import { usePage } from '../builder/render-context'
+import { BoxedFieldsCtx, usePage, type BoxedField } from '../builder/render-context'
 import { CHECKOUT_PART_ENUMS, CHECKOUT_PART_TEXT, isCheckoutPartType, readOwnField, readPartFields, type CheckoutButtonAlign, type CheckoutButtonSize, type CheckoutPartField, type CheckoutPartType } from '../builder/templates/checkout-parts'
 import { templateHasElement } from '../builder/templates/enabled'
 import { sampleCheckoutPreview, type SampleNames } from '../builder/templates/sample'
 import type { RenderElement } from '../builder/types'
 import { B14_ENUMS, oneOf } from '../builder/validate'
 import { useLocale } from '../i18n/locale'
-import { CheckoutFieldsContext, CheckoutHeadingContext, CheckoutLabelsContext, CheckoutLookContext, CheckoutPageContext, CheckoutPartsContext, type GeoQuery } from './checkout-context'
+import { CheckoutFieldsContext, CheckoutHeadingContext, CheckoutLabelsContext, CheckoutLookContext, CheckoutOwnFieldsContext, CheckoutPageContext, CheckoutPartsContext, type GeoQuery } from './checkout-context'
 import { checkoutBoxClass, checkoutRootClass, STANDARD_CHECKOUT_LOOK, STANDARD_CHECKOUT_PARTS, type CheckoutLook, type CheckoutParts } from './checkout-look'
-import { AddressSection, CartIssues, ContactSection, CustomFieldsSection, DeliverySection, FulfilmentSection, NotesSection, OrderSummaryPanel, PaymentSection, PickupSection, PlaceOrder, SignInFaster, TrustLine } from './checkout-sections'
+import { AddressSection, CartIssues, ContactSection, CustomFieldsSection, DeliverySection, FulfilmentSection, NotesSection, OrderSummaryPanel, OwnFieldGrid, PaymentSection, PickupSection, PlaceOrder, SignInFaster, TrustLine, fieldWidthClass } from './checkout-sections'
 import { OwnFieldInput } from './own-field-input'
 import { ownFieldValues } from './own-fields'
-import { initialCheckoutValues, type CheckoutValues } from './schema'
+import { initialCheckoutValues, NEW_ADDRESS, type CheckoutValues } from './schema'
 import type { CheckoutState } from './use-checkout-form'
 
 /*
@@ -55,7 +55,7 @@ function buttonStyle(p: Record<string, unknown>): CSSProperties | undefined {
 }
 
 /** The part's content: null = nothing to ask here (the store switched it off, or it is a hidden input). */
-function usePartContent({ element, checkout, hasExtra, submitRef, sample }: PartProps, p: Record<string, unknown>): ReactNode {
+function usePartContent({ element, checkout, hasExtra, submitRef, sample }: PartProps, p: Record<string, unknown>, own: ReactNode): ReactNode {
   const { form, preview, customFields } = checkout
   const currency = preview?.currency ?? checkout.cart?.currency ?? null
   switch (element.type as CheckoutPartType) {
@@ -117,6 +117,7 @@ function usePartContent({ element, checkout, hasExtra, submitRef, sample }: Part
       return (
         <>
           {!hasExtra && customFields.length > 0 && <CustomFieldsSection step={null} form={form} fields={customFields} />}
+          {own}
           {checkout.needsAttention && <CartIssues />}
           <div ref={submitRef} className="flex flex-col gap-3">
             <PlaceOrder
@@ -133,6 +134,14 @@ function usePartContent({ element, checkout, hasExtra, submitRef, sample }: Part
       )
     case 'checkout_field': {
       const field = readOwnField(element.id, p)
+      if (field?.kind === 'label') {
+        return (
+          <div className="flex flex-col gap-1">
+            <p className="font-medium text-sf-heading">{field.label}</p>
+            {field.help && <p className="text-sm">{field.help}</p>}
+          </div>
+        )
+      }
       return field && field.kind !== 'hidden' ? <OwnFieldInput form={form} field={field} /> : null
     }
   }
@@ -141,12 +150,19 @@ function usePartContent({ element, checkout, hasExtra, submitRef, sample }: Part
 /** The inputs in which Enter orders, as in any form (choices, buttons and longer texts have their own use for it). */
 const ENTER_ORDERS = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])'
 
+const NO_FIELDS: readonly BoxedField[] = []
+
 function Part(props: PartProps) {
   const { element, checkout, sample } = props
   const { t } = useLocale()
   const type = element.type as CheckoutPartType
   const p: Record<string, unknown> = isObject(element.props) ? element.props : {}
-  const content = usePartContent(props, p)
+  // CB4: the own inputs in this part's box — between the standard fields while those are shown, else below what the part asks.
+  const boxed = useContext(BoxedFieldsCtx).get(type) ?? NO_FIELDS
+  const addressChoice = useWatch({ control: checkout.form.control, name: 'address_choice' })
+  const amongFields = type === 'checkout_contact' || (type === 'checkout_address' && !checkout.pickup && addressChoice === NEW_ADDRESS)
+  const own = boxed.length > 0 && !amongFields ? <OwnFieldGrid>{boxed.map((input) => input.node)}</OwnFieldGrid> : null
+  const content = usePartContent(props, p, own)
   if (!isCheckoutPartType(type) || (content === null && !sample)) return null
 
   const optionStyle = oneOf(p.option_style, B14_ENUMS.checkoutOptionStyle) ?? 'cards'
@@ -178,12 +194,14 @@ function Part(props: PartProps) {
       data-b={element.id}
       className={cn(
         'b-checkout-part w-full gap-6',
+        // In a part's box it takes its share of the row (no effect by itself, outside a grid).
+        type === 'checkout_field' && fieldWidthClass(oneOf(p.width, CHECKOUT_PART_ENUMS.fieldWidth) ?? 'full', oneOf(p.phone_width, CHECKOUT_PART_ENUMS.fieldPhoneWidth) ?? 'full'),
         checkoutBoxClass({ sections: box }),
         checkoutRootClass(look),
         type === 'checkout_summary' && bool(p.sticky, true) && 'lg:sticky lg:top-40',
         type === 'checkout_summary' && bool(p.phone_first, true) && 'b-checkout-first',
         // The canvas: a click on an input selects its part.
-        sample && '[&_:is(input,select,textarea)]:pointer-events-none',
+        sample && 'b-picks [&_:is(input,select,textarea)]:pointer-events-none',
       )}
       data-testid={`builder-${type.replace('_', '-')}`}
       // The summary's coupon box is a form of its own.
@@ -193,13 +211,16 @@ function Part(props: PartProps) {
         <CheckoutPartsContext value={parts}>
           <CheckoutHeadingContext value={heading}>
             <CheckoutFieldsContext value={fields}>
-              <FieldNamesInsideContext value={look.labels === 'inside'}>
-                {content ?? (
-                  <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-3 text-sm">
-                    {type === 'checkout_field' ? t('content.builder.checkout.hiddenField', { label: str(p.label), value: str(p.default_value) }) : t(type === 'checkout_extra' ? 'content.builder.checkout.noExtra' : 'content.builder.checkout.notesOff')}
-                  </p>
-                )}
-              </FieldNamesInsideContext>
+              <CheckoutOwnFieldsContext value={amongFields ? boxed : NO_FIELDS}>
+                <FieldNamesInsideContext value={look.labels === 'inside'}>
+                  {content ?? (
+                    <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-3 text-sm">
+                      {type === 'checkout_field' ? t('content.builder.checkout.hiddenField', { label: str(p.label), value: str(p.default_value) }) : t(type === 'checkout_extra' ? 'content.builder.checkout.noExtra' : 'content.builder.checkout.notesOff')}
+                    </p>
+                  )}
+                  {type !== 'checkout_submit' && own}
+                </FieldNamesInsideContext>
+              </CheckoutOwnFieldsContext>
             </CheckoutFieldsContext>
           </CheckoutHeadingContext>
         </CheckoutPartsContext>

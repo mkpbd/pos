@@ -1,6 +1,7 @@
 import { useStorefront } from '../../api'
 import { useDraftPreview } from '../api'
 import type { RenderElement, RenderPageSection } from '../types'
+import { readOrderFields } from './order-parts'
 import type { StoreTemplateKey } from './types'
 
 /** Whether this store page uses its template: published (bootstrap `builder.templates`), or a staff draft preview. */
@@ -16,6 +17,8 @@ function elementHasH1(element: RenderElement): boolean {
   if (element.hidden === true) return false
   if (OWN_H1_TYPES.has(element.type)) return true
   if (element.type === 'heading') return element.props?.level === 1
+  // OP1: the order page's heading, unless its title is left out.
+  if (element.type === 'order_heading') return !readOrderFields('order_heading', element.props?.fields).some((field) => field.id === 'title' && field.hidden)
   if (element.type === 'dynamic_text') return element.props?.tag === 'h1'
   // CAT1: a listing template's products with the page's name as their heading.
   if (element.type === 'product_listing') return element.props?.scope === 'current' && element.props?.show_heading === true

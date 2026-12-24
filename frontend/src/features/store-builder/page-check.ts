@@ -13,9 +13,8 @@ import { runGraphicsCheck } from './page-check-graphics'
 import { runProductLayoutCheck } from './page-check-product'
 import { checkBangla, checkContentElement } from './page-check-content'
 import { resolveStyleValue } from './inspector/style-model'
-import { CHECKOUT_REQUIRED_PARTS, type CheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
 import { isSafeTemplate, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
-import { checkoutParts, conditionalElements, elementIsConditional, elementsOfType, elementsOfTypeWithState, mainPartName, mainPartsOf } from './store-page-core'
+import { conditionalElements, coreElementOf, elementIsConditional, elementsOfType, elementsOfTypeWithState, mainPartName, mainPartsOf, partsOf } from './store-page-core'
 
 /*
  * B10 page check (spec §2), the pure part: what a shop owner should look at before publishing.
@@ -765,9 +764,9 @@ function checkStorePage(input: PageCheckInput, out: Collector): void {
   if ((input.document.kind ?? 'page') !== 'page') return
   const template = templateKeyOf(input.document.key ?? '')
   if (!template) return
-  const parts = template === 'checkout' ? checkoutParts(input.content) : []
   for (const type of mainPartsOf(input.content, template)) checkMainPart(input, out, template, type)
-  if (parts.length > 0) checkCheckoutParts(input, out, parts)
+  const parts = partsOf(input.content, template)
+  if (parts.length > 0) checkParts(input, out, template, parts)
 }
 
 /** One main part: there exactly once, shown — on the cart and checkout to everyone. */
@@ -816,10 +815,12 @@ function addPartIssue(out: Collector, code: string, message: string, id: string,
   out.add({ code, severity: 'error', message, node_id: id, field: null, fix: focus(ct('fix.selectIt'), id, null), details: { element } }, null)
 }
 
-/** CB1: a checkout made of parts — not the whole form as well, no part twice, and nothing shoppers must fill in shown only to some. */
-function checkCheckoutParts(input: PageCheckInput, out: Collector, parts: readonly CheckoutPartType[]): void {
-  for (const id of elementsOfType(input.content, 'checkout_body')) addPartIssue(out, 'CHECKOUT_PARTS_MIXED', ct('issue.checkoutMixed'), id, 'checkout_body')
-  const required: readonly string[] = CHECKOUT_REQUIRED_PARTS
+/** CB1, OP1: a checkout or order page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
+function checkParts(input: PageCheckInput, out: Collector, template: StoreTemplateKey, parts: readonly string[]): void {
+  const whole = coreElementOf(template)
+  const checkout = template === 'checkout'
+  for (const id of elementsOfType(input.content, whole)) addPartIssue(out, checkout ? 'CHECKOUT_PARTS_MIXED' : 'ORDER_PARTS_MIXED', ct(checkout ? 'issue.checkoutMixed' : 'issue.orderMixed'), id, whole)
+  const required = mainPartsOf(input.content, template)
   for (const type of parts) {
     if (type === 'checkout_field' || required.includes(type)) continue
     for (const id of elementsOfType(input.content, type).slice(1)) addPartIssue(out, 'TEMPLATE_CORE_DUPLICATE', ct('issue.coreDuplicate', { name: mainPartName(type) }), id, type)

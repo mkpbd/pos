@@ -60,8 +60,20 @@ import { FormGroup, FormGroups } from './inspector-group'
 export type B14FormProps<N> = ElementFormProps<N> & {
   /** The store page of a template document (null: a normal page). */
   template: StoreTemplateKey | null
-  /** CB1: takes the checkout form apart into its own parts (absent: not offered). */
-  onSplitCheckout?: () => void
+  /** CB1, OP1: takes the checkout form or the order summary apart into its own parts (absent: not offered). */
+  onSplit?: () => void
+}
+
+function SplitButton({ text, onSplit }: { text: string; onSplit: () => void }) {
+  const t = useT()
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-md border bg-muted/40 p-3">
+      <p className="text-sm">{text}</p>
+      <Button type="button" size="sm" variant="outline" onClick={onSplit} data-testid="split-parts">
+        <SplitIcon data-icon="inline-start" /> {t('builderForms.cb.split')}
+      </Button>
+    </div>
+  )
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -375,6 +387,7 @@ export function OrderSummaryForm(props: B14FormProps<OrderSummaryElement>) {
   return (
     <div className="flex flex-col gap-4">
       <Note>{t('builderForms.b14.order.note')}</Note>
+      {props.onSplit && <SplitButton text={t('builderForms.op.splitText')} onSplit={props.onSplit} />}
       <ToggleField label={t('builderForms.b14.order.timeline')} hint={t('builderForms.b14.order.timelineHint')} checked={p.show_timeline} onChange={(show_timeline) => set({ show_timeline })} />
       <ToggleField label={t('builderForms.b14.order.items')} checked={p.show_items !== false} onChange={(show_items) => set({ show_items })} />
       <ToggleField label={t('builderForms.b14.order.address')} checked={p.show_address} onChange={(show_address) => set({ show_address })} />
@@ -452,14 +465,7 @@ export function CheckoutBodyForm(props: B14FormProps<CheckoutBodyElement>) {
   return (
     <div className="flex flex-col gap-4">
       <Note>{t('builderForms.b14.checkout.note')}</Note>
-      {props.onSplitCheckout && (
-        <div className="flex flex-col items-start gap-2 rounded-md border bg-muted/40 p-3">
-          <p className="text-sm">{t('builderForms.cb.splitText')}</p>
-          <Button type="button" size="sm" variant="outline" onClick={props.onSplitCheckout} data-testid="split-checkout">
-            <SplitIcon data-icon="inline-start" /> {t('builderForms.cb.split')}
-          </Button>
-        </div>
-      )}
+      {props.onSplit && <SplitButton text={t('builderForms.cb.splitText')} onSplit={props.onSplit} />}
       <ChoiceField label={t('builderForms.b14.checkout.delivery')} value={p.delivery_style ?? 'cards'} options={CHECKOUT_OPTION_STYLES} error={errors.delivery_style} onChange={(delivery_style) => set({ delivery_style })} />
       <ChoiceField label={t('builderForms.b14.checkout.payment')} value={p.payment_style ?? 'cards'} options={CHECKOUT_OPTION_STYLES} error={errors.payment_style} onChange={(payment_style) => set({ payment_style })} />
       <ToggleField label={t('builderForms.b14.checkout.icons')} hint={t('builderForms.b14.checkout.iconsHint')} checked={p.show_icons ?? false} onChange={(show_icons) => set({ show_icons })} />

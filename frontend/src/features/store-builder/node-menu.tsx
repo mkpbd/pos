@@ -11,6 +11,7 @@ import { globalRefOf } from './global-sections'
 import { NodeClipboardItems } from './clipboard-menu'
 import { firstInlineField } from './inline-edit'
 import { BREAKPOINT } from './inspector/style-model'
+import { canStepOwnField } from './checkout-fields-edit'
 import { canMoveInDeviceOrder } from './device-order-edit'
 import { moveLabels } from './group-ops'
 import { GroupMenuItems } from './group-menu'
@@ -115,8 +116,9 @@ function FullTopItems({ id, onEditText, onReplacePicture }: { id: string; onEdit
   const columnRow = info.kind === 'column' && info.parentId ? ((findNode(content, info.parentId)?.node ?? null) as { id: string; columns: unknown[] } | null) : null
   const siblings = info.kind === 'section' ? content.sections.length : info.kind === 'element' ? ((findNode(content, info.parentId)?.node as { elements?: unknown[] } | undefined)?.elements?.length ?? 1) : 1
   const moves = moveLabels(content, device, [id])
-  const canUp = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0
-  const canDown = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1
+  // CB4: an own input in a checkout box moves among the box's fields.
+  const canUp = canStepOwnField(content, id, -1) ?? (moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0)
+  const canDown = canStepOwnField(content, id, 1) ?? (moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1)
 
   return (
     <>

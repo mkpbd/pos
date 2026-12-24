@@ -107,6 +107,9 @@ function outlineCss(frame: RenderFrame | null, dropTarget: string | null = null)
   for (const id of safeIds(frame.errors ?? [])) rules.push(`[data-b="${id}"]{outline:2px solid #dc2626 !important;outline-offset:-2px}`)
   if (hover && hover !== selection) rules.push(`[data-b="${hover}"]{outline:1px dashed var(--builder-accent) !important;outline-offset:-1px}`)
   if (selection) rules.push(`[data-b="${selection}"]{outline:2px solid var(--builder-accent) !important;outline-offset:-2px}`)
+  // CB4: the clicked field (or part of the whole form) inside the selected checkout item.
+  const [picked] = safeIds([frame.picked])
+  if (selection && picked) rules.push(`[data-b="${selection}"] .b-picks [data-builder-item="${picked}"],.b-picks[data-b="${selection}"] [data-builder-item="${picked}"]{outline:2px solid var(--builder-accent) !important;outline-offset:4px;border-radius:2px}`)
   return rules.join('\n')
 }
 
@@ -123,6 +126,7 @@ const EDITOR_CSS = `
 .b-col:empty{min-height:72px;outline:1px dashed #94a3b8;outline-offset:-6px;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(148,163,184,.12) 8px 16px)}
 .b-page a,.b-page button,.b-page input,.b-page label{cursor:default}
 html{scroll-behavior:auto}
+.b-picks [data-builder-item]:hover:not(:has([data-builder-item]:hover)){outline:1px dashed var(--builder-accent);outline-offset:4px;border-radius:2px}
 .b-page [data-b-global]:not(.b-sticky){position:relative}
 .b-page [data-b-global]::before{content:"Global section";position:absolute;top:6px;right:6px;z-index:40;max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:4px;background:#4c1d95;color:#fff;font:600 11px/1.4 system-ui,sans-serif;padding:2px 8px;pointer-events:none}
 .b-page [data-b-global][data-b-global-title]::before{content:"Global section · " attr(data-b-global-title)}
@@ -563,6 +567,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       const nodes: Record<string, Rect> = {}
       const ink: Record<string, Rect> = {}
       const words: Record<string, Rect> = {}
+      const items: Record<string, Record<string, Rect>> = {}
       for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-b]'))) {
         const id = el.dataset.b
         if (!id || Object.hasOwn(nodes, id)) continue
@@ -584,7 +589,13 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
           if (text) words[id] = text
         }
       }
-      post({ type: 'rects', nodes, ink, words, scrollY: window.scrollY, height: document.documentElement.scrollHeight, viewport: { w: window.innerWidth, h: window.innerHeight } })
+      // CB4: the checkout's fields (and the whole form's parts), for dropping an own input between them.
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('.b-picks [data-builder-item]'))) {
+        const owner = el.closest<HTMLElement>('[data-b]')?.dataset.b
+        const r = el.getBoundingClientRect()
+        if (owner && r.width > 0) (items[owner] ??= {})[el.dataset.builderItem!] = { x: r.x, y: r.y, w: r.width, h: r.height }
+      }
+      post({ type: 'rects', nodes, ink, words, ...(Object.keys(items).length > 0 ? { items } : {}), scrollY: window.scrollY, height: document.documentElement.scrollHeight, viewport: { w: window.innerWidth, h: window.innerHeight } })
       if (taps) touch.measure(document, post)
     })
   }, [post, touch])

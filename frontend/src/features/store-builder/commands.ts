@@ -4,10 +4,18 @@ import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent, BuilderNode, Column, DocumentContext, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { elementName } from './builder-text'
+import { CHECKOUT_OPTIONAL_FIELDS, isCheckoutPartType, placePart, type CheckoutFieldKind, type CheckoutFieldPlace, type CheckoutFieldProps, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
+import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
+import { boxOf, clickedBoxTarget, elementOfType, insertOwnField, layerBoxTarget, moveOwnField, moveOwnFieldOut, openCheckoutForm, setFieldHidden, stepOwnField, stepsPast, type BoxTarget } from './checkout-fields-edit'
+import { partFieldName, withFieldKind } from './inspector/checkout-model'
+import { pickedItem, revealItem } from './inspector/item-reveal'
+import { orderEntryName } from './inspector/order-model'
+import { openOrderSummary, orderEntry, removeOrderLine, setOrderEntryHidden, stepOrderEntry } from './order-parts-edit'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
 import type { CanvasHandle } from './canvas-frame'
 import { clipSize, copyNode, copyNodes, copyStyle, parseClip, pasteClip, pasteStyle, readNodesClip, readStyleClip, rememberClip, stylesCompatible, writeSystemClipboard, type NodesClip } from './clipboard'
+import { deviceView } from './device-drop'
 import { isOrderDevice, moveInDeviceOrder, orderContainerOf } from './device-order-edit'
 import { canWrapInInnerRow, canWrapInSection, deleteGroup, duplicateGroup, deletableNodes, groupHides, moveGroup, setHiddenGroup, wrapInInnerRow as wrapInRow, wrapInSection as wrapInOwnSection } from './group-ops'
 import { editEach, selectedNodes, siblingGroup } from './selection'
@@ -183,8 +191,26 @@ export function useCommands() {
     [canvas],
   )
 
+  /**
+   * CB4, OP1: the one checkout form (or order summary) opened into its parts (one undo step), at
+   * the clicked field or part — a second click on it, or a part or field wanted from it.
+   */
+  const openParts = useCallback(
+    (item: string | null): boolean => {
+      const state = store.getState()
+      const form = openCheckoutForm(state.content, item)
+      const opened = form ?? openOrderSummary(state.content, item)
+      if (!opened || !state.apply(() => opened.content, { select: opened.id })) return false
+      revealItem(opened.id, form?.field)
+      reveal(opened.id)
+      toast.info(translate(form ? 'builderEditor.checkout.opened' : 'builderEditor.order.opened'))
+      return true
+    },
+    [reveal, store],
+  )
+
   const insert = useCallback(
-    async (type: string, target?: DropTarget): Promise<boolean> => {
+    async (type: string, target?: DropTarget | BoxTarget, fieldKind?: CheckoutFieldKind): Promise<boolean> => {
       if (type === 'custom_html' && !canCustomHtml) {
         toast.error(customHtmlDenied())
         return false
@@ -196,11 +222,35 @@ export function useCommands() {
         toast.error(refusal)
         return false
       }
+      // CB4: the whole form is there: the part is in it already.
+      const wholeForm = template === 'checkout' && isCheckoutPartType(type) && elementOfType(state.content, 'checkout_body') !== null
+      if (wholeForm && type !== 'checkout_field') return openParts(type)
+      if (template === 'order' && isOrderPartType(type) && elementOfType(state.content, 'order_summary')) return openParts(type)
       const existing = collectIds(state.content)
       // B24a: added while editing Bangla, it starts with Bangla texts.
       const node = await createElement(type, { registry, existingIds: existing, context, locale: state.editLocale })
       if (!node) return false
       const current = store.getState()
+      if (type === 'checkout_field') {
+        const field = node as Element
+        if (fieldKind === 'label') {
+          field.props = { ...field.props, label: 'Your text' } as Element['props']
+          if (state.editLocale === 'bn') field.translations = { bn: { label: 'আপনার লেখা' } } as Element['translations']
+        }
+        if (fieldKind) field.props = withFieldKind(field.props as unknown as CheckoutFieldProps, fieldKind) as unknown as Element['props']
+        const box = target ? (target.kind === 'checkout-box' ? target : null) : clickedBoxTarget(current.content, current.selection, pickedItem(current.selection))
+        const at = target && target.kind !== 'checkout-box' ? target : insertionTarget(current.content, current.selection, type)
+        const added = (content: BuilderContent) => (box ? insertOwnField(content, field, box) : insertElement(content, field, at))
+        // The whole form comes apart first; beside it, the field goes in before (the form may move into columns).
+        const ok = current.apply((content) => (!wholeForm ? added(content) : box ? added(openCheckoutForm(content, null)?.content ?? content) : (openCheckoutForm(added(content), null)?.content ?? content)), { select: field.id })
+        if (ok) {
+          reveal(field.id)
+          onInserted?.(field.id)
+          if (wholeForm) toast.info(translate('builderEditor.checkout.opened'))
+        }
+        return ok
+      }
+      if (target?.kind === 'checkout-box') return false
       let where = target ?? insertionTarget(current.content, current.selection, type)
       if (single) where = singleSectionTarget(current.content, where)
       const ok = current.apply((content) => insertElement(content, node as Element, where, new Set([...collectIds(content), ...existing])), { select: node.id })
@@ -210,12 +260,19 @@ export function useCommands() {
       }
       return ok
     },
-    [registry, reveal, store, canCustomHtml, context, single, template, onInserted],
+    [registry, reveal, store, canCustomHtml, context, single, template, onInserted, openParts],
   )
 
+  /** `layers`: dropped in the Layers list (CB4: next to a box's own inputs an own input joins them). */
   const move = useCallback(
-    (id: string, target: DropTarget) => {
+    (id: string, target: DropTarget | BoxTarget, layers = false) => {
       const state = store.getState()
+      const own = findNode(state.content, id)?.node.type === 'checkout_field'
+      const box = own && target.kind !== 'checkout-box' && layers ? layerBoxTarget(state.content, id, target) : target
+      if (box === 'same') return false
+      if (box?.kind === 'checkout-box') return own && state.apply((content) => moveOwnField(content, id, box), { select: id })
+      if (target.kind === 'checkout-box') return false
+      if (own) return state.apply((content) => moveOwnFieldOut(content, id, target), { select: id })
       const where = single && findNode(state.content, id)?.kind === 'element' ? singleSectionTarget(state.content, target) : target
       return state.apply((content) => moveNode(content, id, where), { select: id })
     },
@@ -226,10 +283,13 @@ export function useCommands() {
   const step = useCallback(
     (id: string, direction: -1 | 1) => {
       const state = store.getState()
-      const ok =
-        isOrderDevice(state.device) && orderContainerOf(state.content, id)
-          ? state.apply((content) => moveInDeviceOrder(content, state.device, id, direction), { select: id })
-          : state.apply((content) => moveBy(content, id, direction), { select: id })
+      const inOrder = isOrderDevice(state.device) && orderContainerOf(state.content, id)
+      const once = (content: BuilderContent) => (inOrder ? moveInDeviceOrder(content, state.device, id, direction) : moveBy(content, id, direction))
+      // CB4: an own input in a checkout box moves among the box's fields; other items pass the inputs drawn in boxes.
+      const steps = inOrder ? stepsPast(deviceView(state.content, state.device), id, direction) : stepsPast(state.content, id, direction)
+      const ok = boxOf(state.content, id)
+        ? state.apply((content) => stepOwnField(content, id, direction), { select: id })
+        : state.apply((content) => Array.from({ length: steps }).reduce<BuilderContent>(once, content), { select: id })
       if (ok) reveal(id)
       return ok
     },
@@ -261,6 +321,71 @@ export function useCommands() {
       return ok
     },
     [reveal, store, canCustomHtml, single, template],
+  )
+
+  /** CB4: a standard field of the checkout left out or put back; one an order can't be placed without says so. */
+  const setCheckoutField = useCallback(
+    (partId: string, field: CheckoutPartField['id'], hidden: boolean): boolean => {
+      const name = partFieldName(field)
+      if (!CHECKOUT_OPTIONAL_FIELDS.includes(field)) {
+        toast.info(translate('builderEditor.checkout.needed', { name }))
+        return false
+      }
+      const ok = store.getState().apply((content) => setFieldHidden(content, partId, field, hidden))
+      if (ok) toast.info(translate(hidden ? 'builderEditor.checkout.removed' : 'builderEditor.checkout.putBack', { name }))
+      return ok
+    },
+    [store],
+  )
+
+  /** CB4, OP1: Delete with a field of the checkout or a line of an order card clicked: that, never its whole part. False: nothing of the kind. */
+  const removePickedField = useCallback((): boolean => {
+    const { content, selection, apply } = store.getState()
+    const item = pickedItem(selection)
+    const node = findNode(content, selection)?.node
+    if (selection && node?.type === 'order_summary' && isOrderPartType(item)) {
+      // A card of the whole summary: opened first, then deleted as any element (asks first).
+      const part = openParts(item) ? store.getState().selection : null
+      if (part) askDelete(part)
+      return true
+    }
+    const entry = orderEntry(node as Element | undefined, item)
+    if (selection && entry && !entry.fixed && !entry.hidden) {
+      const name = orderEntryName(node!.type as OrderPartType, entry)
+      if (apply((c) => (entry.own ? removeOrderLine(c, selection, entry.id) : setOrderEntryHidden(c, selection, entry.id, true)))) {
+        revealItem(null, null)
+        if (!entry.own) toast.info(translate('builderEditor.order.removed', { name }))
+      }
+      return true
+    }
+    if (!placePart(item) || !selection) return false
+    const type = node?.type
+    if (type !== 'checkout_body' && type !== placePart(item)) return false
+    const field = item as CheckoutPartField['id']
+    // On the whole form the field is opened first (a needed one stays as it is).
+    if (type === 'checkout_body' && CHECKOUT_OPTIONAL_FIELDS.includes(field) && !openParts(field)) return true
+    const partId = store.getState().selection
+    if (partId) setCheckoutField(partId, field, true)
+    return true
+  }, [askDelete, openParts, setCheckoutField, store])
+
+  /** OP1: the clicked line of an order card one place up or down in it. False: none is clicked. */
+  const stepPickedLine = useCallback(
+    (direction: -1 | 1): boolean => {
+      const { content, selection, apply } = store.getState()
+      const entry = orderEntry(findNode(content, selection)?.node as Element | undefined, pickedItem(selection))
+      if (!selection || !entry || entry.fixed || entry.hidden) return false
+      apply((c) => stepOrderEntry(c, selection, entry.id, direction))
+      return true
+    },
+    [store],
+  )
+
+  /** CB4: an own input's place chosen by name (the inspector): in a part's box, or by itself. */
+  const placeCheckoutField = useCallback(
+    (id: string, place: CheckoutFieldPlace) =>
+      store.getState().apply((content) => (place === '' ? moveOwnFieldOut(content, id, null) : moveOwnField(content, id, { kind: 'checkout-box', place, before: null })), { select: id }),
+    [store],
   )
 
   const requestDelete = useCallback(
@@ -566,12 +691,12 @@ export function useCommands() {
 
   return useMemo(
     () => ({
-      insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate,
+      insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate, openParts, setCheckoutField, removePickedField, stepPickedLine, placeCheckoutField,
       copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
       stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection,
     }),
     [
-      insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate,
+      insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate, openParts, setCheckoutField, removePickedField, stepPickedLine, placeCheckoutField,
       copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
       stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection,
     ],

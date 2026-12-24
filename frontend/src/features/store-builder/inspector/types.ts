@@ -3,6 +3,7 @@
  * §4). The document types themselves are the B1 ones from `storefront/builder/types.ts`.
  */
 
+import type { CheckoutBoxPlace, CheckoutFieldKind, CheckoutFieldPlace, CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import type { MediaRef } from '@/storefront/types'
 import type { ElementMeta } from '@/storefront/builder/registry'
 import type { BuilderDocument, Column, Device, Element, PopupSettings, ScrollProgress, Section } from '@/storefront/builder/types'
@@ -75,8 +76,13 @@ export type InspectorCommand =
    * the menu elements showing it (their props are unchanged, the menu is not).
    */
   | { type: 'menu-edited'; menuId: string }
-  /** CB1: the checkout form taken apart into its own parts (../checkout-parts-edit.ts; one undo step). */
-  | { type: 'split-checkout'; nodeId: string }
+  /** CB1, OP1: the checkout form or the order summary taken apart into its own parts (../checkout-parts-edit.ts, ../order-parts-edit.ts; one undo step). */
+  | { type: 'split-parts'; nodeId: string }
+  /** CB4: a new own input in a checkout part's box; an own input put elsewhere; a standard field left out or put back; an element deleted (asks first). */
+  | { type: 'add-checkout-field'; place: CheckoutBoxPlace; fieldKind: CheckoutFieldKind }
+  | { type: 'place-checkout-field'; nodeId: string; place: CheckoutFieldPlace }
+  | { type: 'set-checkout-field'; nodeId: string; field: CheckoutPartField['id']; hidden: boolean }
+  | { type: 'delete-element'; nodeId: string }
 
 export type InspectorChangeOptions = {
   /** Edits with the same key within a short time are one undo step (typing). */

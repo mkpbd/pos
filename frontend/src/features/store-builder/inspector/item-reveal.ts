@@ -10,6 +10,8 @@ import { useEffect, useSyncExternalStore } from 'react'
 export type ItemReveal = { nodeId: string; itemId: string; token: number }
 
 let current: ItemReveal | null = null
+/** CB4: the item clicked last, for as long as its node stays selected (the canvas outlines it; Delete and Add act on it). */
+let picked: { nodeId: string; itemId: string } | null = null
 let counter = 0
 const listeners = new Set<() => void>()
 
@@ -29,11 +31,13 @@ const snapshot = () => current
 /** A canvas click on an item of a node (null item: a click elsewhere clears any pending request). */
 export function revealItem(nodeId: string | null, itemId: string | null | undefined) {
   if (!nodeId || !itemId) {
-    if (current === null) return
+    if (current === null && picked === null) return
     current = null
+    picked = null
   } else {
     counter += 1
     current = { nodeId, itemId, token: counter }
+    picked = { nodeId, itemId }
   }
   emit()
 }
@@ -56,4 +60,12 @@ export function useItemReveal(nodeId: string): ItemReveal | null {
     if (mine) clearReveal(mine.token)
   }, [mine])
   return mine
+}
+
+/** CB4: the item clicked inside the selected node, or null. */
+export const pickedItem = (selection: string | null): string | null => (picked && picked.nodeId === selection ? picked.itemId : null)
+
+export function usePickedItem(selection: string | null): string | null {
+  const read = () => pickedItem(selection)
+  return useSyncExternalStore(subscribe, read, read)
 }

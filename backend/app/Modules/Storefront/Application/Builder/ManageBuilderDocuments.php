@@ -420,7 +420,7 @@ class ManageBuilderDocuments
         // B14: a store page template goes live only with its main part.
         $template = $locked->templateKey();
         if ($template !== null) {
-            // CB1: a checkout made of parts needs each of the required ones.
+            // CB1, OP1: a checkout or an order page made of parts needs each of the required ones.
             $parts = BuilderDocumentSchema::mainParts($content, $template);
             foreach ($parts as $core) {
                 $found = BuilderDocumentSchema::coreElements($content, $template, $core);

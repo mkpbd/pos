@@ -125,6 +125,28 @@ class StoreBuilderB23cTest extends TestCase
         $this->assertFalse($this->getJson('http://berry.test/api/v1/store/bootstrap')->json('data.builder.templates.cart'));
     }
 
+    /** OP1: an order page made of its own parts goes live only with "How to pay", and never carries an order. */
+    public function test_an_order_page_made_of_parts_needs_how_to_pay_to_go_live(): void
+    {
+        $order = $this->create('template:order');
+        $part = fn (string $type, array $props = []) => ['id' => 'e_'.$type, 'type' => $type, 'props' => $props];
+        $lines = ['fields' => [['id' => 'f_help', 'label' => 'Questions? Call us.'], ['id' => 'phone', 'hidden' => true]]];
+
+        $mixed = $this->save($order, self::page([$part('order_summary'), $part('order_payment')]))->assertUnprocessable();
+        $this->assertSame([['ORDER_PARTS_MIXED', 'e_order_summary']], self::errors($mixed));
+
+        $this->save($order, self::page([$part('order_heading'), $part('order_address', $lines)]))->assertOk();
+        $this->postJson(self::DOCS."/{$order}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_MISSING')->assertJsonPath('error.details.element', 'order_payment');
+
+        $this->save($order, self::page([$part('order_heading'), $part('order_payment'), $part('order_address', $lines)]))->assertOk();
+        $this->postJson(self::DOCS."/{$order}/publish")->assertOk();
+
+        $this->asVisitor();
+        $elements = $this->getJson('http://berry.test/api/v1/store/builder/templates/order')->assertOk()->json('data.sections.0.columns.0.elements');
+        $this->assertSame(['order_heading', 'order_payment', 'order_address'], array_column($elements, 'type'));
+        $this->assertSame(['id' => 'f_help', 'label' => 'Questions? Call us.', 'hidden' => false], array_replace(['id' => null, 'label' => null, 'hidden' => null], $elements[2]['props']['fields'][0]));
+    }
+
     public function test_the_main_part_is_held_once_only_in_its_own_template_with_layout_props(): void
     {
         $cart = $this->create('template:cart');

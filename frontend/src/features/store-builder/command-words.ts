@@ -4,6 +4,13 @@
  */
 
 export const ELEMENT_WORDS: Record<string, string> = {
+  order_heading: 'ধন্যবাদ অর্ডার নম্বর শিরোনাম অবস্থা thank you order number status title',
+  order_payment: 'পেমেন্ট বিকাশ নগদ ব্যাংক টাকা দিন payment pay instructions bkash bank',
+  order_items: 'পণ্য অর্ডারের জিনিস products items ordered',
+  order_totals: 'মোট হিসাব ডেলিভারি খরচ ট্যাক্স total amount subtotal tax',
+  order_address: 'ঠিকানা পিকআপ address shipping pickup',
+  order_delivery: 'ডেলিভারি কুরিয়ার ট্র্যাকিং যোগাযোগ delivery courier tracking contact',
+  order_timeline: 'অগ্রগতি অবস্থা ধাপ progress status timeline steps history',
   checkout_contact: 'যোগাযোগ নাম ফোন ইমেইল contact name phone email',
   checkout_address: 'ঠিকানা ডেলিভারি জেলা shipping billing address district',
   checkout_delivery: 'ডেলিভারি শিপিং shipping courier',

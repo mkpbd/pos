@@ -23,7 +23,7 @@ import { DeviceHiddenBadges } from './device-hidden'
 import type { CanvasAudienceBadge } from './audience/badges'
 import type { StorePageContext, StorePageSample } from '@/storefront/builder/templates/types'
 import { CommentPins, type CommentPinLayer } from './collab/comment-pins'
-import { revealItem } from './inspector/item-reveal'
+import { revealItem, usePickedItem } from './inspector/item-reveal'
 import { setCanvasZoom } from './canvas-zoom'
 
 /*
@@ -47,6 +47,8 @@ export type CanvasHandle = {
    */
   pointMapper: () => (clientX: number, clientY: number) => { x: number; y: number } | null
   rects: () => Record<string, Rect>
+  /** CB4: the checkout's standard fields inside their parts, by node id then field id (absent: an older canvas page). */
+  itemRects?: () => Record<string, Record<string, Rect>>
   viewport: () => { w: number; h: number }
   /** B10: starts editing a text in place (no field: the node's first shown field). */
   editText: (id: string, field?: string) => void
@@ -99,7 +101,8 @@ export type CanvasFrameProps = {
   device: Device
   dragging: boolean
   indicator: DropIndicator | null
-  onSelect: (id: string | null, gesture?: SelectGesture) => void
+  /** `item`: the list item or checkout field clicked inside the node. */
+  onSelect: (id: string | null, gesture?: SelectGesture, item?: string) => void
   onHover: (id: string | null) => void
   onKey: (key: { key: string; ctrl: boolean; shift: boolean; meta: boolean; alt?: boolean }) => void
   /** PB3: right-click on node `id`; `at` is the point in window px. */
@@ -181,6 +184,7 @@ const STATUS_BAR = 24
 export function CanvasFrame(props: CanvasFrameProps) {
   const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, deviceHidden, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
   const t = useT()
+  const picked = usePickedItem(selection)
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [area, setArea] = useState({ w: 0, h: 0 })
@@ -198,6 +202,8 @@ export function CanvasFrame(props: CanvasFrameProps) {
   // R6: each item's words (null: an older canvas that doesn't report them).
   const [words, setWords] = useState<Record<string, Rect> | null>(null)
   const rectsRef = useRef<Record<string, Rect>>({})
+  // CB4: the checkout's fields inside their parts.
+  const itemRectsRef = useRef<Record<string, Record<string, Rect>>>({})
   const viewportRef = useRef({ w: DEVICE_WIDTHS.desktop, h: 0 })
   const callbacks = useRef({ onSelect, onHover, onKey, onEdit, onSmallTargets, onOpenPart, onContextMenu })
   useLayoutEffect(() => {
@@ -283,6 +289,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
           break
         case 'rects':
           rectsRef.current = message.nodes
+          itemRectsRef.current = message.items ?? {}
           viewportRef.current = message.viewport
           setRects(message.nodes)
           setInk(message.ink ?? {})
@@ -295,7 +302,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
           if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement !== frameRef.current) document.activeElement.blur()
           // B19: a click on a story step / gallery card opens that item's card in the inspector.
           revealItem(message.id, message.item)
-          callbacks.current.onSelect(message.id, { toggle: message.ctrl === true || message.meta === true, range: message.shift === true })
+          callbacks.current.onSelect(message.id, { toggle: message.ctrl === true || message.meta === true, range: message.shift === true }, ...(message.item ? [message.item] : []))
           break
         case 'hover':
           callbacks.current.onHover(message.id)
@@ -412,6 +419,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
     if (ready > 0) {
       send({
         type: 'render', sections, data, media, selection, hover, errors: errorIds, device, pending, surroundings,
+        ...(picked ? { picked } : {}),
         ...(emptyText ? { emptyText } : {}),
         ...(popup ? { popup } : {}),
         ...(product ? { product } : {}),
@@ -420,7 +428,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
         ...(scrollProgress ? { scroll_progress: scrollProgress } : {}),
       })
     }
-  }, [ready, sections, data, media, selection, hover, errorIds, device, pending, surroundings, emptyText, popup, product, previewProduct, deviceOrder, scrollProgress, send, renderTick])
+  }, [ready, sections, data, media, selection, picked, hover, errorIds, device, pending, surroundings, emptyText, popup, product, previewProduct, deviceOrder, scrollProgress, send, renderTick])
 
   useEffect(() => {
     const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files')
@@ -465,6 +473,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
         }
       },
       rects: () => rectsRef.current,
+      itemRects: () => itemRectsRef.current,
       viewport: () => viewportRef.current,
       editText: (id, field) => {
         // Typing goes into the canvas: it gets the focus before it starts the edit.

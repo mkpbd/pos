@@ -191,6 +191,9 @@ export const content: Translations<typeof en> = {
   'content.builder.checkout.noExtra': 'সেটিংস → চেকআউট-এ আপনার দোকানের নিজের ফিল্ডগুলো এখানে দেখাবে। এখনো কোনো ফিল্ড নেই।',
   'content.builder.checkout.notesOff': 'সেটিংস → চেকআউট-এ অর্ডার নোট বন্ধ আছে, তাই ক্রেতারা এই অংশটি দেখেন না।',
   'content.builder.checkout.hiddenField': 'লুকানো ফিল্ড — ক্রেতারা এটি দেখেন না। {label}: {value}',
+  // OP1: the order page's parts on the editor canvas.
+  'content.builder.order.samplePay': 'আপনার পেমেন্টের তথ্য এখানে দেখাবে — শুধু যে অর্ডারের টাকা এখনো বাকি আছে সেগুলোতে।',
+  'content.builder.order.empty': 'এই নমুনা অর্ডারে এখানে দেখানোর কিছু নেই।',
   'content.motion.pause': 'অ্যানিমেশন থামান',
   'content.motion.play': 'অ্যানিমেশন চালান',
   // B19 scroll stories.

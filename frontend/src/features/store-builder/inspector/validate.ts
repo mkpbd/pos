@@ -9,6 +9,7 @@ import type { SectionConfigs, SectionType, SectionTypeInfo } from '@/features/st
 import { validateSectionDraft } from '@/features/storefront/components/section-draft'
 import { isWrappedSectionType, matchesTranslatable, NODE_ID } from '@/storefront/builder/registry'
 import { CHECKOUT_PART_TEXT_LIMITS, isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
+import { isOrderPartType, ORDER_PART_TEXT_LIMITS } from '@/storefront/builder/templates/order-parts'
 import type { Column, DocumentContext, Element, Section, WrappedElement, WrappedSectionType } from '@/storefront/builder/types'
 import { ICON_NAMES } from '@/storefront/builder/icons'
 import { B8A_TYPES as B8A_TYPE_LIST } from '@/storefront/builder/elements/b8a-types'
@@ -55,6 +56,7 @@ import { B20_TYPES, b20Message } from './b20-model'
 import { kenBurnsProblems } from './b19-scroll'
 import { B14_TYPES, b14Problems } from './b14-model'
 import { CHECKOUT_TYPES, checkoutPartProblems } from './checkout-model'
+import { ORDER_TYPES, orderPartProblems } from './order-model'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { audienceProblems } from '../audience/words'
 
@@ -140,6 +142,7 @@ function ownTranslatableFields(type: string): Record<string, number> {
   const b14 = (B14_TEXT_LIMITS as Record<string, Record<string, number>>)[type]
   if (b14) return b14
   if (isCheckoutPartType(type)) return CHECKOUT_PART_TEXT_LIMITS[type]
+  if (isOrderPartType(type)) return ORDER_PART_TEXT_LIMITS[type]
   switch (type) {
     case 'heading':
       return { text: TEXT_LIMITS.heading }
@@ -620,6 +623,11 @@ function validateElement(node: Element, add: (path: string, message: string) => 
   if (CHECKOUT_TYPES.has(node.type)) {
     // CB1–CB3: the checkout's own parts and the store's own inputs.
     for (const problem of checkoutPartProblems(node.type, node.props)) add(problem.path, problem.message)
+    return
+  }
+  if (ORDER_TYPES.has(node.type)) {
+    // OP1: the order page's own parts.
+    for (const problem of orderPartProblems(node.type, node.props)) add(problem.path, problem.message)
     return
   }
   if (P2A_TYPES.has(node.type)) {

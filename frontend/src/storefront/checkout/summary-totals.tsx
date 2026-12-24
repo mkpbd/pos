@@ -23,6 +23,9 @@ export type SummaryAmounts = {
   coupon_code?: string | null
 }
 
+export type SummaryLabels = Partial<Record<'subtotal' | 'tax' | 'delivery' | 'total', string>>
+const NO_LABELS: SummaryLabels = {}
+
 function PromotionList({ promotions, currency, label }: { promotions: AppliedPromotion[]; currency: string | null; label: string }) {
   if (promotions.length === 0) return null
   return (
@@ -47,8 +50,20 @@ function PromotionList({ promotions, currency, label }: { promotions: AppliedPro
  * free-shipping promotion waives it), COD fee and total exactly as the server computed them
  * (checkout preview and order page). `deliveryPending`: no address chosen yet, so delivery is unknown.
  */
-export function SummaryTotals({ amounts, currency, deliveryPending = false }: { amounts: SummaryAmounts; currency: string | null; deliveryPending?: boolean }) {
+export function SummaryTotals({
+  amounts,
+  currency,
+  deliveryPending = false,
+  labels = NO_LABELS,
+}: {
+  amounts: SummaryAmounts
+  currency: string | null
+  deliveryPending?: boolean
+  /** OP1: own words for some rows (absent or '': the standard ones). */
+  labels?: SummaryLabels
+}) {
   const { t } = useLocale()
+  const deliveryLabel = labels.delivery || t('checkout.summary.delivery')
   const price = (amount: string) => formatPrice(amount, currency)
   const hasTax = !isZeroDecimal(amounts.tax_total)
   const discount = amounts.discount_total ?? '0'
@@ -67,7 +82,7 @@ export function SummaryTotals({ amounts, currency, deliveryPending = false }: { 
 
   return (
     <dl className="flex flex-col gap-2 text-sm" data-testid="summary-totals">
-      {row(t('checkout.summary.subtotal'), price(amounts.subtotal), 'summary-subtotal')}
+      {row(labels.subtotal || t('checkout.summary.subtotal'), price(amounts.subtotal), 'summary-subtotal')}
       {!isZeroDecimal(discount) && (
         <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
           <dt>{t('checkout.summary.discounts')}</dt>
@@ -88,12 +103,12 @@ export function SummaryTotals({ amounts, currency, deliveryPending = false }: { 
           </dd>
         </div>
       )}
-      {hasTax && !amounts.prices_include_tax && row(t('checkout.summary.vat'), price(amounts.tax_total), 'summary-tax')}
+      {hasTax && !amounts.prices_include_tax && row(labels.tax || t('checkout.summary.vat'), price(amounts.tax_total), 'summary-tax')}
       {deliveryPending ? (
-        row(t('checkout.summary.delivery'), t('checkout.summary.chooseAddress'), 'summary-shipping', true)
+        row(deliveryLabel, t('checkout.summary.chooseAddress'), 'summary-shipping', true)
       ) : !isZeroDecimal(shippingDiscount) ? (
         <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-          <dt>{t('checkout.summary.delivery')}</dt>
+          <dt>{deliveryLabel}</dt>
           <dd className="text-right font-semibold text-sf-heading" data-testid="summary-shipping">
             {!isZeroDecimal(amounts.shipping_total) ? (
               price(amounts.shipping_total)
@@ -110,11 +125,11 @@ export function SummaryTotals({ amounts, currency, deliveryPending = false }: { 
           <PromotionList promotions={shippingPromotions} currency={currency} label={t('checkout.summary.deliveryOffers')} />
         </div>
       ) : (
-        row(t('checkout.summary.delivery'), isZeroDecimal(amounts.shipping_total) ? t('checkout.summary.free') : price(amounts.shipping_total), 'summary-shipping')
+        row(deliveryLabel, isZeroDecimal(amounts.shipping_total) ? t('checkout.summary.free') : price(amounts.shipping_total), 'summary-shipping')
       )}
       {!isZeroDecimal(amounts.cod_fee) && row(t('checkout.summary.codFee'), price(amounts.cod_fee), 'summary-cod-fee')}
       <div className="flex justify-between gap-4 border-t pt-3 text-base">
-        <dt className="font-bold text-sf-heading">{t('checkout.summary.total')}</dt>
+        <dt className="font-bold text-sf-heading">{labels.total || t('checkout.summary.total')}</dt>
         <dd className="font-heading text-xl font-extrabold text-sf-heading" data-testid="summary-total">
           {price(amounts.total)}
         </dd>

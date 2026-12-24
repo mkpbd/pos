@@ -309,7 +309,7 @@ export function OrderSummaryElement({ element }: { element: El<'order_summary'> 
   const p = element.props ?? {}
   const show = { timeline: bool(p.show_timeline, true), items: bool(p.show_items, true), address: bool(p.show_address, true), delivery: bool(p.show_delivery, true) }
   return (
-    <div data-b={element.id} className="b-order-summary" data-testid="builder-order-summary">
+    <div data-b={element.id} className={cn('b-order-summary', canvas && 'b-picks')} data-testid="builder-order-summary">
       <Suspense fallback={<PartLoading id={`${element.id}-loading`} />}>
         <OrderDetails order={loaded.order} thankYou={loaded.thankYou} accountLink={loaded.accountLink} show={show} className="w-full py-6" />
       </Suspense>

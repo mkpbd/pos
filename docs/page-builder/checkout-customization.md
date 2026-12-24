@@ -13,7 +13,7 @@ The existing builder and the existing checkout are extended; neither is replaced
 
 | Area | Before | Now |
 |---|---|---|
-| Input fields | Names and required / optional in the store settings; one input style for the whole form | Order, width (computer and phone), name, example and help text of each standard field; e-mail, division and postcode can be left out; own inputs anywhere (text, e-mail, mobile, number, date, time, drop-down, drop-down with search, radio, checkbox, several checkboxes, hidden value) |
+| Input fields | Names and required / optional in the store settings; one input style for the whole form | Order, width (computer and phone), name, example and help text of each standard field; e-mail, division and postcode can be left out; own inputs anywhere (text, e-mail, mobile, number, date, time, drop-down, drop-down with search, radio, checkbox, several checkboxes, hidden value, label text), by themselves or inside a card between its fields |
 | Textarea | Order note only | Own long-text inputs with shortest / longest answer |
 | Cards | One card look for all blocks | Each part has its own box, background, border, corners, shadow and spacing (Style tab) |
 | Columns | Fixed two columns | Any columns and rows of the builder; widths per device |
@@ -27,6 +27,9 @@ The existing builder and the existing checkout are extended; neither is replaced
 
 - **Parts** (group *Checkout parts*, only in the checkout design): `checkout_contact`, `checkout_address`, `checkout_delivery`, `checkout_payment`, `checkout_extra` (the settings' own fields), `checkout_notes`, `checkout_summary`, `checkout_submit`, `checkout_field` (an own input, at most 20).
 - **From the old form to parts**: select the checkout form → *Edit each part separately*. The look is kept and one undo brings the form back. A design holds the whole form or parts, never both.
+- **Straight from the page (CB4)**: click the form, then a field or card in it: the form opens into its parts at that field. Adding an input field or a part from the Add panel opens it too.
+- **Own inputs in a card (CB4)**: `place` names the spot (at the start, after a standard field, at the end). A part is on the page once, so the place also says whose card it is, and the input stays with it wherever the card moves. The input is one element of the page; the page renderer hands it to its part to draw. In the address card it shows under the choices when a saved address or pickup hides the address fields, so a required answer is always asked for.
+- **Removing a field (CB4)**: own inputs are deleted. E-mail, division and postcode are left out and can be put back. The other standard fields are locked: an order needs them.
 - **One form**: `CheckoutPartsProvider` runs `useCheckoutForm`, the same hook the standard page uses, once around the page. Parts only draw their piece of it, so there are no second calculations or requests.
 - **Fallback**: if a published design lacks a part an order needs, the store shows the standard checkout.
 
@@ -61,10 +64,10 @@ No database change and no SQL script. Answers use `orders.custom_fields` (CF1). 
 
 - Server: `Storefront/Domain/Builder/{ElementRegistry,CheckoutElementProps,BuilderDocumentSchema}.php`, `Storefront/Application/Queries/CheckoutDesignFields.php`, `Orders/.../StoreCheckoutController.php`.
 - Store: `frontend/src/storefront/checkout/{use-checkout-form.ts,checkout-parts-provider.tsx,checkout-parts.tsx,own-field-input.tsx,search-select.tsx}`, `frontend/src/storefront/builder/templates/checkout-parts.ts`.
-- Editor: `frontend/src/features/store-builder/checkout-parts-edit.ts`, `inspector/checkout-forms.tsx`, `inspector/checkout-model.ts`.
+- Editor: `frontend/src/features/store-builder/checkout-parts-edit.ts`, `checkout-fields-edit.ts` (places, moves, opening the form at a field), `drop-targets.ts`, `inspector/checkout-forms.tsx`, `inspector/checkout-model.ts`.
 
 ## 7. Tests
 
 - Server: `BuilderCheckoutPartsSchemaTest`, `CheckoutDesignPartsTest` (publishing rules, answers, version rule, other organizations).
 - Store: `storefront-checkout-parts.test.tsx` (drawing, ordering, own inputs, fallback, canvas).
-- Editor: `checkout-parts-editor.test.tsx` (taking the form apart, what a design may hold, page check, forms).
+- Editor: `checkout-fields-edit.test.ts` (places, moves, drops, opening the form), `checkout-parts-editor.test.tsx` (taking the form apart, what a design may hold, page check, forms).

@@ -164,6 +164,9 @@ final class BuilderDocumentSchema
     /** CB1: a checkout design holds the whole form in one piece and parts of it as well. */
     public const PARTS_MIXED = 'CHECKOUT_PARTS_MIXED';
 
+    /** OP1: an order page design holds the whole order summary and parts of it as well. */
+    public const ORDER_PARTS_MIXED = 'ORDER_PARTS_MIXED';
+
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
     private const INSTANT = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})$/';
@@ -275,15 +278,15 @@ final class BuilderDocumentSchema
 
     /**
      * CB1: the element types a template cannot go live without: its main part — or, for a
-     * checkout made of parts (ElementRegistry::CHECKOUT), each of the required ones.
+     * checkout or an order page made of parts (ElementRegistry::TEMPLATE_PARTS), each of the required ones.
      *
      * @param  array<string, mixed>  $document
      * @return list<string>
      */
     public static function mainParts(array $document, string $template): array
     {
-        if ($template === 'checkout' && self::checkoutParts($document) !== []) {
-            return ElementRegistry::CHECKOUT_REQUIRED;
+        if (self::parts($document, $template) !== []) {
+            return ElementRegistry::TEMPLATE_REQUIRED_PARTS[$template];
         }
 
         return [ElementRegistry::TEMPLATE_CORE[$template]];
@@ -297,8 +300,20 @@ final class BuilderDocumentSchema
      */
     public static function checkoutParts(array $document): array
     {
+        return self::parts($document, 'checkout');
+    }
+
+    /**
+     * CB1, OP1: the parts a template can be made of (ElementRegistry::TEMPLATE_PARTS) that a
+     * document holds, by type, in document order.
+     *
+     * @param  array<string, mixed>  $document
+     * @return array<string, list<array{id: string, path: string, hidden: bool, node: array<string, mixed>}>>
+     */
+    private static function parts(array $document, string $template): array
+    {
         $parts = [];
-        foreach (self::elements($document, ElementRegistry::CHECKOUT) as $found) {
+        foreach (self::elements($document, ElementRegistry::TEMPLATE_PARTS[$template] ?? []) as $found) {
             $parts[$found['node']['type']][] = $found;
         }
 
@@ -612,9 +627,7 @@ final class BuilderDocumentSchema
             foreach (array_slice(self::coreElements(['sections' => $sections], $this->template), 1) as $extra) {
                 $this->error($extra['path'], $extra['id'], 'This store page can hold its main part only once.', self::CORE_DUPLICATE);
             }
-            if ($this->template === 'checkout') {
-                $this->checkCheckoutParts(['sections' => $sections]);
-            }
+            $this->checkParts(['sections' => $sections], $this->template);
             // B23c: the cart and checkout hold no code, embeds, forms, globals or A/B tests.
             foreach (self::safePageErrors(['sections' => $sections, 'experiments' => $experiments], $this->template) as $unsafe) {
                 $this->error($unsafe['path'], $unsafe['node_id'], $unsafe['message'], $unsafe['code']);
@@ -1129,24 +1142,27 @@ final class BuilderDocumentSchema
 
     /**
      * CB1: a checkout holds the whole form in one piece or its parts — each part once, the
-     * store's own inputs up to CHECKOUT_FIELDS_MAX times.
+     * store's own inputs up to CHECKOUT_FIELDS_MAX times. OP1: an order page the same with its summary.
      *
      * @param  array<string, mixed>  $document
      */
-    private function checkCheckoutParts(array $document): void
+    private function checkParts(array $document, string $template): void
     {
-        $parts = self::checkoutParts($document);
+        $parts = self::parts($document, $template);
         if ($parts === []) {
             return;
         }
-        foreach (self::coreElements($document, 'checkout') as $whole) {
-            $this->error($whole['path'], $whole['id'], 'This page holds the whole checkout form and parts of it as well. Keep one of them.', self::PARTS_MIXED);
+        $checkout = $template === 'checkout';
+        foreach (self::coreElements($document, $template) as $whole) {
+            $checkout
+                ? $this->error($whole['path'], $whole['id'], 'This page holds the whole checkout form and parts of it as well. Keep one of them.', self::PARTS_MIXED)
+                : $this->error($whole['path'], $whole['id'], 'This page holds the whole order summary and parts of it as well. Keep one of them.', self::ORDER_PARTS_MIXED);
         }
         foreach ($parts as $type => $found) {
             $most = $type === 'checkout_field' ? ElementRegistry::CHECKOUT_FIELDS_MAX : 1;
             foreach (array_slice($found, $most) as $extra) {
                 $most === 1
-                    ? $this->error($extra['path'], $extra['id'], 'The checkout can hold '.ElementRegistry::label($type).' only once.', self::CORE_DUPLICATE)
+                    ? $this->error($extra['path'], $extra['id'], ($checkout ? 'The checkout' : 'The order page').' can hold '.ElementRegistry::label($type).' only once.', self::CORE_DUPLICATE)
                     : $this->error($extra['path'], $extra['id'], "The checkout can hold at most {$most} input fields of your own.");
             }
         }
@@ -1179,8 +1195,10 @@ final class BuilderDocumentSchema
         // listing templates).
         $otherTemplate = $this->template !== null && in_array($type, ElementRegistry::TEMPLATE_CORE, true)
             && ElementRegistry::TEMPLATE_CORE[$this->template] !== $type;
-        // CB1: the checkout's parts only on the checkout.
-        $otherTemplate = $otherTemplate || ($this->template !== null && $this->template !== 'checkout' && in_array($type, ElementRegistry::CHECKOUT, true));
+        // CB1, OP1: the checkout's parts only on the checkout, the order page's only there.
+        foreach (ElementRegistry::TEMPLATE_PARTS as $template => $parts) {
+            $otherTemplate = $otherTemplate || ($this->template !== null && $this->template !== $template && in_array($type, $parts, true));
+        }
         if ($otherTemplate || ! in_array($this->context, ElementRegistry::allowedIn($type), true)) {
             $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page', 'product' => 'the product page layout'][$this->context];
             $this->error("{$path}.type", $id, 'The '.ElementRegistry::label($type).' element cannot be used in '.$noun.'.', 'ELEMENT_NOT_ALLOWED');
@@ -1594,6 +1612,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::CHECKOUT, true)) {
             return (new CheckoutElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::ORDER, true)) {
+            return (new OrderElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::B14, true)) {
             return (new B14ElementProps(

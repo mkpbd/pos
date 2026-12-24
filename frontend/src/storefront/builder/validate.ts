@@ -6,6 +6,7 @@
  */
 
 import { CHECKOUT_FIELD_READ_ONLY_KINDS, CHECKOUT_OPTIONAL_FIELDS, CHECKOUT_PART_ENUMS, CHECKOUT_PART_TEXT, isCheckoutPartType, standardPartFields } from './templates/checkout-parts'
+import { isOrderPartType, isStandardOrderField, ORDER_FIXED_FIELDS, ORDER_LINES_MAX, ORDER_PART_ENUMS, ORDER_PART_FIELDS, ORDER_PART_TEXT } from './templates/order-parts'
 import type { AddToCartEffect, ListingColumns, LogoHeight, ThemeColors, ThemeEffects } from '../types'
 import { ICON_NAMES } from './icons'
 import { ANIMATED_ICON_NAMES, ILLUSTRATION_NAMES } from './graphics/names'
@@ -1339,6 +1340,7 @@ export function elementPropProblems(type: string, props: unknown): PropProblem[]
     ...b17PropProblems(type, props),
     ...b14PropProblems(type, props),
     ...checkoutPartPropProblems(type, props),
+    ...orderPartPropProblems(type, props),
     ...b19PropProblems(type, props),
     ...b20PropProblems(type, props),
   ]
@@ -2172,6 +2174,10 @@ export function checkoutPartPropProblems(type: string, props: unknown): PropProb
       inputs()
       const kind = oneOf(p.kind, E.fieldKind)
       if (!kind) problems.push({ path: 'kind', code: 'invalid' })
+      // CB4: absent in a design made before (the server's defaults: by itself, whole row).
+      if (p.place !== undefined && p.place !== '') enumOf(problems, 'place', p.place, E.fieldPlace)
+      if (p.width !== undefined) enumOf(problems, 'width', p.width, E.fieldWidth)
+      if (p.phone_width !== undefined) enumOf(problems, 'phone_width', p.phone_width, E.fieldPhoneWidth)
       text(problems, 'label', p.label, T.field.label, true)
       text(problems, 'placeholder', p.placeholder, T.field.placeholder)
       text(problems, 'help', p.help, T.field.help)
@@ -2194,6 +2200,38 @@ export function checkoutPartPropProblems(type: string, props: unknown): PropProb
       break
     }
   }
+  return problems
+}
+
+/** OP1: the client mirror of the server's rules for the order page's parts (empty = valid; other types []). */
+export function orderPartPropProblems(type: string, props: unknown): PropProblem[] {
+  if (!isOrderPartType(type)) return []
+  const p: Obj = isObject(props) ? props : {}
+  const problems: Problems = []
+  const T = ORDER_PART_TEXT
+  enumOf(problems, 'box', p.box, ORDER_PART_ENUMS.box)
+  if (type === 'order_heading') {
+    enumOf(problems, 'align', p.align, ORDER_PART_ENUMS.align)
+    text(problems, 'later_title', p.later_title, T.later_title)
+  } else {
+    text(problems, 'title', p.title, T.title)
+    flag(problems, 'show_title', p.show_title)
+  }
+  if (type === 'order_items') for (const key of ['show_image', 'show_variant', 'show_sku', 'show_quantity']) flag(problems, key, p[key])
+  if (type === 'order_totals') for (const key of ['subtotal_label', 'tax_label', 'delivery_label', 'total_label']) text(problems, key, p[key], T.total_label)
+  if (type === 'order_address') text(problems, 'pickup_title', p.pickup_title, T.title)
+  if (type === 'order_timeline') {
+    flag(problems, 'show_dates', p.show_dates)
+    flag(problems, 'newest_first', p.newest_first)
+    optionalColor(problems, 'accent_color', p.accent_color)
+  }
+  const standard = ORDER_PART_FIELDS[type].length
+  list(problems, 'fields', p.fields, { min: 0, max: standard + ORDER_LINES_MAX }, (field, at) => {
+    const known = typeof field.id === 'string' && isStandardOrderField(type, field.id)
+    text(problems, `${at}.label`, field.label, T.field, !known)
+    flag(problems, `${at}.hidden`, field.hidden)
+    if (known && field.hidden === true && ORDER_FIXED_FIELDS.includes(String(field.id))) problems.push({ path: `${at}.hidden`, code: 'invalid' })
+  })
   return problems
 }
 

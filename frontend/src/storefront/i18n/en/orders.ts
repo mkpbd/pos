@@ -55,6 +55,7 @@ export const orders = {
   'orders.page.thankYou': 'Thank you!',
   'orders.page.thankYouName': 'Thank you, {name}!',
   'orders.page.confirmation': 'Your order number is {number}. We have sent a confirmation to {email}.',
+  'orders.page.confirmationNumber': 'Your order number is {number}.',
   'orders.page.trackInAccount': 'Track this order in My orders',
   'orders.page.willCall': 'We will call you to confirm your order.',
 

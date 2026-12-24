@@ -6,8 +6,9 @@ import { useCustomer } from '../account/api'
 import { useStorefront } from '../api'
 import { orderContext, storeContext } from '../builder/templates/context'
 import type { StorePageRuntime } from '../builder/templates/runtime'
-import { useTemplateEnabled } from '../builder/templates/enabled'
+import { templateHasElement, useTemplateEnabled } from '../builder/templates/enabled'
 import { StoreTemplateView } from '../builder/templates/template-view'
+import type { RenderPageSection } from '../builder/types'
 import { Spinner, primaryButtonClass, secondaryButtonClass } from '../account/form-controls'
 import { loginPathFor } from '../account/safe-next'
 import { useOrderQuery } from '../checkout/api'
@@ -22,6 +23,7 @@ import { PaymentDueCard } from '../payments/payment-due-card'
 import { trackPurchase } from '../tracking/payloads'
 import { useTrackOnce } from '../tracking/use-track-once'
 import { AwaitingConfirmationNote, OrderAddressCard, OrderDeliveryCard, OrderItemsCard, OrderPickupCard, OrderStatusBadge, OrderTimeline, OrderTotalsCard, PaymentInstructionsCard } from './order-view'
+import { firstNameOf, OrderConfirmation } from './order-words'
 
 /**
  * /order/:number — the confirmation page right after placing an order ("Thank you…") and the
@@ -118,8 +120,12 @@ function OrderTemplatePage({ order, thankYou, accountLink, fallback }: { order: 
     }),
     [bootstrap, order, thankYou, accountLink, t],
   )
-  return <StoreTemplateView template="order" runtime={runtime} fallback={fallback} heading={thankYou ? t('orders.page.thankYouTitle') : t('orders.title', { number: order.number })} />
+  // OP1: a design without its "How to pay" (or whole summary) never takes away an order's payment details.
+  const mustPay = Boolean(order.payment_due || order.payment_instructions)
+  return <StoreTemplateView template="order" runtime={runtime} fallback={fallback} requires={mustPay ? drawsPayment : undefined} heading={thankYou ? t('orders.page.thankYouTitle') : t('orders.title', { number: order.number })} />
 }
+
+const drawsPayment = (sections: readonly RenderPageSection[]) => templateHasElement(sections, 'order_summary') || templateHasElement(sections, 'order_payment')
 
 export type OrderSummaryShow = { timeline: boolean; items: boolean; address: boolean; delivery: boolean }
 
@@ -142,13 +148,14 @@ export function OrderDetails({
   show?: OrderSummaryShow
   className?: string
 }) {
-  const firstName = order.contact.name.trim().split(/\s+/)[0] ?? ''
+  const firstName = firstNameOf(order)
   const { t } = useLocale()
   const side = show.address || show.delivery
 
   return (
     <section className={className} data-testid="order-page">
-      <header className="flex flex-col gap-2">
+      {/* OP1 `data-builder-item`, `item`: what a click on the store builder's canvas names (nothing on the store). */}
+      <header className="flex flex-col gap-2" data-builder-item="order_heading">
         {thankYou ? (
           <>
             <p className="inline-flex items-center gap-2 font-semibold text-sf-highlight">
@@ -157,14 +164,7 @@ export function OrderDetails({
             </p>
             <h1 className="text-3xl font-extrabold lg:text-4xl">{firstName ? t('orders.page.thankYouName', { name: firstName }) : t('orders.page.thankYou')}</h1>
             <p>
-              {rich(t('orders.page.confirmation'), {
-                number: (
-                  <strong className="text-sf-heading" data-testid="order-number">
-                    {order.number}
-                  </strong>
-                ),
-                email: order.contact.email,
-              })}
+              <OrderConfirmation order={order} />
             </p>
           </>
         ) : (
@@ -189,18 +189,18 @@ export function OrderDetails({
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          {show.items && <OrderItemsCard lines={order.lines} currency={order.currency} />}
+          {show.items && <OrderItemsCard item="order_items" lines={order.lines} currency={order.currency} />}
           {side && (
             <div className="grid gap-6 md:grid-cols-2">
-              {show.address && (order.pickup_point ? <OrderPickupCard point={order.pickup_point} /> : <OrderAddressCard address={order.shipping_address} />)}
-              {show.delivery && <OrderDeliveryCard order={order} />}
+              {show.address && (order.pickup_point ? <OrderPickupCard item="order_address" point={order.pickup_point} /> : <OrderAddressCard item="order_address" address={order.shipping_address} />)}
+              {show.delivery && <OrderDeliveryCard item="order_delivery" order={order} />}
             </div>
           )}
         </div>
 
         <div className="flex flex-col gap-6">
-          <OrderTotalsCard order={order} />
-          {show.timeline && <OrderTimeline order={order} />}
+          <OrderTotalsCard item="order_totals" order={order} />
+          {show.timeline && <OrderTimeline item="order_timeline" order={order} />}
           <Link to="/shop" className={secondaryButtonClass}>
             {t('orders.continueShopping')}
           </Link>

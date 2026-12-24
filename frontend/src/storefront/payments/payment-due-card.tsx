@@ -19,13 +19,16 @@ import { claimErrors, claimProblem, cleanTransactionId, sendToKey, type ClaimFie
  */
 export type ClaimAccess = { kind: 'order' } | { kind: 'account' } | { kind: 'track'; phone: string }
 
+/** OP1: the design's own heading ('' = the standard one, `show` false: read by screen readers only). */
+export type PaymentTitle = { text: string; show: boolean }
+
 /**
  * BD1c: "Pay for your order" — the amount still owed by Send Money (the whole order, or a cash on
  * delivery order's advance), the shop's number to send it to with a copy button, a method picker
  * when several can be used, the deadline, then the sender number + transaction ID form. Once sent
  * it says the shop is checking the payment; a rejected ID shows the reason and the form again.
  */
-export function PaymentDueCard({ number, due, access, className }: { number: string; due: PaymentDue | null | undefined; access: ClaimAccess; className?: string }) {
+export function PaymentDueCard({ number, due, access, className, title }: { number: string; due: PaymentDue | null | undefined; access: ClaimAccess; className?: string; title?: PaymentTitle }) {
   // The answer of a claim (the order's new `payment_due`) until the page's own data catches up.
   const [answer, setAnswer] = useState<{ for: PaymentDue | null | undefined; due: PaymentDue | null } | null>(null)
   // "Thank you" (and the focus) right after this shopper sent the details.
@@ -39,6 +42,7 @@ export function PaymentDueCard({ number, due, access, className }: { number: str
       due={shown}
       access={access}
       className={className}
+      title={title}
       justSent={justSent}
       onAnswer={(next) => {
         setJustSent(true)
@@ -55,6 +59,7 @@ function PaymentDueBody({
   due,
   access,
   className,
+  title,
   justSent,
   onAnswer,
 }: {
@@ -62,6 +67,7 @@ function PaymentDueBody({
   due: PaymentDue
   access: ClaimAccess
   className?: string
+  title?: PaymentTitle
   justSent: boolean
   onAnswer: (due: PaymentDue | null) => void
 }) {
@@ -82,9 +88,9 @@ function PaymentDueBody({
   return (
     <section aria-labelledby={headingId} className={cn(cardClass, className)} data-testid="payment-due" data-purpose={due.purpose}>
       <div className="flex flex-col gap-1">
-        <h2 id={headingId} className="flex items-center gap-2 font-heading text-xl font-bold text-sf-heading">
+        <h2 id={headingId} className={title?.show === false ? 'sr-only' : 'flex items-center gap-2 font-heading text-xl font-bold text-sf-heading'}>
           <SmartphoneIcon aria-hidden className="size-5" />
-          {due.purpose === 'advance' ? t('payments.due.titleAdvance') : t('payments.due.title')}
+          {title?.text || (due.purpose === 'advance' ? t('payments.due.titleAdvance') : t('payments.due.title'))}
         </h2>
         <p className="text-sm">{t('payments.due.amountLabel')}</p>
         <p className="font-heading text-3xl font-extrabold text-sf-heading" data-testid="payment-due-amount">

@@ -55,6 +55,7 @@ export const orders: Translations<typeof en> = {
   'orders.page.thankYou': 'ধন্যবাদ!',
   'orders.page.thankYouName': 'ধন্যবাদ, {name}!',
   'orders.page.confirmation': 'আপনার অর্ডার নম্বর {number}। আমরা {email} ঠিকানায় একটি নিশ্চিতকরণ পাঠিয়েছি।',
+  'orders.page.confirmationNumber': 'আপনার অর্ডার নম্বর {number}।',
   'orders.page.trackInAccount': 'আমার অর্ডার থেকে এই অর্ডারটি ট্র্যাক করুন',
   'orders.page.willCall': 'অর্ডার নিশ্চিত করতে আমরা আপনাকে কল করব।',
 

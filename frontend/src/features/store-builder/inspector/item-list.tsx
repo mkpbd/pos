@@ -44,12 +44,14 @@ export type ItemListProps<T extends ItemWithId> = {
   openNew?: boolean
   /** CB2: always the same items: they are only reordered (no add, duplicate or remove). */
   fixed?: boolean
+  /** CB4: a button of the caller's own at the end of each card's row (ItemAction). */
+  action?: (item: T) => ReactNode
   /** B19: opens this item's card and scrolls to it (a canvas click on the item); a new `token` asks again. */
   reveal?: { itemId: string; token: number } | null
 }
 
 export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
-  const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, fixed = false, reveal = null } = props
+  const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, fixed = false, action, reveal = null } = props
   const t = useT()
   const headingId = useId()
   const listRef = useRef<HTMLElement | null>(null)
@@ -134,6 +136,7 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
                   open={open.has(item.id) || hasError}
                   hasError={hasError}
                   fixed={fixed}
+                  action={action?.(item)}
                   canAdd={canAdd}
                   canRemove={canRemove}
                   onToggle={() => toggle(item.id)}
@@ -159,7 +162,7 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
   )
 }
 
-function SortableItem({ id, index, count, noun, title, lead, open, hasError, fixed, canAdd, canRemove, onToggle, onMove, onDuplicate, onRemove, children }: {
+function SortableItem({ id, index, count, noun, title, lead, open, hasError, fixed, action, canAdd, canRemove, onToggle, onMove, onDuplicate, onRemove, children }: {
   id: string
   index: number
   count: number
@@ -169,6 +172,7 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, fix
   open: boolean
   hasError: boolean
   fixed: boolean
+  action?: ReactNode
   canAdd: boolean
   canRemove: boolean
   onToggle: () => void
@@ -212,14 +216,15 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, fix
           <span className="min-w-0 flex-1 truncate">{title || <span className="text-muted-foreground italic">{t('builderInspector.list.empty', { noun })}</span>}</span>
           {hasError && <CircleAlertIcon className="size-4 shrink-0 text-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
         </button>
-        <IconAction label={t('builderInspector.list.up', { name })} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUpIcon /></IconAction>
-        <IconAction label={t('builderInspector.list.down', { name })} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDownIcon /></IconAction>
+        <ItemAction label={t('builderInspector.list.up', { name })} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUpIcon /></ItemAction>
+        <ItemAction label={t('builderInspector.list.down', { name })} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDownIcon /></ItemAction>
         {!fixed && (
           <>
-            <IconAction label={t('builderInspector.list.duplicate', { name })} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></IconAction>
-            <IconAction label={t('builderInspector.list.remove', { name })} disabled={!canRemove} onClick={onRemove}><Trash2Icon /></IconAction>
+            <ItemAction label={t('builderInspector.list.duplicate', { name })} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></ItemAction>
+            <ItemAction label={t('builderInspector.list.remove', { name })} disabled={!canRemove} onClick={onRemove}><Trash2Icon /></ItemAction>
           </>
         )}
+        {action}
       </div>
       {open && (
         <div id={panelId} role="group" aria-label={name} className="flex flex-col gap-3 border-t p-3">
@@ -230,7 +235,7 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, fix
   )
 }
 
-function IconAction({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+export function ItemAction({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"

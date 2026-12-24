@@ -16,7 +16,8 @@ use App\Modules\Storefront\Domain\Forms\FormAnswers;
  * (CHECKOUT_OPTIONAL_FIELDS; a field the store's settings require is asked for anyway).
  *
  * CB3: `checkout_field` — one input of the store's own, checked when the order is placed
- * (CheckoutDesignFields). Values that don't apply to its kind are dropped silently.
+ * (CheckoutDesignFields). Values that don't apply to its kind are dropped silently. CB4: `place`
+ * puts it inside the box of the part before it, `width` / `phone_width` as a standard field's.
  */
 final class CheckoutElementProps extends ElementProps
 {
@@ -147,12 +148,15 @@ final class CheckoutElementProps extends ElementProps
         return [
             ...$field,
             // Shoppers never fill these in, so they are never missing.
-            'required' => $field['required'] && ! $readOnly && $kind !== 'hidden',
+            'required' => $field['required'] && ! $readOnly && ! in_array($kind, ['hidden', 'label'], true),
             'min_length' => $minLength,
             'searchable' => $kind === 'select' && $this->bool('searchable'),
             'default_value' => $default,
             'read_only' => $readOnly,
             ...$this->inputs(),
+            'place' => $this->enum('place', ElementRegistry::CHECKOUT_FIELD_PLACES),
+            'width' => $this->enum('width', ElementRegistry::CHECKOUT_FIELD_WIDTHS),
+            'phone_width' => $this->enum('phone_width', ElementRegistry::CHECKOUT_FIELD_PHONE_WIDTHS),
         ];
     }
 

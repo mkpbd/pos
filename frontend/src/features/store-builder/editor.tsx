@@ -71,7 +71,6 @@ import { applyPageCheckFix } from './page-check-fix'
 import { hasSpacingHandles, setSpacing, spacingAt } from './spacing-drag'
 import type { ResizePhase, ResizeRow } from './column-handles'
 import { resetColumnWidth, resizeColumns, setColumnWidth } from './column-resize'
-import { splitCheckoutBody } from './checkout-parts-edit'
 import { EditorUiContext, nodeLabel, nodeName, useCommands, useEditorUi, type EditorUi } from './commands'
 import { PhoneStacksProvider, phoneStacksIn, usePhoneStacks } from './phone-stacks'
 import { ElementIcon } from './element-icon'
@@ -81,6 +80,7 @@ import { expandGlobals, globalContextFor, globalRefOf, isGlobalRef, mergedDevice
 import { documentTemplate, elementContext, isProductZone, kindInfo, productPreviewUrl } from './document-kind'
 import { TemplateSampleContext, useTemplateSampleState } from './template-sample-state'
 import { hasSamplePicker, templateLivePath } from './store-pages-api'
+import { CHECKOUT_FIELD_KINDS } from './inspector/checkout-model'
 import { computeDropTarget, layerDropTarget, sameDrop, sameTarget, type Dragged, type DropResult } from './drop-targets'
 import { Inspector, withSeo } from './inspector'
 import { withScrollProgress } from './inspector/b19-scroll'
@@ -137,6 +137,8 @@ import { OpenNodeMenuContext, type MenuPoint } from './node-menu-context'
  * B23a: loaded on first use (own chunks) — dialogs, the command box, the side panels. The editor
  * opens with the toolbar, Add / Layers, the canvas and the inspector only.
  */
+/** CB4, OP1: elements a second click opens into their own parts. */
+const OPENS_INTO_PARTS: ReadonlySet<string> = new Set(['checkout_body', 'order_summary'])
 const panelLoading = <LoadingBlock className="m-4 h-64" />
 const PublishDialog = onDemand(() => import('./dialogs').then((m) => m.PublishDialog))
 const LinkPrompt = onDemand(() => import('./dialogs').then((m) => m.LinkPrompt))
@@ -1080,6 +1082,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         return true
       }
       if ((k === 'delete' || k === 'backspace') && state.selection) {
+        // CB4, OP1: a clicked field of the checkout or line of an order card is what goes, not the part around it.
+        if (commands.removePickedField()) return true
         if (findNode(state.content, state.selection)) commands.requestDelete(state.selection)
         return true
       }
@@ -1106,7 +1110,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         if (several) commands.stepMany(state.selectedIds, direction)
         else if (state.selection) {
           const info = findNode(state.content, state.selection)
-          if (info && !(info.kind === 'column' && isOrderDevice(state.device))) commands.step(state.selection, direction)
+          if (info && !(info.kind === 'column' && isOrderDevice(state.device)) && !commands.stepPickedLine(direction)) commands.step(state.selection, direction)
         }
         return true
       }
@@ -1434,7 +1438,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if (point && canvas.current) {
         const viewport = canvas.current.viewport()
         edge.current = point.y < AUTOSCROLL_EDGE ? -1 : viewport.h > 0 && point.y > viewport.h - AUTOSCROLL_EDGE ? 1 : 0
-        return showDrop(computeDropTarget(dropView(), canvas.current.rects(), point, item, viewport.w), null)
+        return showDrop(computeDropTarget(dropView(), canvas.current.rects(), point, item, viewport.w, canvas.current.itemRects?.()), null)
       }
       edge.current = 0
     }
@@ -1460,9 +1464,19 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     const item = (event.active.data.current as { dragged?: Dragged } | undefined)?.dragged ?? draggedNow.current
     // A move still waiting for its frame is where the pointer is now.
     applyMove()
+    const layers = drop.current.canvas === null
     const dropped = drop.current.canvas?.target ?? drop.current.layer?.target ?? null
     resetDrag()
     if (!item || !dropped) return
+    // CB4: an own input among a checkout part's fields, the same on every device.
+    if (dropped.kind === 'checkout-box') {
+      if (item.kind === 'new') void commands.insert(item.type, dropped, item.fieldKind).then((ok) => ok && hideAfterInsert())
+      else {
+        commands.move(item.id, dropped)
+        commands.reveal(item.id)
+      }
+      return
+    }
     // B12: in Tablet / Mobile view a move within its own place changes only that device's order.
     const state = store.getState()
     const resolved = resolveDeviceDrop(state.content, state.device, item, dropped)
@@ -1476,14 +1490,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if (single) return
       // Templates are whole sections: they only go between sections.
       if (target.kind === 'new-section') void templateInserter.insert({ id: item.id, name: item.name }, target.index)
-    } else if (item.kind === 'new') void commands.insert(item.type, target).then((ok) => ok && hideAfterInsert())
+    } else if (item.kind === 'new') void commands.insert(item.type, target, item.fieldKind).then((ok) => ok && hideAfterInsert())
     else {
-      commands.move(item.id, target)
+      commands.move(item.id, target, layers)
       commands.reveal(item.id)
     }
   }
 
-  const draggedLabel = dragged ? (dragged.kind === 'template' ? dragged.name : dragged.kind === 'new' ? (registry.types.find((t) => t.type === dragged.type)?.label ?? dragged.type) : (() => {
+  const draggedLabel = dragged ? (dragged.kind === 'template' ? dragged.name : dragged.kind === 'new' ? (CHECKOUT_FIELD_KINDS.find((field) => field.kind === dragged.fieldKind)?.label ?? registry.types.find((t) => t.type === dragged.type)?.label ?? dragged.type) : (() => {
     const info = findNode(content, dragged.id)
     return info ? nodeLabel(info.node, registry) : ''
   })()) : ''
@@ -1989,11 +2003,16 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               device={device}
               dragging={dragged !== null && pointerDrag}
               indicator={canvasDrop?.indicator ?? null}
-              onSelect={(id, gesture) => {
+              onSelect={(id, gesture, item) => {
                 const owner = ownerOf(id)
                 const state = store.getState()
                 // B24c: a previewed template's sections are not on the page yet.
                 if (owner && ghost && !findNode(state.content, owner)) return
+                // CB4, OP1: a second click on the one checkout form or order summary goes into it: the clicked field or part, by itself.
+                if (item && owner && owner === state.selection && state.selectedIds.length <= 1 && !gesture?.toggle && !gesture?.range && !readOnly && OPENS_INTO_PARTS.has(findNode(state.content, owner)?.node.type ?? '')) {
+                  commands.openParts(item)
+                  return
+                }
                 // B12: Ctrl/Cmd+click adds or takes out, Shift+click adds the items between.
                 if (owner && gesture?.toggle) state.toggleSelect(owner)
                 else if (owner && gesture?.range) state.selectRange(owner)
@@ -2114,11 +2133,16 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                       return setAddressOpen(true)
                     case 'banner-edited':
                       return bannerEdited(command.bannerId, command.replaced)
-                    case 'split-checkout': {
-                      const split = splitCheckoutBody(state.content, command.nodeId)
-                      if (split.id) state.apply(() => split.content, { select: split.id })
-                      return
-                    }
+                    case 'split-parts':
+                      return void commands.openParts(null)
+                    case 'add-checkout-field':
+                      return void commands.insert('checkout_field', { kind: 'checkout-box', place: command.place, before: null }, command.fieldKind)
+                    case 'place-checkout-field':
+                      return void commands.placeCheckoutField(command.nodeId, command.place)
+                    case 'set-checkout-field':
+                      return void commands.setCheckoutField(command.nodeId, command.field, command.hidden)
+                    case 'delete-element':
+                      return commands.requestDelete(command.nodeId)
                     case 'menu-edited':
                       // MB: the menu's items were saved; its elements on the canvas (globals' too) draw them again.
                       return refreshPreview(elementsShowingMenu(expanded.content, command.menuId))

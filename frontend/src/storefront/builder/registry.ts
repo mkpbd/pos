@@ -6,11 +6,12 @@
  */
 
 import { CHECKOUT_PART_TYPES, isCheckoutPartType, standardPartFields, type CheckoutPartType } from './templates/checkout-parts'
+import { isOrderPartType, ORDER_PART_TEXT_LIMITS, ORDER_PART_TYPES, standardOrderFields, type OrderPartType } from './templates/order-parts'
 import type { DocumentContext, ElementType, FormField, FormFieldKind, ProductPageElement, WrappedSectionType } from './types'
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
-export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout'
+export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order'
 
 export type ElementMeta = {
   type: ElementType
@@ -826,6 +827,9 @@ const CHECKOUT_PARTS: BaseMeta[] = [
       searchable: false,
       default_value: '',
       read_only: false,
+      place: '',
+      width: 'full',
+      phone_width: 'full',
       ...PART_INPUTS,
     },
     children: null,
@@ -836,6 +840,21 @@ const CHECKOUT_PARTS: BaseMeta[] = [
  * B22b (contract §1.3): the product page's own blocks, only in product layouts (context `product`).
  * They draw the product of the page they sit on (../elements/product.tsx); `product_buy` at most once.
  */
+const ORDER_CARD = { title: '', show_title: true, box: 'filled' }
+
+/** OP1: the order page's own parts, only in its template (instead of `order_summary`; ../elements/order.tsx). */
+const ORDER_PARTS: BaseMeta[] = (
+  [
+    ['order_heading', 'Thank-you heading', { align: 'left', later_title: '', box: 'none' }],
+    ['order_payment', 'How to pay', ORDER_CARD],
+    ['order_items', 'Ordered products', { ...ORDER_CARD, show_image: true, show_variant: true, show_sku: true, show_quantity: true }],
+    ['order_totals', 'Order total', { ...ORDER_CARD, subtotal_label: '', tax_label: '', delivery_label: '', total_label: '' }],
+    ['order_address', 'Delivery address', { ...ORDER_CARD, pickup_title: '' }],
+    ['order_delivery', 'Delivery and payment', ORDER_CARD],
+    ['order_timeline', 'Order progress', { ...ORDER_CARD, show_dates: true, newest_first: false, accent_color: null }],
+  ] as const
+).map(([type, label, props]) => ({ type, group: 'order', label, translatable: Object.keys(ORDER_PART_TEXT_LIMITS[type]), props: { ...props, fields: standardOrderFields(type) }, children: null }))
+
 const PRODUCT_PAGE: BaseMeta[] = [
   { type: 'product_breadcrumbs', group: 'product', label: 'Breadcrumbs', translatable: [], props: {}, children: null },
   { type: 'product_gallery', group: 'product', label: 'Product photos', translatable: [], props: { thumbnails: 'bottom', zoom: true, badges: true }, children: null },
@@ -949,6 +968,8 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   illustration: IN_POPUP(PAGES),
   // CB1: the checkout's own parts, in its template only (isAllowedInTemplate).
   ...(Object.fromEntries(CHECKOUT_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<CheckoutPartType, readonly DocumentContext[]>),
+  // OP1: the order page's own parts, in its template only (isAllowedInTemplate).
+  ...(Object.fromEntries(ORDER_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<OrderPartType, readonly DocumentContext[]>),
   // B22b: the product page's own blocks, in product layouts only.
   ...(Object.fromEntries(PRODUCT_PAGE.map((meta) => [meta.type, ['product'] as readonly DocumentContext[]])) as Record<ProductPageElement['type'], readonly DocumentContext[]>),
 }
@@ -981,6 +1002,7 @@ export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
   ...B20,
   ...PRODUCT_PAGE,
   ...CHECKOUT_PARTS,
+  ...ORDER_PARTS,
 ].map((meta) => ({ ...meta, allowed_in: withTemplate(ALLOWED_IN[meta.type]) }))
 
 /** B22b: the product page block types (group `product`). */
@@ -1005,11 +1027,12 @@ export function documentContext(key: string): DocumentContext {
 /**
  * B14: whether a type may sit in this store page template: a template's main part only in its own
  * templates (the listing in shop / category / brand / search), CB1: the checkout's parts only on
- * the checkout, everything else as in any template.
+ * the checkout, OP1: the order page's only there, everything else as in any template.
  */
 export function isAllowedInTemplate(type: string, template: StoreTemplateKey): boolean {
   if (!isAllowedIn(type, 'template')) return false
   if (isCheckoutPartType(type)) return template === 'checkout'
+  if (isOrderPartType(type)) return template === 'order'
   const cores = Object.entries(TEMPLATE_CORE_ELEMENT) as [StoreTemplateKey, string][]
   if (!cores.some(([, core]) => core === type)) return true
   return TEMPLATE_CORE_ELEMENT[template] === type

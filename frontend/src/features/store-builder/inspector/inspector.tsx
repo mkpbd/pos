@@ -41,6 +41,8 @@ import { B20_TYPES } from './b20-model'
 import { B14_TYPES } from './b14-model'
 import { CheckoutPartForm } from './checkout-forms'
 import { CHECKOUT_TYPES } from './checkout-model'
+import { OrderPartForm } from './order-forms'
+import { ORDER_TYPES } from './order-model'
 import { ToggleField } from './pickers'
 import { ButtonForm, ColumnInfo, DividerForm, HeadingForm, ImageForm, InnerRowForm, SectionForm, SpacerForm, TextForm } from './content-forms'
 import { errorMap, isInlineProblem } from './errors'
@@ -73,7 +75,7 @@ const ICONS: Record<string, typeof HeadingIcon> = {
   divider: MinusIcon,
   inner_row: Columns2Icon,
 }
-const GROUP_ICONS: Record<string, typeof HeadingIcon> = { commerce: ShoppingBagIcon, marketing: MegaphoneIcon, content: FileTextIcon, product: ShoppingBagIcon, checkout: ShoppingBagIcon }
+const GROUP_ICONS: Record<string, typeof HeadingIcon> = { commerce: ShoppingBagIcon, marketing: MegaphoneIcon, content: FileTextIcon, product: ShoppingBagIcon, checkout: ShoppingBagIcon, order: ShoppingBagIcon }
 
 const PRODUCT_TYPES: ReadonlySet<string> = new Set(PRODUCT_ELEMENT_TYPES)
 
@@ -132,8 +134,9 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
   if (B8A_TYPES.has(node.type)) return <B8aForm key={node.id} node={node as Element} {...common} context={b4.context} icons={b4.icons} />
   if (B8B_TYPES.has(node.type)) return <B8bForm key={node.id} node={node as Element} {...common} context={b4.context} />
   if (P2A_TYPES.has(node.type)) return <P2aForm key={node.id} node={node as Element} {...common} context={b4.context} />
-  if (B14_TYPES.has(node.type)) return <B14Form key={node.id} node={node as Element} {...common} context={b4.context} template={b4.template} onSplitCheckout={() => onCommand({ type: 'split-checkout', nodeId: node.id })} />
-  if (CHECKOUT_TYPES.has(node.type)) return <CheckoutPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
+  if (B14_TYPES.has(node.type)) return <B14Form key={node.id} node={node as Element} {...common} context={b4.context} template={b4.template} onSplit={() => onCommand({ type: 'split-parts', nodeId: node.id })} />
+  if (CHECKOUT_TYPES.has(node.type)) return <CheckoutPartForm key={node.id} node={node as Element} {...common} context={b4.context} content={content} onCommand={onCommand} />
+  if (ORDER_TYPES.has(node.type)) return <OrderPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
   if (B17_TYPES.has(node.type)) return <B17Form key={node.id} node={node as Element} {...common} context={b4.context} enums={b4.enums} />
   if (B19_TYPES.has(node.type)) return <B19Form key={node.id} node={node as Element} {...common} context={b4.context} limits={b4.limits} />
   if (PRODUCT_TYPES.has(node.type)) return <ProductForm key={node.id} node={node as Element} {...common} context={b4.context} />

@@ -34,9 +34,10 @@ export function inlineFields(content: BuilderContent, id: string | null): TextEn
   return elementTextEntries(info.node)
 }
 
-/** The text Enter (or "Edit text") starts editing on the selected element: its first editable field. */
+/** The text Enter (or "Edit text") starts editing on the selected element: its first field with words (an empty one is not on the page). */
 export function firstInlineField(content: BuilderContent, id: string | null): string | null {
-  return inlineFields(content, id)[0]?.key ?? null
+  const bangla = (findNode(content, id)?.node as Element | undefined)?.translations?.bn as Record<string, string> | undefined
+  return inlineFields(content, id).find(({ key, value }) => (value || bangla?.[key] || '').trim() !== '')?.key ?? null
 }
 
 /* ------------------------------------------------------------------------------------------ */

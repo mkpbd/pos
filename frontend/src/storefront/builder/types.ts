@@ -5,6 +5,7 @@
  */
 
 import type { CheckoutExtraProps, CheckoutFieldProps, CheckoutFieldsPartProps, CheckoutNotesProps, CheckoutOptionsPartProps, CheckoutSubmitProps, CheckoutSummaryProps } from './templates/checkout-parts'
+import type { OrderAddressProps, OrderCardProps, OrderHeadingProps, OrderItemsProps, OrderTimelineProps, OrderTotalsProps } from './templates/order-parts'
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
 import type { CatalogImage, FaqGroup, MediaRef, PaymentMethodCode, ProductCard, ProductDetail, ShippingMethod, StoreSection, StorefrontMenu, ThemeColors } from '../types'
@@ -910,6 +911,16 @@ export type CheckoutPartElement =
   | ElementOf<'checkout_submit', CheckoutSubmitProps>
   | ElementOf<'checkout_field', CheckoutFieldProps>
 
+/** OP1: the order page's own parts (group `order`, only in `template:order`). Props: ./templates/order-parts.ts. */
+export type OrderPartElement =
+  | ElementOf<'order_heading', OrderHeadingProps>
+  | ElementOf<'order_payment', OrderCardProps>
+  | ElementOf<'order_items', OrderItemsProps>
+  | ElementOf<'order_totals', OrderTotalsProps>
+  | ElementOf<'order_address', OrderAddressProps>
+  | ElementOf<'order_delivery', OrderCardProps>
+  | ElementOf<'order_timeline', OrderTimelineProps>
+
 /* ----------------------------------------------------------------------------------------------
  * B22b: the product page's own blocks (group `product`, only in `product_layout*` documents —
  * context `product`). All props optional; defaults in the registry (PRODUCT_ELEMENT_TYPES).
@@ -969,6 +980,7 @@ export type Element =
   | B20Element
   | ProductPageElement
   | CheckoutPartElement
+  | OrderPartElement
 
 export type ElementType = Element['type']
 

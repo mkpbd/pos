@@ -50,7 +50,8 @@ class CheckoutDesignFields
         $errors = [];
         foreach (BuilderDocumentSchema::checkoutParts($content)['checkout_field'] ?? [] as ['id' => $id]) {
             $props = SubmitBuilderForm::liveElement($content, $id, 'checkout_field')['props'] ?? null;
-            if (! is_array($props)) {
+            // CB4: a label asks nothing.
+            if (! is_array($props) || $props['kind'] === 'label') {
                 continue;
             }
             $given = $props['kind'] === 'hidden' || $props['read_only'];

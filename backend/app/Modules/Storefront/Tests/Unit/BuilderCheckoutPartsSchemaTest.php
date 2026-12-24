@@ -2,6 +2,7 @@
 
 namespace App\Modules\Storefront\Tests\Unit;
 
+use App\Modules\Storefront\Application\Queries\CheckoutDesignFields;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use App\Modules\Storefront\Domain\Builder\InvalidBuilderDocument;
@@ -145,6 +146,25 @@ class BuilderCheckoutPartsSchemaTest extends TestCase
     /**
      * @param  array<string, mixed>  $props
      */
+    public function test_an_own_input_keeps_its_place_in_a_box_and_its_width(): void
+    {
+        $props = self::props('checkout_field', ['label' => 'Gift for', 'place' => 'email', 'width' => 'half', 'phone_width' => 'half']);
+        $this->assertSame(['email', 'half', 'half'], [$props['place'], $props['width'], $props['phone_width']]);
+        // A design made before: by itself, over the whole row.
+        $props = self::props('checkout_field', ['label' => 'Gift for']);
+        $this->assertSame(['', 'full', 'full'], [$props['place'], $props['width'], $props['phone_width']]);
+        $this->assertSame(['sections.0.columns.0.elements.0.props.place'], array_keys(self::errors([self::element('checkout_field', ['label' => 'Gift for', 'place' => 'summary'])])));
+    }
+
+    public function test_a_label_asks_nothing(): void
+    {
+        $props = self::props('checkout_field', ['kind' => 'label', 'label' => 'How do we reach you?', 'help' => 'We call once.', 'required' => true]);
+        $this->assertSame(['label', 'How do we reach you?', 'We call once.', false], [$props['kind'], $props['label'], $props['help'], $props['required']]);
+
+        $content = BuilderDocumentSchema::normalize(self::document([self::element('checkout_field', ['kind' => 'label', 'label' => 'Words'], 'e_words')]), 'template:checkout');
+        $this->assertSame([[], []], CheckoutDesignFields::check($content, true, ['e_words' => 'typed by hand']));
+    }
+
     #[DataProvider('badInputs')]
     public function test_an_own_input_that_cannot_work_is_refused(array $props, string $key): void
     {

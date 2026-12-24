@@ -19,7 +19,9 @@ import { isB19Type } from './elements/b19-types'
 import { B20ElementContent } from './elements/b20'
 import { isB20Type } from './elements/b20-types'
 import { ProductElementContent } from './elements/product'
+import { boxedFields } from './templates/checkout-parts'
 import { CheckoutPartContent } from './elements/checkout'
+import { OrderPartContent } from './elements/order'
 import { isProductElementType } from './elements/product-types'
 import { isB14Type } from './elements/b14-types'
 import { isB17Type } from './elements/b17-types'
@@ -39,7 +41,7 @@ import { backgroundFxOf } from './background-fx-model'
 import { SCROLL_GATE_ATTRIBUTE } from './scroll-css'
 import { useKenBurns, useScrollEffects, useScrollMotionOn } from './scroll-link'
 import { isWrappedSectionType, NODE_ID } from './registry'
-import { ColumnWidthCtx, DeviceOrderCtx, GlobalDocumentCtx, PageCtx, PhoneHeaderCtx, usePage } from './render-context'
+import { BoxedFieldsCtx, ColumnWidthCtx, DeviceOrderCtx, GlobalDocumentCtx, PageCtx, PhoneHeaderCtx, usePage, type BoxedField } from './render-context'
 import { DEVICE_ORDER_ROOT, orderedChildren } from './device-order'
 import { useViewportDevice } from './use-viewport-device'
 import { PreviewMark } from './preview-mark'
@@ -49,6 +51,7 @@ import { buttonAction, ENUMS, normalizeCardHover, normalizeWidth, oneOf, safeLin
 import { globalInfo, isUnavailableGlobalSection } from './global-sections'
 import { ImagePriorityCtx, priorityImageElement, useImagePriority } from './image-priority'
 import { isCheckoutPartType } from './templates/checkout-parts'
+import { isOrderPartType } from './templates/order-parts'
 import { usePageInsights } from '../insights/use-page-insights'
 import { trackingRefused } from '../insights/privacy'
 import { useAudienceShows } from './audience/audience-ctx'
@@ -187,10 +190,21 @@ function SectionNode({ section, sticky }: { section: RenderSection; sticky: bool
   )
 }
 
+const NO_BOXED: ReadonlyMap<string, readonly BoxedField[]> = new Map()
+const isBoxed = (boxed: typeof NO_BOXED, id: string) => [...boxed.values()].some((fields) => fields.some((field) => field.id === id))
+
+/** CB4: the page's own checkout inputs that stand in a checkout part's box, ready for that part to place. */
+function boxedNodes(sections: readonly RenderPageSection[]): typeof NO_BOXED {
+  const boxed = boxedFields<RenderElement>(sections as readonly { columns?: RenderColumn[] }[])
+  if (boxed.size === 0) return NO_BOXED
+  return new Map([...boxed].map(([part, fields]) => [part, fields.map((field) => ({ id: field.id, place: String((field.props as { place?: unknown }).place), node: <ElementNode key={field.id} element={field} nested={false} /> }))]))
+}
+
 function Columns({ columns, rowId, nested }: { columns: RenderColumn[]; rowId: string; nested: boolean }) {
   const { device, order } = useContext(DeviceOrderCtx)
   // RP: the widths that apply, phones included (stacked unless set; the header's phone layout keeps its row).
   const stack = !useContext(PhoneHeaderCtx)
+  const boxed = useContext(BoxedFieldsCtx)
   const list = Array.isArray(columns) ? columns.filter((column) => typeof column?.id === 'string' && NODE_ID.test(column.id)) : []
   return (
     <div className="b-row" data-b-row={rowId}>
@@ -198,9 +212,12 @@ function Columns({ columns, rowId, nested }: { columns: RenderColumn[]; rowId: s
         <ColumnWidthCtx.Provider key={column.id} value={shownWidths(column.width, stack)}>
           <div className="b-col" data-b={column.id}>
             {/* B12: the device's own element order (DOM order = visual order). */}
-            {orderedChildren(column.id, Array.isArray(column.elements) ? column.elements : [], order, device).map((element) => (
-              <ElementNode key={element.id} element={element} nested={nested} />
-            ))}
+            {orderedChildren(column.id, Array.isArray(column.elements) ? column.elements : [], order, device)
+              // CB4: an own checkout input with a place in a checkout part's box is drawn there.
+              .filter((element) => element.type !== 'checkout_field' || !isBoxed(boxed, element.id))
+              .map((element) => (
+                <ElementNode key={element.id} element={element} nested={nested} />
+              ))}
           </div>
         </ColumnWidthCtx.Provider>
       ))}
@@ -254,6 +271,8 @@ function ElementContent({ element }: { element: RenderElement }): ReactNode {
       if (isProductElementType(element.type)) return <ProductElementContent element={element} />
       // CB1: the checkout's own parts (the checkout's template).
       if (isCheckoutPartType(element.type)) return <CheckoutPartContent element={element} />
+      // OP1: the order page's own parts (the order template).
+      if (isOrderPartType(element.type)) return <OrderPartContent element={element} />
       // A type this build does not know yet (newer API): skip it rather than break the page.
       return null
   }
@@ -562,6 +581,7 @@ export function PageRenderer({
   const shownPage = samePage ? contextPage : page
   const context = useMemo(() => ({ page: shownPage, draft, placeholder }), [shownPage, draft, placeholder])
   const orderContext = useMemo(() => ({ device, order }), [device, order])
+  const boxed = useMemo(() => boxedNodes(sections), [sections])
   const targets = useMemo(() => motionTargets(sections), [sections])
   // B18: the canvas runs no entrances on its own; with "Preview motion" on its loops run.
   const motionMode = useMotionMode()
@@ -612,13 +632,15 @@ export function PageRenderer({
     <PageCtx.Provider value={context}>
       <DeviceOrderCtx value={orderContext}>
         <ImagePriorityCtx value={priorityImage}>
-          {kinds.size > 0 ? (
-            <LiveAudienceProvider kinds={kinds} device={device} timezone={typeof page.timezone === 'string' ? page.timezone : null} campaigns={page.audience_campaigns ?? null}>
-              {drawn}
-            </LiveAudienceProvider>
-          ) : (
-            drawn
-          )}
+          <BoxedFieldsCtx value={boxed}>
+            {kinds.size > 0 ? (
+              <LiveAudienceProvider kinds={kinds} device={device} timezone={typeof page.timezone === 'string' ? page.timezone : null} campaigns={page.audience_campaigns ?? null}>
+                {drawn}
+              </LiveAudienceProvider>
+            ) : (
+              drawn
+            )}
+          </BoxedFieldsCtx>
         </ImagePriorityCtx>
       </DeviceOrderCtx>
     </PageCtx.Provider>

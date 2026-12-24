@@ -15,6 +15,7 @@ import { customHtmlDenied, useCommands } from './commands'
 import { allowedIn, type ElementContext } from './document-kind'
 import type { Dragged } from './drop-targets'
 import { ElementIcon } from './element-icon'
+import { CHECKOUT_FIELD_KINDS, COMMON_FIELD_KINDS } from './inspector/checkout-model'
 import { useEaseUi } from './easy/ease-context'
 import { easyAddShows, easyShowAll } from './easy/ease-store'
 import { coreInsertRefusal } from './store-page-core'
@@ -23,16 +24,21 @@ import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { SectionTitle } from './panel-header'
 
 type TypeMeta = ElementsMetadata['types'][number]
+type FieldTile = (typeof CHECKOUT_FIELD_KINDS)[number]
 
-function CatalogueItem({ meta, disabledReason, onInserted }: { meta: TypeMeta; disabledReason?: string; onInserted?: () => void }) {
+/** `field`: CB4: an own checkout input of this kind (a tile of its own per kind). */
+function CatalogueItem({ meta, field, disabledReason, onInserted }: { meta: TypeMeta; field?: FieldTile; disabledReason?: string; onInserted?: () => void }) {
   const commands = useCommands()
   const t = useT()
-  const dragged: Dragged = { kind: 'new', type: meta.type }
+  const dragged: Dragged = { kind: 'new', type: meta.type, ...(field && { fieldKind: field.kind }) }
+  const key = field ? `${meta.type}-${field.kind}` : meta.type
+  const label = field?.label ?? meta.label
+  const FieldIcon = field?.icon
   const disabled = disabledReason !== undefined
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `add:${meta.type}`, data: { dragged }, disabled })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `add:${key}`, data: { dragged }, disabled })
   // Keyboard users add with Enter / Space (a click); dragging is for the pointer.
   const { onKeyDown: _keyboardDrag, ...pointerListeners } = listeners ?? {}
-  const hint = disabledReason ?? ELEMENT_HINTS[meta.type] ?? meta.label
+  const hint = disabledReason ?? field?.hint ?? ELEMENT_HINTS[meta.type] ?? label
   return (
     <li>
       <Tooltip>
@@ -43,18 +49,18 @@ function CatalogueItem({ meta, disabledReason, onInserted }: { meta: TypeMeta; d
             {...attributes}
             {...pointerListeners}
             aria-roledescription={t('builderEditor.add.roleDescription')}
-            aria-label={t('builderEditor.add.item', { label: meta.label })}
+            aria-label={t('builderEditor.add.item', { label })}
             aria-disabled={disabled || undefined}
-            data-testid={`add-${meta.type}`}
-            onClick={() => void commands.insert(meta.type).then((ok) => ok && onInserted?.())}
+            data-testid={`add-${key}`}
+            onClick={() => void commands.insert(meta.type, undefined, field?.kind).then((ok) => ok && onInserted?.())}
             className={cn(
               'flex w-full cursor-grab flex-col items-center gap-1.5 rounded-lg border bg-background p-2.5 text-center text-xs font-medium transition-colors outline-none hover:border-builder-accent/60 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing',
               isDragging && 'opacity-50',
               disabled && 'cursor-not-allowed opacity-50 hover:border-border hover:bg-background',
             )}
           >
-            <ElementIcon type={meta.type} className="size-5 text-muted-foreground" />
-            <span className="leading-tight">{meta.label}</span>
+            {FieldIcon ? <FieldIcon className="size-5 text-muted-foreground" aria-hidden /> : <ElementIcon type={meta.type} className="size-5 text-muted-foreground" />}
+            <span className="leading-tight">{label}</span>
           </button>
         </TooltipTrigger>
         <TooltipContent side="right">{hint}</TooltipContent>
@@ -83,17 +89,22 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
   const searching = query.trim() !== ''
   // Headers, footers and popups have short catalogues of their own already.
   const short = easy && !showAll && !searching && context !== 'header' && context !== 'footer' && context !== 'popup'
-  const { groups, more } = useMemo(() => {
+  const { groups, more, fieldMeta, fields } = useMemo(() => {
     const q = query.trim()
     // R17 (G25): the same words as the command box (Bangla names, everyday words), each query word somewhere in them.
     const found = (meta: (typeof registry.types)[number]) => matchScore(q, `${meta.label} ${ELEMENT_HINTS[meta.type] ?? ''} ${elementWords(meta.type)}`, false) > 0
-    const matches = registry.types.filter((meta) => allowedIn(meta, context, template) && (!q || found(meta)))
+    // CB4: the checkout's own input: a tile per kind, in a group of its own on top.
+    const fieldMeta = registry.types.find((meta) => meta.type === 'checkout_field' && allowedIn(meta, context, template))
+    const fields = !fieldMeta ? [] : !q || found(fieldMeta) ? COMMON_FIELD_KINDS : CHECKOUT_FIELD_KINDS.filter((field) => matchScore(q, `${field.label} ${field.hint}`, false) > 0)
+    const matches = registry.types.filter((meta) => meta !== fieldMeta && allowedIn(meta, context, template) && (!q || found(meta)))
     const shown = short ? matches.filter(easyAddShows) : matches
     // A group the editor doesn't know goes under Content rather than disappearing.
     const groupOf = (meta: TypeMeta) => ((GROUP_ORDER as string[]).includes(meta.group) ? meta.group : 'content')
     return {
       groups: GROUP_ORDER.map((group) => ({ group, items: shown.filter((meta) => groupOf(meta) === group) })).filter((entry) => entry.items.length > 0),
       more: matches.length - shown.length,
+      fieldMeta,
+      fields,
     }
   }, [query, registry.types, context, template, short])
   const toggleAll = (on: boolean) => {
@@ -109,7 +120,19 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
       </div>
       <p className="px-3 pb-2 text-xs text-muted-foreground">{t('builderEditor.add.help')}</p>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {groups.length === 0 && <EmptyState title={t('builderEditor.add.noMatch', { query })} />}
+        {groups.length === 0 && fields.length === 0 && <EmptyState title={t('builderEditor.add.noMatch', { query })} />}
+        {fieldMeta && fields.length > 0 && (
+          <section aria-labelledby="add-group-fields" className="mb-4">
+            <SectionTitle id="add-group-fields" className="mb-2">
+              {t('builderEditor.add.inputFields')}
+            </SectionTitle>
+            <ul className="grid grid-cols-2 gap-2">
+              {fields.map((field) => (
+                <CatalogueItem key={field.kind} meta={fieldMeta} field={field} onInserted={onInserted} disabledReason={coreInsertRefusal(content, fieldMeta.type, template) ?? undefined} />
+              ))}
+            </ul>
+          </section>
+        )}
         {groups.map(({ group, items }) => (
           <section key={group} aria-labelledby={`add-group-${group}`} className="mb-4">
             <SectionTitle id={`add-group-${group}`} className="mb-2">

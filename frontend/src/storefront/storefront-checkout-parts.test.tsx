@@ -146,6 +146,50 @@ describe('the checkout drawn from its own parts (CB1, CB2)', () => {
     expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeInTheDocument()
   })
 
+  it('draws own inputs and labels between the fields of a part’s box, wherever they stand on the page (CB4)', async () => {
+    const own = [
+      field('f_gift', { label: 'Gift for', place: 'name', width: 'half' }),
+      field('f_note', { kind: 'label', label: 'How do we reach you?', help: 'We call once.', place: 'contact_start', required: false }),
+      field('f_pay', { label: 'Payment number', place: 'payment' }),
+      field('f_gate', { label: 'Gate code', place: 'submit' }),
+      field('f_free', { label: 'By itself' }),
+    ]
+    const { places } = serve(design({ own }))
+    renderRoutes(storefrontRoutes, '/checkout')
+    const user = userEvent.setup()
+    const contact = await screen.findByTestId('builder-checkout-contact')
+    // In the box, in the design's places; the one without a place is not.
+    const words = contact.textContent ?? ''
+    expect(['How do we reach you?', 'Full name', 'Gift for', 'E-mail', 'Mobile number'].map((text) => words.indexOf(text))).toEqual([...['How do we reach you?', 'Full name', 'Gift for', 'E-mail', 'Mobile number'].map((text) => words.indexOf(text))].sort((a, b) => a - b))
+    expect(words).toContain('We call once.')
+    expect(words).not.toContain('By itself')
+    expect(within(contact).getByLabelText(/Gift for/).closest('[data-b]')).toHaveClass('sm:col-span-3')
+    expect(within(screen.getByTestId('builder-checkout-payment')).getByLabelText(/Payment number/)).toBeInTheDocument()
+    const submit = screen.getByTestId('builder-checkout-submit')
+    expect(within(submit).getByLabelText(/Gate code/).compareDocumentPosition(within(submit).getByRole('button', { name: /place order/i })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Each is drawn once.
+    expect(screen.getAllByLabelText(/Gift for/)).toHaveLength(1)
+
+    await fillForm(user)
+    await user.type(screen.getByLabelText(/Gift for/), 'Rina')
+    await user.type(screen.getByLabelText(/Gate code/), '12')
+    await user.click(screen.getByRole('button', { name: /place order/i }))
+    await waitFor(() => expect(places).toHaveLength(1))
+    // The label sends nothing.
+    expect(places[0]).toMatchObject({ checkout_design: { fields: { f_gift: 'Rina', f_gate: '12' } } })
+    expect((places[0]!.checkout_design as { fields: object }).fields).not.toHaveProperty('f_note')
+  })
+
+  it('keeps an own input of the address box when the address fields are not asked for (CB4)', async () => {
+    const page = design({ own: [field('f_floor', { label: 'Which floor?', place: 'district', required: true })] })
+    serve(page)
+    renderRoutes(storefrontRoutes, '/checkout')
+    const address = await screen.findByTestId('builder-checkout-address')
+    expect(within(address).getByLabelText('Which floor?')).toBeInTheDocument()
+    expect(address.textContent!.indexOf('Which floor?')).toBeGreaterThan(address.textContent!.indexOf('District'))
+    expect(address.textContent!.indexOf('Which floor?')).toBeLessThan(address.textContent!.indexOf('Street address'))
+  })
+
   it('asks for a left-out field the store requires', async () => {
     const fields = [{ id: 'postcode', width: 'half', phone_width: 'full', label: '', placeholder: '', help: '', hidden: true }, { id: 'division', width: 'half', phone_width: 'full', label: '', placeholder: '', help: '', hidden: true }]
     serve(design({ over: { checkout_address: { fields } } }), undefined, { checkout: { ...FIELDS_SETTINGS, division: 'required' } })

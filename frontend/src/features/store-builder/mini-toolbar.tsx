@@ -17,7 +17,15 @@ import { firstInlineField } from './inline-edit'
 import { QuickBar, type QuickTheme } from './quick-bar'
 import { QUICK_TEXT_TYPES, setNodeStyleValue } from './quick-style'
 import { BREAKPOINT } from './inspector/style-model'
+import { placePart, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
+import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
+import { elementName } from './builder-text'
+import { canStepOwnField } from './checkout-fields-edit'
 import { canMoveInDeviceOrder } from './device-order-edit'
+import { partFieldName } from './inspector/checkout-model'
+import { usePickedItem } from './inspector/item-reveal'
+import { orderEntryName } from './inspector/order-model'
+import { orderEntry, stepOrderEntry } from './order-parts-edit'
 import { moveLabels } from './group-ops'
 import { useGroupChecks } from './use-group-checks'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
@@ -66,6 +74,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   // B24c: "Show until…" opens a small panel under the bar (the menu's focus return is skipped for it).
   const [untilFor, setUntilFor] = useState<string | null>(null)
   const openingUntil = useRef(false)
+  const picked = usePickedItem(selection)
   if (!info) return null
   const id = info.node.id
   const label = nodeLabel(info.node, registry)
@@ -73,8 +82,16 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const name = nodeName(info.node, registry, globals)
   const ref = globalRefOf(info.node)
   const moves = moveLabels(content, device, [id])
-  const canUp = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0
-  const canDown = moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1
+  // CB4: an own input in a checkout box moves among the box's fields; a clicked standard field is what the bin removes.
+  const field = info.kind === 'element' && placePart(picked) === info.node.type ? (picked as CheckoutPartField['id']) : null
+  // OP1: a clicked card of the whole order summary, or a clicked line of an order card (moved in its card).
+  const card = info.node.type === 'order_summary' && isOrderPartType(picked) ? picked : null
+  const entry = info.kind === 'element' ? orderEntry(info.node as Element, picked) : null
+  const line = entry && !entry.fixed && !entry.hidden ? entry : null
+  const itemName = field ? partFieldName(field) : card ? elementName(card) : line ? orderEntryName(info.node.type as OrderPartType, line) : null
+  const canStepLine = (direction: -1 | 1) => (line ? stepOrderEntry(content, id, line.id, direction) !== content : null)
+  const canUp = canStepLine(-1) ?? canStepOwnField(content, id, -1) ?? (moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0)
+  const canDown = canStepLine(1) ?? canStepOwnField(content, id, 1) ?? (moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1)
   const shown = info.kind !== 'column' ? (info.node as Section | Element) : null
   // A column: add one after it or delete it (with everything in it) right from the bar.
   const columnRow = info.kind === 'column' && info.parentId ? ((findNode(content, info.parentId)?.node ?? null) as { id: string; columns: unknown[] } | null) : null
@@ -98,7 +115,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           <GripVerticalIcon aria-hidden />
         </button>
       )}
-      <span className="max-w-28 truncate px-1.5 text-xs font-medium whitespace-nowrap" title={name}>{name}</span>
+      <span className="max-w-28 truncate px-1.5 text-xs font-medium whitespace-nowrap" title={itemName ? t('builderEditor.checkout.itemOf', { part: label, field: itemName }) : name}>{itemName ?? name}</span>
       {onEditText && info.kind === 'element' && firstInlineField(content, id) !== null && (
         <ToolButton label={t('builderEditor.mini.editText')} onClick={() => onEditText(id)}>
           <TypeIcon aria-hidden />
@@ -134,16 +151,16 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
       )}
       {info.kind !== 'column' && (
         <>
-          <ToolButton label={moves.up} disabled={!canUp} onClick={() => commands.step(id, -1)}>
+          <ToolButton label={moves.up} disabled={!canUp} onClick={() => commands.stepPickedLine(-1) || commands.step(id, -1)}>
             <ArrowUpIcon aria-hidden />
           </ToolButton>
-          <ToolButton label={moves.down} disabled={!canDown} onClick={() => commands.step(id, 1)}>
+          <ToolButton label={moves.down} disabled={!canDown} onClick={() => commands.stepPickedLine(1) || commands.step(id, 1)}>
             <ArrowDownIcon aria-hidden />
           </ToolButton>
           <ToolButton label={t('builderEditor.layers.duplicate')} onClick={() => commands.duplicate(id)}>
             <CopyIcon aria-hidden />
           </ToolButton>
-          <ToolButton label={t('builderEditor.delete.delete')} onClick={() => commands.requestDelete(id)}>
+          <ToolButton label={itemName ? t('builderForms.cb.removeField', { name: itemName }) : t('builderEditor.delete.delete')} onClick={() => (itemName ? commands.removePickedField() : commands.requestDelete(id))}>
             <Trash2Icon aria-hidden />
           </ToolButton>
         </>

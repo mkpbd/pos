@@ -1,6 +1,8 @@
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import { BUILDER_LIMITS } from '@/storefront/builder/registry'
+import { CHECKOUT_BOX_PARTS, CHECKOUT_BOX_PLACES, type CheckoutBoxPlace, type CheckoutFieldKind } from '@/storefront/builder/templates/checkout-parts'
 import type { BuilderContent, Column, Element } from '@/storefront/builder/types'
+import { elementOfType, endPlace, fieldsInBox, type BoxTarget } from './checkout-fields-edit'
 import { GLOBAL_SECTION } from './global-sections'
 import { ancestors, canDropInto, findNode, type DropTarget } from './tree'
 
@@ -11,20 +13,23 @@ import { ancestors, canDropInto, findNode, type DropTarget } from './tree'
  * only ever dropped between sections. Coordinates are canvas-viewport CSS pixels.
  */
 
-/** B5: a template from the Templates tab drops like a section (between sections only). */
-export type Dragged = { kind: 'new'; type: string } | { kind: 'node'; id: string; type: string } | { kind: 'template'; id: string; type: 'section'; name: string }
+/** B5: a template from the Templates tab drops like a section (between sections only). CB4 `fieldKind`: what a new own checkout input asks for. */
+export type Dragged = { kind: 'new'; type: string; fieldKind?: CheckoutFieldKind } | { kind: 'node'; id: string; type: string } | { kind: 'template'; id: string; type: 'section'; name: string }
 
 /** `line`: a horizontal line (before / after an element); `vline`: a vertical one (beside a column); `box`: into an empty column. */
 export type DropIndicator = { kind: 'line' | 'vline' | 'box'; rect: Rect }
 
-export type DropResult = { target: DropTarget; indicator: DropIndicator }
+/** CB4: `checkout-box`: an own checkout input inside a checkout part's box. */
+export type DropResult = { target: DropTarget | BoxTarget; indicator: DropIndicator }
 
 export const SECTION_EDGE = 16
 
 const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
 
 /** B23a: the same drop place. */
-export function sameTarget(a: DropTarget, b: DropTarget): boolean {
+export function sameTarget(a: DropTarget | BoxTarget, b: DropTarget | BoxTarget): boolean {
+  if (a.kind === 'checkout-box') return b.kind === 'checkout-box' && a.place === b.place && a.before === b.before
+  if (b.kind === 'checkout-box') return false
   if (a.kind === 'column') return b.kind === 'column' && a.columnId === b.columnId && a.index === b.index
   if (a.kind === 'beside') return b.kind === 'beside' && a.rowId === b.rowId && a.index === b.index
   return b.kind === 'new-section' && a.index === b.index
@@ -143,8 +148,49 @@ function columnPlace(content: BuilderContent, rects: Record<string, Rect>, x: nu
   return { target: { kind: 'beside', rowId: row.id, index: row.columns.indexOf(over) + (after ? 1 : 0) }, indicator: { kind: 'vline', rect: { x: after ? rect.x + rect.w : rect.x, y: rect.y, w: 0, h: rect.h } } }
 }
 
-export function computeDropTarget(content: BuilderContent, rects: Record<string, Rect>, point: { x: number; y: number }, dragged: Dragged, width: number): DropResult | null {
+/** CB4: this close to a box's top or bottom edge an own input goes above or below the box, not into it. */
+const BOX_EDGE = 10
+
+/**
+ * CB4: an own input over a checkout part's box: between the standard fields and own inputs there
+ * (`items`: where the canvas drew them). Over the whole form, its parts' boxes count the same.
+ */
+function inCheckoutBox(content: BuilderContent, rects: Record<string, Rect>, items: Record<string, Record<string, Rect>>, x: number, y: number, dragged: Dragged): DropResult | null {
+  const whole = elementOfType(content, 'checkout_body')
+  for (const part of CHECKOUT_BOX_PARTS) {
+    const owner = whole?.id ?? elementOfType(content, part)?.id
+    if (!owner) continue
+    const box = whole ? items[owner]?.[part] : rects[owner]
+    if (!visible(box) || !contains({ ...box, y: box.y + BOX_EDGE, h: box.h - 2 * BOX_EDGE }, x, y)) continue
+    type Entry = { rect: Rect; place: CheckoutBoxPlace; own: string | null }
+    const standard = (CHECKOUT_BOX_PLACES[part] as readonly CheckoutBoxPlace[]).map((place) => ({ rect: items[owner]?.[place], place, own: null }))
+    const own = fieldsInBox(content, part).filter((field) => dragged.kind !== 'node' || field.id !== dragged.id).map((field) => ({ rect: rects[field.id], place: (field.props as { place: CheckoutBoxPlace }).place, own: field.id }))
+    const line = (a: Rect, b: Rect) => Math.abs(a.y + a.h / 2 - (b.y + b.h / 2)) < Math.min(a.h, b.h) / 2
+    const entries = [...standard, ...own].filter((entry): entry is Entry => visible(entry.rect)).sort((a, b) => (line(a.rect, b.rect) ? a.rect.x - b.rect.x : a.rect.y - b.rect.y))
+    const beside = (entry: Entry) => entries.some((other) => other !== entry && line(entry.rect, other.rect))
+    const at = entries.findIndex((entry) => y < entry.rect.y || (y <= entry.rect.y + entry.rect.h && (beside(entry) ? x < entry.rect.x + entry.rect.w / 2 : y < entry.rect.y + entry.rect.h / 2)))
+    const next = at === -1 ? undefined : entries[at]
+    const before = at === -1 ? entries.at(-1) : entries[at - 1]
+    const target = next?.own
+      ? { place: next.place, before: next.own }
+      : { place: before?.own || (before && next) ? before.place : next ? CHECKOUT_BOX_PLACES[part][0]! : endPlace(part), before: null }
+    const flat = (lineY: number): DropIndicator => ({ kind: 'line', rect: { x: box.x + 12, y: lineY, w: box.w - 24, h: 0 } })
+    const indicator: DropIndicator = next
+      ? beside(next) && before && line(before.rect, next.rect)
+        ? { kind: 'vline', rect: { x: next.rect.x - 4, y: next.rect.y, w: 0, h: next.rect.h } }
+        : flat(next.rect.y - 6)
+      : flat(before ? before.rect.y + before.rect.h + 6 : box.y + box.h - 12)
+    return { target: { kind: 'checkout-box', ...target }, indicator }
+  }
+  return null
+}
+
+export function computeDropTarget(content: BuilderContent, rects: Record<string, Rect>, point: { x: number; y: number }, dragged: Dragged, width: number, items: Record<string, Record<string, Rect>> = {}): DropResult | null {
   const { x, y } = point
+  if (dragged.type === 'checkout_field') {
+    const boxed = inCheckoutBox(content, rects, items, x, y, dragged)
+    if (boxed) return boxed
+  }
   if (dragged.type === 'section' || dragged.type === GLOBAL_SECTION) return betweenSections(content, rects, y, width)
   if (dragged.type === 'column') return dragged.kind === 'node' ? columnPlace(content, rects, x, y, dragged.id) : null
 

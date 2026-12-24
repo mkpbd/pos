@@ -4,6 +4,39 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the order / thank-you page, part by part (OP1)
+
+#### Added
+- **Click to edit**: on the editor canvas of an Order / thank you design, click the order summary, then click any card in it. The page opens into its parts: Thank-you heading, How to pay, Ordered products, Order total, Delivery address, Delivery and payment, Order progress and a normal "Continue shopping" button. The look is kept, one undo brings the summary back, and shoppers see nothing until you publish. "Edit each part separately" in the side panel does the same.
+- **Cards**: each can be moved, put in any column, sized, styled (box, colours, border, spacing, per device), deleted, and added again from **Order parts** in the Add panel.
+- **Lines inside a card**: reword, reorder, remove or put back each one (status, order date, courier, mobile number and so on), from the list, the mini toolbar or with Delete. Up to 10 **lines of text of your own** per card. The words can hold `{name}`, `{number}`, `{total}` and `{date}` of the shopper's own order.
+- Ordered products: pictures, choices, SKU and quantity on or off. Order total: own words for subtotal, tax, delivery fee and total. Order progress: dates, newest step first, own colour. Delivery address: own heading for pickup orders. Thank-you heading: own heading for a shopper who opens the order again later.
+- API: seven elements in `template:order` (`order_heading` … `order_timeline`), error code `ORDER_PARTS_MIXED`, elements metadata `enums` adds `order_parts`, `order_required_parts`, `order_part_fields`, `order_fixed_fields`, `order_aligns`.
+
+#### Fixed
+- The thank-you page no longer says "We have sent a confirmation to ." when the shopper gave no e-mail address (also on the standard page).
+- "Edit text" in the mini toolbar and the ⋯ menu shows only when the item has words of its own to edit on the page.
+
+#### Notes
+- **How to pay** can't be missing: publishing a design made of parts without it is refused, and an order that still has to be paid gets the standard page if its design does not show the payment details.
+- Products, amounts, payment and status always come from the shopper's own order. No database change; existing order page designs and the standard page keep their look. English and Bangla.
+
+### Page builder: checkout fields edited on the page (CB4)
+
+#### Added
+- **Click to edit**: on the editor canvas, click the checkout form, then click any field or card in it. The form opens into its parts and that field's settings open on the right. One undo puts the form back together.
+- **Input fields** in the Add panel of a checkout design, one tile each: short text, long text, drop-down, label text, choose one, tick box, choose several, number and date. They work on the whole form too (it opens into its parts first).
+- **Your own fields inside the cards**: click a tile, drag it between two fields of Contact details, Delivery address, Delivery method, Payment method or the order button's box, or use "Add a field" in the card's settings. Each has its own width on computers and phones, can be moved with the arrows or by dragging, and stays with its card when the card moves.
+- **Label text**: a heading or note between the fields that asks nothing.
+- **Remove and put back** a standard field from the fields list, the mini toolbar or with Delete: e-mail, division and postcode. Name, mobile number, district, area and street address show a lock, because no order can be placed without them; they can still be renamed, resized and moved.
+- API: `checkout_field` takes `place`, `width` and `phone_width`, and the kind `label`; elements metadata `enums` adds `checkout_field_places`.
+
+#### Changed
+- The Checkout parts tiles are no longer greyed out while the design holds the whole form: clicking one opens the form at that part.
+
+#### Notes
+- No database change. Saved designs look the same: an own input made before stands by itself. English and Bangla.
+
 ### Page builder: the checkout, part by part (CB1–CB3)
 
 #### Added

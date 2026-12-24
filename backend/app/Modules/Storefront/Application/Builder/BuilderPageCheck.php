@@ -157,7 +157,7 @@ class BuilderPageCheck
         // B14: a store page template needs its main part, shown.
         $template = $document->templateKey();
         if ($template !== null) {
-            // CB1: a checkout made of parts needs each of the required ones.
+            // CB1, OP1: a checkout or an order page made of parts needs each of the required ones.
             foreach (BuilderDocumentSchema::mainParts($tree, $template) as $core) {
                 $found = BuilderDocumentSchema::coreElements($tree, $template, $core);
                 $label = ElementRegistry::label($core);

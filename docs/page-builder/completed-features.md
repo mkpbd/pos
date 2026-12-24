@@ -1,5 +1,19 @@
 # Page builder — completed in this effort
 
+## OP1 — The order / thank-you page, part by part (2026-12-25)
+
+- A second click on the order summary opens it into seven parts and a button; each card can be moved, styled, deleted and added again.
+- Inside a card every line can be reworded, reordered, removed and put back, with up to 10 own lines of text. `{name}`, `{number}`, `{total}` and `{date}` show the shopper's own order.
+- "How to pay" is required to publish; an order that still has to be paid falls back to the standard page if the design has no payment details.
+- No database change; `order_summary` and the standard page still work as before. Rules: `ElementRegistry::ORDER`, `OrderElementProps`; storefront `orders/order-parts.tsx`; editor `order-parts-edit.ts`, `inspector/order-forms.tsx`.
+
+## CB4 — Checkout fields edited on the page (2026-12-24)
+
+- Click a field or card of the checkout form on the canvas to open its settings; the form opens into its parts by itself.
+- Input field tiles per kind (text, long text, drop-down, label, choices, number, date), added or dragged between the fields of a card.
+- Standard fields removed and put back; the ones every order needs are locked.
+- Details: [checkout-customization.md](checkout-customization.md).
+
 ## CB1–CB3 — The checkout, part by part (2026-12-24)
 
 - A checkout design can hold the checkout's parts as separate elements, set the order, width and words of the standard fields, and add own inputs whose answers are kept on the order. No database change. Details: [checkout-customization.md](checkout-customization.md).

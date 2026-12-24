@@ -1,6 +1,7 @@
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { currentI18n, translate } from '@/i18n/use-i18n'
-import { CHECKOUT_FIELDS_MAX, CHECKOUT_PART_TYPES, CHECKOUT_REQUIRED_PARTS, isCheckoutPartType, type CheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
+import { CHECKOUT_FIELDS_MAX, CHECKOUT_PART_TYPES, CHECKOUT_REQUIRED_PARTS } from '@/storefront/builder/templates/checkout-parts'
+import { ORDER_PART_TYPES, ORDER_REQUIRED_PARTS } from '@/storefront/builder/templates/order-parts'
 import type { BuilderContent, Element } from '@/storefront/builder/types'
 import { elementName } from './builder-text'
 
@@ -28,7 +29,7 @@ function coreName(type: string): string {
 
 export const coreElementOf = (template: StoreTemplateKey): string => TEMPLATE_CORE_ELEMENT[template]
 
-/** A main part's (CB1: a checkout part's) name in the admin's language, for the page check. */
+/** A main part's (CB1, OP1: a checkout or order part's) name in the admin's language, for the page check. */
 export const mainPartName = (type: string): string => (currentI18n().locale === 'en' ? (CORE_NAMES[type] ?? `“${elementName(type)}”`) : elementName(type))
 
 type Obj = Record<string, unknown>
@@ -106,12 +107,18 @@ export function conditionalElements(content: BuilderContent, needed: (element: E
 /** The ids of the elements of a type, in page order. */
 export const elementsOfType = (content: BuilderContent, type: string): string[] => elementsOfTypeWithState(content, type).map((e) => e.id)
 
-/** CB1: the types of checkout parts on the page (none: it holds the whole form, or nothing yet). */
-export const checkoutParts = (content: BuilderContent): CheckoutPartType[] => CHECKOUT_PART_TYPES.filter((type) => elementsOfType(content, type).length > 0)
+/** CB1, OP1: the store pages that can be made of parts instead of their one main part (the server's TEMPLATE_PARTS). */
+const TEMPLATE_PARTS: Partial<Record<StoreTemplateKey, { types: readonly string[]; required: readonly string[] }>> = {
+  checkout: { types: CHECKOUT_PART_TYPES, required: CHECKOUT_REQUIRED_PARTS },
+  order: { types: ORDER_PART_TYPES, required: ORDER_REQUIRED_PARTS },
+}
 
-/** What a store page can't go live without: its main part — or, for a checkout made of parts, each required one (the server's mainParts). */
+/** The types of the page's parts it holds (none: it holds its main part, or nothing yet). */
+export const partsOf = (content: BuilderContent, template: StoreTemplateKey): string[] => (TEMPLATE_PARTS[template]?.types ?? []).filter((type) => elementsOfType(content, type).length > 0)
+
+/** What a store page can't go live without: its main part — or, when made of parts, each required one (the server's mainParts). */
 export const mainPartsOf = (content: BuilderContent, template: StoreTemplateKey): readonly string[] =>
-  template === 'checkout' && checkoutParts(content).length > 0 ? CHECKOUT_REQUIRED_PARTS : [coreElementOf(template)]
+  partsOf(content, template).length > 0 ? TEMPLATE_PARTS[template]!.required : [coreElementOf(template)]
 
 /** B22b: why a second Buy block can't be added (English; shown text: `translate('builderEditor.core.buyTaken')`). */
 export const PRODUCT_BUY_TAKEN = 'This product page already has its Buy block. A page holds one — move the one you have instead.'
@@ -120,14 +127,16 @@ export const PRODUCT_BUY_TAKEN = 'This product page already has its Buy block. A
 export function coreInsertRefusal(content: BuilderContent, type: string, template: StoreTemplateKey | null): string | null {
   // B22b: a product page layout holds its Buy block once (only product layouts can hold one).
   if (type === 'product_buy') return elementsOfType(content, type).length > 0 ? translate('builderEditor.core.buyTaken') : null
-  if (template === 'checkout') {
-    // CB1: the whole form, or its parts — never both; each part once, and a few inputs of the store's own.
-    if (type === 'checkout_body' && checkoutParts(content).length > 0) return translate('builderEditor.core.partsThere')
-    if (isCheckoutPartType(type)) {
-      if (elementsOfType(content, 'checkout_body').length > 0) return translate('builderEditor.core.wholeThere')
+  const parts = template && TEMPLATE_PARTS[template]
+  if (parts) {
+    // CB1, OP1: the whole form (or order summary), or its parts — never both; each part once, and a few inputs of the store's own.
+    // CB4: adding a part or an own input while the whole is there takes it apart (commands.ts).
+    const order = template === 'order'
+    if (type === coreElementOf(template) && partsOf(content, template).length > 0) return translate(order ? 'builderEditor.order.partsThere' : 'builderEditor.core.partsThere')
+    if (parts.types.includes(type)) {
       const there = elementsOfType(content, type).length
       if (type === 'checkout_field') return there >= CHECKOUT_FIELDS_MAX ? translate('builderEditor.core.fieldsMax', { max: CHECKOUT_FIELDS_MAX }) : null
-      return there > 0 ? translate('builderEditor.core.partTaken', { name: elementName(type) }) : null
+      return there > 0 ? translate(order ? 'builderEditor.order.partTaken' : 'builderEditor.core.partTaken', { name: elementName(type) }) : null
     }
   }
   if (!template || coreElementOf(template) !== type) return null

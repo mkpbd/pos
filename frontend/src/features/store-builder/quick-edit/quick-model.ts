@@ -1,5 +1,6 @@
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import { CHECKOUT_PART_TYPES } from '@/storefront/builder/templates/checkout-parts'
+import { ORDER_PART_TYPES } from '@/storefront/builder/templates/order-parts'
 import type { BuilderContent, Column, DocumentSection, Element, Section } from '@/storefront/builder/types'
 import { nodeSummary } from '../commands'
 import { globalRefOf } from '../global-sections'
@@ -15,7 +16,7 @@ import { showOnOf, type ShowOn } from '../easy/show-on-model'
  */
 
 /** Elements whose content is more than texts and a picture: listed read-only ("edit on a computer"). */
-const COMPUTER_ONLY: ReadonlySet<string> = new Set(['custom_html', 'form', 'order_form', 'newsletter_form', 'contact_form', 'checkout_body', 'cart_body', ...CHECKOUT_PART_TYPES])
+const COMPUTER_ONLY: ReadonlySet<string> = new Set(['custom_html', 'form', 'order_form', 'newsletter_form', 'contact_form', 'checkout_body', 'cart_body', ...CHECKOUT_PART_TYPES, ...ORDER_PART_TYPES])
 /** Decoration with nothing to say: left out of the list. */
 const NOTHING_TO_EDIT = new Set(['spacer', 'divider'])
 

@@ -20,7 +20,7 @@ import { CodAdvanceNotice, ManualMethodNote } from '../payments/checkout-notes'
 import { isManualMethod } from '../payments/manual-methods'
 import type { Cart, CartCoupon, CheckoutCustomField, CheckoutEmailMode, CheckoutOptions, CheckoutPreview, CodAdvance, Customer, CustomerAddress, DeliveryArea, PickupPoint, ShippingMethod } from '../types'
 import { checkoutPhoneCode } from './api'
-import { CheckoutFieldsContext, CheckoutHeadingContext, CheckoutLookContext, CheckoutPartsContext, ownTexts, useErrorText, useFieldLabel, type AddressFields, type CheckoutFormApi, type GeoQuery, type PhoneCheck, type Recipient } from './checkout-context'
+import { CheckoutFieldsContext, CheckoutOwnFieldsContext, CheckoutHeadingContext, CheckoutLookContext, CheckoutPartsContext, ownTexts, useErrorText, useFieldLabel, type AddressFields, type CheckoutFormApi, type GeoQuery, type PhoneCheck, type Recipient } from './checkout-context'
 import { checkoutBoxClass, optionClass, optionGroupClass, PAYMENT_DESCRIPTIONS, paymentIcon } from './checkout-look'
 import { etaLabel, feeNote, goodsTotal, methodFee } from './delivery'
 import { placementProblem } from './placement-errors'
@@ -202,6 +202,7 @@ export function SectionTitle({ id, step, icon: Icon, own = false, children }: { 
  */
 function FieldGrid({ before, fields, after }: { before?: ReactNode; fields: Partial<Record<CheckoutPartField['id'], (own: { className?: string; field: CheckoutPartField | null }) => ReactNode>>; after?: ReactNode }) {
   const design = useContext(CheckoutFieldsContext)
+  const own = useContext(CheckoutOwnFieldsContext)
   if (!design) {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
@@ -213,24 +214,42 @@ function FieldGrid({ before, fields, after }: { before?: ReactNode; fields: Part
       </div>
     )
   }
+  // CB4: the store's own inputs between them (one after a field this part does not have: at the end).
+  const at = (place: string) => own.filter((input) => input.place === place).map((input) => input.node)
+  const starts = (place: string) => place.endsWith('_start')
+  const fieldIds = design.map((field) => field.id as string)
   return (
-    <div className="grid grid-cols-6 gap-4">
+    <OwnFieldGrid>
+      {own.filter((input) => starts(input.place)).map((input) => input.node)}
       {before && <div className="col-span-6 grid gap-4 sm:grid-cols-2">{before}</div>}
       {design.map((field) => {
         const draw = fields[field.id]
-        return draw ? (
-          <div key={field.id} className={cn('flex min-w-0 flex-col gap-4', PHONE_WIDTHS[field.phone_width], WIDTHS[field.width])} data-field={field.id}>
-            {draw({ field })}
-          </div>
-        ) : null
+        return (
+          <Fragment key={field.id}>
+            {draw && (
+              // The builder's canvas: a click on the field opens its card.
+              <div className={cn('flex min-w-0 flex-col gap-4', fieldWidthClass(field.width, field.phone_width))} data-builder-item={field.id}>
+                {draw({ field })}
+              </div>
+            )}
+            {at(field.id)}
+          </Fragment>
+        )
       })}
+      {own.filter((input) => !starts(input.place) && !fieldIds.includes(input.place)).map((input) => input.node)}
       {after && <div className="col-span-6">{after}</div>}
-    </div>
+    </OwnFieldGrid>
   )
+}
+
+/** The rows of a part's box: six columns, so halves and thirds fit (an input marked in a draft takes a whole row). */
+export function OwnFieldGrid({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-6 gap-4 [&>[data-node-state]]:col-span-6">{children}</div>
 }
 
 const WIDTHS: Record<CheckoutFieldWidth, string> = { full: 'sm:col-span-6', half: 'sm:col-span-3', third: 'sm:col-span-2', two_thirds: 'sm:col-span-4' }
 const PHONE_WIDTHS: Record<CheckoutFieldPhoneWidth, string> = { full: 'col-span-6', half: 'col-span-3' }
+export const fieldWidthClass = (width: CheckoutFieldWidth, phone: CheckoutFieldPhoneWidth) => cn(PHONE_WIDTHS[phone], WIDTHS[width])
 
 export function ContactSection({ step, form, emailMode, phoneCheck }: { step: number | null; form: CheckoutFormApi; emailMode: CheckoutEmailMode; phoneCheck: PhoneCheck | null }) {
   const sectionClass = useSectionClass()

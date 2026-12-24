@@ -4,23 +4,30 @@
  * rules are the storefront's (`checkoutPartPropProblems` in validate.ts).
  */
 
-import { ClockIcon, EyeOffIcon } from 'lucide-react'
+import { ClockIcon, EyeOffIcon, TagIcon } from 'lucide-react'
 import { translate } from '@/i18n/use-i18n'
 import {
+  CHECKOUT_BOX_PARTS,
+  CHECKOUT_BOX_PLACES,
   CHECKOUT_FIELD_DEFAULT_KINDS,
   CHECKOUT_FIELD_READ_ONLY_KINDS,
   CHECKOUT_PART_TEXT,
   CHECKOUT_PART_TYPES,
+  type CheckoutBoxPlace,
   type CheckoutButtonAlign,
   type CheckoutButtonSize,
   type CheckoutFieldKind,
   type CheckoutFieldPhoneWidth,
+  type CheckoutFieldPlace,
   type CheckoutFieldProps,
   type CheckoutFieldWidth,
   type CheckoutPartBox,
   type CheckoutPartField,
 } from '@/storefront/builder/templates/checkout-parts'
 import { B8B_LIMITS, checkoutPartPropProblems, type PropProblem } from '@/storefront/builder/validate'
+import type { BuilderContent } from '@/storefront/builder/types'
+import { elementName } from '../builder-text'
+import { elementOfType } from '../checkout-fields-edit'
 import { withLabels } from './b18-motion'
 import { FORM_FIELD_KINDS, isChoice } from './b8b-model'
 
@@ -58,9 +65,40 @@ export const CHECKOUT_FIELD_KINDS: { kind: CheckoutFieldKind; label: string; hin
       return translate('builderForms.cb.kindHint.hidden')
     },
   },
+  {
+    kind: 'label',
+    icon: TagIcon,
+    get label() {
+      return translate('builderForms.cb.kind.label')
+    },
+    get hint() {
+      return translate('builderForms.cb.kindHint.label')
+    },
+  },
 ]
 
-export const isChoiceKind = (kind: CheckoutFieldKind) => kind !== 'time' && kind !== 'hidden' && isChoice(kind)
+/** CB4: the kinds offered first (Add panel, a box's "Add a field"); the rest are in the field's own form. */
+export const COMMON_FIELD_KINDS = (['text', 'textarea', 'select', 'label', 'radio', 'checkbox', 'checkboxes', 'number', 'date'] as const).map((kind) => CHECKOUT_FIELD_KINDS.find((entry) => entry.kind === kind)!)
+
+/** CB4: the places an own input can have on this page, by name; '' first. */
+export function fieldPlaces(content: BuilderContent): { value: CheckoutFieldPlace; label: string }[] {
+  const boxes = CHECKOUT_BOX_PARTS.filter((part) => elementOfType(content, part)).flatMap((part): { value: CheckoutFieldPlace; label: string }[] => {
+    const name = elementName(part)
+    const places: readonly CheckoutBoxPlace[] = CHECKOUT_BOX_PLACES[part]
+    if (places.length === 1) return [{ value: places[0]!, label: translate('builderForms.cb.place.in', { part: name }) }]
+    return places.map((place) => ({
+      value: place,
+      label: place.endsWith('_start')
+        ? translate('builderForms.cb.place.start', { part: name })
+        : place.endsWith('_end')
+          ? translate('builderForms.cb.place.end', { part: name })
+          : translate('builderForms.cb.place.after', { part: name, field: partFieldName(place as CheckoutPartField['id']) }),
+    }))
+  })
+  return [{ value: '', label: translate('builderForms.cb.place.own') }, ...boxes]
+}
+
+export const isChoiceKind = (kind: CheckoutFieldKind) => kind !== 'time' && kind !== 'hidden' && kind !== 'label' && isChoice(kind)
 export const hasExample = (kind: CheckoutFieldKind) => ['text', 'email', 'phone', 'textarea', 'number', 'select'].includes(kind)
 export const hasDefault = (kind: CheckoutFieldKind) => CHECKOUT_FIELD_DEFAULT_KINDS.includes(kind)
 export const canBeReadOnly = (kind: CheckoutFieldKind) => CHECKOUT_FIELD_READ_ONLY_KINDS.includes(kind)
@@ -75,7 +113,7 @@ export function withFieldKind(props: CheckoutFieldProps, kind: CheckoutFieldKind
     ...props,
     kind,
     placeholder: hasExample(kind) ? props.placeholder : '',
-    required: kind !== 'hidden' && props.required,
+    required: kind !== 'hidden' && kind !== 'label' && props.required,
     options,
     min: kind === 'number' ? props.min : null,
     max: kind === 'number' ? props.max : null,

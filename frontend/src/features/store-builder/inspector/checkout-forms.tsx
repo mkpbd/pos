@@ -5,25 +5,33 @@
  * asks for and how it is priced and placed stays the store's. Rules: ./checkout-model.ts.
  */
 
-import { EyeOffIcon, RectangleHorizontalIcon } from 'lucide-react'
+import { EyeOffIcon, LockIcon, PlusIcon, RectangleHorizontalIcon, Trash2Icon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useT } from '@/i18n/use-i18n'
-import { CHECKOUT_OPTIONAL_FIELDS, CHECKOUT_PART_TEXT, type CheckoutExtraProps, type CheckoutFieldProps, type CheckoutFieldsPartProps, type CheckoutNotesProps, type CheckoutOptionsPartProps, type CheckoutPartField, type CheckoutSubmitProps, type CheckoutSummaryProps } from '@/storefront/builder/templates/checkout-parts'
-import type { Element, FormFieldOption } from '@/storefront/builder/types'
+import { CHECKOUT_OPTIONAL_FIELDS, CHECKOUT_PART_TEXT, type CheckoutBoxPart, type CheckoutExtraProps, type CheckoutFieldProps, type CheckoutFieldsPartProps, type CheckoutNotesProps, type CheckoutOptionsPartProps, type CheckoutPartField, type CheckoutSubmitProps, type CheckoutSummaryProps } from '@/storefront/builder/templates/checkout-parts'
+import type { BuilderContent, Element, FormFieldOption } from '@/storefront/builder/types'
 import { B8B_LIMITS } from '@/storefront/builder/validate'
+import { boxOf, endPlace, fieldsInBox } from '../checkout-fields-edit'
+import { coreInsertRefusal } from '../store-page-core'
 import { CheckoutFieldsSettings } from './b14-forms'
 import { CHECKOUT_INPUT_STYLES, CHECKOUT_LABEL_STYLES, CHECKOUT_OPTION_STYLES } from './b14-model'
 import type { ItemListChange } from './b6-model'
 import { KindPicker, OptionalNumber } from './b8b-forms'
-import { BUTTON_ALIGNS, BUTTON_SIZES, canBeReadOnly, CHECKOUT_FIELD_KINDS, FIELD_PHONE_WIDTHS, FIELD_WIDTHS, hasDefault, hasExample, isChoiceKind, PART_BOXES, partFieldName, withFieldKind } from './checkout-model'
+import { BUTTON_ALIGNS, BUTTON_SIZES, canBeReadOnly, CHECKOUT_FIELD_KINDS, COMMON_FIELD_KINDS, FIELD_PHONE_WIDTHS, FIELD_WIDTHS, fieldPlaces, hasDefault, hasExample, isChoiceKind, PART_BOXES, partFieldName, withFieldKind } from './checkout-model'
 import { Bangla, ItemBangla, Note, type BanglaField } from './form-kit'
 import { itemErrors, patch, setList, type AnyElement, type ElementFormProps } from './form-model'
 import { FormGroup, FormGroups } from './inspector-group'
-import { ItemList } from './item-list'
+import { ItemAction, ItemList } from './item-list'
+import { useItemReveal } from './item-reveal'
 import { OwnAccentField } from './own-accent-field'
 import { ChoiceField, ManageLink, TextField, ToggleField } from './pickers'
+import type { InspectorCommand } from './types'
 
 type PartNode<P> = AnyElement & { props: P & Record<string, unknown> }
-type PartFormProps<P> = ElementFormProps<PartNode<P>>
+/** CB4 `content`, `onCommand`: the page and the editor's commands, for the own inputs in a part's box. */
+type PageProps = { content?: BuilderContent; onCommand?: (command: InspectorCommand) => void }
+type PartFormProps<P> = ElementFormProps<PartNode<P>> & PageProps
 
 const T = CHECKOUT_PART_TEXT
 
@@ -63,11 +71,70 @@ function useTitleBangla(title: string): BanglaField[] {
   return [{ name: 'title', label: t('builderForms.cb.title'), base: title }]
 }
 
+/** CB4: the store's own inputs in this part's box — open, remove, add. */
+function BoxFields({ node, content, onCommand }: { node: { type: string } } & PageProps) {
+  const t = useT()
+  if (!content || !onCommand) return null
+  const part = node.type as CheckoutBoxPart
+  const fields = fieldsInBox(content, part)
+  const full = coreInsertRefusal(content, 'checkout_field', 'checkout')
+  return (
+    <section aria-label={t('builderForms.cb.inBox.fields')} className="flex flex-col gap-2" data-testid="box-fields">
+      <h3 className="text-sm font-medium">{t('builderForms.cb.inBox.fields')}</h3>
+      {fields.length === 0 && <p className="text-sm text-muted-foreground">{t('builderForms.cb.inBox.none')}</p>}
+      {fields.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {fields.map((field) => {
+            const { kind, label } = field.props as unknown as CheckoutFieldProps
+            const Icon = CHECKOUT_FIELD_KINDS.find((entry) => entry.kind === kind)?.icon ?? RectangleHorizontalIcon
+            return (
+              <li key={field.id} className="flex items-center gap-1 rounded-md border bg-background p-1">
+                <button type="button" onClick={() => onCommand({ type: 'select', nodeId: field.id })} className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-sm outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50">
+                  <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{label}</span>
+                </button>
+                <ItemAction label={t('builderForms.cb.removeField', { name: label })} onClick={() => onCommand({ type: 'delete-element', nodeId: field.id })}><Trash2Icon /></ItemAction>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline" size="sm" className="self-start" disabled={full !== null} title={full ?? undefined}>
+            <PlusIcon data-icon="inline-start" /> {t('builderForms.cb.inBox.add')}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-max max-w-72">
+          {COMMON_FIELD_KINDS.map(({ kind, label, icon: Icon }) => (
+            <DropdownMenuItem key={kind} onSelect={() => onCommand({ type: 'add-checkout-field', place: endPlace(part), fieldKind: kind })}>
+              <Icon aria-hidden /> {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </section>
+  )
+}
+
 /** Contact details and Delivery address: their standard fields in the store's order, width and words. */
 function FieldsPartForm(props: PartFormProps<CheckoutFieldsPartProps>) {
   const t = useT()
-  const { node, onChange, errors } = props
+  const { node, onChange, errors, onCommand } = props
   const p = node.props
+  // CB4: a click on a field of the canvas opens its card.
+  const reveal = useItemReveal(node.id)
+  /** Remove, put back, or why it stays (the editor's command says so in words). */
+  const action = (field: CheckoutPartField) => {
+    const name = partFieldName(field.id)
+    const optional = CHECKOUT_OPTIONAL_FIELDS.includes(field.id)
+    const label = !optional ? t('builderForms.cb.neededField', { name }) : t(field.hidden ? 'builderForms.cb.putBackField' : 'builderForms.cb.removeField', { name })
+    return (
+      <ItemAction label={label} onClick={() => onCommand?.({ type: 'set-checkout-field', nodeId: node.id, field: field.id, hidden: !field.hidden })}>
+        {!optional ? <LockIcon /> : field.hidden ? <PlusIcon /> : <Trash2Icon />}
+      </ItemAction>
+    )
+  }
   return (
     <FormGroups>
       <FormGroup part="content" errors={errors} errorKeys={HEADING_KEYS}>
@@ -77,6 +144,8 @@ function FieldsPartForm(props: PartFormProps<CheckoutFieldsPartProps>) {
         <Note>{t('builderForms.cb.fieldsNote')}</Note>
         <ItemList<CheckoutPartField>
           fixed
+          action={onCommand && action}
+          reveal={reveal}
           label={t('builderForms.cb.fields')}
           noun={t('builderForms.noun.field')}
           items={p.fields}
@@ -96,7 +165,7 @@ function FieldsPartForm(props: PartFormProps<CheckoutFieldsPartProps>) {
                 {CHECKOUT_OPTIONAL_FIELDS.includes(field.id) && <ToggleField label={t('builderForms.cb.leaveOut')} hint={t('builderForms.cb.leaveOutHint')} checked={field.hidden} onChange={(hidden) => update({ hidden })} />}
                 <ChoiceField label={t('builderForms.cb.widthLabel')} value={field.width} options={FIELD_WIDTHS} error={e.width} onChange={(width) => update({ width })} />
                 <ChoiceField label={t('builderForms.cb.phoneWidthLabel')} value={field.phone_width} options={FIELD_PHONE_WIDTHS} error={e.phone_width} onChange={(phone_width) => update({ phone_width })} />
-                <TextField label={t('builderForms.cb.label')} hint={t('builderForms.cb.labelHint')} value={field.label} max={T.part_field.label} error={e.label} onChange={(label) => update({ label }, 'label')} />
+                <TextField label={t('builderForms.cb.label')} hint={t('builderForms.cb.labelHint')} value={field.label} placeholder={partFieldName(field.id)} max={T.part_field.label} error={e.label} onChange={(label) => update({ label }, 'label')} />
                 <TextField label={t('builderForms.b8b.placeholder.example')} hint={t('builderForms.b8b.placeholder.hint')} value={field.placeholder} max={T.part_field.placeholder} error={e.placeholder} onChange={(placeholder) => update({ placeholder }, 'placeholder')} />
                 <TextField label={t('builderForms.b8b.help')} hint={t('builderForms.b8b.help.hint')} value={field.help} max={T.part_field.help} error={e.help} onChange={(help) => update({ help }, 'help')} />
                 <ItemBangla
@@ -113,6 +182,7 @@ function FieldsPartForm(props: PartFormProps<CheckoutFieldsPartProps>) {
             )
           }}
         </ItemList>
+        <BoxFields {...props} />
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={INPUT_KEYS}>
         <InputFields {...props} />
@@ -147,6 +217,7 @@ function OptionsPartForm(props: PartFormProps<CheckoutOptionsPartProps>) {
         />
         <Note>{t('builderForms.b14.checkout.choicesNote')}</Note>
         <ManageLink to={delivery ? '/storefront/shipping' : '/storefront/payments'}>{t(delivery ? 'builderForms.b17.delivery.manage' : 'builderForms.b17.payment.manage')}</ManageLink>
+        <BoxFields {...props} />
       </FormGroup>
       <Bangla {...props} fields={useTitleBangla(p.title)} />
     </FormGroups>
@@ -207,6 +278,7 @@ function SubmitPartForm(props: PartFormProps<CheckoutSubmitProps>) {
         <OwnAccentField label={t('builderForms.cb.buttonColour')} hint={t('builderForms.cb.themeColour')} colorLabel={t('builderForms.cb.colour')} value={p.button_color} error={errors.button_color} onChange={(button_color) => patch(node, onChange, { button_color }, 'button_color')} />
         <OwnAccentField label={t('builderForms.cb.buttonTextColour')} hint={t('builderForms.cb.themeColour')} colorLabel={t('builderForms.cb.colour')} value={p.button_text_color} error={errors.button_text_color} initial="#ffffff" onChange={(button_text_color) => patch(node, onChange, { button_text_color }, 'button_text_color')} />
         <ChoiceField label={t('builderForms.cb.boxLabel')} hint={t('builderForms.cb.boxHint')} value={p.box} options={PART_BOXES} error={errors.box} onChange={(box) => patch(node, onChange, { box })} />
+        <BoxFields {...props} />
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={['show_trust', 'trust_text', 'mobile_bar']}>
         <ToggleField label={t('builderForms.b14.checkout.mobileBar')} hint={t('builderForms.b14.checkout.mobileBarHint')} checked={p.mobile_bar} onChange={(mobile_bar) => patch(node, onChange, { mobile_bar })} />
@@ -229,7 +301,10 @@ function OwnFieldForm(props: PartFormProps<CheckoutFieldProps>) {
   const t = useT()
   const { node, onChange, errors } = props
   const p = node.props
-  const filledIn = p.kind !== 'hidden' && !p.read_only
+  const words = p.kind === 'label'
+  const filledIn = p.kind !== 'hidden' && !words && !p.read_only
+  const { content, onCommand } = props
+  const boxed = content !== undefined && boxOf(content, node.id) !== null
   const set = (values: Partial<CheckoutFieldProps>, key?: string) => patch(node, onChange, values, key)
   const setOptions = (options: FormFieldOption[], change?: ItemListChange) => {
     // The choice it starts with is gone: nothing is chosen at the start.
@@ -240,10 +315,10 @@ function OwnFieldForm(props: PartFormProps<CheckoutFieldProps>) {
   }
   return (
     <FormGroups>
-      <FormGroup part="content" errors={errors} errorKeys={['kind', 'label', 'placeholder', 'help', 'required', 'options']}>
-        <Note>{t('builderForms.cb.ownNote')}</Note>
+      <FormGroup part="content" errors={errors} errorKeys={['kind', 'label', 'placeholder', 'help', 'required', 'options', 'place', 'width', 'phone_width']}>
+        {!words && <Note>{t('builderForms.cb.ownNote')}</Note>}
         <KindPicker kinds={CHECKOUT_FIELD_KINDS} value={p.kind} onChange={(kind) => set(withFieldKind(p, kind))} />
-        <TextField label={t('builderForms.b8b.question')} hint={t('builderForms.cb.ownLabelHint')} value={p.label} max={T.field.label} error={errors.label} onChange={(label) => set({ label }, 'label')} />
+        <TextField label={t(words ? 'builderForms.cb.words' : 'builderForms.b8b.question')} hint={words ? undefined : t('builderForms.cb.ownLabelHint')} value={p.label} max={T.field.label} error={errors.label} onChange={(label) => set({ label }, 'label')} />
         {filledIn && <ToggleField label={p.kind === 'checkbox' ? t('builderForms.b8b.required.ticked') : t('builderForms.b8b.required.filled')} checked={p.required} onChange={(required) => set({ required })} />}
         {hasExample(p.kind) && !p.read_only && (
           <TextField label={p.kind === 'select' ? t('builderForms.b8b.placeholder.select') : t('builderForms.b8b.placeholder.example')} hint={t('builderForms.b8b.placeholder.hint')} value={p.placeholder} max={T.field.placeholder} error={errors.placeholder} onChange={(placeholder) => set({ placeholder }, 'placeholder')} />
@@ -269,6 +344,22 @@ function OwnFieldForm(props: PartFormProps<CheckoutFieldProps>) {
               </>
             )}
           </ItemList>
+        )}
+        {content && onCommand && (
+          <ChoiceField
+            label={t('builderForms.cb.placeLabel')}
+            hint={t('builderForms.cb.placeHint')}
+            value={(boxed ? p.place : '') || OWN_PLACE}
+            options={fieldPlaces(content).map((place) => ({ value: place.value || OWN_PLACE, label: place.label }))}
+            error={errors.place}
+            onChange={(place) => onCommand({ type: 'place-checkout-field', nodeId: node.id, place: place === OWN_PLACE ? '' : (place as CheckoutFieldProps['place']) })}
+          />
+        )}
+        {boxed && (
+          <>
+            <ChoiceField label={t('builderForms.cb.widthLabel')} value={p.width} options={FIELD_WIDTHS} error={errors.width} onChange={(width) => set({ width })} />
+            <ChoiceField label={t('builderForms.cb.phoneWidthLabel')} value={p.phone_width} options={FIELD_PHONE_WIDTHS} error={errors.phone_width} onChange={(phone_width) => set({ phone_width })} />
+          </>
         )}
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={['default_value', 'read_only', 'searchable', 'min', 'max', 'min_length', 'max_length', ...INPUT_KEYS]}>
@@ -306,13 +397,13 @@ function OwnFieldForm(props: PartFormProps<CheckoutFieldProps>) {
             <OptionalNumber label={t('builderForms.cb.maxLength')} integer hint={t('builderForms.cb.maxLengthHint', { max: p.kind === 'text' ? 255 : 2000 })} value={p.max_length} error={errors.max_length} onChange={(max_length) => set({ max_length })} />
           </div>
         )}
-        {p.kind !== 'hidden' && <InputFields {...props} />}
+        {p.kind !== 'hidden' && !words && <InputFields {...props} />}
         <Note>{t('builderForms.cb.ownBoxNote')}</Note>
       </FormGroup>
       <Bangla
         {...props}
         fields={[
-          { name: 'label', label: t('builderForms.b8b.question'), base: p.label },
+          { name: 'label', label: t(words ? 'builderForms.cb.words' : 'builderForms.b8b.question'), base: p.label },
           ...(hasExample(p.kind) ? [{ name: 'placeholder', label: t('builderForms.b8b.placeholder.example'), base: p.placeholder }] : []),
           { name: 'help', label: t('builderForms.b8b.help'), base: p.help },
         ]}
@@ -323,9 +414,11 @@ function OwnFieldForm(props: PartFormProps<CheckoutFieldProps>) {
 
 /** No starting choice (a select needs a value for it). */
 const NONE = '__none'
+/** By itself, not in a part's box (as above). */
+const OWN_PLACE = '__own'
 
 /** The form of a checkout part or own input, or null for other types. */
-export function CheckoutPartForm(props: ElementFormProps<Element>) {
+export function CheckoutPartForm(props: ElementFormProps<Element> & PageProps) {
   const pass = <P,>() => props as unknown as PartFormProps<P>
   switch (props.node.type as string) {
     case 'checkout_contact':

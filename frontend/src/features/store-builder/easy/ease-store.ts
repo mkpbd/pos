@@ -118,8 +118,8 @@ const EASY_ELEMENTS: ReadonlySet<string> = new Set([
 /** B24c: "Show all elements" in Easy mode lasts for the session (module memory, like the inspector groups). */
 export const easyShowAll = { on: false }
 
-/** Whether Easy mode's Add panel shows a type by default on a page: the everyday list, and every product page block and checkout part (a product page layout, a checkout needs them all). */
+/** Whether Easy mode's Add panel shows a type by default on a page: the everyday list, and every product page block, checkout part and order page part (those pages need them all). */
 export function easyAddShows(meta: { type: string; group: string }): boolean {
-  return EASY_ELEMENTS.has(meta.type) || meta.group === 'product' || meta.group === 'checkout'
+  return EASY_ELEMENTS.has(meta.type) || meta.group === 'product' || meta.group === 'checkout' || meta.group === 'order'
 }
 

@@ -8,7 +8,7 @@ import { FieldNamesInsideContext, Spinner, TextField, fieldNameClass, inputClass
 import { loginPathFor } from '../account/safe-next'
 import { useStorefront } from '../api'
 import { useTemplateQuery } from '../builder/api'
-import { checkoutDesignOf } from '../builder/templates/checkout-parts'
+import { checkoutDesignOf, type CheckoutPartField } from '../builder/templates/checkout-parts'
 import { storeContext } from '../builder/templates/context'
 import { templateHasElement, useTemplateEnabled } from '../builder/templates/enabled'
 import type { StorePageRuntime } from '../builder/templates/runtime'
@@ -306,6 +306,12 @@ function SampleForm({ layout, preview, payments }: { layout: CheckoutLayout; pre
   const notesName = label('notes', t('checkout.notes.label'))
   let steps = 0
   const step = () => ++steps
+  // CB4: a click on a field or part here is told to the editor (`data-builder-item`), which opens it as an element of its own.
+  const field = (name: CheckoutPartField['id'], input: ReactNode, wide = false) => (
+    <div className={cn('min-w-0', wide && 'sm:col-span-2')} data-builder-item={name}>
+      {input}
+    </div>
+  )
   const option = (group: 'delivery' | 'payment', value: string, checked: boolean, Icon: LucideIcon, title: ReactNode, text: ReactNode) => (
     <label key={value} className={optionClass(look[group])}>
       <input type="radio" name={`${id}-${group}`} value={value} defaultChecked={checked} className="mt-1 size-4 shrink-0 accent-sf-accent" />
@@ -317,35 +323,35 @@ function SampleForm({ layout, preview, payments }: { layout: CheckoutLayout; pre
     </label>
   )
   return (
-    <section className={cn(pageClass(layout), checkoutRootClass(look))} style={checkoutRootStyle(look)} data-testid="checkout-sample">
+    <section className={cn(pageClass(layout), checkoutRootClass(look), 'b-picks [&_:is(input,select,textarea,button)]:pointer-events-none')} style={checkoutRootStyle(look)} data-testid="checkout-sample">
       <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-2 text-sm">
         {t('content.builder.template.sampleCheckout')}
       </p>
       <div className={cn('mt-6 grid items-start gap-6', layout.summary === 'left' ? 'lg:grid-cols-[24rem_1fr]' : 'lg:grid-cols-[1fr_24rem]')}>
-        <OrderSummaryPanel sticky={layout.sticky} preview={preview} error={null} updating={false} deliveryPending={false} currency={preview.currency} coupon={null} sample onRetry={noop} />
+        <div className="contents" data-builder-item="checkout_summary">
+          <OrderSummaryPanel sticky={layout.sticky} preview={preview} error={null} updating={false} deliveryPending={false} currency={preview.currency} coupon={null} sample onRetry={noop} />
+        </div>
         <form noValidate aria-label={t('checkout.page.formLabel')} onSubmit={(event) => event.preventDefault()} className={cn('flex min-w-0 flex-col gap-6', layout.summary === 'right' && 'lg:order-first')}>
           <fieldset disabled className="contents">
-            <section className={sectionClass} data-testid="sample-contact">
+            <section className={sectionClass} data-testid="sample-contact" data-builder-item="checkout_contact">
               <SectionTitle step={step()}>{t('checkout.contact.heading')}</SectionTitle>
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField label={label('name', t('checkout.contact.fullName'))} className="sm:col-span-2" />
-                {email !== 'hidden' && (
-                  <TextField label={email === 'optional' ? label('email', t('checkout.contact.emailOptional'), true) : label('email', t('checkout.contact.email'))} type="email" />
-                )}
-                <TextField label={label('phone', t('checkout.contact.mobile'))} type="tel" placeholder={t('checkout.phonePlaceholder')} />
+                {field('name', <TextField label={label('name', t('checkout.contact.fullName'))} />, true)}
+                {email !== 'hidden' && field('email', <TextField label={email === 'optional' ? label('email', t('checkout.contact.emailOptional'), true) : label('email', t('checkout.contact.email'))} type="email" />)}
+                {field('phone', <TextField label={label('phone', t('checkout.contact.mobile'))} type="tel" placeholder={t('checkout.phonePlaceholder')} />)}
               </div>
             </section>
-            <section className={sectionClass} data-testid="sample-address">
+            <section className={sectionClass} data-testid="sample-address" data-builder-item="checkout_address">
               <SectionTitle step={step()}>{t('checkout.address.heading')}</SectionTitle>
               <div className="grid gap-4 sm:grid-cols-2">
-                {division !== 'hidden' && <TextField label={label('division', t(division === 'required' ? 'checkout.address.division' : 'checkout.address.divisionOptional'), division !== 'required')} />}
-                <TextField label={label('district', t('checkout.address.district'))} />
-                <TextField label={label('area', t('checkout.address.area'))} />
-                {postcode !== 'hidden' && <TextField label={label('postcode', t('checkout.address.postcode'), true)} inputMode="numeric" />}
-                <TextField label={label('address_line', t('checkout.address.street'))} placeholder={t('checkout.address.streetPlaceholder')} className="sm:col-span-2" />
+                {division !== 'hidden' && field('division', <TextField label={label('division', t(division === 'required' ? 'checkout.address.division' : 'checkout.address.divisionOptional'), division !== 'required')} />)}
+                {field('district', <TextField label={label('district', t('checkout.address.district'))} />)}
+                {field('area', <TextField label={label('area', t('checkout.address.area'))} />)}
+                {postcode !== 'hidden' && field('postcode', <TextField label={label('postcode', t('checkout.address.postcode'), true)} inputMode="numeric" />)}
+                {field('address_line', <TextField label={label('address_line', t('checkout.address.street'))} placeholder={t('checkout.address.streetPlaceholder')} />, true)}
               </div>
             </section>
-            <section className={sectionClass}>
+            <section className={sectionClass} data-builder-item="checkout_delivery">
               <SectionTitle step={step()} icon={TruckIcon}>
                 {t('checkout.delivery.heading')}
               </SectionTitle>
@@ -365,7 +371,7 @@ function SampleForm({ layout, preview, payments }: { layout: CheckoutLayout; pre
                 )}
               </div>
             </section>
-            <section className={sectionClass}>
+            <section className={sectionClass} data-builder-item="checkout_payment">
               <SectionTitle step={step()}>{t('checkout.payment.heading')}</SectionTitle>
               <div className={optionGroupClass(look.payment)} style={look.accent} data-look={look.payment} data-testid="sample-payment">
                 {payments.map(({ code, name }) =>
@@ -374,7 +380,7 @@ function SampleForm({ layout, preview, payments }: { layout: CheckoutLayout; pre
               </div>
             </section>
             {customFields.length > 0 && (
-              <section className={sectionClass} data-testid="sample-custom-fields">
+              <section className={sectionClass} data-testid="sample-custom-fields" data-builder-item="checkout_extra">
                 <SectionTitle step={step()}>{t('checkout.extra.heading')}</SectionTitle>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {customFields.map((field) => {
@@ -395,7 +401,7 @@ function SampleForm({ layout, preview, payments }: { layout: CheckoutLayout; pre
               </section>
             )}
             {notesShown && (
-              <section className={sectionClass}>
+              <section className={sectionClass} data-builder-item="checkout_notes">
                 <SectionTitle step={step()}>{t('checkout.notes.heading')}</SectionTitle>
                 {layout.parts.notesOpen ? (
                   <div className="flex flex-col gap-1.5" data-testid="sample-notes">
@@ -412,7 +418,7 @@ function SampleForm({ layout, preview, payments }: { layout: CheckoutLayout; pre
                 )}
               </section>
             )}
-            <div className={cn('gap-3', checkoutBoxClass(look))}>
+            <div className={cn('gap-3', checkoutBoxClass(look))} data-builder-item="checkout_submit">
               <button type="submit" className={cn(primaryButtonClass, 'w-full')}>
                 <LockIcon aria-hidden className="size-4" />
                 {t('checkout.page.placeOrder')}

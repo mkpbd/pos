@@ -191,6 +191,9 @@ export const content = {
   'content.builder.checkout.noExtra': 'Your store’s own checkout fields (Settings → Checkout) show here. There are none yet.',
   'content.builder.checkout.notesOff': 'The order note is switched off in Settings → Checkout, so shoppers do not see this part.',
   'content.builder.checkout.hiddenField': 'Hidden field — shoppers do not see it. {label}: {value}',
+  // OP1: the order page's parts on the editor canvas.
+  'content.builder.order.samplePay': 'Your payment details show here, only on orders that still have to be paid.',
+  'content.builder.order.empty': 'This sample order has nothing to show here.',
   'content.motion.pause': 'Pause animations',
   'content.motion.play': 'Play animations',
   // B19 scroll stories.

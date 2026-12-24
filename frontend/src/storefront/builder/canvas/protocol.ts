@@ -67,6 +67,8 @@ export type ParentMessage =
       media: Record<string, BuilderMedia>
       selection: string | null
       hover: string | null
+      /** CB4 (additive): the field clicked inside the selected checkout item (`data-builder-item`), outlined. */
+      picked?: string
       /** Nodes with server problems (outlined red). */
       errors: string[]
       device: Device
@@ -199,6 +201,8 @@ export type CanvasMessage =
        * sit over an item's picture, never over words. Absent on an older canvas: never over the item.
        */
       words?: Record<string, Rect>
+      /** CB4 (additive): the standard fields inside a checkout part, by node id then field id, so an own input can be dropped between them. */
+      items?: Record<string, Record<string, Rect>>
       scrollY: number
       height: number
       viewport: { w: number; h: number }

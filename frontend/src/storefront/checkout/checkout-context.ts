@@ -1,5 +1,6 @@
 import { createContext, useContext, type RefObject } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
+import type { BoxedField } from '../builder/render-context'
 import type { CheckoutDesign, CheckoutPartField } from '../builder/templates/checkout-parts'
 import type { SummaryPosition } from '../builder/templates/types'
 import { useLocale } from '../i18n/locale'
@@ -30,6 +31,8 @@ export const CheckoutLabelsContext = createContext<CheckoutFieldLabels>({})
 export const CheckoutHeadingContext = createContext<{ title: string; showTitle: boolean }>({ title: '', showTitle: true })
 /** CB2: the standard fields of the part around, in the design's order; null = as the standard page has them. */
 export const CheckoutFieldsContext = createContext<CheckoutPartField[] | null>(null)
+/** CB4: the own inputs to draw between those fields. */
+export const CheckoutOwnFieldsContext = createContext<readonly BoxedField[]>([])
 
 /** CB2: a field's example and help — the design's, else the standard ones. */
 export const ownTexts = (field: CheckoutPartField | null, standard: { placeholder?: string; help?: string } = {}) => ({

@@ -8,7 +8,7 @@ import type { FormField, FormSubmitValue } from '../builder/types'
  */
 
 /** An own input as a field of the form builder (its checks and starting values are the same). */
-const asFormField = (field: CheckoutOwnField): FormField => ({ ...field, kind: field.kind === 'time' || field.kind === 'hidden' ? 'text' : field.kind, reply_to: false })
+const asFormField = (field: CheckoutOwnField): FormField => ({ ...field, kind: field.kind === 'time' || field.kind === 'hidden' || field.kind === 'label' ? 'text' : field.kind, reply_to: false })
 
 /** The inputs shoppers fill in: the server takes the others' values from the design. */
 const askedFor = (fields: readonly CheckoutOwnField[]) => fields.filter((field) => field.kind !== 'hidden' && !field.read_only)

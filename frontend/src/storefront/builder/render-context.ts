@@ -70,3 +70,6 @@ export function isMarkState(value: unknown): value is MarkState {
   return typeof value === 'string' && Object.hasOwn(MARK_LABELS, value)
 }
 
+/** CB4: the own checkout inputs drawn inside a checkout part's box, by part type; `place`: where in it. */
+export const BoxedFieldsCtx = createContext<ReadonlyMap<string, readonly BoxedField[]>>(new Map())
+export type BoxedField = { id: string; place: string; node: ReactNode }

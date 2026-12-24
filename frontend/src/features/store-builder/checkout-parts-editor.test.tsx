@@ -88,8 +88,9 @@ describe('what a checkout design may hold (CB1)', () => {
 
   it('holds the whole form or its parts, each once, and a few own inputs', () => {
     const whole = content(node('checkout_body'))
-    expect(coreInsertRefusal(whole, 'checkout_contact', 'checkout')).toMatch(/Edit each part separately/)
-    expect(coreInsertRefusal(whole, 'checkout_field', 'checkout')).toMatch(/Edit each part separately/)
+    // CB4: adding a part or an own input opens the form into its parts (commands.ts).
+    expect(coreInsertRefusal(whole, 'checkout_contact', 'checkout')).toBeNull()
+    expect(coreInsertRefusal(whole, 'checkout_field', 'checkout')).toBeNull()
     const made = content(...parts())
     expect(coreInsertRefusal(made, 'checkout_body', 'checkout')).toMatch(/made of parts already/)
     expect(coreInsertRefusal(made, 'checkout_contact', 'checkout')).toMatch(/already has “Contact details”/)
@@ -152,16 +153,16 @@ describe('the parts’ forms', () => {
   it('offers to take the whole form apart', async () => {
     const { user, onCommand } = setup(node('checkout_body', {}, 'e_body'))
     await user.click(screen.getByRole('button', { name: 'Edit each part separately' }))
-    expect(onCommand).toHaveBeenCalledWith({ type: 'split-checkout', nodeId: 'e_body' })
+    expect(onCommand).toHaveBeenCalledWith({ type: 'split-parts', nodeId: 'e_body' })
   })
 
-  it('changes a standard field’s words, width and place, never adding or removing one', async () => {
+  it('changes a standard field’s words, width and place; its list stays the same fields', async () => {
     const { user, choose, last } = setup(node('checkout_contact'))
     await user.type(screen.getByRole('textbox', { name: 'Heading' }), 'You')
     expect(last().title).toBe('You')
     const list = screen.getByText('E-mail').closest('li') as HTMLElement
-    expect(screen.queryByRole('button', { name: /^Add/ })).toBeNull()
-    expect(within(list).queryByRole('button', { name: /Remove|Duplicate/ })).toBeNull()
+    expect(within(screen.getByTestId('item-list-fields')).queryByRole('button', { name: /^Add/ })).toBeNull()
+    expect(within(list).queryByRole('button', { name: /Duplicate/ })).toBeNull()
     await user.click(within(list).getByRole('button', { name: /E-mail/, expanded: false }))
     await user.click(screen.getByRole('switch', { name: 'Leave this field out' }))
     await choose('Width', 'Whole row')
@@ -188,9 +189,33 @@ describe('the parts’ forms', () => {
     expect(last().default_value).toBe('winter')
   })
 
+  it('removes a field, puts it back and says which ones every order needs (CB4)', async () => {
+    const { user, onCommand } = setup(node('checkout_contact'))
+    await user.click(await screen.findByRole('button', { name: 'Remove E-mail' }))
+    expect(onCommand).toHaveBeenLastCalledWith({ type: 'set-checkout-field', nodeId: 'e_checkout_contact', field: 'email', hidden: true })
+    expect(screen.getByRole('button', { name: /Full name can’t be removed/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Full name' })).toBeNull()
+  })
+
+  it('adds a field of a kind to a part’s box (CB4)', async () => {
+    const { user, onCommand } = setup(node('checkout_payment'))
+    await user.click(within(await screen.findByTestId('box-fields')).getByRole('button', { name: 'Add a field' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Drop-down list' }))
+    expect(onCommand).toHaveBeenLastCalledWith({ type: 'add-checkout-field', place: 'payment', fieldKind: 'select' })
+  })
+
+  it('a label is only words: no question settings (CB4)', async () => {
+    setup(node('checkout_field', withFieldKind({ ...node('checkout_field').props, required: true } as never, 'label') as never))
+    expect(await screen.findByLabelText('Text')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Must be filled in' })).toBeNull()
+    expect(withFieldKind({ ...node('checkout_field').props, required: true } as never, 'label')).toMatchObject({ kind: 'label', required: false })
+  })
+
   it('says what is wrong with an own input', () => {
     const messages = (props: Record<string, unknown>) => validateNode(node('checkout_field', props)).map((error) => error.message)
     expect(messages({ label: 'Gift' })).toEqual([])
+    expect(messages({ label: 'Gift', place: 'email', width: 'half' })).toEqual([])
+    expect(messages({ label: 'Gift', place: 'summary' })).toEqual(['Choose one of the options.'])
     expect(messages({ label: '' })).toEqual(['Enter the question.'])
     expect(messages({ label: 'A', kind: 'number', min: 5, max: 2 })).toEqual(['The largest number must not be below the smallest.'])
     expect(messages({ label: 'A', min_length: 9, max_length: 3 })).toEqual(['The fewest characters must not be above the most.'])

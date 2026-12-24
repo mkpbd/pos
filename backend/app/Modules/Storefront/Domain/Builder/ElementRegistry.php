@@ -122,8 +122,19 @@ final class ElementRegistry
 
     public const CHECKOUT_FIELD_PHONE_WIDTHS = ['full', 'half'];
 
-    /** CB3: what the store's own input asks for: the form builder's kinds, a time and a value sent unseen. No files, no passwords. */
-    public const CHECKOUT_FIELD_KINDS = [...self::FORM_FIELD_KINDS, 'time', 'hidden'];
+    /**
+     * CB4: where an own checkout input stands: by itself (''), or inside a checkout part's box, at
+     * its start or end or after one of its standard fields. A part is on a page once, so the place
+     * says whose box it is.
+     */
+    public const CHECKOUT_FIELD_PLACES = [
+        '', 'contact_start', 'name', 'email', 'phone', 'contact_end',
+        'address_start', 'division', 'district', 'area', 'postcode', 'address_line', 'address_end',
+        'delivery', 'payment', 'submit',
+    ];
+
+    /** CB3: what the store's own input asks for: the form builder's kinds, a time and a value sent unseen; CB4: `label`, words between the inputs that ask nothing. No files, no passwords. */
+    public const CHECKOUT_FIELD_KINDS = [...self::FORM_FIELD_KINDS, 'time', 'hidden', 'label'];
 
     /** CB3: the kinds that may start with a value. */
     public const CHECKOUT_FIELD_DEFAULT_KINDS = ['text', 'textarea', 'number', 'select', 'radio', 'hidden'];
@@ -132,6 +143,40 @@ final class ElementRegistry
 
     /** CB3: the most inputs of its own one checkout design holds. */
     public const CHECKOUT_FIELDS_MAX = 20;
+
+    /**
+     * OP1: the order page's own parts (group `order`, the order template only), each one block of
+     * the standard order page, instead of the whole of it in one piece (`order_summary`). A design
+     * holds one or the other (BuilderDocumentSchema::mainParts).
+     */
+    public const ORDER = ['order_heading', 'order_payment', 'order_items', 'order_totals', 'order_address', 'order_delivery', 'order_timeline'];
+
+    /** OP1: without it a shopper who still has to pay could not; a design made of parts needs it. It draws nothing for the other orders. */
+    public const ORDER_REQUIRED = ['order_payment'];
+
+    /** OP1: what each part shows, in its starting order (its `fields`; other ids are lines of the store's own). */
+    public const ORDER_PART_FIELDS = [
+        'order_heading' => ['placed', 'title', 'text', 'status', 'date', 'call', 'account'],
+        'order_payment' => ['pay'],
+        'order_items' => ['items'],
+        'order_totals' => ['totals'],
+        'order_address' => ['name', 'address_line', 'area', 'division', 'phone'],
+        'order_delivery' => ['method', 'courier', 'payment', 'contact'],
+        'order_timeline' => ['steps'],
+    ];
+
+    /** OP1: all their part is for: they can't be left out of it (the part can be deleted). */
+    public const ORDER_FIXED_FIELDS = ['pay', 'items', 'totals', 'steps'];
+
+    /** OP1: the most lines of text of its own one part holds. */
+    public const ORDER_LINES_MAX = 10;
+
+    public const ORDER_ALIGNS = ['left', 'center'];
+
+    /** CB1, OP1: the store page templates that can be made of parts instead of their one main part. */
+    public const TEMPLATE_PARTS = ['checkout' => self::CHECKOUT, 'order' => self::ORDER];
+
+    public const TEMPLATE_REQUIRED_PARTS = ['checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED];
 
     public const PRODUCT_GALLERY_THUMBNAILS = ['bottom', 'left', 'none'];
 
@@ -543,6 +588,14 @@ final class ElementRegistry
         'checkout_contact.fields' => [0, 3],
         'checkout_address.fields' => [0, 5],
         'checkout_field.options' => [2, 20],
+        // OP1: the standard entries (one missing is added) and ORDER_LINES_MAX lines of the store's own.
+        'order_heading.fields' => [0, 17],
+        'order_payment.fields' => [0, 11],
+        'order_items.fields' => [0, 11],
+        'order_totals.fields' => [0, 11],
+        'order_address.fields' => [0, 15],
+        'order_delivery.fields' => [0, 14],
+        'order_timeline.fields' => [0, 11],
         // B19 (`horizontal_gallery.product_ids` is a list of product ids, no item ids).
         'scroll_story.steps' => [2, 6],
         'horizontal_gallery.items' => [2, 12],
@@ -661,6 +714,14 @@ final class ElementRegistry
         'checkout_contact' => ['fields' => ['label' => 60, 'placeholder' => 80, 'help' => 160]],
         'checkout_address' => ['fields' => ['label' => 60, 'placeholder' => 80, 'help' => 160]],
         'checkout_field' => ['options' => ['label' => 80]],
+        // OP1: an entry's own words, or a line of the store's own.
+        'order_heading' => ['fields' => ['label' => 300]],
+        'order_payment' => ['fields' => ['label' => 300]],
+        'order_items' => ['fields' => ['label' => 300]],
+        'order_totals' => ['fields' => ['label' => 300]],
+        'order_address' => ['fields' => ['label' => 300]],
+        'order_delivery' => ['fields' => ['label' => 300]],
+        'order_timeline' => ['fields' => ['label' => 300]],
     ];
 
     /**
@@ -854,6 +915,14 @@ final class ElementRegistry
         'checkout_submit' => ['label' => 60, 'trust_text' => 160],
         // CB3 (options: LIST_TRANSLATABLE).
         'checkout_field' => ['label' => 80, 'placeholder' => 80, 'help' => 160],
+        // OP1: the order parts' own headings and words ('' = the standard ones).
+        'order_heading' => ['later_title' => 120],
+        'order_payment' => ['title' => 80],
+        'order_items' => ['title' => 80],
+        'order_totals' => ['title' => 80, 'subtotal_label' => 40, 'tax_label' => 40, 'delivery_label' => 40, 'total_label' => 40],
+        'order_address' => ['title' => 80, 'pickup_title' => 80],
+        'order_delivery' => ['title' => 80],
+        'order_timeline' => ['title' => 80],
         // B20: an icon's accessible name and an illustration's description ('' = decorative).
         'animated_icon' => ['label' => 80],
         'illustration' => ['alt' => 200],
@@ -941,7 +1010,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER];
     }
 
     public static function exists(mixed $type): bool
@@ -957,7 +1026,7 @@ final class ElementRegistry
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
             || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
-            || in_array($type, self::CHECKOUT, true)
+            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -998,8 +1067,8 @@ final class ElementRegistry
         if (in_array($type, self::PRODUCT, true)) {
             return ['product'];
         }
-        // CB1: the checkout's parts only in store page templates (and there only the checkout's).
-        if (in_array($type, self::CHECKOUT, true)) {
+        // CB1, OP1: the checkout's and the order page's parts only in store page templates (and there only their own).
+        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true)) {
             return ['template'];
         }
         $contexts = match ($type) {
@@ -1045,6 +1114,9 @@ final class ElementRegistry
         }
         if (in_array($type, self::CHECKOUT, true)) {
             return 'checkout';
+        }
+        if (in_array($type, self::ORDER, true)) {
+            return 'order';
         }
 
         return match ($type) {
@@ -1150,6 +1222,14 @@ final class ElementRegistry
             'checkout_summary' => 'Checkout summary',
             'checkout_submit' => 'Place order button',
             'checkout_field' => 'Input field',
+            // OP1.
+            'order_heading' => 'Thank-you heading',
+            'order_payment' => 'How to pay',
+            'order_items' => 'Ordered products',
+            'order_totals' => 'Order total',
+            'order_address' => 'Delivery address',
+            'order_delivery' => 'Delivery and payment',
+            'order_timeline' => 'Order progress',
             'scroll_story' => 'Scroll story',
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
@@ -1764,6 +1844,23 @@ final class ElementRegistry
                 'options' => [], 'min' => null, 'max' => null, 'max_length' => null, 'min_length' => null,
                 'searchable' => false, 'default_value' => '', 'read_only' => false,
                 'input_style' => 'outlined', 'label_style' => 'above',
+                'place' => '', 'width' => 'full', 'phone_width' => 'full',
+            ],
+            // OP1: the order page's parts.
+            'order_heading' => ['align' => 'left', 'later_title' => '', 'box' => 'none', 'fields' => self::orderPartFields($type)],
+            'order_payment', 'order_delivery' => ['title' => '', 'show_title' => true, 'box' => 'filled', 'fields' => self::orderPartFields($type)],
+            'order_items' => [
+                'title' => '', 'show_title' => true, 'box' => 'filled',
+                'show_image' => true, 'show_variant' => true, 'show_sku' => true, 'show_quantity' => true, 'fields' => self::orderPartFields($type),
+            ],
+            'order_totals' => [
+                'title' => '', 'show_title' => true, 'box' => 'filled',
+                'subtotal_label' => '', 'tax_label' => '', 'delivery_label' => '', 'total_label' => '', 'fields' => self::orderPartFields($type),
+            ],
+            'order_address' => ['title' => '', 'show_title' => true, 'box' => 'filled', 'pickup_title' => '', 'fields' => self::orderPartFields($type)],
+            'order_timeline' => [
+                'title' => '', 'show_title' => true, 'box' => 'filled',
+                'show_dates' => true, 'newest_first' => false, 'accent_color' => null, 'fields' => self::orderPartFields($type),
             ],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
@@ -1822,6 +1919,16 @@ final class ElementRegistry
         }
 
         return $fields;
+    }
+
+    /**
+     * OP1: what an order part shows as a new design has it.
+     *
+     * @return list<array{id: string, label: string, hidden: bool}>
+     */
+    public static function orderPartFields(string $type): array
+    {
+        return array_map(fn (string $id) => ['id' => $id, 'label' => '', 'hidden' => false], self::ORDER_PART_FIELDS[$type]);
     }
 
     /**
@@ -2108,6 +2215,13 @@ final class ElementRegistry
                 'checkout_field_phone_widths' => self::CHECKOUT_FIELD_PHONE_WIDTHS,
                 'checkout_optional_fields' => self::CHECKOUT_OPTIONAL_FIELDS,
                 'checkout_field_kinds' => self::CHECKOUT_FIELD_KINDS,
+                'checkout_field_places' => self::CHECKOUT_FIELD_PLACES,
+                // OP1.
+                'order_parts' => self::ORDER,
+                'order_required_parts' => self::ORDER_REQUIRED,
+                'order_part_fields' => self::ORDER_PART_FIELDS,
+                'order_fixed_fields' => self::ORDER_FIXED_FIELDS,
+                'order_aligns' => self::ORDER_ALIGNS,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,
