@@ -20,6 +20,8 @@ export const content = {
   'content.builder.canvas.product': 'Product details (filled in for each product)',
   'content.builder.canvas.productWith': 'Product page, previewed with “{name}”',
   'content.builder.canvas.empty': 'This page is empty. Drag an element from the Add panel onto this area, or click one to add it.',
+  'content.builder.canvas.chooseImage': 'Choose a picture',
+  'content.builder.canvas.emptyColumn': 'Drag an element here, or click one in Add',
   'content.builder.canvas.phoneHeader': 'Phones (narrower than 768 px) show this compact header: logo, search, cart and a menu button. Set anything for Phone — hide a part, a column width, the order or a style — to lay it out yourself.',
   'content.builder.canvas.phoneHeaderOwn': 'Phones (narrower than 768 px) show this header with its Phone settings: menus as a menu button, the search as an icon.',
   'content.builder.canvas.editHeader': 'Edit header',

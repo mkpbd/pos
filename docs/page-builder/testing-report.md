@@ -528,3 +528,16 @@ No product code changed in round 9. The first probes pressed Delete without answ
 | `builder-right-click.mjs` | passes |
 | Full vitest | 4727 passed, 4 skipped |
 | `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |
+
+## R24 (empty boxes say what to do, G32 and G33)
+
+| Check | Result |
+|---|---|
+| `canvas-r24.test.tsx`: an Image with no picture shows "Choose a picture" (one whose picture is missing stays a plain box); a click on it posts `click` and `image-replace`, a click elsewhere in the box only `click`; the empty-column CSS carries the words, in Bangla too; the draft preview keeps an empty `aria-hidden` box and the storefront leaves the image out | 3 new tests pass; with the old `canvas-app.tsx` / `page-renderer.tsx` the first two fail |
+| `editor-r24.test.tsx`: `image-replace` on an image with no picture opens "Choose a picture"; on one with a picture, "Replace picture" | 2 new tests pass; with the old `editor.tsx` the first fails |
+| Browser probe (`r24a`): Add → Image shows the hint; clicking it opens the picker; a click on the box corner does not; an empty column's `::before` reads "Drag an element here, or click one in Add" | as expected; screenshots `r24a-1-image`, `r24a-3-column` |
+| `builder-smoke.mjs`: `image-from-media-library` clicks the hint (picker "Choose a picture", Esc); new step `empty-column-hint` (Inner row, `::before` text, Ctrl+Z) | 35 / 35 ok |
+| Same with the old `canvas-app.tsx`, restored afterwards | fails `image-from-media-library` and `empty-column-hint` |
+| `builder-right-click.mjs` | passes |
+| Full vitest | 4732 passed, 4 skipped |
+| `npm run typecheck` · `npm run lint` · `npm run build` | 0 · 0 errors · 0 |

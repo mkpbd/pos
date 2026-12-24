@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { ImageIcon } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { BootstrapContext, storefrontKeys } from '../../api'
@@ -134,6 +135,23 @@ ${SMALL_TAP_CSS}
 const PRODUCT_TYPES = new Set(['product_grid', 'product_carousel', 'product_tabs', 'hot_deals', 'category_strip', 'brand_strip', 'blog_posts'])
 
 /** A grey shape of the element's type while its data loads. */
+/** R24: what an empty Image says on the canvas; a click on it opens the picture picker (`image-replace`). */
+function ChooseImageHint() {
+  const t = useT()
+  return (
+    <span data-b-choose-image="" data-testid="canvas-choose-image" className="inline-flex cursor-pointer items-center gap-2 rounded bg-white/90 px-3 py-1.5 text-sm text-neutral-600 shadow">
+      <ImageIcon className="size-4" aria-hidden />
+      {t('content.builder.canvas.chooseImage')}
+    </span>
+  )
+}
+
+/** R24: the words in an empty column (editor CSS; `content` takes a quoted CSS string). */
+function emptyColumnCss(text: string): string {
+  const quoted = `"${text.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ')}"`
+  return `.b-col:empty::before{content:${quoted};display:flex;align-items:center;justify-content:center;min-height:72px;padding:0 12px;text-align:center;font:14px/1.4 system-ui,sans-serif;color:#64748b;pointer-events:none}`
+}
+
 function Skeleton({ element }: { element: RenderElement }) {
   const bar = 'rounded bg-neutral-200'
   let body: ReactNode
@@ -715,6 +733,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         // B19: the story step / gallery item clicked inside the node.
         const item = itemAt(event.target, id)
         post({ type: 'click', id, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey, ...(item ? { item } : {}) })
+        // R24: "Choose a picture" in an empty Image opens the picker, as a double-click does.
+        if (id && (event.target as Element).closest?.('[data-b-choose-image]')) post({ type: 'image-replace', id, target: 'image' })
       }
     }
     // PB3: a right-click on a node opens the editor's actions menu for it (the browser's own menu
@@ -831,7 +851,10 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     [frame?.product, themeDraft, initial],
   )
   const samples = useMemo(() => surroundingSamples(surroundings, productSample), [surroundings, productSample])
-  const placeholder = useCallback((element: RenderElement) => (pending.has(element.id) ? <Skeleton element={element} /> : null), [pending])
+  const placeholder = useCallback(
+    (element: RenderElement) => (pending.has(element.id) ? <Skeleton element={element} /> : element.type === 'image' ? <ChooseImageHint /> : null),
+    [pending],
+  )
   const popupSettings = useMemo(() => (surroundings === 'popup' ? normalizeStorePopupSettings(frame?.popup) : null), [surroundings, frame?.popup])
 
   // B13: which drawn nodes carry audience rules and which the previewed shopper would not see.
@@ -893,6 +916,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
          <MotionModeCtx value={previewMotion || scrollPreview ? 'canvas-preview' : 'canvas'}>
          <StorePageCtx value={storePage}>
           <style data-testid="canvas-editor-css">{EDITOR_CSS}</style>
+          <style data-testid="canvas-empty-column">{emptyColumnCss(localeValue.t('content.builder.canvas.emptyColumn'))}</style>
           <style data-testid="canvas-outlines">{outlineCss(frame, editor.dropTarget)}</style>
           <style data-testid="canvas-audience">{audienceCss(verdicts.hidden)}</style>
           <main id="main" className="min-h-screen" data-surroundings={surroundings}>

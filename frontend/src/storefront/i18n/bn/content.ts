@@ -20,6 +20,8 @@ export const content: Translations<typeof en> = {
   'content.builder.canvas.product': 'পণ্যের বিবরণ (প্রতিটি পণ্যের জন্য আলাদা আসবে)',
   'content.builder.canvas.productWith': 'পণ্যের পেজ, “{name}” দিয়ে প্রিভিউ',
   'content.builder.canvas.empty': 'পেজটি খালি। “যোগ” প্যানেল থেকে একটি এলিমেন্ট টেনে এখানে ছাড়ুন, অথবা ক্লিক করে যোগ করুন।',
+  'content.builder.canvas.chooseImage': 'একটি ছবি বাছুন',
+  'content.builder.canvas.emptyColumn': 'এখানে একটি এলিমেন্ট টেনে আনুন, অথবা “যোগ” থেকে একটিতে ক্লিক করুন',
   'content.builder.canvas.phoneHeader': 'ফোনে (768 px-এর চেয়ে সরু) এই ছোট হেডার দেখায়: লোগো, সার্চ, কার্ট ও একটি মেনু বাটন। নিজে সাজাতে ফোনের জন্য কিছু সেট করুন — কোনো অংশ লুকান, কলামের প্রস্থ, ক্রম বা স্টাইল।',
   'content.builder.canvas.phoneHeaderOwn': 'ফোনে (768 px-এর চেয়ে সরু) এই হেডার তার ফোন সেটিংস অনুযায়ী দেখায়: মেনুগুলো একটি মেনু বাটনে, সার্চ একটি আইকনে।',
   'content.builder.canvas.editHeader': 'হেডার এডিট করুন',

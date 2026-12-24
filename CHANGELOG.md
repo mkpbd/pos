@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: empty boxes say what to do (R24)
+
+#### Changed
+- On the editor canvas, an Image with no picture yet shows a picture icon and "Choose a picture"; clicking it opens the picture picker, which is now titled "Choose a picture" (and notes "Picture added") instead of "Replace picture" for an image that has none.
+- An empty column on the editor canvas says "Drag an element here, or click one in Add" in its striped area. Both in English and Bangla.
+
+#### Notes
+- Editor canvas only: the draft preview and the storefront draw these as before; saved pages are unchanged. The page-builder smoke scenario checks both.
+
 ### Page builder: a new item opens on its Content tab (R23)
 
 #### Changed

@@ -18,6 +18,8 @@ export const builderEditor: Translations<typeof en> = {
   'builderEditor.global.note': 'এটি একটি গ্লোবাল সেকশনের অংশ। বদলাতে গ্লোবাল সেকশনটি খুলুন — যেসব পেজে এটি আছে, সবগুলোতেই বদলাবে।',
   'builderEditor.picture.dropWrong': 'ছবিটি একটি ছবির ওপর, অথবা ব্যাকগ্রাউন্ড ছবি আছে এমন সেকশনের ওপর ছাড়ুন।',
   'builderEditor.picture.dropped': '“{name}” আপনার মিডিয়া লাইব্রেরিতে আর পেজে যোগ হয়েছে। আনডু করলে আগের ছবি ফিরে আসবে।',
+  'builderEditor.picture.chooseTitle': 'একটি ছবি বাছুন',
+  'builderEditor.picture.added': 'ছবি যোগ হয়েছে। আনডু করলে আবার সরে যাবে।',
   'builderEditor.picture.replaceTitle': 'ছবি বদলান',
   'builderEditor.picture.replaceBackground': 'ব্যাকগ্রাউন্ড ছবি বদলান',
   'builderEditor.picture.replaced': 'ছবি বদলানো হয়েছে। আনডু করলে আগেরটি ফিরে আসবে।',

@@ -466,6 +466,14 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await toolbarClearOf(await itemsBut(image))
     // R23 (G31): the new Image opens on its Content tab although the heading was on Style.
     await expect(page.getByTestId('inspector-panel').getByRole('tab', { name: 'Content' })).toHaveAttribute('aria-selected', 'true')
+    // R24 (G32): the empty Image says "Choose a picture" on the page; a click on it opens the picker.
+    const hint = canvas.locator(`[data-b="${image}"] [data-b-choose-image]`)
+    await expect(hint).toHaveText('Choose a picture')
+    await hint.click()
+    const choose = page.getByRole('dialog', { name: 'Choose a picture' })
+    await expect(choose).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(choose).toBeHidden()
     await page.getByRole('button', { name: 'Choose image' }).first().click()
     const picker = page.getByRole('dialog', { name: 'Choose an image' })
     await expect(picker.locator('img')).toHaveCount(MEDIA.length)
@@ -478,6 +486,21 @@ export default async ({ page, canvas, shot, expect, mod }) => {
     await toolbarClearOf(await itemsBut(image)) // now a tall picture: no room below
     await page.getByPlaceholder('Search elements').fill('')
     await shot('smoke-04-image')
+  })
+  // R24 (G33): an empty column says how to fill it (the new Inner row's columns); undo takes the row off again.
+  await step('empty-column-hint', async () => {
+    const before = allNodes(backend).length
+    await panel('Add')
+    await page.getByPlaceholder('Search elements').fill('inner')
+    await page.getByRole('button', { name: 'Add Inner row' }).first().click()
+    await expect.poll(() => allNodes(backend).some((e) => e.type === 'inner_row'), { timeout: 10_000 }).toBe(true)
+    const row = allNodes(backend).find((e) => e.type === 'inner_row').id
+    const column = canvas.locator(`[data-b="${row}"] .b-col:empty`).first()
+    await expect.poll(() => column.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"Drag an element here, or click one in Add"')
+    await shot('smoke-04b-empty-column')
+    await page.keyboard.press(`${mod}+z`)
+    await expect.poll(() => allNodes(backend).length, { timeout: 10_000 }).toBe(before)
+    await page.getByPlaceholder('Search elements').fill('')
   })
   // R11 (G19): the mock page has no address — Preview and the phone preview say why, and Tab never
   // stops on something without a name in the editor's top bar.

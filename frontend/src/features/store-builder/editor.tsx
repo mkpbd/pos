@@ -704,6 +704,9 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   )
   const dropFiles = useFileDrop({ store, registry, context, setUploads, documentId: documentInfo.id, onBannerEdited: bannerEdited })
   const [replaceId, setReplaceId] = useState<string | null>(null)
+  // R24: an image with no picture yet chooses one; an image that has one replaces it; anything else, its background.
+  const replaceNode = replaceId ? findNode(content, replaceId)?.node : undefined
+  const replaceKind = replaceNode?.type !== 'image' ? 'background' : typeof replaceNode.props?.media_id === 'string' && replaceNode.props.media_id !== '' ? 'image' : 'choose'
   const [linkRequest, setLinkRequest] = useState<{ url: string | null } | null>(null)
   const fontsQuery = useStoreFonts()
   const fonts = fontsQuery.data?.fonts
@@ -2206,12 +2209,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         <MediaPicker
           open={replaceId !== null}
           onOpenChange={(open) => !open && setReplaceId(null)}
-          title={findNode(content, replaceId)?.node.type === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')}
+          title={replaceKind === 'choose' ? t('builderEditor.picture.chooseTitle') : replaceKind === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')}
           selected={[]}
           onConfirm={(ids) => {
             const id = replaceId
             setReplaceId(null)
-            if (id && ids[0] && applyPicture(id, ids[0])) toast.success(translate('builderEditor.picture.replaced'))
+            if (id && ids[0] && applyPicture(id, ids[0])) toast.success(translate(replaceKind === 'choose' ? 'builderEditor.picture.added' : 'builderEditor.picture.replaced'))
           }}
         />
       </Later>

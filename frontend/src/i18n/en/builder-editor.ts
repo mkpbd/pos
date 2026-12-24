@@ -22,6 +22,8 @@ export const builderEditor = {
   'builderEditor.global.note': 'This is part of a global section. Open the global section to change it — every page that uses it changes too.',
   'builderEditor.picture.dropWrong': 'Drop the picture on a picture, or on a section that has a background picture.',
   'builderEditor.picture.dropped': '“{name}” is in your media library and on the page. Undo puts the old picture back.',
+  'builderEditor.picture.chooseTitle': 'Choose a picture',
+  'builderEditor.picture.added': 'Picture added. Undo takes it off again.',
   'builderEditor.picture.replaceTitle': 'Replace picture',
   'builderEditor.picture.replaceBackground': 'Replace background picture',
   'builderEditor.picture.replaced': 'Picture replaced. Undo puts the old one back.',

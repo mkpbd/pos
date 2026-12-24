@@ -315,7 +315,7 @@ function imageSizes(width: { base: number; tablet?: number; mobile?: number }): 
 }
 
 function Image({ element }: { element: Extract<RenderElement, { type: 'image' }> }) {
-  const { page, draft } = usePage()
+  const { page, draft, placeholder } = usePage()
   const width = useContext(ColumnWidthCtx)
   const mediaId = element.props?.media_id
   const media = typeof mediaId === 'string' && Object.hasOwn(page.media ?? {}, mediaId) ? page.media[mediaId] : undefined
@@ -332,7 +332,14 @@ function Image({ element }: { element: Extract<RenderElement, { type: 'image' }>
 
   if (!media) {
     // A missing image keeps its place in a draft preview only.
-    return draft ? <div data-b={element.id} className="b-image grid min-h-24 place-items-center bg-sf-surface" style={ratio ? { aspectRatio: ratio } : undefined} aria-hidden /> : null
+    if (!draft) return null
+    // R24: an image with no picture chosen yet: the editor canvas puts its hint in the box.
+    const hint = (typeof mediaId !== 'string' || mediaId === '') && placeholder ? placeholder(element) : null
+    return (
+      <div data-b={element.id} className="b-image grid min-h-24 place-items-center bg-sf-surface" style={ratio ? { aspectRatio: ratio } : undefined} aria-hidden={hint ? undefined : true}>
+        {hint}
+      </div>
+    )
   }
 
   // R1: a box with an aspect ratio or a height (style) is filled with the picture's fit; otherwise the
