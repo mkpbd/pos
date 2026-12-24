@@ -221,6 +221,33 @@ class OrderWorkflow
     }
 
     /**
+     * WO4: processing → delivered for a delivery order the store hands over itself (own rider,
+     * or given at the shop): no courier and no shipment. Delivered as with deliver() — the
+     * journal is queued and a paid order earns points; an unpaid cash-on-delivery order is
+     * then paid with recordCodPayment(). Pickup orders use ready() + deliver() (PICKUP_ORDER).
+     * This is the only way from processing straight to delivered (OrderStatus::next() keeps
+     * shipped in between for every other step).
+     *
+     * @throws BusinessRuleViolation PICKUP_ORDER | INVALID_STATUS_TRANSITION
+     */
+    public function deliverDirect(Order $order, ?string $note, string $actorId): Order
+    {
+        return $this->locked($order, function (Order $o) use ($note, $actorId) {
+            $this->assertDelivery($o);
+            if ($o->status !== OrderStatus::Processing) {
+                throw new BusinessRuleViolation('INVALID_STATUS_TRANSITION', "{$o->number} is {$o->status->label()}; only processing orders can be delivered without a courier.", [
+                    'from' => $o->status->value, 'to' => OrderStatus::Delivered->value, 'allowed' => array_map(fn (OrderStatus $s) => $s->value, $o->status->next()),
+                ]);
+            }
+            $this->record($o, OrderStatus::Processing, OrderStatus::Delivered, ['delivered_at' => CarbonImmutable::now()], $note ?? 'Delivered without a courier', $actorId, 'web_order.delivered_direct');
+            $this->journals->queue('web_order', $o->id);
+            if ($o->payment_status === PaymentStatus::Paid) {
+                $this->awardPoints($o);
+            }
+        });
+    }
+
+    /**
      * A courier update on the order's shipment (E10a): `in_transit`, `delivered` (the order is
      * delivered, as with deliver()) or `returned` (refused / undeliverable: the parcel comes back;
      * the unpaid order may then be cancelled with restock). Orders shipped before E10a have no

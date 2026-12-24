@@ -13,8 +13,8 @@ export type WebPaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'partially
 /** BD1c: `*_manual` = bKash / Nagad / Rocket "Send Money" checked by staff from the shopper's transaction ID. */
 export type WebPaymentMethod = 'cod' | 'bank_transfer' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
 
-/** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call; BD3: `ready` (ready for pickup) instead of `ship` for a pickup order. WO1: `back_to_pending` (confirmed / processing → awaiting confirmation). */
-export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'ready', 'deliver', 'record_cod_payment', 'back_to_pending', 'cancel'] as const
+/** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call; BD3: `ready` (ready for pickup) instead of `ship` for a pickup order. WO1: `back_to_pending` (confirmed / processing → awaiting confirmation). WO4: `deliver_direct` (processing → delivered without a courier: own rider or at the shop). */
+export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'ready', 'deliver', 'deliver_direct', 'record_cod_payment', 'back_to_pending', 'cancel'] as const
 
 /** BD3: delivered to an address, or collected at a pickup point (click & collect). */
 export type WebOrderFulfilment = 'delivery' | 'pickup'
@@ -355,6 +355,7 @@ export const ACTION_PATHS: Record<WebOrderAction, string> = {
   ship: 'ship',
   ready: 'ready',
   deliver: 'deliver',
+  deliver_direct: 'deliver-direct',
   record_cod_payment: 'record-cod-payment',
   back_to_pending: 'back-to-pending',
   cancel: 'cancel',
@@ -480,6 +481,32 @@ export function useBulkReasonMutation() {
       api
         .post<{ results: BulkResult[] }>(`/web-orders/bulk/${action}`, { order_ids: orderIds, reason }, { idempotencyKey })
         .then((r) => r.data?.results ?? []),
+    onSettled: refresh,
+  })
+}
+
+/**
+ * WO4: one-click steps for the selected orders or one list row: confirm (after a call), start
+ * processing, ship (one courier for all, no tracking number), mark delivered, delivered without a
+ * courier, and delete for good (clean cancelled orders). Each order on its own (never all-or-nothing).
+ */
+export type QuickStep = 'confirm' | 'process' | 'ship' | 'deliver' | 'deliver_direct' | 'delete'
+const QUICK_STEP_PATHS: Record<QuickStep, string> = {
+  confirm: 'confirm',
+  process: 'process',
+  ship: 'ship',
+  deliver: 'deliver',
+  deliver_direct: 'deliver-direct',
+  delete: 'delete',
+}
+
+export function useQuickStepMutation() {
+  const refresh = useRefreshOrders()
+  return useMutation({
+    mutationFn: ({ step, orderIds, courierId, idempotencyKey }: { step: QuickStep; orderIds: string[]; courierId?: string; idempotencyKey: string }) =>
+      api
+        .post<BulkResult[] | { results: BulkResult[] }>(`/web-orders/bulk/${QUICK_STEP_PATHS[step]}`, step === 'ship' ? { order_ids: orderIds, courier_id: courierId } : { order_ids: orderIds }, { idempotencyKey })
+        .then((r) => (Array.isArray(r.data) ? r.data : (r.data?.results ?? []))),
     onSettled: refresh,
   })
 }

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ArrowUpRightIcon, PencilIcon } from 'lucide-react'
+import { ArrowUpRightIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useWebOrderQuery, WEB_ORDER_ACTIONS, type WebOrder, type WebOrderAction } from '@/features/web-orders/api'
 import { OrderActionDialog } from '@/features/web-orders/components/order-action-dialog'
+import { DeleteOrderDialog } from '@/features/web-orders/components/order-changes'
 import {
   actionLabel,
   formatDateTime,
@@ -31,12 +32,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Body({ order, listState }: { order: WebOrder; listState?: unknown }) {
+function Body({ order, listState, onClose }: { order: WebOrder; listState?: unknown; onClose: () => void }) {
   const { t, money } = useI18n()
   const me = useAuth()
   const can = useCan()
   const timeZone = me.organization?.timezone
   const [action, setAction] = useState<WebOrderAction | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const c = order.currency
   const status = statusBadge(order.status, order.fulfilment)
   const payment = paymentBadge(order.payment_status)
@@ -61,6 +63,10 @@ function Body({ order, listState }: { order: WebOrder; listState?: unknown }) {
           ))}
           {order.allowed_actions.includes('edit') && can('web_orders.edit') && (
             <Button asChild size="sm" variant="outline"><Link to={`/web-orders/${order.id}/edit`} state={listState}><PencilIcon data-icon="inline-start" /> {t('webOrders.detail.edit')}</Link></Button>
+          )}
+          {/* WO4: a clean cancelled order can be deleted for good from here too. */}
+          {order.allowed_actions.includes('delete') && can('web_orders.manage') && (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(true)}><Trash2Icon data-icon="inline-start" /> {t('webOrders.purge.button')}</Button>
           )}
           <Button asChild size="sm" variant="ghost"><Link to={`/web-orders/${order.id}`} state={listState}><ArrowUpRightIcon data-icon="inline-start" /> {t('webOrders.menu.open')}</Link></Button>
         </div>
@@ -142,6 +148,7 @@ function Body({ order, listState }: { order: WebOrder; listState?: unknown }) {
       </div>
 
       {action && <OrderActionDialog key={action} order={order} action={action} onClose={() => setAction(null)} />}
+      <DeleteOrderDialog order={deleting ? order : null} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); onClose() }} />
     </>
   )
 }
@@ -157,7 +164,7 @@ export function OrderQuickView({ orderId, listState, onClose }: { orderId: strin
     <Sheet open={orderId !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg" aria-describedby={undefined}>
         {detail.data ? (
-          <Body order={detail.data} listState={listState} />
+          <Body order={detail.data} listState={listState} onClose={onClose} />
         ) : (
           <>
             <SheetHeader><SheetTitle>{t('webOrders.menu.quickView')}</SheetTitle></SheetHeader>

@@ -691,6 +691,8 @@ class OrderPresenter
             'ship' => $order->status === OrderStatus::Processing && ! $order->isPickup(),
             'ready' => $order->status === OrderStatus::Processing && $order->isPickup(),
             'deliver' => $shipped && ! $returned,
+            // WO4: a delivery order handed over by the store itself (no courier).
+            'deliver_direct' => $order->status === OrderStatus::Processing && ! $order->isPickup(),
             // E10a: courier updates (in transit, delivered, returned) on the order's shipment.
             'add_shipment_event' => $shipped && $shipment !== null && ! $shipment->status->isFinal(),
             // SHIP1: ask the courier's API for the parcel's status now.

@@ -97,6 +97,12 @@ Route::prefix('web-orders')->middleware(['auth:sanctum', 'tenant'])->group(funct
         Route::post('{webOrder}/ready', [WebOrderController::class, 'ready'])->whereUuid('webOrder');
         Route::post('{webOrder}/shipment/events', [WebOrderController::class, 'shipmentEvent'])->whereUuid('webOrder');
         Route::post('{webOrder}/deliver', [WebOrderController::class, 'deliver'])->whereUuid('webOrder');
+        // WO4: delivered without a courier; bulk shipped / delivered / delivered without a courier / delete.
+        Route::post('{webOrder}/deliver-direct', [WebOrderController::class, 'deliverDirect'])->whereUuid('webOrder');
+        Route::post('bulk/ship', [WebOrderController::class, 'bulkShip']);
+        Route::post('bulk/deliver', [WebOrderController::class, 'bulkDeliver']);
+        Route::post('bulk/deliver-direct', [WebOrderController::class, 'bulkDeliverDirect']);
+        Route::post('bulk/delete', [WebOrderController::class, 'bulkDestroy']);
         Route::post('{webOrder}/record-cod-payment', [WebOrderController::class, 'recordCodPayment'])->whereUuid('webOrder');
         // BD1c: the shopper's Send Money payment claims.
         Route::post('{webOrder}/payment-claims/{claim}/confirm', [WebOrderPaymentClaimController::class, 'confirm'])->whereUuid(['webOrder', 'claim']);

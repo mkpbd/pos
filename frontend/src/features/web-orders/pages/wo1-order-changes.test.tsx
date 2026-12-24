@@ -96,7 +96,7 @@ describe('WO1 web orders board', () => {
     await screen.findByRole('menuitem', { name: 'Start processing' })
     const items = screen.getAllByRole('menuitem')
     expect(items.map((i) => i.textContent?.trim())).toEqual([
-      'Open order', 'Quick view', 'Start processing', 'ShipStart processing first', 'Mark deliveredStart processing first', 'Back to pending', 'Cancel order', 'Edit order', 'Print packing slip', 'Print invoice',
+      'Open order', 'Quick view', 'Start processing', 'ShipStart processing first', 'Mark deliveredStart processing first', 'Delivered without courierStart processing first', 'Back to pending', 'Cancel order', 'Edit order', 'Print packing slip', 'Print invoice',
     ])
     expect(screen.getByRole('menuitem', { name: /^Ship/ })).toHaveAttribute('aria-disabled', 'true')
     await user.click(screen.getByRole('menuitem', { name: 'Back to pending' }))

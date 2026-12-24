@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders: quick actions — shipped, delivered, delivered without courier, delete (WO4)
+
+#### Added
+- **Delivered without courier**: a processing delivery order handed over by the store's own rider or at the shop goes straight to Delivered (no courier, no tracking number). It is offered on the order page, in the quick view, in a row's ⋯ menu and as a row button; the history notes "Delivered without a courier" (or your note). Delivery SMS / e-mail, accounting and loyalty points work as for a courier delivery; an unpaid COD order is then paid with "Record COD payment". Pickup orders are not offered it.
+- **Actions menu for the selected orders** adds Mark shipped (choose one courier), Mark delivered, Delivered without courier and Delete permanently (clean cancelled orders only; the others are kept and listed). Each order changes on its own and the results are listed per order.
+- **Row buttons** in the web orders list for each order's next step: Confirm, Processing, Shipped, Delivered (Collected for pickup), Delivered without courier, and Delete for cancelled orders. A row's answer comes as a short message.
+- The quick view can delete a clean cancelled order.
+- API: `POST /web-orders/{id}/deliver-direct`, `POST /web-orders/bulk/ship`, `/bulk/deliver`, `/bulk/deliver-direct`, `/bulk/delete`; `allowed_actions` adds `deliver_direct`.
+
+#### Notes
+- No database change. English and Bangla labels.
+
 ### Online store: the checkout's load error shows the server's reference
 
 #### Changed

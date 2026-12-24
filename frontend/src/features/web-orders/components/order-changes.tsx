@@ -19,6 +19,7 @@ import {
   Trash2Icon,
   TruckIcon,
   Undo2Icon,
+  UserCheckIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -214,6 +215,7 @@ const STEP_ICONS: Record<MenuStep, LucideIcon> = {
   ship: TruckIcon,
   ready: StoreIcon,
   deliver: PackageCheckIcon,
+  deliver_direct: UserCheckIcon,
   record_cod_payment: HandCoinsIcon,
   back_to_pending: Undo2Icon,
   cancel: BanIcon,
@@ -316,16 +318,30 @@ export function OrderRowMenu({ row, listState, onQuickView }: RowMenuProps) {
   )
 }
 
-/** WO2: the steps the selected orders' Actions menu offers. */
-export type BulkStep = 'confirm' | 'process' | 'pickup' | 'back_to_pending' | 'cancel'
-const BULK_STEPS: BulkStep[] = ['confirm', 'process', 'pickup', 'back_to_pending', 'cancel']
-const BULK_ICONS: Record<BulkStep, LucideIcon> = { confirm: PhoneCallIcon, process: PackageIcon, pickup: TruckIcon, back_to_pending: Undo2Icon, cancel: BanIcon }
+/** WO2: the steps the selected orders' Actions menu offers. WO4: shipped, delivered, delivered without a courier, delete. */
+export type BulkStep = 'confirm' | 'process' | 'pickup' | 'ship' | 'deliver' | 'deliver_direct' | 'back_to_pending' | 'cancel' | 'delete'
+const BULK_STEPS: BulkStep[] = ['confirm', 'process', 'pickup', 'ship', 'deliver', 'deliver_direct', 'back_to_pending', 'cancel', 'delete']
+const BULK_ICONS: Record<BulkStep, LucideIcon> = {
+  confirm: PhoneCallIcon,
+  process: PackageIcon,
+  pickup: TruckIcon,
+  ship: TruckIcon,
+  deliver: PackageCheckIcon,
+  deliver_direct: UserCheckIcon,
+  back_to_pending: Undo2Icon,
+  cancel: BanIcon,
+  delete: Trash2Icon,
+}
 const BULK_LABELS = {
   confirm: 'webOrders.bulk.confirmButton',
   process: 'webOrders.bulkMenu.process',
   pickup: 'webOrders.pickup.button',
+  ship: 'webOrders.bulkMenu.ship',
+  deliver: 'webOrders.bulkMenu.deliver',
+  deliver_direct: 'webOrders.bulkMenu.deliver_direct',
   back_to_pending: 'webOrders.bulk.pendingButton',
   cancel: 'webOrders.bulk.cancelButton',
+  delete: 'webOrders.bulkMenu.delete',
 } as const
 
 /**
@@ -348,7 +364,7 @@ export function BulkActionsMenu({ ids, canPickup, busy, onStep }: { ids: Record<
           const label = t(BULK_LABELS[step], { count })
           if (count === 0) return <BlockedItem key={step} icon={Icon} label={label} reason={t(`webOrders.bulkMenu.none.${step}`)} />
           return (
-            <DropdownMenuItem key={step} variant={step === 'cancel' ? 'destructive' : 'default'} onSelect={() => onStep(step)}>
+            <DropdownMenuItem key={step} variant={step === 'cancel' || step === 'delete' ? 'destructive' : 'default'} onSelect={() => onStep(step)}>
               <Icon /> {label}
             </DropdownMenuItem>
           )

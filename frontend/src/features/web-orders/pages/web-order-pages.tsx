@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ArrowLeftIcon, BanIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, ClipboardListIcon, CopyIcon, MessageCircleIcon, PhoneIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, Trash2Icon, TruckIcon, Undo2Icon, type LucideIcon } from 'lucide-react'
+import { ArrowLeftIcon, BanIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, ClipboardListIcon, CopyIcon, MessageCircleIcon, PhoneIcon, HandCoinsIcon, PackageCheckIcon, StoreIcon, PackageIcon, PencilIcon, PhoneCallIcon, PrinterIcon, Trash2Icon, TruckIcon, Undo2Icon, UserCheckIcon, type LucideIcon } from 'lucide-react'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -57,6 +57,7 @@ const ACTION_ICONS: Record<WebOrderAction, LucideIcon> = {
   ship: TruckIcon,
   ready: StoreIcon,
   deliver: PackageCheckIcon,
+  deliver_direct: UserCheckIcon,
   record_cod_payment: HandCoinsIcon,
   back_to_pending: Undo2Icon,
   cancel: BanIcon,

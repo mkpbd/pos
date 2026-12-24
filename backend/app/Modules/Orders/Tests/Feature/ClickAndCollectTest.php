@@ -150,6 +150,8 @@ class ClickAndCollectTest extends TestCase
         $this->assertSame(['pickup', 'Uttara shop'], [$staff['fulfilment'], $staff['pickup_point']['name']]);
         $this->act($order->id, 'process')->assertOk()->assertJsonPath('data.allowed_actions', ['ready', 'cancel', 'back_to_pending', 'edit']);
         $this->act($order->id, 'ship', ['courier_id' => (string) Str::uuid()])->assertStatus(422)->assertJsonPath('error.code', 'PICKUP_ORDER');
+        // WO4: nor delivered without a courier.
+        $this->act($order->id, 'deliver-direct')->assertStatus(422)->assertJsonPath('error.code', 'PICKUP_ORDER');
         $ready = $this->act($order->id, 'ready')->assertOk()->json('data');
         $this->assertSame(['shipped', 'Ready for pickup'], [$ready['status'], $ready['status_label']]);
         $this->assertNotNull($ready['ready_at']);

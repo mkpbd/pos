@@ -21,7 +21,7 @@ import { useI18n, useT } from '@/i18n/use-i18n'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCouriersQuery, useDistrictsQuery } from '@/features/shipping/api'
 import { bookableCouriers, sortCouriers } from '@/features/shipping/shipping'
-import { useBulkProcessMutation, useNewestOrderQuery, useWebOrdersQuery, WEB_ORDER_SORTS, type BulkReasonAction, type BulkResult, type CourierBookingResult, type WebOrderRow, type WebOrderSort, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
+import { useBulkProcessMutation, useNewestOrderQuery, useWebOrdersQuery, WEB_ORDER_SORTS, type BulkReasonAction, type BulkResult, type CourierBookingResult, type QuickStep, type WebOrderRow, type WebOrderSort, type WebOrderSource, type WebPaymentMethod } from '@/features/web-orders/api'
 import {
   boardTabCount,
   boardTabLabel,
@@ -52,7 +52,8 @@ import {
 } from '@/features/web-orders/orders'
 import { BulkConfirmDialog, BulkConfirmResultDialog } from '@/features/web-orders/components/bulk-confirm'
 import { CourierPickupDialog, CourierPickupResultDialog } from '@/features/web-orders/components/courier-pickup'
-import { BulkActionsMenu, ChangeResultDialog, OrderRowMenu, ReasonDialog, type BulkStep } from '@/features/web-orders/components/order-changes'
+import { BulkActionsMenu, ChangeResultDialog, DeleteOrderDialog, OrderRowMenu, ReasonDialog, type BulkStep } from '@/features/web-orders/components/order-changes'
+import { QuickStepDialog, QuickStepResultDialog, RowQuickSteps, toastQuickResult } from '@/features/web-orders/components/quick-steps'
 import { NewItemsBar } from '@/features/web-orders/components/new-items-bar'
 import { OrderQuickView } from '@/features/web-orders/components/order-quick-view'
 import { PickListButton } from '@/features/web-orders/components/pick-list'
@@ -161,6 +162,10 @@ export function WebOrdersPage() {
   // WO2: the bulk step whose dialog is open, and the order shown in the quick view.
   const [bulkStep, setBulkStep] = useState<'confirm' | 'pickup' | null>(null)
   const [quickView, setQuickView] = useState<string | null>(null)
+  // WO4: a one-click step asked for (the selected orders, or one row's button) and its outcome.
+  const [quick, setQuick] = useState<{ step: QuickStep; orders: { id: string; number: string }[]; row: boolean } | null>(null)
+  const [quickResults, setQuickResults] = useState<{ step: QuickStep; results: BulkResult[] } | null>(null)
+  const [deletingRow, setDeletingRow] = useState<{ id: string; number: string } | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   // Selection belongs to one page of one list: changing the tab, a filter or the page starts over.
@@ -212,7 +217,13 @@ export function WebOrdersPage() {
     if (step === 'process') markProcessing(stepIds.process)
     else if (step === 'back_to_pending') setAsking('back-to-pending')
     else if (step === 'cancel') setAsking('cancel')
-    else setBulkStep(step)
+    else if (step === 'ship' || step === 'deliver' || step === 'deliver_direct' || step === 'delete') {
+      setQuick({ step, orders: rows.filter((r) => stepIds[step].includes(r.id)), row: false })
+    } else setBulkStep(step)
+  }
+  const runRowStep = (row: WebOrderRow, step: QuickStep) => {
+    if (step === 'delete') setDeletingRow(row)
+    else setQuick({ step, orders: [row], row: true })
   }
 
   // WO3: / search, J / K move through the rows, X selects, Enter opens, Q quick view.
@@ -472,7 +483,10 @@ export function WebOrdersPage() {
                         {o.courier_name && <div className="mt-0.5 text-xs text-muted-foreground">{o.courier_name}</div>}
                       </TableCell>
                       <TableCell className="max-md:self-start max-md:p-0">
-                        <OrderRowMenu row={o} listState={listState} onQuickView={setQuickView} />
+                        <div className="flex items-center justify-end gap-1">
+                          {canManage && <RowQuickSteps row={o} onStep={(step) => runRowStep(o, step)} />}
+                          <OrderRowMenu row={o} listState={listState} onQuickView={setQuickView} />
+                        </div>
                       </TableCell>
                     </TableRow>
                   )
@@ -529,6 +543,29 @@ export function WebOrdersPage() {
           }}
         />
       )}
+      {quick && quick.orders.length > 0 && (
+        <QuickStepDialog
+          step={quick.step}
+          orders={quick.orders}
+          onClose={() => setQuick(null)}
+          onDone={(res) => {
+            // One row's button answers with a toast; the selected orders get every outcome listed.
+            if (quick.row && res.length === 1) toastQuickResult(t, quick.step, res[0])
+            else setQuickResults({ step: quick.step, results: res })
+            setQuick(null)
+            dropDone(res)
+          }}
+        />
+      )}
+      {quickResults && <QuickStepResultDialog step={quickResults.step} results={quickResults.results} onClose={() => setQuickResults(null)} />}
+      <DeleteOrderDialog
+        order={deletingRow}
+        onClose={() => setDeletingRow(null)}
+        onDeleted={() => {
+          if (deletingRow) setSelected(selected.filter((id) => id !== deletingRow.id))
+          setDeletingRow(null)
+        }}
+      />
       <OrderQuickView orderId={quickView} listState={listState} onClose={() => setQuickView(null)} />
       {changeResults && <ChangeResultDialog action={changeResults.action} results={changeResults.results} onClose={() => setChangeResults(null)} />}
       {pickupResults && <CourierPickupResultDialog courier={pickupResults.courier} results={pickupResults.results} onClose={() => setPickupResults(null)} />}

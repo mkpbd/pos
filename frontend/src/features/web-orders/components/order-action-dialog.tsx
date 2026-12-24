@@ -91,6 +91,17 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
         submit: t('webOrders.do.deliver.submit'),
         success: t('webOrders.do.deliver.success', { number }),
       }
+    case 'deliver_direct':
+      // WO4: handed over by the store's own rider or at the shop; no courier.
+      return {
+        title: t('webOrders.do.deliverDirect.title', { number }),
+        description:
+          order.payment_method === 'cod' && (order.payment_status === 'unpaid' || rest !== null)
+            ? t('webOrders.do.deliverDirect.descriptionCod', { amount: onDelivery })
+            : t('webOrders.do.deliverDirect.description'),
+        submit: t('webOrders.do.deliverDirect.submit'),
+        success: t('webOrders.do.deliverDirect.success', { number }),
+      }
     case 'record_cod_payment':
       return {
         title: t('webOrders.do.cod.title', { number }),
@@ -127,6 +138,7 @@ function bodyFor(action: WebOrderAction, f: Fields, refundDue: string | null, bo
   switch (action) {
     case 'confirm':
     case 'ready':
+    case 'deliver_direct':
       return f.note.trim() ? { note: f.note.trim() } : {}
     case 'confirm_payment':
       return { reference: f.reference.trim() }
@@ -158,7 +170,7 @@ function missingRequired(action: WebOrderAction, f: Fields, refundDue: string | 
 }
 
 /** Active couriers to pick from when shipping; points managers to the couriers settings when there are none. */
-function CourierField({ value, error, onChange }: { value: string; error?: string; onChange: (id: string) => void }) {
+export function CourierField({ value, error, onChange }: { value: string; error?: string; onChange: (id: string) => void }) {
   const t = useT()
   const couriers = useCouriersQuery()
   const can = useCan()
@@ -276,6 +288,11 @@ export function OrderActionDialog({ order, action, onClose }: Props) {
           {action === 'ready' && (
             <FormField label={t('webOrders.form.noteOptional')} error={errors.note}>
               <Textarea autoFocus rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder={t('webOrders.do.ready.notePlaceholder')} />
+            </FormField>
+          )}
+          {action === 'deliver_direct' && (
+            <FormField label={t('webOrders.form.noteOptional')} error={errors.note}>
+              <Textarea autoFocus rows={2} maxLength={200} value={fields.note} onChange={(e) => set({ note: e.target.value })} placeholder={t('webOrders.do.deliverDirect.notePlaceholder')} />
             </FormField>
           )}
           {action === 'confirm' && (

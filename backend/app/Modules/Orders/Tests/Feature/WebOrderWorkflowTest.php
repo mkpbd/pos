@@ -97,7 +97,7 @@ class WebOrderWorkflowTest extends TestCase
         $this->act($id, 'record-cod-payment')->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
         $this->act($id, 'confirm-payment', ['reference' => 'X'])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
 
-        $this->act($id, 'process')->assertOk()->assertJsonPath('data.status', 'processing')->assertJsonPath('data.allowed_actions', ['ship', 'cancel', 'back_to_pending', 'edit']);
+        $this->act($id, 'process')->assertOk()->assertJsonPath('data.status', 'processing')->assertJsonPath('data.allowed_actions', ['ship', 'deliver_direct', 'cancel', 'back_to_pending', 'edit']);
         $this->act($id, 'ship', ['tracking_number' => 'T1'])->assertStatus(422)->assertJsonPath('error.code', 'VALIDATION_FAILED');
         // E10a: a courier id, not free text.
         $this->act($id, 'ship', ['courier_name' => 'Pathao', 'tracking_number' => 'PTH-1'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['courier_id']]]);

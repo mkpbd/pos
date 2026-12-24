@@ -443,6 +443,21 @@ class WebOrderController
     }
 
     /**
+     * Delivered without a courier
+     *
+     * WO4: `{note? (≤ 200)}` — `processing` → `delivered` for a delivery order the store hands
+     * over itself (own rider or at the shop): no courier, no shipment. History note: the note or
+     * "Delivered without a courier". Pickup orders: 422 `PICKUP_ORDER`; any other status:
+     * `INVALID_STATUS_TRANSITION`. An unpaid COD order is then paid with record-cod-payment.
+     */
+    public function deliverDirect(Request $request, Order $webOrder, OrderWorkflow $workflow): JsonResponse
+    {
+        $data = $request->validate(['note' => ['sometimes', 'nullable', 'string', 'max:200']]);
+
+        return $this->document($request, $workflow->deliverDirect($webOrder, self::text($data, 'note'), $this->actor($request)));
+    }
+
+    /**
      * Record the cash-on-delivery payment
      *
      * For shipped or delivered COD orders once the courier remitted the money: records the
@@ -564,6 +579,59 @@ class WebOrderController
     }
 
     /**
+     * Shipped (bulk)
+     *
+     * WO4: `{order_ids: [uuid, …] (1–100), courier_id}`: each processing delivery order is handed
+     * to that courier on its own (a shipment without a tracking number, as with the single ship).
+     * An unknown or inactive courier: 422 `courier_id`, nothing changes. Same answer as bulk
+     * processing: `{results: [{id, number, ok, error_code?, message?}], succeeded, failed}`.
+     */
+    public function bulkShip(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
+    {
+        $data = $request->validate([
+            'order_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'order_ids.*' => ['required', 'uuid'],
+            'courier_id' => ['required', 'uuid'],
+        ]);
+
+        return $this->bulkAnswer($bulk->ship($data['order_ids'], $data['courier_id'], $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Mark delivered (bulk)
+     *
+     * WO4: `{order_ids: [uuid, …] (1–100)}`: each shipped order → delivered on its own, as with
+     * the single deliver. Same answer as bulk processing.
+     */
+    public function bulkDeliver(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
+    {
+        return $this->bulkAnswer($bulk->deliver($this->bulkIds($request), $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Delivered without a courier (bulk)
+     *
+     * WO4: `{order_ids: [uuid, …] (1–100)}`: each processing delivery order → delivered on its
+     * own, as with deliver-direct. Same answer as bulk processing.
+     */
+    public function bulkDeliverDirect(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
+    {
+        return $this->bulkAnswer($bulk->deliverDirect($this->bulkIds($request), $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
+     * Delete for good (bulk)
+     *
+     * WO4: `{order_ids: [uuid, …] (1–100)}`: each clean cancelled order is deleted on its own, as
+     * with the single delete; any other is kept (`ORDER_HAS_HISTORY`). Same answer as bulk
+     * processing. Audited as `web_order.deleted` per order.
+     */
+    public function bulkDestroy(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
+    {
+        return $this->bulkAnswer($bulk->delete($this->bulkIds($request), $this->actor($request), OrderAccess::branches($request)));
+    }
+
+    /**
      * Can it be deleted for good?
      *
      * WO1: `{deletable, reason}` asked before the delete is confirmed; `reason` (null when it can):
@@ -599,6 +667,18 @@ class WebOrderController
             'order_ids.*' => ['required', 'uuid'],
             'reason' => ['required', 'string', 'max:200'],
         ]);
+    }
+
+    /** @return list<string> */
+    private function bulkIds(Request $request): array
+    {
+        /** @var array{order_ids: list<string>} $data */
+        $data = $request->validate([
+            'order_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'order_ids.*' => ['required', 'uuid'],
+        ]);
+
+        return $data['order_ids'];
     }
 
     /** @param  list<array{id: string, number: ?string, ok: bool, error_code?: string, message?: string}>  $results */

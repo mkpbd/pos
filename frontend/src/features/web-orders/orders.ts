@@ -1,4 +1,4 @@
-import { BULK_MAX, WEB_ORDER_ACTIONS, WEB_ORDER_SORTS, type WebOrderSort, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
+import { BULK_MAX, WEB_ORDER_ACTIONS, type QuickStep, WEB_ORDER_SORTS, type WebOrderSort, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
 import { errorMessage, hasErrorMessage } from '@/i18n/api-errors'
 import { en } from '@/i18n/en'
 import { methodLabel } from '@/i18n/labels'
@@ -335,7 +335,7 @@ export type MenuEntry = { step: MenuStep; blocked: string | null }
 /** Where each status stands on the way to delivery (-1 = off the way). */
 const STAGE: Record<WebOrderStatus, number> = { pending_payment: 0, pending_confirmation: 0, confirmed: 1, processing: 2, shipped: 3, delivered: 4, cancelled: -1, failed: -1 }
 /** The status each main step starts from. */
-const STEP_STAGE: Partial<Record<WebOrderAction, number>> = { process: 1, ship: 2, ready: 2, deliver: 3 }
+const STEP_STAGE: Partial<Record<WebOrderAction, number>> = { process: 1, ship: 2, ready: 2, deliver: 3, deliver_direct: 2 }
 
 type MenuOrder = Pick<WebOrder, 'status' | 'fulfilment' | 'allowed_actions' | 'payment_status'>
 
@@ -363,6 +363,8 @@ export function orderMenuSteps(order: MenuOrder, can: { manage: boolean; edit: b
   if (can.manage) {
     for (const step of WEB_ORDER_ACTIONS) {
       if (step === (order.fulfilment === 'pickup' ? 'ship' : 'ready')) continue
+      // WO4: a pickup order is collected at its pickup point, never handed over by the store's rider.
+      if (step === 'deliver_direct' && order.fulfilment === 'pickup') continue
       if (order.allowed_actions.includes(step)) out.push({ step, blocked: null })
       else if (!open) continue
       else if (STEP_STAGE[step] !== undefined && stage < STEP_STAGE[step]!) out.push({ step, blocked: notYet(order) })
@@ -385,6 +387,33 @@ export function bulkStepIds(selected: string[], rows: Pick<WebOrderRow, 'id' | '
     pickup: pickupRequestIds(selected, rows),
     back_to_pending: changeableIds(selected, rows, 'back_to_pending'),
     cancel: changeableIds(selected, rows, 'cancel'),
+    // WO4: shipped / delivered / delivered without a courier / delete for good.
+    ship: selected.filter((id) => rows.some((r) => r.id === id && r.status === 'processing' && r.fulfilment !== 'pickup')),
+    deliver: selected.filter((id) => rows.some((r) => r.id === id && r.status === 'shipped')),
+    deliver_direct: selected.filter((id) => rows.some((r) => r.id === id && r.status === 'processing' && r.fulfilment !== 'pickup')),
+    delete: changeableIds(selected, rows, 'delete'),
+  }
+}
+
+/**
+ * WO4: the one-click buttons on a list row: the order's next main step(s) — confirm, start
+ * processing, ship or deliver without a courier (delivery orders), mark delivered / collected, and
+ * delete for good (cancelled). The server checks each again.
+ */
+export function rowQuickSteps(row: Pick<WebOrderRow, 'status' | 'fulfilment'>): QuickStep[] {
+  switch (row.status) {
+    case 'pending_confirmation':
+      return ['confirm']
+    case 'confirmed':
+      return ['process']
+    case 'processing':
+      return row.fulfilment === 'pickup' ? [] : ['ship', 'deliver_direct']
+    case 'shipped':
+      return ['deliver']
+    case 'cancelled':
+      return ['delete']
+    default:
+      return []
   }
 }
 
@@ -392,6 +421,8 @@ export function bulkStepIds(selected: string[], rows: Pick<WebOrderRow, 'id' | '
 export function bulkChangeErrorLabel(code: string | null | undefined, message?: string | null): string {
   if (code === 'INVALID_STATUS_TRANSITION') return translate('webOrders.bulk.wrongStatus')
   if (code === 'ORDER_PAID') return translate('webOrders.bulk.paid')
+  if (code === 'PICKUP_ORDER') return translate('webOrders.bulk.pickupOrder')
+  if (code === 'ORDER_HAS_HISTORY') return translate('webOrders.bulk.hasHistory')
   if (code === 'NOT_FOUND' || code === 'ORDER_NOT_FOUND') return translate('webOrders.bulk.notFound')
   return message || code || translate('webOrders.bulk.refused')
 }

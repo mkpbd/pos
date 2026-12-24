@@ -1509,6 +1509,20 @@ All `web_orders.manage`; branch scope as WS-01 (another branch's order → 404, 
 
 `GET /web-orders/{id}` `allowed_actions` adds `back_to_pending` (confirmed / processing) and `delete` (cancelled, no money, shipment, remittance, return or promotion; loyalty points and reviews are found by the check). Migration `2027_01_27_100000_allow_purging_clean_cancelled_orders` lets the append-only order triggers allow a DELETE only inside this action (`SET LOCAL pos.order_purge = 'on'`).
 
+### E-commerce track — web orders: quick actions (WO4)
+
+All `web_orders.manage`; branch scope as WS-01 (another branch's order → 404, or `NOT_FOUND` in bulk `results`). I = `Idempotency-Key` required. Bulk calls take `order_ids: [uuid] (1–100)`, change each order on its own (never all-or-nothing) and answer `{results: [{id, number, ok, error_code?, message?}], succeeded, failed}` as `/bulk/process`.
+
+| Method / path | Permission | Notes |
+|---|---|---|
+| POST `/web-orders/{id}/deliver-direct` | `web_orders.manage` · I | `{note? (≤ 200)}`. Delivered without a courier (own rider, or handed over at the shop): `processing` → `delivered` for a delivery order, with `delivered_at`, no courier and no shipment. History `note` = the note or "Delivered without a courier"; audited `web_order.delivered_direct`. As `/deliver`: the `order_delivered` SMS / e-mail, the order's journal is queued and a paid order earns loyalty points; an unpaid COD order is then paid with `/record-cod-payment`. Pickup order → `422 PICKUP_ORDER`; any other status → `422 INVALID_STATUS_TRANSITION`. → the staff order. |
+| POST `/web-orders/bulk/ship` | `web_orders.manage` · I | `{order_ids, courier_id}`. Each processing delivery order shipped as `/ship` with that courier and no tracking number (a shipment with its `handed_over` event). Unknown or inactive courier → `422` on `courier_id`, nothing changes. |
+| POST `/web-orders/bulk/deliver` | `web_orders.manage` · I | `{order_ids}`. Each shipped order delivered as `/deliver` (a returned parcel fails with `INVALID_STATUS_TRANSITION`). |
+| POST `/web-orders/bulk/deliver-direct` | `web_orders.manage` · I | `{order_ids}`. Each order as `/deliver-direct`. |
+| POST `/web-orders/bulk/delete` | `web_orders.manage` · I | `{order_ids}`. Each clean cancelled order deleted for good as `DELETE /permanent` (audited `web_order.deleted`); any other fails with `ORDER_HAS_HISTORY` and is kept. |
+
+`GET /web-orders/{id}` `allowed_actions` adds `deliver_direct` (processing delivery order). No database change.
+
 ### E-commerce track — web orders: staff notes (WO3)
 
 | Method / path | Permission | Notes |
