@@ -4,6 +4,11 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: the checkout's load error shows the server's reference
+
+#### Changed
+- When the checkout cannot be loaded, the box under "Check your connection and try again" shows the server's reference (the request id that is also in `storage/logs/laravel.log`), so the exact error is easy to find on the server.
+
 ### Page builder: empty boxes say what to do (R24)
 
 #### Changed

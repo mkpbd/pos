@@ -10,6 +10,7 @@ export const checkout: Translations<typeof en> = {
   'checkout.page.loading': 'চেকআউট লোড হচ্ছে',
   'checkout.page.loadFailedTitle': 'চেকআউট লোড করা যায়নি',
   'checkout.page.loadFailedText': 'আপনার ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।',
+  'checkout.page.loadFailedReference': 'রেফারেন্স: {id}',
   'checkout.page.emptyTitle': 'আপনার কার্ট খালি',
   'checkout.page.emptyText': 'চেকআউট করতে কার্টে কিছু পণ্য যোগ করুন।',
   'checkout.page.startShopping': 'কেনাকাটা শুরু করুন',

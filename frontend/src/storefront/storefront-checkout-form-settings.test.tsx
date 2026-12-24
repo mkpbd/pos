@@ -1,7 +1,7 @@
 import { configure, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mockApi, ok, renderRoutes } from '@/test/utils'
+import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import { storefrontRoutes } from './routes'
 import { saveCheckoutDraft } from './checkout/draft'
 import { bootstrapFixture, cartFixture, cartLine, checkoutOptionsFixture, orderFixture, previewFixture, shippingMethodFixture } from './test-fixtures'
@@ -92,5 +92,18 @@ describe('checkout field names and the delivery note (CF2)', () => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /Add a note/ }))
     expect(screen.getByLabelText('Instructions for the rider')).toBeInTheDocument()
+  })
+
+  it('shows the server’s reference when the checkout cannot be loaded', async () => {
+    mockApi({
+      'GET /store/bootstrap': ok(bootstrapFixture()),
+      'GET /store/account/me': ok(null),
+      'GET /store/cart': ok(cartFixture([cartLine('l-1')])),
+      'GET /store/wishlist': ok({ items: [] }),
+      'GET /store/checkout/options': fail(500, 'SERVER_ERROR', 'Something went wrong'),
+    })
+    renderRoutes(storefrontRoutes, '/checkout')
+    expect(await screen.findByRole('heading', { name: 'The checkout could not be loaded' })).toBeInTheDocument()
+    expect(screen.getByTestId('checkout-load-reference')).toHaveTextContent('Reference: test')
   })
 })

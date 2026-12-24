@@ -145,9 +145,17 @@ export function CheckoutBody({ layout }: { layout: CheckoutLayout }) {
 
   if (me.isPending || options.isPending || (!cart.data && cart.isPending)) return <Spinner label={t('checkout.page.loading')} />
   if (options.error || !options.data || (cart.error && !cart.data)) {
+    // The server's reference of a failed request, so the shop can find it in its log.
+    const failure = options.error ?? cart.error
+    const reference = failure instanceof ApiError ? failure.requestId : null
     return (
       <CheckoutMessage layout={layout} title={t('checkout.page.loadFailedTitle')}>
         <p>{t('checkout.page.loadFailedText')}</p>
+        {reference && (
+          <p className="mt-2 font-mono text-xs text-sf-text/80" data-testid="checkout-load-reference">
+            {t('checkout.page.loadFailedReference', { id: reference })}
+          </p>
+        )}
         <button
           type="button"
           className={`${primaryButtonClass} mt-4`}

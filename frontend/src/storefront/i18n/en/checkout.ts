@@ -10,6 +10,7 @@ export const checkout = {
   'checkout.page.loading': 'Loading the checkout',
   'checkout.page.loadFailedTitle': 'The checkout could not be loaded',
   'checkout.page.loadFailedText': 'Check your connection and try again.',
+  'checkout.page.loadFailedReference': 'Reference: {id}',
   'checkout.page.emptyTitle': 'Your cart is empty',
   'checkout.page.emptyText': 'Add something to your cart to check out.',
   'checkout.page.startShopping': 'Start shopping',
