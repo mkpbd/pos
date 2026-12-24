@@ -1,5 +1,7 @@
 # Page builder — pending improvements (2026-12-23)
 
+**Universal page builder (all application pages), 2026-12-25:** audit, page inventory and design are written and wait for approval; nothing is built. See [universal/03-technical-design.md](universal/03-technical-design.md).
+
 Open, in proposed order. Details and evidence: [feature-gap-analysis.md](feature-gap-analysis.md).
 
 Round 1 (G1–G8 and the PB3 follow-up, PB9) is done. Round 2 proposals, waiting for approval, in order of user benefit:
