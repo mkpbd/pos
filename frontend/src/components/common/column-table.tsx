@@ -10,8 +10,11 @@ export type TableColumn<T> = {
   cellProps?: ComponentProps<'td'>
 }
 
-/** A list table drawn from a column list (U1): a bordered box that scrolls sideways, a heading row and one row per item. */
-export function ColumnTable<T extends { id: string }>({ columns, rows }: { columns: readonly TableColumn<T>[]; rows: readonly T[] }) {
+/**
+ * A list table drawn from a column list (U1): a bordered box that scrolls sideways, a heading row and one row per item.
+ * `rowProps` adds attributes to a row (e.g. selected / focused state for keyboard lists).
+ */
+export function ColumnTable<T extends { id: string }>({ columns, rows, rowProps }: { columns: readonly TableColumn<T>[]; rows: readonly T[]; rowProps?: (row: T) => ComponentProps<'tr'> }) {
   return (
     <div className="overflow-x-auto rounded-md border">
       <Table>
@@ -26,7 +29,7 @@ export function ColumnTable<T extends { id: string }>({ columns, rows }: { colum
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} {...rowProps?.(row)}>
               {columns.map((column) => (
                 <TableCell key={column.id} column={column.id} {...column.cellProps}>
                   {column.cell(row)}

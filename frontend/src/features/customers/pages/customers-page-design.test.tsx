@@ -66,7 +66,7 @@ describe('Customers page with a design (U1)', () => {
       expect(await screen.findByText('Rina Akter')).toBeInTheDocument()
       expect(requests('app-designs')).toEqual([])
       expect(screen.queryByTestId('app-design')).not.toBeInTheDocument()
-      expect(headings()).toEqual(['Customer', 'Phone', 'Group', 'Credit limit', 'Status', 'Actions'])
+      expect(headings()).toEqual(['', 'Customer', 'Phone', 'Group', 'Credit limit', 'Status', 'Actions'])
       unmount()
     }
   })
@@ -100,9 +100,9 @@ describe('Customers page with a design (U1)', () => {
     expect(screen.queryByRole('link', { name: 'Import customers' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Clubs', 'Everyone'])
     // Columns: heading and cells move together.
-    expect(headings()).toEqual(['Owes', 'Member', 'Group', 'Status', 'Actions'])
+    expect(headings()).toEqual(['', 'Owes', 'Member', 'Group', 'Status', 'Actions'])
     expect(screen.getByRole('columnheader', { name: 'Owes' })).toHaveStyle({ width: '180px' })
-    await waitFor(() => expect(within(screen.getByRole('row', { name: /Rina Akter/ })).getAllByRole('cell')[0]).toHaveTextContent('BDT 75.00'))
+    await waitFor(() => expect(within(screen.getByRole('row', { name: /Rina Akter/ })).getAllByRole('cell')[1]).toHaveTextContent('BDT 75.00'))
     // Nothing of the editor on the live page.
     expect(document.querySelector('[data-builder-item]')).toBeNull()
   })
@@ -112,7 +112,7 @@ describe('Customers page with a design (U1)', () => {
     const { router, requests } = open({ design: design(ALL.map((id) => part(id))) })
     expect(await screen.findByText('Kamrul Islam')).toBeInTheDocument()
     // No right to see balances: no column, whatever the design knows.
-    expect(headings()).toEqual(['Customer', 'Phone', 'Group', 'Credit limit', 'Status', 'Actions'])
+    expect(headings()).toEqual(['', 'Customer', 'Phone', 'Group', 'Credit limit', 'Status', 'Actions'])
 
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     await waitFor(() => expect(requests('/customers?').at(-1)).toContain('page=2'))
@@ -137,7 +137,7 @@ describe('Customers page with a design (U1)', () => {
   it('a column or button the design does not know yet shows in its usual place', async () => {
     open({ design: design([part('header'), part('tabs'), part('table', [{ id: 'status' }, { id: 'customer', label: 'Member' }, { id: 'long_gone' }]), part('pagination')]) })
     expect(await screen.findByText('Rina Akter')).toBeInTheDocument()
-    expect(headings()).toEqual(['Status', 'Actions', 'Member', 'Phone', 'Group', 'Credit limit'])
+    expect(headings()).toEqual(['', 'Status', 'Actions', 'Member', 'Phone', 'Group', 'Credit limit'])
     expect(screen.getByRole('button', { name: 'New customer' })).toBeInTheDocument()
   })
 

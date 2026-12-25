@@ -4,6 +4,21 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Customers: money and activity on the list, smart filters, row menu, keys and bulk actions (CU1a)
+
+#### Added
+- **New columns**: next to **Balance owed**, the customer list shows **Total spent**, **Orders** and **Last purchase**. The figures count both the shop and the online store, and the server works them out. Only people who may see sales get them.
+- **Smart filters**: **Owes money**, **No purchase in 30 / 60 / 90 / 180 days**, **Online account** (has / none), **Loyalty tier**, and **Joined** (last 7 days, last 30 days, this month, this year). A **Sort** menu adds name, newest, oldest, owes the most, spent the most, most orders, bought most recently and longest since a purchase. The filters, the sort and the page size (25 / 50 / 100) stay in the page link.
+- **Select customers** with the check boxes, then **Put in group** (or take them out of their group), **Send SMS** (`{name}` becomes each customer's name; archived customers and those without a valid mobile number are skipped; a retry never sends twice), or **Export selected**.
+- **Row menu (⋯)**: **Call**, **WhatsApp**, **Receive payment**, **Open account** and **Archive** / **Restore**. The account and edit buttons stay on the row.
+- **Keys**: `/` search, `J` / `K` move through the rows, `X` selects, `Enter` opens the account, `E` edits, `N` adds a customer.
+- SMS log: new purpose **Message to customers**.
+
+#### Notes
+- **Database migration** `2027_02_02_100000_add_customer_message_sms_purpose`: the `sms_messages.purpose` check accepts `customer_message`.
+- API: `GET /customers` takes the new filters and sorts (the money ones need `sales.view`; otherwise 403). Rows carry `figures` and `has_online_account`. New `POST /customers/bulk/group` and `POST /customers/bulk/message` (both `customers.manage`). See API_DOCUMENTATION.
+- Page builder: the Customers page has new marks (filters `inactive`, `online`, `tier`, `joined`, `sort`, `due`; columns `select`, `total_spent`, `orders`, `last_purchase`). A saved design that does not list them shows them in their usual place.
+
 ### Page builder: blog post and "page not found" parts, finishing touches (PP2)
 
 #### Changed

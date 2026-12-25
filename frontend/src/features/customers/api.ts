@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useInvalidateMoney } from '@/features/payments/api'
+import { shiftDate, todayIn } from '@/features/promotions/report'
 import { salesKeys } from '@/features/sales/api'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
 import type { MobileWallet, MoneyMethod } from '@/lib/payment-methods'
@@ -89,6 +90,16 @@ export const CUSTOMER_SORTS = ['name', '-created_at', 'created_at', '-due', '-to
 export type CustomerSort = (typeof CUSTOMER_SORTS)[number]
 export const MONEY_SORTS: readonly CustomerSort[] = ['-due', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at']
 export const INACTIVE_DAYS = ['30', '60', '90', '180'] as const
+export const JOINED = ['last7', 'last30', 'thisMonth', 'thisYear'] as const
+type Joined = (typeof JOINED)[number]
+
+/** CU1: the from / to dates (the organization's calendar) of a "joined" shortcut. */
+export function joinedRange(preset: string, timeZone: string | undefined, now = new Date()): { from: string; to: string } | null {
+  if (!(JOINED as readonly string[]).includes(preset)) return null
+  const today = todayIn(timeZone, now)
+  const from = { last7: shiftDate(today, -6), last30: shiftDate(today, -29), thisMonth: `${today.slice(0, 8)}01`, thisYear: `${today.slice(0, 5)}01-01` }[preset as Joined]
+  return { from, to: today }
+}
 
 export type CustomerListParams = {
   page: number
@@ -103,7 +114,8 @@ export type CustomerListParams = {
   inactive_days?: (typeof INACTIVE_DAYS)[number]
   /** CU1: true = has an online store account, false = has none. */
   online_account?: boolean
-  tier_id?: string
+  /** CU1: a loyalty tier, by its min_points (tiers are saved whole, so they have no lasting id). */
+  tier?: number
   joined_from?: string
   joined_to?: string
   /** CU1: only these customers (export of the selected rows). */
@@ -319,6 +331,8 @@ export function useReceiveCustomerPaymentMutation() {
       invalidateMoney()
       // Balances shown on the Customers page and at the till (GET /sales/customer-balances).
       void queryClient.invalidateQueries({ queryKey: [...salesKeys.all, 'customer-balances'] })
+      // CU1: the list's due column.
+      void queryClient.invalidateQueries({ queryKey: customerKeys.all })
     },
   })
 }

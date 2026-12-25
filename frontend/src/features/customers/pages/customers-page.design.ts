@@ -16,17 +16,28 @@ export const customersParts: PageParts = {
     {
       search: 'appDesigns.field.search',
       group: wordless('appDesigns.customers.groupFilter'),
+      // CU1: last purchase and due need sales.view; the tier filter shows with loyalty tiers.
+      inactive: wordless('customers.filter.inactive'),
+      online: wordless('customers.filter.online'),
+      tier: wordless('customers.filter.tier'),
+      joined: wordless('customers.filter.joined'),
+      sort: wordless('customers.sort.label'),
+      due: 'customers.filter.due',
       archived: 'customers.archived',
     },
     { gap: 0 },
   ),
   table: list(
     {
+      select: wordless('customers.selectAll'),
       customer: needed('customers.col.customer'),
       phone: 'customers.col.phone',
       group: 'customers.col.group',
       credit_limit: 'customers.col.creditLimit',
       balance: 'customers.col.balance',
+      total_spent: 'customers.col.totalSpent',
+      orders: 'customers.col.orders',
+      last_purchase: 'customers.col.lastPurchase',
       points: 'customers.col.points',
       store_credit: 'customers.col.storeCredit',
       status: 'customers.col.status',

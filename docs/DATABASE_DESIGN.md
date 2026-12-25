@@ -848,6 +848,11 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - `stocktakes` (organization, branch, store, `ST-` number, status `draft|counting|posted|cancelled`, scope `all|categories|products` + `scope_ids` jsonb, blind, notes, uncounted policy, started / posted / cancelled at + by, `adjustment_id`) with a partial unique index allowing **one open stocktake per store**; `stocktake_lines` (variant, batch, `system_quantity` snapshot taken at each count, `counted_quantity`, counted at / by, note, `is_extra`) unique per (stocktake, variant, batch). Inventory module. Posting writes one `count` stock adjustment whose lines keep counted / system pairs (Q1 CHECK `quantity = counted − system`).
 - `supplier_payments` adds `voided_at`, `voided_by`, `void_reason`; new `supplier_refunds` (`SREF-` number, supplier, branch, currency, amount > 0, method CHECK, reference, `received_on`, notes, void columns). Both post to `payments` (the ledger) with sources `supplier_payment`, `supplier_refund`, `supplier_payment_void`, `supplier_refund_void`.
 
+### Customer list figures and bulk actions CU1 (implemented)
+
+- No new table. The customer list computes `due`, `total_spent`, `orders_count`, `last_purchase_at` and `has_online_account` per row with correlated subqueries on `customers.id`. Each owning module supplies its own part through the tagged contract `CustomerListFigures` (Sales: `sales`, `sale_returns`, `customer_payments`; Orders: `orders`; CustomerAccounts: `customer_accounts`; Loyalty: the tier filter on `loyalty_accounts.lifetime_earned`). Customers wraps them in a derived table so the figures can be filtered and sorted. Every subquery is built from the owning module's model, so it keeps the organization scope.
+- Migration `2027_02_02_100000_add_customer_message_sms_purpose` (Sms): `sms_messages.purpose` CHECK gains `customer_message` (staff-written texts to selected customers, related `customer`). `down` restores the previous list.
+
 ## 3. Indexing strategy
 
 - Every tenant table: composite index starting with `(organization_id, …)`; branch tables `(organization_id, branch_id, …)`.

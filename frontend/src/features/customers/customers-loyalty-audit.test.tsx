@@ -56,7 +56,9 @@ describe('CL-03: archiving warns about money the customer still owes or holds', 
     })
     renderRoutes(routes, '/customers')
 
-    await user.click(await screen.findByRole('button', { name: 'Archive Rina Akter' }))
+    // CU1: archive moved into the row's menu.
+    await user.click(await screen.findByRole('button', { name: 'More for Rina Akter' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Archive Rina Akter?' })
     await waitFor(() => expect(within(dialog).getByText(/They still owe BDT 700\.00/)).toBeInTheDocument())
     expect(within(dialog).getByText('They hold BDT 150.00 in store credit.')).toBeInTheDocument()
@@ -73,7 +75,9 @@ describe('CL-03: archiving warns about money the customer still owes or holds', 
     })
     renderRoutes(routes, '/customers')
 
-    await user.click(await screen.findByRole('button', { name: 'Archive Rina Akter' }))
+    // CU1: archive moved into the row's menu.
+    await user.click(await screen.findByRole('button', { name: 'More for Rina Akter' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Archive Rina Akter?' })
     expect(within(dialog).queryByText(/still owe/)).not.toBeInTheDocument()
     expect(within(dialog).queryByText(/in store credit/)).not.toBeInTheDocument()

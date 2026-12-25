@@ -42,6 +42,12 @@
         "fields": [
           { "id": "search", "label": "Search", "required": false, "words": true, "width": false, "was": [] },
           { "id": "group", "label": "Customer group", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "inactive", "label": "Filter by last purchase", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "online", "label": "Filter by online account", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "tier", "label": "Filter by loyalty tier", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "joined", "label": "Filter by date joined", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "sort", "label": "Sort customers", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "due", "label": "Owes money", "required": false, "words": true, "width": false, "was": [] },
           { "id": "archived", "label": "Archived", "required": false, "words": true, "width": false, "was": [] }
         ]
       },
@@ -52,11 +58,15 @@
         "gap": 0,
         "was": [],
         "fields": [
+          { "id": "select", "label": "Select all customers on this page", "required": false, "words": false, "width": true, "was": [] },
           { "id": "customer", "label": "Customer", "required": true, "words": true, "width": true, "was": [] },
           { "id": "phone", "label": "Phone", "required": false, "words": true, "width": true, "was": [] },
           { "id": "group", "label": "Group", "required": false, "words": true, "width": true, "was": [] },
           { "id": "credit_limit", "label": "Credit limit", "required": false, "words": true, "width": true, "was": [] },
           { "id": "balance", "label": "Balance owed", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "total_spent", "label": "Total spent", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "orders", "label": "Orders", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "last_purchase", "label": "Last purchase", "required": false, "words": true, "width": true, "was": [] },
           { "id": "points", "label": "Points", "required": false, "words": true, "width": true, "was": [] },
           { "id": "store_credit", "label": "Store credit", "required": false, "words": true, "width": true, "was": [] },
           { "id": "status", "label": "Status", "required": false, "words": true, "width": true, "was": [] },

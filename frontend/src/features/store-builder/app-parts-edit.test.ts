@@ -68,10 +68,10 @@ describe('the parts of an admin page (U1)', () => {
     expect(setPartFieldHidden(design, 'p_table', 'customer', true)).toBe(design)
     expect(setPartFieldHidden(design, 'p_table', 'phone', false)).toBe(design)
     const hidden = setPartFieldHidden(design, 'p_table', 'phone', true)
-    expect(fieldsOf(hidden, 'p_table')).toEqual(['customer', '-phone', 'group', 'credit_limit', 'balance', 'points', 'store_credit', 'status', 'actions'])
+    expect(fieldsOf(hidden, 'p_table')).toEqual(['select', 'customer', '-phone', 'group', 'credit_limit', 'balance', 'total_spent', 'orders', 'last_purchase', 'points', 'store_credit', 'status', 'actions'])
     // One that is left out is stepped over.
-    expect(fieldsOf(stepPartField(hidden, 'p_table', 'group', -1), 'p_table').slice(0, 3)).toEqual(['group', 'customer', '-phone'])
-    expect(stepPartField(design, 'p_table', 'customer', -1)).toBe(design)
+    expect(fieldsOf(stepPartField(hidden, 'p_table', 'group', -1), 'p_table').slice(1, 4)).toEqual(['group', 'customer', '-phone'])
+    expect(stepPartField(design, 'p_table', 'select', -1)).toBe(design)
     // The title has its own place.
     expect(stepPartField(design, 'p_header', 'title', 1)).toBe(design)
     expect(stepPartField(design, 'p_header', 'export', -1)).toBe(design)

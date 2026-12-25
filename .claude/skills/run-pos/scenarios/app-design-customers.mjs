@@ -76,7 +76,7 @@ export default async ({ page, canvas, shot, expect }) => {
     await bar.getByRole('button', { name: /down/i }).click()
     await pick(column('Status'), 'Status')
     await bar.getByRole('button', { name: /remove/i }).click()
-    await expect.poll(() => heads(canvas)).toEqual(['Customer', 'Group', 'Mobile', 'Credit limit', 'Balance owed', 'Actions'])
+    await expect.poll(() => heads(canvas)).toEqual(['', 'Customer', 'Group', 'Mobile', 'Credit limit', 'Balance owed', 'Actions'])
     // One the page needs stays.
     await pick(column('Customer'), 'Customer')
     await bar.getByRole('button', { name: /remove/i }).click()
@@ -130,7 +130,7 @@ export default async ({ page, canvas, shot, expect }) => {
   await step('survives-a-reload', async () => {
     await page.reload()
     await expect(canvas.getByRole('heading', { name: 'Our customers' })).toBeVisible({ timeout: 40_000 })
-    expect(await heads(canvas)).toEqual(['Customer', 'Group', 'Mobile', 'Credit limit', 'Balance owed', 'Actions'])
+    expect(await heads(canvas)).toEqual(['', 'Customer', 'Group', 'Mobile', 'Credit limit', 'Balance owed', 'Actions'])
     await order('header,notice,tabs,filters,table,pagination,groups')
   })
 
@@ -175,7 +175,7 @@ export default async ({ page, canvas, shot, expect }) => {
     await page.getByRole('link', { name: 'Open the page Customers' }).click()
     await expect(page.getByRole('heading', { name: 'Our customers' })).toBeVisible()
     await expect(list).toBeVisible()
-    expect(await heads(page)).toEqual(['Customer', 'Group', 'Mobile', 'Credit limit', 'Balance owed', 'Actions'])
+    expect(await heads(page)).toEqual(['', 'Customer', 'Group', 'Mobile', 'Credit limit', 'Balance owed', 'Actions'])
     await shot('08-live')
   })
 

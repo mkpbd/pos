@@ -69,14 +69,14 @@ describe('canvas of an application page (U1)', () => {
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
     expect(await screen.findByText('Rina Akter')).toBeInTheDocument()
     expect(screen.getByText('Ask for a phone number.')).toBeInTheDocument()
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Phone', 'Member', 'Actions'])
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['', 'Phone', 'Member', 'Actions'])
     // A part the draft leaves out is not drawn.
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(requests().some((url) => url.includes('/app-designs/'))).toBe(false)
 
     // The next draft redraws at once, over the same data.
     await draw(sections([el('e_table', 'app_part', { part: 'customers.list:table', fields: [field('customer'), field('phone', { hidden: true }), ...HIDDEN, field('actions')] })]))
-    await waitFor(() => expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Customer', 'Actions']))
+    await waitFor(() => expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['', 'Customer', 'Actions']))
     expect(requests().filter((url) => url.includes('/customers?'))).toHaveLength(1)
   })
 
