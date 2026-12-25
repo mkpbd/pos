@@ -8434,6 +8434,102 @@
       }
     }
   },
+  "window.hr.employee": {
+    "title": "Employee: new and edit",
+    "route": "/hr/employees",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "personal": {
+        "label": "Personal",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "required_note", "label": "Fields marked * are required.", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "name_bn", "label": "Name in Bangla", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "phone", "label": "Phone", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "email", "label": "E-mail", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "nid", "label": "NID number", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "date_of_birth", "label": "Date of birth", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "gender", "label": "Gender", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "emergency_contact_name", "label": "Emergency contact", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "emergency_contact_phone", "label": "Emergency contact phone", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "address", "label": "Address", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "job": {
+        "label": "Job",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "branch_id", "label": "Branch", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "employment_type", "label": "Employment type", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "department_id", "label": "Department", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "designation_id", "label": "Designation", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "joined_on", "label": "Joining date", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "confirmed_on", "label": "Confirmation date", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "status", "label": "Status", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "user_id", "label": "Sign-in user", "required": false, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "pay": {
+        "label": "Salary payment",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "payment_method", "label": "Salary paid by", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "mobile_wallet", "label": "bKash / Nagad number", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "bank_name", "label": "Bank name", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "bank_account", "label": "Bank account number", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "commission_percent", "label": "Sales commission %", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "notes", "label": "Notes", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "hr.employees.employee": {
     "title": "One employee",
     "route": "/hr/employees/:employeeId",
@@ -8619,6 +8715,121 @@
       }
     }
   },
+  "window.hr.leave-company": {
+    "title": "Employee leaves the company",
+    "route": "/hr/employees/:employeeId",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "left_on", "label": "Last working day", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "status", "label": "Type", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "reason", "label": "Reason", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.hr.salary": {
+    "title": "New salary",
+    "route": "/hr/employees/:employeeId",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "effective_from", "label": "Effective from", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "basic", "label": "Basic", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "house_rent", "label": "House rent", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "medical", "label": "Medical allowance", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "conveyance", "label": "Conveyance", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "other_allowance", "label": "Other allowance", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "gross", "label": "Gross salary", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "tds_monthly", "label": "Tax deducted at source (per month)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "pf_enabled", "label": "Provident fund", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "notes", "label": "Notes", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "hr.attendance": {
     "title": "Attendance",
     "route": "/hr/attendance",
@@ -8771,6 +8982,65 @@
       }
     }
   },
+  "window.hr.shift": {
+    "title": "Shift: new and edit",
+    "route": "/hr/shifts",
+    "permissions": [
+      [
+        "hr.view",
+        "attendance.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "code", "label": "Code", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "starts_at", "label": "Starts", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "ends_at", "label": "Ends", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "break_minutes", "label": "Break (minutes)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "color", "label": "Colour", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "branch_id", "label": "Branch", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active — can be put on the roster", "required": false, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "hr.leave": {
     "title": "My leave",
     "route": "/hr/leave",
@@ -8850,6 +9120,62 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.hr.leave-request": {
+    "title": "Leave request",
+    "route": "/hr/leave",
+    "permissions": [
+      [
+        "leave.request"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "leave_type_id", "label": "Leave type", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "starts_on", "label": "From", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "ends_on", "label": "To", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "half_day", "label": "Half day", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "reason", "label": "Reason", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },
@@ -8934,6 +9260,64 @@
       }
     }
   },
+  "window.hr.leave-for-staff": {
+    "title": "Leave request for an employee",
+    "route": "/hr/leave/requests",
+    "permissions": [
+      [
+        "leave.approve",
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "employee_id", "label": "Employee", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "leave_type_id", "label": "Leave type", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "starts_on", "label": "From", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "ends_on", "label": "To", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "half_day", "label": "Half day", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "reason", "label": "Reason", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "hr.holidays": {
     "title": "Holidays",
     "route": "/hr/holidays",
@@ -8998,6 +9382,113 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.hr.holiday": {
+    "title": "Holiday: new and edit",
+    "route": "/hr/holidays",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "date", "label": "Date", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "branch_id", "label": "Applies to", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.hr.holidays-bulk": {
+    "title": "Many holidays at once",
+    "route": "/hr/holidays",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "holidays", "label": "Holidays", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "branch_id", "label": "Applies to", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },
@@ -9078,6 +9569,62 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.hr.payroll-run": {
+    "title": "New payroll run",
+    "route": "/hr/payroll",
+    "permissions": [
+      [
+        "payroll.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "branch_id", "label": "Branch", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "kind", "label": "Run type", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "period", "label": "Month", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "festival_name", "label": "Festival", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "bonus_percent", "label": "Bonus (% of basic)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },

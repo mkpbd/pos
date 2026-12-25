@@ -54,40 +54,50 @@ function SalaryDialog({ employeeId, current, open, onClose }: { employeeId: stri
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o && !save.isPending) close() }}>
+    <Dialog window="window.hr.salary" open={open} onOpenChange={(o) => { if (!o && !save.isPending) close() }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('hr.salary.new')}</DialogTitle>
           <DialogDescription>{t('hr.salary.newHint')}</DialogDescription>
         </DialogHeader>
-        <form id="salary-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('hr.salary.effectiveFrom')} error={errors.effective_from} className="sm:col-span-2">
+        <PagePart id="form">
+        <PageFields as="form" id="salary-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <FormField name="effective_from" label={t('hr.salary.effectiveFrom')} error={errors.effective_from} className="sm:col-span-2">
             <Input type="date" value={draft.effective_from} onChange={(e) => set({ effective_from: e.target.value })} />
           </FormField>
           {SALARY_PARTS.map(([key, label]) => (
-            <FormField key={key} label={t(label)} error={errors[key]}>
+            <FormField key={key} name={key} label={t(label)} error={errors[key]}>
               <Input inputMode="decimal" className="font-mono" value={draft[key]} onChange={(e) => set({ [key]: e.target.value })} />
             </FormField>
           ))}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium">{t('hr.salary.gross')}</span>
-            <output aria-label={t('hr.salary.gross')} className="font-mono text-lg font-semibold">{gross === null ? '—' : money(gross)}</output>
-          </div>
-          <FormField label={t('hr.salary.tds')} error={errors.tds_monthly} hint={t('hr.salary.tdsHint')}>
+          <PageItem id="gross">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">{words(t('hr.salary.gross'))}</span>
+                <output aria-label={words(t('hr.salary.gross'))} className="font-mono text-lg font-semibold">{gross === null ? '—' : money(gross)}</output>
+              </div>
+            )}
+          </PageItem>
+          <FormField name="tds_monthly" label={t('hr.salary.tds')} error={errors.tds_monthly} hint={t('hr.salary.tdsHint')}>
             <Input inputMode="decimal" className="font-mono" value={draft.tds_monthly} onChange={(e) => set({ tds_monthly: e.target.value })} />
           </FormField>
-          <div className="flex items-center gap-2 self-end pb-2">
-            <Switch id="salary-pf" checked={draft.pf_enabled} onCheckedChange={(pf_enabled) => set({ pf_enabled })} />
-            <Label htmlFor="salary-pf" className="font-normal">{t('hr.salary.pf')}</Label>
-          </div>
-          <FormField label={t('hr.field.notes')} error={errors.notes} className="sm:col-span-2">
+          <PageItem id="pf_enabled">
+            {(words) => (
+              <div className="flex items-center gap-2 self-end pb-2">
+                <Switch id="salary-pf" checked={draft.pf_enabled} onCheckedChange={(pf_enabled) => set({ pf_enabled })} />
+                <Label htmlFor="salary-pf" className="font-normal">{words(t('hr.salary.pf'))}</Label>
+              </div>
+            )}
+          </PageItem>
+          <FormField name="notes" label={t('hr.field.notes')} error={errors.notes} className="sm:col-span-2">
             <Input maxLength={255} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
           </FormField>
           {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-        </form>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={close} disabled={save.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="salary-form" disabled={save.isPending}>{t('common.save')}</Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={close} disabled={save.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">{(words) => <Button type="submit" form="salary-form" disabled={save.isPending}>{words(t('common.save'))}</Button>}</PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>

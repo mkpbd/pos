@@ -3,7 +3,7 @@ import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { PageItem, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -54,41 +54,51 @@ function ShiftDialog({ open, shift, onClose }: { open: boolean; shift: Shift | n
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o && !save.isPending) onClose() }}>
+    <Dialog window="window.hr.shift" open={open} onOpenChange={(o) => { if (!o && !save.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{shift ? t('hr.shifts.editTitle') : t('hr.shifts.add')}</DialogTitle></DialogHeader>
-        <form id="shift-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('hr.shifts.name')} error={errors.name}>
+        <PagePart id="form">
+        <PageFields as="form" id="shift-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <FormField name="name" label={t('hr.shifts.name')} error={errors.name}>
             <Input maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.shifts.code')} error={errors.code} hint={t('hr.shifts.codeHint')}>
+          <FormField name="code" label={t('hr.shifts.code')} error={errors.code} hint={t('hr.shifts.codeHint')}>
             <Input maxLength={10} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })} />
           </FormField>
-          <FormField label={t('hr.shifts.start')} error={errors.starts_at}>
+          <FormField name="starts_at" label={t('hr.shifts.start')} error={errors.starts_at}>
             <Input type="time" value={draft.starts_at} onChange={(e) => setDraft({ ...draft, starts_at: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.shifts.end')} error={errors.ends_at} hint={nightShift ? t('hr.shifts.nightHint') : undefined}>
+          <FormField name="ends_at" label={t('hr.shifts.end')} error={errors.ends_at} hint={nightShift ? t('hr.shifts.nightHint') : undefined}>
             <Input type="time" value={draft.ends_at} onChange={(e) => setDraft({ ...draft, ends_at: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.shifts.break')} error={errors.break_minutes}>
+          <FormField name="break_minutes" label={t('hr.shifts.break')} error={errors.break_minutes}>
             <Input type="number" min={0} max={719} value={draft.break_minutes} onChange={(e) => setDraft({ ...draft, break_minutes: Math.max(0, Number(e.target.value) || 0) })} />
           </FormField>
-          <FormField label={t('hr.shifts.color')} error={errors.color}>
+          <FormField name="color" label={t('hr.shifts.color')} error={errors.color}>
             <Input type="color" className="h-9 w-20 p-1" value={draft.color ?? '#64748b'} onChange={(e) => setDraft({ ...draft, color: e.target.value })} />
           </FormField>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label>{t('hr.shifts.branch')}</Label>
-            <BranchSelect all value={draft.branch_id ?? ''} onChange={(id) => setDraft({ ...draft, branch_id: id || null })} label={t('hr.shifts.branch')} className="w-full" />
-            {errors.branch_id && <p className="text-sm text-destructive">{errors.branch_id}</p>}
-          </div>
-          <Label className="flex items-center gap-2 font-normal sm:col-span-2">
-            <Switch checked={draft.is_active} onCheckedChange={(v) => setDraft({ ...draft, is_active: v })} />
-            {t('hr.shifts.active')}
-          </Label>
-        </form>
+          <PageItem id="branch_id" stays={!!errors.branch_id}>
+            {(words) => (
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label>{words(t('hr.shifts.branch'))}</Label>
+                <BranchSelect all value={draft.branch_id ?? ''} onChange={(id) => setDraft({ ...draft, branch_id: id || null })} label={words(t('hr.shifts.branch'))} className="w-full" />
+                {errors.branch_id && <p className="text-sm text-destructive">{errors.branch_id}</p>}
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="is_active">
+            {(words) => (
+              <Label className="flex items-center gap-2 font-normal sm:col-span-2">
+                <Switch checked={draft.is_active} onCheckedChange={(v) => setDraft({ ...draft, is_active: v })} />
+                {words(t('hr.shifts.active'))}
+              </Label>
+            )}
+          </PageItem>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="shift-form" disabled={save.isPending}>{t('common.save')}</Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onClose} disabled={save.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">{(words) => <Button type="submit" form="shift-form" disabled={save.isPending}>{words(t('common.save'))}</Button>}</PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>

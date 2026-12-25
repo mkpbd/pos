@@ -114,7 +114,7 @@ export function MyLeavePage() {
           </>
         )}
       </PagePart>
-      <LeaveRequestDialog open={requesting} onClose={() => setRequesting(false)} />
+      <LeaveRequestDialog window="window.hr.leave-request" open={requesting} onClose={() => setRequesting(false)} />
       <DecisionDialog target={cancelling} onClose={() => setCancelling(null)} />
     </HrPage>
   )
@@ -214,7 +214,7 @@ export function LeaveRequestsPage() {
         )}
       </PagePart>
       <DecisionDialog target={target} onClose={() => setTarget(null)} />
-      <LeaveRequestDialog open={requesting} forStaff onClose={() => setRequesting(false)} />
+      <LeaveRequestDialog window="window.hr.leave-for-staff" open={requesting} forStaff onClose={() => setRequesting(false)} />
     </HrPage>
   )
 }

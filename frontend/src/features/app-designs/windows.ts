@@ -1,5 +1,16 @@
 import { attributeWindowParts, brandWindowParts, categoryWindowParts, taxWindowParts, unitWindowParts } from '@/features/catalog/components/catalog-windows.design'
 import { customerGroupWindowParts, customerWindowParts } from '@/features/customers/components/customer-windows.design'
+import {
+  employeeWindowParts,
+  holidayWindowParts,
+  holidaysBulkWindowParts,
+  leaveCompanyWindowParts,
+  leaveForStaffWindowParts,
+  leaveRequestWindowParts,
+  payrollRunWindowParts,
+  salaryWindowParts,
+  shiftWindowParts,
+} from '@/features/hr/components/hr-windows.design'
 import { rejectReviewWindowParts } from '@/features/reviews/components/review-windows.design'
 import { supplierWindowParts } from '@/features/suppliers/components/supplier-window.design'
 import type { AppPageDefinition, AppPartDefinition, PageName } from './define-page'
@@ -30,6 +41,15 @@ const WINDOWS: readonly Window[] = [
   ['window.catalog.tax', 'catalog', named('Tax rate: new and edit', 'ট্যাক্স রেট: নতুন ও এডিট'), taxWindowParts],
   ['window.catalog.attribute', 'catalog', named('Attribute: new and edit', 'অ্যাট্রিবিউট: নতুন ও এডিট'), attributeWindowParts],
   ['window.reviews.reject', 'reviews', named('Reject a review', 'রিভিউ বাতিল'), rejectReviewWindowParts],
+  ['window.hr.employee', 'hr.employees', named('Employee: new and edit', 'কর্মী: নতুন ও এডিট'), employeeWindowParts],
+  ['window.hr.leave-company', 'hr.employees.employee', named('Employee leaves the company', 'কর্মীর চাকরি ছাড়া'), leaveCompanyWindowParts],
+  ['window.hr.salary', 'hr.employees.employee', named('New salary', 'নতুন বেতন'), salaryWindowParts],
+  ['window.hr.shift', 'hr.shifts', named('Shift: new and edit', 'শিফট: নতুন ও এডিট'), shiftWindowParts],
+  ['window.hr.leave-request', 'hr.leave', named('Leave request', 'ছুটির আবেদন'), leaveRequestWindowParts],
+  ['window.hr.leave-for-staff', 'hr.leave.requests', named('Leave request for an employee', 'কর্মীর হয়ে ছুটির আবেদন'), leaveForStaffWindowParts],
+  ['window.hr.holiday', 'hr.holidays', named('Holiday: new and edit', 'ছুটির দিন: নতুন ও এডিট'), holidayWindowParts],
+  ['window.hr.holidays-bulk', 'hr.holidays', named('Many holidays at once', 'একসাথে অনেক ছুটির দিন'), holidaysBulkWindowParts],
+  ['window.hr.payroll-run', 'hr.payroll', named('New payroll run', 'নতুন বেতন রান'), payrollRunWindowParts],
 ]
 
 /** The window as one part, as every page has it (U2): it stays as it is, with content around it. */

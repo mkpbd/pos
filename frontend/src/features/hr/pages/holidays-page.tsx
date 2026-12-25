@@ -3,7 +3,7 @@ import { ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { PageItem, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -46,29 +46,31 @@ function HolidayDialog({ open, holiday, year, onClose }: { open: boolean; holida
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o && !save.isPending) onClose() }}>
+    <Dialog window="window.hr.holiday" open={open} onOpenChange={(o) => { if (!o && !save.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{holiday ? t('hr.holidays.editTitle') : t('hr.holidays.add')}</DialogTitle>
           {holiday && <DialogDescription>{t('hr.holidays.editHint')}</DialogDescription>}
         </DialogHeader>
-        <form id="holiday-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <FormField label={t('hr.holidays.date')} error={errors.date}>
+        <PagePart id="form">
+        <PageFields as="form" id="holiday-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <FormField name="date" label={t('hr.holidays.date')} error={errors.date}>
             <Input type="date" disabled={!!holiday} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value || draft.date })} />
           </FormField>
-          <FormField label={t('hr.holidays.name')} error={errors.name}>
+          <FormField name="name" label={t('hr.holidays.name')} error={errors.name}>
             <Input maxLength={150} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </FormField>
           {!holiday && (
-            <FormField label={t('hr.holidays.appliesTo')} error={errors.branch_id}>
-              <BranchSelect all className="w-full" value={draft.branch_id ?? ''} onChange={(v) => setDraft({ ...draft, branch_id: v || null })} label={t('hr.holidays.appliesTo')} />
+            <FormField name="branch_id" label={t('hr.holidays.appliesTo')} error={errors.branch_id}>
+              {(label) => <BranchSelect all className="w-full" value={draft.branch_id ?? ''} onChange={(v) => setDraft({ ...draft, branch_id: v || null })} label={label} />}
             </FormField>
           )}
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
-        </form>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="holiday-form" disabled={save.isPending}>{t('common.save')}</Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onClose} disabled={save.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">{(words) => <Button type="submit" form="holiday-form" disabled={save.isPending}>{words(t('common.save'))}</Button>}</PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -96,24 +98,26 @@ function BulkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o && !bulk.isPending) onClose() }}>
+    <Dialog window="window.hr.holidays-bulk" open={open} onOpenChange={(o) => { if (!o && !bulk.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('hr.holidays.bulk')}</DialogTitle>
           <DialogDescription>{t('hr.holidays.bulkHint')}</DialogDescription>
         </DialogHeader>
-        <form id="holiday-bulk-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <FormField label={t('hr.holidays.bulkLabel')}>
+        <PagePart id="form">
+        <PageFields as="form" id="holiday-bulk-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <FormField name="holidays" label={t('hr.holidays.bulkLabel')}>
             <Textarea rows={8} className="font-mono" placeholder={'2027-02-21 Shaheed Dibosh\n2027-03-26 Independence Day'} value={text} onChange={(e) => setText(e.target.value)} />
           </FormField>
-          <FormField label={t('hr.holidays.appliesTo')}>
-            <BranchSelect all className="w-full" value={branchId} onChange={setBranchId} label={t('hr.holidays.appliesTo')} />
+          <FormField name="branch_id" label={t('hr.holidays.appliesTo')}>
+            {(label) => <BranchSelect all className="w-full" value={branchId} onChange={setBranchId} label={label} />}
           </FormField>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        </form>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={bulk.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="holiday-bulk-form" disabled={bulk.isPending || !text.trim()}>{t('common.add')}</Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onClose} disabled={bulk.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">{(words) => <Button type="submit" form="holiday-bulk-form" disabled={bulk.isPending || !text.trim()}>{words(t('common.add'))}</Button>}</PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>

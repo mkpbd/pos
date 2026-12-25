@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: windows of HR (U5b, second group)
+
+#### Added
+- **Nine windows of HR can have a design of their own:** the employee (new and edit), leaving the company, a new salary, the shift, the leave request (one's own, and for an employee), the holiday, many holidays at once, and a new payroll run. Each is reached by *Design a window of this page* on its page and stands below its page in the list of page designs.
+- **The employee's window has three blocks:** *Personal*, *Job* and *Salary payment*. A design can move a whole block, give it its own heading and style, and leave *Salary payment* out. They stay one form.
+
+#### Notes
+- What the server asks for cannot be left out: for an employee the name, phone, branch, employment type and joining date; for a shift its name, code, start and end; for a leave request its type and dates; for a holiday its date and name; for a salary its date and the basic salary; for a payroll run its branch, type and month.
+- A window without a published design looks and works as before; one with a design sends the same data. No database change and no new permission. English and Bangla.
+- Not part of this group: the windows that pay or approve (advances, paying a run, deciding a leave request), attendance and the roster (with the protected pages, U8), the leave type (with HR settings, U6), and the list of departments and designations. No browser walk was run for this group. Report: `docs/page-builder/universal/11-u5b-windows-group-2-hr.md`.
+
 ### Page builder: windows of suppliers, the catalog and reviews (U5b, first group)
 
 #### Added

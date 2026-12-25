@@ -4,7 +4,8 @@ import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -60,43 +61,53 @@ function NewRunDialog({ open, onClose }: { open: boolean; onClose: () => void })
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o && !prepare.isPending) onClose() }}>
+    <Dialog window="window.hr.payroll-run" open={open} onOpenChange={(o) => { if (!o && !prepare.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('hr.payroll.new')}</DialogTitle>
           <DialogDescription>{t('hr.payroll.newHint')}</DialogDescription>
         </DialogHeader>
-        <form id="new-run-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium">{t('hr.field.branch')}</span>
-            <BranchSelect value={branchId} onChange={setBranchId} label={t('hr.field.branch')} className="w-full" />
-            {errors.branch_id && <p className="text-sm text-destructive">{errors.branch_id}</p>}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium">{t('hr.payroll.kind')}</span>
-            <Select value={kind} onValueChange={(v) => setKind(v as RunKind)}>
-              <SelectTrigger className="w-full" aria-label={t('hr.payroll.kind')}><SelectValue /></SelectTrigger>
-              <SelectContent>{RUN_KINDS.map((k) => <SelectItem key={k} value={k}>{t(`hr.payroll.kind.${k}`)}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <FormField label={t('hr.payroll.period')} error={errors.period}>
+        <PagePart id="form">
+        <PageFields as="form" id="new-run-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <PageItem id="branch_id" stays={!!errors.branch_id}>
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">{words(t('hr.field.branch'))}</span>
+                <BranchSelect value={branchId} onChange={setBranchId} label={words(t('hr.field.branch'))} className="w-full" />
+                {errors.branch_id && <p className="text-sm text-destructive">{errors.branch_id}</p>}
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="kind">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">{words(t('hr.payroll.kind'))}</span>
+                <Select value={kind} onValueChange={(v) => setKind(v as RunKind)}>
+                  <SelectTrigger className="w-full" aria-label={words(t('hr.payroll.kind'))}><SelectValue /></SelectTrigger>
+                  <SelectContent>{RUN_KINDS.map((k) => <SelectItem key={k} value={k}>{t(`hr.payroll.kind.${k}`)}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+          </PageItem>
+          <FormField name="period" label={t('hr.payroll.period')} error={errors.period}>
             <Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
           </FormField>
           {kind === 'bonus' && (
             <>
-              <FormField label={t('hr.payroll.festival')} error={errors.festival_name} hint={t('hr.payroll.festivalHint')}>
+              <FormField name="festival_name" label={t('hr.payroll.festival')} error={errors.festival_name} hint={t('hr.payroll.festivalHint')}>
                 <Input maxLength={100} value={festival} onChange={(e) => setFestival(e.target.value)} />
               </FormField>
-              <FormField label={t('hr.payroll.bonusPercent')} error={errors.bonus_percent} hint={t('hr.payroll.bonusPercentHint')}>
+              <FormField name="bonus_percent" label={t('hr.payroll.bonusPercent')} error={errors.bonus_percent} hint={t('hr.payroll.bonusPercentHint')}>
                 <Input inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
               </FormField>
             </>
           )}
           {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-        </form>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={prepare.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="new-run-form" disabled={prepare.isPending}>{t('hr.payroll.prepare')}</Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onClose} disabled={prepare.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">{(words) => <Button type="submit" form="new-run-form" disabled={prepare.isPending}>{words(t('hr.payroll.prepare'))}</Button>}</PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -206,7 +217,7 @@ export function PayrollRunsPage() {
           </>
         )}
       </PagePart>
-      {can('payroll.manage') && creating && <NewRunDialog open={creating} onClose={() => setCreating(false)} />}
+      {can('payroll.manage') && (creating || isOpenForDesign('window.hr.payroll-run')) && <NewRunDialog open={creating} onClose={() => setCreating(false)} />}
     </HrPage>
   )
 }

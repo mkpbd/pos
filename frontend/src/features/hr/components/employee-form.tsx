@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Loader2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageForm, PageItem, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -105,7 +107,7 @@ function UserPicker({ value, onChange, error }: { value: Ref | null; onChange: (
   const users = useUserSearchQuery(term, value === null && term !== '')
 
   return (
-    <FormField label={t('hr.field.user')} error={error} hint={t('hr.user.hint')} className="sm:col-span-2">
+    <FormField name="user_id" label={t('hr.field.user')} error={error} hint={t('hr.user.hint')} className="sm:col-span-2">
       {value ? (
         <div className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
           <span className="flex-1">{value.name}</span>
@@ -214,18 +216,20 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
   }
 
   const unitSelect = (kind: 'department_id' | 'designation_id', label: string, units: { id: string; name: string }[] | undefined) => (
-    <FormField label={label} error={errors[kind]}>
-      <Select value={draft[kind] || NONE} onValueChange={(v) => set({ [kind]: v === NONE ? '' : v })}>
-        <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE}>{t('hr.form.none')}</SelectItem>
-          {(units ?? []).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-        </SelectContent>
-      </Select>
+    <FormField name={kind} label={label} error={errors[kind]}>
+      {(named) => (
+        <Select value={draft[kind] || NONE} onValueChange={(v) => set({ [kind]: v === NONE ? '' : v })}>
+          <SelectTrigger className="w-full" aria-label={named}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NONE}>{t('hr.form.none')}</SelectItem>
+            {(units ?? []).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
     </FormField>
   )
   const text = (key: keyof Draft, label: string, props: React.ComponentProps<typeof Input> = {}, required = false) => (
-    <FormField label={label} error={errors[key]} required={required}>
+    <FormField name={key} label={label} error={errors[key]} required={required}>
       <Input value={draft[key] as string} onChange={(e) => set({ [key]: e.target.value })} {...props} />
     </FormField>
   )
@@ -235,83 +239,108 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
       <DialogHeader>
         <DialogTitle>{employee ? t('hr.form.editTitle', { name: employee.name }) : t('hr.form.newTitle')}</DialogTitle>
       </DialogHeader>
-      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-      <form id="employee-form" onSubmit={submit} noValidate className="grid max-h-[65vh] gap-4 overflow-y-auto px-1 sm:grid-cols-2">
-        <h3 className="text-sm font-medium sm:col-span-2">{t('hr.form.personal')}</h3>
+      {/* U5b: its three blocks are parts of the window, so a design can move a whole block; they are one form. */}
+      <PageForm errors={errors} id="employee-form" onSubmit={submit} noValidate className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-1">
+        <PagePart id="personal">
+        <PageItem id="required_note">{(words) => <p className="-mb-2 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+        <PageItem id="heading">{(words) => <h3 className="text-sm font-medium">{words(t('hr.form.personal'))}</h3>}</PageItem>
+        <PageFields className="grid gap-4 sm:grid-cols-2">
         {text('name', t('hr.field.name'), { maxLength: 150 }, true)}
         {text('name_bn', t('hr.field.nameBn'), { maxLength: 150 })}
         {text('phone', t('hr.field.phone'), { inputMode: 'tel', maxLength: 20 }, true)}
         {text('email', t('hr.field.email'), { type: 'email', maxLength: 150 })}
         {text('nid', t('hr.field.nid'), { inputMode: 'numeric', maxLength: 17 })}
         {text('date_of_birth', t('hr.field.dateOfBirth'), { type: 'date', max: todayIso() })}
-        <FormField label={t('hr.field.gender')} error={errors.gender}>
-          <Select value={draft.gender || NONE} onValueChange={(v) => set({ gender: v === NONE ? '' : (v as Gender) })}>
-            <SelectTrigger className="w-full" aria-label={t('hr.field.gender')}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>{t('hr.form.none')}</SelectItem>
-              {GENDERS.map((g) => <SelectItem key={g} value={g}>{t(`hr.gender.${g}`)}</SelectItem>)}
-            </SelectContent>
-          </Select>
+        <FormField name="gender" label={t('hr.field.gender')} error={errors.gender}>
+          {(label) => (
+            <Select value={draft.gender || NONE} onValueChange={(v) => set({ gender: v === NONE ? '' : (v as Gender) })}>
+              <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{t('hr.form.none')}</SelectItem>
+                {GENDERS.map((g) => <SelectItem key={g} value={g}>{t(`hr.gender.${g}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </FormField>
         {text('emergency_contact_name', t('hr.field.emergencyName'), { maxLength: 150 })}
         {text('emergency_contact_phone', t('hr.field.emergencyPhone'), { inputMode: 'tel', maxLength: 20 })}
-        <FormField label={t('hr.field.address')} error={errors.address} className="sm:col-span-2">
+        <FormField name="address" label={t('hr.field.address')} error={errors.address} className="sm:col-span-2">
           <Textarea rows={2} maxLength={1000} value={draft.address} onChange={(e) => set({ address: e.target.value })} />
         </FormField>
+        </PageFields>
+        </PagePart>
 
-        <h3 className="text-sm font-medium sm:col-span-2">{t('hr.form.job')}</h3>
-        <FormField label={t('hr.field.branch')} error={errors.branch_id} required>
-          <BranchSelect value={draft.branch_id} onChange={(v) => set({ branch_id: v })} label={t('hr.field.branch')} className="w-full" required />
+        <PagePart id="job">
+        <PageItem id="heading">{(words) => <h3 className="text-sm font-medium">{words(t('hr.form.job'))}</h3>}</PageItem>
+        <PageFields className="grid gap-4 sm:grid-cols-2">
+        <FormField name="branch_id" label={t('hr.field.branch')} error={errors.branch_id} required>
+          {(label) => <BranchSelect value={draft.branch_id} onChange={(v) => set({ branch_id: v })} label={label} className="w-full" required />}
         </FormField>
-        <FormField label={t('hr.field.employmentType')} error={errors.employment_type}>
-          <Select value={draft.employment_type} onValueChange={(v) => set({ employment_type: v as EmploymentType })}>
-            <SelectTrigger className="w-full" aria-label={t('hr.field.employmentType')}><SelectValue /></SelectTrigger>
-            <SelectContent>{EMPLOYMENT_TYPES.map((x) => <SelectItem key={x} value={x}>{t(`hr.employmentType.${x}`)}</SelectItem>)}</SelectContent>
-          </Select>
+        <FormField name="employment_type" label={t('hr.field.employmentType')} error={errors.employment_type}>
+          {(label) => (
+            <Select value={draft.employment_type} onValueChange={(v) => set({ employment_type: v as EmploymentType })}>
+              <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+              <SelectContent>{EMPLOYMENT_TYPES.map((x) => <SelectItem key={x} value={x}>{t(`hr.employmentType.${x}`)}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
         </FormField>
         {unitSelect('department_id', t('hr.field.department'), departments.data)}
         {unitSelect('designation_id', t('hr.field.designation'), designations.data)}
         {text('joined_on', t('hr.field.joinedOn'), { type: 'date' }, true)}
         {text('confirmed_on', t('hr.field.confirmedOn'), { type: 'date', min: draft.joined_on })}
         {employed && (
-          <FormField label={t('hr.field.status')} error={errors.status}>
-            <Select value={draft.status} onValueChange={(v) => set({ status: v as Draft['status'] })}>
-              <SelectTrigger className="w-full" aria-label={t('hr.field.status')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">{t('hr.employeeStatus.active')}</SelectItem>
-                <SelectItem value="on_leave">{t('hr.employeeStatus.on_leave')}</SelectItem>
-              </SelectContent>
-            </Select>
+          <FormField name="status" label={t('hr.field.status')} error={errors.status}>
+            {(label) => (
+              <Select value={draft.status} onValueChange={(v) => set({ status: v as Draft['status'] })}>
+                <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{t('hr.employeeStatus.active')}</SelectItem>
+                  <SelectItem value="on_leave">{t('hr.employeeStatus.on_leave')}</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </FormField>
         )}
         {can('users.view') && <UserPicker value={draft.user} onChange={(user) => set({ user })} error={errors.user_id} />}
+        </PageFields>
+        </PagePart>
 
-        <h3 className="text-sm font-medium sm:col-span-2">{t('hr.form.pay')}</h3>
-        <FormField label={t('hr.field.paymentMethod')} error={errors.payment_method}>
-          <Select value={draft.payment_method} onValueChange={(v) => set({ payment_method: v as PaymentMethod })}>
-            <SelectTrigger className="w-full" aria-label={t('hr.field.paymentMethod')}><SelectValue /></SelectTrigger>
-            <SelectContent>{PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{t(`hr.payment.${m}`)}</SelectItem>)}</SelectContent>
-          </Select>
+        <PagePart id="pay">
+        <PageItem id="heading">{(words) => <h3 className="text-sm font-medium">{words(t('hr.form.pay'))}</h3>}</PageItem>
+        <PageFields className="grid gap-4 sm:grid-cols-2">
+        <FormField name="payment_method" label={t('hr.field.paymentMethod')} error={errors.payment_method}>
+          {(label) => (
+            <Select value={draft.payment_method} onValueChange={(v) => set({ payment_method: v as PaymentMethod })}>
+              <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+              <SelectContent>{PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{t(`hr.payment.${m}`)}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
         </FormField>
         {text('mobile_wallet', t('hr.field.mobileWallet'), { inputMode: 'tel', maxLength: 20 })}
         {text('bank_name', t('hr.field.bankName'), { maxLength: 100 })}
         {text('bank_account', t('hr.field.bankAccount'), { maxLength: 40 })}
         {draft.commission_percent !== undefined && can('payroll.manage') && (
-          <FormField label={t('hr.field.commissionPercent')} error={errors.commission_percent} hint={t('hr.field.commissionPercent.hint')}>
+          <FormField name="commission_percent" label={t('hr.field.commissionPercent')} error={errors.commission_percent} hint={t('hr.field.commissionPercent.hint')}>
             <Input inputMode="decimal" maxLength={6} value={draft.commission_percent} onChange={(e) => set({ commission_percent: e.target.value })} />
           </FormField>
         )}
-        <FormField label={t('hr.field.notes')} error={errors.notes} className="sm:col-span-2">
+        <FormField name="notes" label={t('hr.field.notes')} error={errors.notes} className="sm:col-span-2">
           <Textarea rows={2} maxLength={2000} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
         </FormField>
-      </form>
-      {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
+        </PageFields>
+        {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
+        </PagePart>
+      </PageForm>
       <DialogFooter>
-        <Button variant="outline" onClick={() => onDone(null)} disabled={save.isPending}>{t('common.cancel')}</Button>
-        <Button type="submit" form="employee-form" disabled={save.isPending}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('common.save')}
-        </Button>
+        <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => onDone(null)} disabled={save.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+        <PageItem id="submit">
+          {(words) => (
+            <Button type="submit" form="employee-form" disabled={save.isPending}>
+              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {words(t('common.save'))}
+            </Button>
+          )}
+        </PageItem>
       </DialogFooter>
     </>
   )
@@ -320,9 +349,9 @@ function EmployeeForm({ employee, onDone }: { employee?: EmployeeDetail; onDone:
 /** Create (no `employee`) or edit an employee; mounted per opening so each starts fresh. */
 export function EmployeeFormDialog({ open, employee, onClose }: { open: boolean; employee?: EmployeeDetail; onClose: (saved: EmployeeDetail | null) => void }) {
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(null) }}>
+    <Dialog window="window.hr.employee" open={open} onOpenChange={(o) => { if (!o) onClose(null) }}>
       {/* UX-HR-03: a stray click outside keeps the typed employee; Cancel, × and Esc still close. */}
-      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>{open && <EmployeeForm employee={employee} onDone={onClose} />}</DialogContent>
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>{(open || isOpenForDesign('window.hr.employee')) && <EmployeeForm employee={employee} onDone={onClose} />}</DialogContent>
     </Dialog>
   )
 }

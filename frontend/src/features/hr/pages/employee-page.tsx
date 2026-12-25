@@ -5,6 +5,7 @@ import { ArrowLeftIcon, LogOutIcon, PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { InDesignOrder, PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -42,33 +43,37 @@ function LeaveCompanyDialog({ employee, open, onClose }: { employee: EmployeeDet
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o && !leave.isPending) onClose() }}>
+    <Dialog window="window.hr.leave-company" open={open} onOpenChange={(o) => { if (!o && !leave.isPending) onClose() }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('hr.leaveCompany.title', { name: employee.name })}</DialogTitle>
           <DialogDescription>{t('hr.leaveCompany.description')}</DialogDescription>
         </DialogHeader>
-        <form id="leave-company-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <FormField label={t('hr.leaveCompany.lastDay')} error={errors.left_on}>
+        <PagePart id="form">
+        <PageFields as="form" id="leave-company-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <FormField name="left_on" label={t('hr.leaveCompany.lastDay')} error={errors.left_on}>
             <Input type="date" min={employee.joined_on} value={leftOn} onChange={(e) => setLeftOn(e.target.value || leftOn)} />
           </FormField>
-          <FormField label={t('hr.leaveCompany.kind')} error={errors.status}>
-            <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-              <SelectTrigger className="w-full" aria-label={t('hr.leaveCompany.kind')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="resigned">{t('hr.employeeStatus.resigned')}</SelectItem>
-                <SelectItem value="terminated">{t('hr.employeeStatus.terminated')}</SelectItem>
-              </SelectContent>
-            </Select>
+          <FormField name="status" label={t('hr.leaveCompany.kind')} error={errors.status}>
+            {(label) => (
+              <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+                <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="resigned">{t('hr.employeeStatus.resigned')}</SelectItem>
+                  <SelectItem value="terminated">{t('hr.employeeStatus.terminated')}</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </FormField>
-          <FormField label={t('hr.leaveCompany.reason')} error={errors.reason}>
+          <FormField name="reason" label={t('hr.leaveCompany.reason')} error={errors.reason}>
             <Input maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
           </FormField>
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
-        </form>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={leave.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="leave-company-form" variant="destructive" disabled={leave.isPending}>{t('hr.leaveCompany.submit')}</Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onClose} disabled={leave.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">{(words) => <Button type="submit" form="leave-company-form" variant="destructive" disabled={leave.isPending}>{words(t('hr.leaveCompany.submit'))}</Button>}</PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -218,7 +223,8 @@ export function EmployeePage() {
               <PageItem id="branch"><span className="text-sm text-muted-foreground">{e.branch.name}</span></PageItem>
             </PageItems>
           </PagePart>
-          <Tabs defaultValue="details">
+          {/* On the page builder's canvas of the salary window the tab it is opened from is the one that shows. */}
+          <Tabs defaultValue={isOpenForDesign('window.hr.salary') ? 'salary' : 'details'}>
             <PagePart id="profile_tabs">
               <TabsList>
                 <InDesignOrder>
