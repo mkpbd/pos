@@ -7,12 +7,15 @@ use App\Modules\Customers\Application\Contracts\CustomerOnlineAccounts;
 use App\Modules\Customers\Application\Contracts\CustomerReviewStats;
 use App\Modules\Customers\Application\Contracts\CustomerShoppingLists;
 use App\Modules\Customers\Application\Contracts\CustomerStoreCredit;
+use App\Modules\Customers\Application\Contracts\CustomerTimelineSource;
 use App\Modules\Customers\Application\Contracts\CustomerWebOrders;
 use App\Modules\Customers\Application\Imports\CustomersImport;
 use App\Modules\Customers\Application\Services\NoOnlineAccounts;
 use App\Modules\Customers\Application\Services\NoStoreCredit;
 use App\Modules\Customers\Application\Services\NoWebActivity;
 use App\Modules\Customers\Infrastructure\Console\SendDueRemindersCommand;
+use App\Modules\Customers\Infrastructure\CustomerOwnTimeline;
+use App\Modules\Customers\Infrastructure\CustomerSmsTimeline;
 use App\Modules\Customers\Infrastructure\Directory\EloquentCustomerDirectory;
 use App\Modules\Imports\Application\Contracts\ImportHandler;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -39,6 +42,8 @@ class CustomersServiceProvider extends ModuleServiceProvider
         $this->app->bindIf(CustomerStoreCredit::class, NoStoreCredit::class);
         // ST1: customer import (Imports module).
         $this->app->tag([CustomersImport::class], ImportHandler::TAG);
+        // CU1b: notes, joining and text messages on the customer's timeline.
+        $this->app->tag([CustomerOwnTimeline::class, CustomerSmsTimeline::class], CustomerTimelineSource::TAG);
     }
 
     public function boot(): void

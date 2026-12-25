@@ -1,0 +1,153 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+stderr | src/features/app-designs/canvas/app-canvas.test.tsx > canvas of an application page (U1) > draws the real page and its data by the draft, never the published design
+No `HydrateFallback` element provided to render during initial hydration
+
+ ❯ src/features/app-designs/canvas/app-canvas.test.tsx (10 tests | 1 failed) 8112ms
+   ❯ canvas of an application page (U1) (7)
+     × draws the real page and its data by the draft, never the published design 5825ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/app-designs/canvas/app-canvas.test.tsx > canvas of an application page (U1) > draws the real page and its data by the draft, never the published design
+AssertionError: expected [ '', 'Customer', 'Actions' ] to deeply equal [ 'Customer', 'Actions' ]
+
+Ignored nodes: comments, script, style
+<html
+  data-device="desktop"
+  data-sf-scheme="light"
+  lang="en"
+  style="color-scheme: light;"
+>
+  <head />
+  <body>
+    <div>
+      <main
+        class="min-h-screen"
+        data-surroundings="page"
+        id="main"
+      >
+        <div
+          class="min-h-svh bg-canvas text-foreground [--topbar-height:0px]"
+        >
+          <div
+            aria-hidden="true"
+            class="fixed inset-y-0 left-0 hidden w-sidebar bg-sidebar opacity-60 shadow-card md:block"
+          />
+          <div
+            class="min-w-0 p-4 md:ml-sidebar md:p-6"
+          >
+            <div
+              class="app-design"
+            >
+              <div
+                class="b-page"
+                data-document-key="canvas"
+                data-testid="builder-page"
+              >
+                <section
+                  class="b-section"
+                  data-b="s_page"
+                  data-layout="full-bleed"
+                >
+                  <div
+                    class="b-container b-bleed"
+                  >
+                    <div
+                      class="b-row"
+                      data-b-row="s_page"
+                    >
+                      <div
+                        class="b-col"
+                        data-b="c_page"
+                      >
+                        <div
+                          class="b-app-part b-picks"
+                          data-b="e_table"
+                        >
+                          <div
+                            class="b-app-place text-sm"
+                            style="gap: 16px;"
+                          >
+                            <div
+                              class="flex flex-col gap-2"
+                            >
+                              <div
+                                class="overflow-x-auto rounded-md border"
+                              >
+                                <div
+                                  class="relative w-full overflow-x-auto"
+                                  data-slot="table-container"
+                                >
+                                  <table
+                                    class="w-full caption-bottom text-sm"
+                                    data-slot="table"
+                                  >
+                                    <thead
+                                      class="bg-muted [&_tr]:border-b [&_tr]:hover:bg-transparent"
+                                      data-slot="table-header"
+                                    >
+                                      <tr
+                                        class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+                                        data-slot="table-row"
+                                      >
+                                        <th
+                                          class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 w-8"
+                                          data-builder-item="select"
+                                          data-slot="table-head"
+                                        >
+                                          <button
+                                            aria-checked="false"
+                                            aria-label="Select all customers on this page"
+                                            class="peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary dark:data-checked:bg-primary"
+                                            data-slot="checkbox"
+                                            data-state="unchecked"
+                                            role="checkbox"
+                                            type="button"
+                                            value="on"
+                                          />
+                                        </th>
+                                        <th
+                                          class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0"
+                                          data-builder-item="customer"
+                                          data-slot="table-head"
+                                        >
+                                          Customer
+                                        </th>
+                                        <th
+                                          class="h-10 px-3 text-left align-middle font-semibold whitespace-nowrap text-heading [&:has([role=checkbox])]:pr-0 w-28"
+                                          data-builder-...
+
+- Expected
++ Received
+
+  [
++   "",
+    "Customer",
+    "Actions",
+  ]
+
+ ❯ src/features/app-designs/canvas/app-canvas.test.tsx:79:97
+     77|     // The next draft redraws at once, over the same data.
+     78|     await draw(sections([el('e_table', 'app_part', { part: 'customers.…
+     79|     await waitFor(() => expect(screen.getAllByRole('columnheader').map…
+       |                                                                                                 ^
+     80|     expect(requests().filter((url) => url.includes('/customers?'))).to…
+     81|   })
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 21 passed (22)
+      Tests  1 failed | 294 passed (295)
+   Start at  01:28:46
+   Duration  20.46s (tests 35%, environment 35%, import 18%, setup 9%, transform 3%)
+
+Environment  jsdom was created 22 times · 87.96s total, 35% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

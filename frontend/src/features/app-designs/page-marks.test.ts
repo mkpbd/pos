@@ -27,6 +27,7 @@ const WINDOW_SOURCES: Readonly<Record<string, readonly [file: string, component:
   'window.reviews.reject': ['features/reviews/components/reject-review-dialog', 'RejectReviewDialog'],
   'window.storefront.category': ['features/online-catalog/pages/web-taxonomy-pages', 'WebCategoriesPage'],
   'window.storefront.brand': ['features/online-catalog/pages/web-taxonomy-pages', 'WebBrandsPage'],
+  'window.promotions.coupon-limit': ['features/promotions/components/coupons-panel', 'CouponsPanel'],
   'window.hr.employee': ['features/hr/components/employee-form', 'EmployeeFormDialog'],
   'window.hr.leave-company': ['features/hr/pages/employee-page', 'EmployeePage'],
   'window.hr.salary': ['features/hr/components/salary-tab', 'SalaryTab'],

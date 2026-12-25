@@ -1,0 +1,222 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/features/app-designs/manifest.test.ts (6 tests | 1 failed) 942ms
+   ❯ application page registry (U1) (3)
+     × app-pages.json, which the server checks designs against, is up to date 504ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/app-designs/manifest.test.ts > application page registry (U1) > app-pages.json, which the server checks designs against, is up to date
+AssertionError: expected '{\n  "customers.list": {\n    "title"…' to be '{\n  "customers.list": {\n    "title"…' // Object.is equality
+
+- Expected
++ Received
+
+@@ -223,189 +223,10 @@
+          "was": [],
+          "fields": []
+        }
+      }
+    },
+-   "customers.customer": {
+-     "title": "One customer",
+-     "route": "/customers/:customerId",
+-     "permissions": [
+-       [
+-         "customers.view"
+-       ]
+-     ],
+-     "layout": {
+-       "width": "72rem",
+-       "parts": [
+-         "header",
+-         "status",
+-         "figures",
+-         [
+-           {
+-             "width": {
+-               "base": 66.67,
+-               "laptop": 100
+-             },
+-             "parts": [
+-               "profile_tabs",
+-               "timeline",
+-               "statement",
+-               "loyalty",
+-               "online",
+-               "details"
+-             ]
+-           },
+-           {
+-             "width": {
+-               "base": 33.33,
+-               "laptop": 100
+-             },
+-             "parts": [
+-               "notes",
+-               "store_credit"
+-             ]
+-           }
+-         ]
+-       ]
+-     },
+-     "parts": {
+-       "header": {
+-         "label": "Page title and buttons",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": [
+-           { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] },
+-           { "id": "back", "label": "All customers", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "receive", "label": "Receive payment", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "edit", "label": "Edit", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "more", "label": "Actions", "required": false, "words": false, "width": false, "was": [] }
+-         ]
+-       },
+-       "status": {
+-         "label": "Status",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": [
+-           { "id": "status", "label": "Status", "required": true, "words": false, "width": false, "was": [] },
+-           { "id": "group", "label": "Group", "required": false, "words": false, "width": false, "was": [] },
+-           { "id": "online", "label": "Online account", "required": false, "words": false, "width": false, "was": [] },
+-           { "id": "joined", "label": "Joined", "required": false, "words": false, "width": false, "was": [] }
+-         ]
+-       },
+-       "figures": {
+-         "label": "Figures",
+-         "class": "functional",
+-         "required": false,
+-         "gap": 8,
+-         "was": [],
+-         "fields": [
+-           { "id": "due", "label": "Balance owed", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "total_spent", "label": "Total spent", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "orders", "label": "Orders", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "last_purchase", "label": "Last purchase", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "points", "label": "Points", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "store_credit", "label": "Store credit", "required": false, "words": true, "width": false, "was": [] }
+-         ]
+-       },
+-       "profile_tabs": {
+-         "label": "Customer tabs",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": [
+-           { "id": "timeline", "label": "Timeline", "required": true, "words": true, "width": false, "was": [] },
+-           { "id": "statement", "label": "Statement", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "loyalty", "label": "Loyalty points", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "online", "label": "Online", "required": false, "words": true, "width": false, "was": [] },
+-           { "id": "details", "label": "Details", "required": false, "words": true, "width": false, "was": [] }
+-         ]
+-       },
+-       "timeline": {
+-         "label": "Timeline",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": []
+-       },
+-       "statement": {
+-         "label": "Statement",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": []
+-       },
+-       "loyalty": {
+-         "label": "Loyalty points",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": []
+-       },
+-       "online": {
+-         "label": "Online",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": []
+-       },
+-       "details": {
+-         "label": "Details",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": [
+-           { "id": "phone", "label": "Phone", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "email", "label": "E-mail", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "tax_number", "label": "BIN", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "date_of_birth", "label": "Date of birth", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "group", "label": "Customer group", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "credit_limit", "label": "Credit limit", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "opening_balance", "label": "Opening balance", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "joined", "label": "Joined", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "address", "label": "Address", "required": false, "words": true, "width": false, "span": true, "was": [] },
+-           { "id": "notes", "label": "Notes", "required": false, "words": true, "width": false, "span": true, "was": [] }
+-         ]
+-       },
+-       "notes": {
+-         "label": "Staff notes",
+-         "class": "functional",
+-         "required": true,
+-         "gap": 8,
+-         "was": [],
+-         "fields": []
+-       },
+-       "store_credit": {
+-         "label": "Store credit",
+-         "class": "functional",
+-         "required": false,
+-         "gap": 8,
+-         "was": [],
+-         "fields": []
+-       },
+-       "page": {
+-         "label": "The page itself",
+-         "class": "functional",
+-         "required": false,
+-         "whole": true,
+-         "gap": 0,
+-         "was": [],
+-         "fields": [
+-           { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+-         ]
+-       }
+-     }
+-   },
+    "dashboard": {
+      "title": "Dashboard",
+      "route": "/dashboard",
+      "permissions": [
+        [
+
+ ❯ src/features/app-designs/manifest.test.ts:30:65
+     28|     if (process.env.UPDATE_APP_PAGES) writeFileSync(FILE, wanted)
+     29|     // Out of date? UPDATE_APP_PAGES=1 npx vitest run src/features/app…
+     30|     expect(readFileSync(FILE, 'utf8').replaceAll('\r\n', '\n')).toBe(w…
+       |                                                                 ^
+     31|   })
+     32|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 138 passed (139)
+   Start at  02:45:19
+   Duration  5.45s (tests 48%, environment 25%, import 15%, transform 8%, setup 5%)
+

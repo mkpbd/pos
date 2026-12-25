@@ -1,0 +1,36 @@
+ok   sign in as the demo owner
+ok   both designs exist, each holding its one whole part
+ok   the whole post is drawn on the canvas
+ok   a second click on the post’s title opens the post into its parts, at the header
+ok   one undo puts the post back together, redo opens it again
+ok   the header: breadcrumbs off
+ok   related posts: a heading of the store’s own, in English and Bangla
+ok   without the post’s text the page check says so, and "Add it" puts it back
+ok   the post draft is saved on the server, not live yet
+ok   a reader opens a post: the standard page before publishing
+ok   publish the blog post design
+ok   the store draws the post from its parts, loading it once
+ok   phone width: the post has no sideways scroll
+ok   the blog list is still the standard page
+ok   the whole message is drawn on the canvas
+ok   "Edit each part separately" opens the message into its parts, its words kept
+ok   the buttons: own words on the shop button, no home button
+ok   the heading: “404” off
+ok   the message draft is saved with its Bangla heading, then published
+ok   an unknown address draws the parts in the store
+ok   a post that does not exist gets the same parts
+ok   phone width: the message has no sideways scroll
+--- notes
+canvas outlines (parts the sample post has nothing for): 0
+after "Add it": post_header post_cover post_content post_share post_navigation post_related
+post draft: "type":"post_header" "type":"post_cover" "type":"post_content" "type":"post_share" "type":"post_navigation" "type":"post_related"; published before: null
+post: our-new-opening-hours (4 posts listed)
+store draws: post_header post_cover post_content post_share post_navigation post_related
+GET /store/blog/our-new-opening-hours on one page load: 1
+post text width on a 1366 px screen: 1138
+reading width: 768; room above the post: 40
+lost draft: "type":"not_found_text" "type":"not_found_search" "type":"not_found_links"; Bangla heading kept: true
+search box width: 448
+robots on the unknown address: noindex, follow
+--- errors 0
+ALL STEPS OK

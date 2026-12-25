@@ -1,4 +1,5 @@
 import { useRef, useState, type ComponentProps } from 'react'
+import { Link } from 'react-router'
 import { ArchiveIcon, ArchiveRestoreIcon, BanknoteIcon, FileTextIcon, MessageCircleIcon, MoreHorizontalIcon, PencilIcon, PhoneIcon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ColumnTable, type TableColumn } from '@/components/common/column-table'
@@ -50,7 +51,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { useI18n } from '@/i18n/use-i18n'
 import { decimalPattern, isZeroDecimal } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
-import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
+import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { cn } from '@/lib/utils'
 
 const ALL = 'all'
@@ -171,6 +172,8 @@ export function CustomersPage() {
   const [account, setAccount] = useState<Customer | null>(null)
   const [receiving, setReceiving] = useState<Customer | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  // CU1b: the customer's own page, with the way back to this list.
+  const listState = useListState()
   const debouncedSearch = useDebouncedValue(search)
   const groups = useCustomerGroupsQuery()
   const archive = useArchiveCustomerMutation()
@@ -253,7 +256,7 @@ export function CustomersPage() {
       headProps: { className: 'w-8' },
       cell: (c) => <Checkbox aria-label={t('customers.selectOne', { name: c.name })} checked={selected.includes(c.id)} onCheckedChange={(v) => toggle(c, v === true)} />,
     },
-    { id: 'customer', head: t('customers.col.customer'), cell: (c) => <><div className="font-medium">{c.name}</div><div className="font-mono text-xs text-muted-foreground">{c.code}</div></> },
+    { id: 'customer', head: t('customers.col.customer'), cell: (c) => <><Link to={`/customers/${c.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{c.name}</Link><div className="font-mono text-xs text-muted-foreground">{c.code}</div></> },
     { id: 'phone', head: t('customers.col.phone'), cellProps: { className: 'font-mono text-sm' }, cell: (c) => c.phone ?? '—' },
     { id: 'group', head: t('customers.col.group'), headProps: { className: 'hidden md:table-cell' }, cellProps: { className: 'hidden md:table-cell' }, cell: (c) => (c.group ? `${c.group.name} (${money(c.group.discount_percent)} %)` : '—') },
     { id: 'credit_limit', head: t('customers.col.creditLimit'), headProps: { className: 'hidden lg:table-cell text-right' }, cellProps: { className: 'hidden text-right font-mono text-sm lg:table-cell' }, cell: (c) => (c.credit_limit === '0.00' ? t('customers.noCredit') : money(c.credit_limit, currency)) },

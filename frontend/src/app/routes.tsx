@@ -57,6 +57,7 @@ const pages = {
   productEditor: page(() => import('@/features/products/pages/product-editor-page'), 'ProductEditorPage'),
   catalog: page(() => import('@/features/catalog/pages/catalog-page'), 'CatalogPage'),
   customers: page(() => import('@/features/customers/pages/customers-page'), 'CustomersPage'),
+  customer: page(() => import('@/features/customers/pages/customer-page'), 'CustomerPage'),
   suppliers: page(() => import('@/features/suppliers/pages/suppliers-page'), 'SuppliersPage'),
   branches: page(() => import('@/features/branches/pages/branches-page'), 'BranchesPage'),
   users: page(() => import('@/features/users/pages/users-page'), 'UsersPage'),
@@ -409,6 +410,7 @@ export const routes: RouteObject[] = [
               guarded(IMPORT_PERMISSIONS, 'imports/new', pages.newImport),
               guarded(IMPORT_PERMISSIONS, 'imports/:importId', pages.importDetail),
               guarded('customers.view', 'customers', pages.customers),
+              guarded('customers.view', 'customers/:customerId', pages.customer),
               guarded('suppliers.view', 'suppliers', pages.suppliers),
               // Catalog tab needs purchases.view as well (checked on the page).
               guarded('suppliers.view', 'suppliers/:supplierId', pages.supplier),

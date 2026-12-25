@@ -1,0 +1,2 @@
+# Agent worktrees: whole copies of the repository (with their node_modules and vendor folders).
+/.claude/worktrees/

@@ -36,7 +36,7 @@ const named = (en: string, bn: string): PageName => ({ en, bn })
 
 /** `protected`: money, stock, the ledger, approvals, access and secrets — steps nobody may lose. */
 const PAGES: readonly (readonly [group: AdminMessageKey, pages: readonly Page[]])[] = [
-  ['nav.customers', [['/customers', 'customers.title']]],
+  ['nav.customers', [['/customers', 'customers.title'], ['/customers/:customerId', named('One customer', 'একজন কাস্টমার'), 'live']]],
   ['nav.reports', [
     ['/dashboard', 'nav.dashboard', 'title+live'],
     ['/reports', 'nav.reports'],

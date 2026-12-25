@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useInvalidateMoney } from '@/features/payments/api'
 import { shiftDate, todayIn } from '@/features/promotions/report'
 import { salesKeys } from '@/features/sales/api'
@@ -33,15 +33,17 @@ export type Customer = {
   notes: string | null
   is_active: boolean
   archived_at: string | null
+  /** When they became a customer (ISO). */
+  created_at?: string | null
   /** Online store sign-in (E7). Only on GET /customers/{id}; absent from list rows. */
   online_account?: OnlineAccount | null
   /** POS1b: store credit the customer can spend (NUMERIC string); on list rows and the detail. */
   store_credit_balance?: string
   /** R1: wa.me click-to-chat link with the due reminder text; detail only, null without a phone or a balance owed. */
   whatsapp_reminder_url?: string | null
-  /** CU1: list rows only — whether the customer signed up on the online store. */
+  /** CU1: list rows and (CU1b) the detail — whether the customer signed up on the online store. */
   has_online_account?: boolean
-  /** CU1: list rows only, and only for users with sales.view. Money as NUMERIC strings. */
+  /** CU1: list rows and (CU1b) the detail, only for users with sales.view. Money as NUMERIC strings. */
   figures?: CustomerFigures
 }
 
@@ -234,6 +236,89 @@ export function useDeleteCustomerGroupMutation() {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/customer-groups/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.groups }),
+  })
+}
+
+// ── CU1b: the customer page — one timeline and staff notes ──────────────────
+
+export type CustomerTimelineType = 'sale' | 'sale_return' | 'payment' | 'web_order' | 'web_return' | 'loyalty' | 'store_credit' | 'sms' | 'note' | 'joined'
+
+/** One thing that happened with the customer; the fields that fit its type are there. */
+export type CustomerTimelineEvent = {
+  key: string
+  type: CustomerTimelineType
+  at: string
+  id?: string
+  number?: string | null
+  /** NUMERIC string; store credit is signed (+ in, − out), the rest are what the document says. */
+  amount?: string
+  currency?: string
+  /** Sales: what was left unpaid. */
+  due?: string
+  status?: string
+  status_label?: string
+  /** The entry's own type: payment method, points / store credit entry type, SMS purpose. */
+  kind?: string
+  points?: number
+  text?: string | null
+  pinned?: boolean
+  actor: { id: string; name: string | null } | null
+}
+
+export type CustomerTimelinePage = { events: CustomerTimelineEvent[]; next_before: string | null }
+
+export type CustomerNote = {
+  id: string
+  body: string
+  is_pinned: boolean
+  created_at: string
+  updated_at: string
+  author: { id: string; name: string | null } | null
+  /** The author, or a user with customers.manage. */
+  can_change: boolean
+}
+
+/** Newest first, a page at a time (only what the user may see). */
+export function useCustomerTimelineQuery(customerId: string | undefined) {
+  return useInfiniteQuery({
+    queryKey: [...customerKeys.detail(customerId), 'timeline'] as const,
+    queryFn: ({ pageParam, signal }) =>
+      api.get<CustomerTimelinePage>(`/customers/${customerId}/timeline`, { signal, query: pageParam ? { before: pageParam } : undefined }).then((r) => r.data),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_before ?? undefined,
+    enabled: !!customerId,
+  })
+}
+
+/** Pinned first, then newest. */
+export function useCustomerNotesQuery(customerId: string | undefined) {
+  return useQuery({
+    queryKey: [...customerKeys.detail(customerId), 'notes'] as const,
+    queryFn: ({ signal }) => api.get<CustomerNote[]>(`/customers/${customerId}/notes`, { signal }).then((r) => r.data),
+    enabled: !!customerId,
+  })
+}
+
+export type CustomerNoteChange =
+  | { add: { body: string; is_pinned?: boolean } }
+  | { id: string; input: { body?: string; is_pinned?: boolean } }
+  | { remove: string }
+
+/** Add, change or remove a staff note; the notes and the timeline reload. */
+export function useCustomerNoteMutation(customerId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (change: CustomerNoteChange) =>
+      'add' in change
+        ? api.post<CustomerNote>(`/customers/${customerId}/notes`, change.add).then((r) => r.data)
+        : 'remove' in change
+          ? api.delete(`/customer-notes/${change.remove}`).then(() => null)
+          : api.patch<CustomerNote>(`/customer-notes/${change.id}`, change.input).then((r) => r.data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...customerKeys.detail(customerId), 'notes'] })
+      void queryClient.invalidateQueries({ queryKey: [...customerKeys.detail(customerId), 'timeline'] })
+    },
   })
 }
 

@@ -1,0 +1,45 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+stderr | src/features/app-designs/canvas/app-canvas.test.tsx > canvas of an application page (U1) > draws the real page and its data by the draft, never the published design
+No `HydrateFallback` element provided to render during initial hydration
+
+ ❯ src/features/app-designs/canvas/app-canvas.test.tsx (10 tests | 1 failed) 2568ms
+   ❯ canvas of an application page (U1) (7)
+     × draws the real page and its data by the draft, never the published design 473ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/app-designs/canvas/app-canvas.test.tsx > canvas of an application page (U1) > draws the real page and its data by the draft, never the published design
+AssertionError: expected [ '', 'Phone', 'Member', 'Actions' ] to deeply equal [ 'Phone', 'Member', 'Actions' ]
+
+- Expected
++ Received
+
+  [
++   "",
+    "Phone",
+    "Member",
+    "Actions",
+  ]
+
+ ❯ src/features/app-designs/canvas/app-canvas.test.tsx:72:77
+     70|     expect(await screen.findByText('Rina Akter')).toBeInTheDocument()
+     71|     expect(screen.getByText('Ask for a phone number.')).toBeInTheDocum…
+     72|     expect(screen.getAllByRole('columnheader').map((th) => th.textCont…
+       |                                                                             ^
+     73|     // A part the draft leaves out is not drawn.
+     74|     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 36 passed (37)
+      Tests  1 failed | 337 passed (338)
+   Start at  01:26:18
+   Duration  16.02s (tests 44%, environment 30%, import 18%, setup 5%, transform 2%)
+
+Environment  jsdom was created 37 times · 62.99s total, 30% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

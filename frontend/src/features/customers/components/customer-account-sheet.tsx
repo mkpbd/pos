@@ -28,7 +28,7 @@ function entryLink(e: CustomerStatementEntry): string | null {
   return null
 }
 
-function StatementTab({ customer, currency }: { customer: Customer; currency?: string }) {
+export function StatementTab({ customer, currency }: { customer: Customer; currency?: string }) {
   const can = useCan()
   const { t, money } = useI18n()
   const [receiving, setReceiving] = useState(false)
@@ -86,7 +86,7 @@ function StatementTab({ customer, currency }: { customer: Customer; currency?: s
   )
 }
 
-function LoyaltyTab({ customer, currency }: { customer: Customer; currency?: string }) {
+export function LoyaltyTab({ customer, currency }: { customer: Customer; currency?: string }) {
   const can = useCan()
   const { t: tr, money, date } = useI18n()
   const settings = useLoyaltySettingsQuery()

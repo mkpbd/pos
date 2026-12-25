@@ -132,8 +132,9 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   the published design, errors at inputs. `scenarios/app-design-windows-g1.mjs` (32 steps, about 2 min)
   does the same for the windows of suppliers, the catalog and reviews, and checks that a window's design
   is fetched before the window opens (the dev server's strict mode makes that request twice).
-  `scenarios/app-design-windows-g1b.mjs` (10 steps) does it for the windows of a category and a brand on the
-  store, whose record is loaded inside the window; `backend.ai = true` turns AI on. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
+  `scenarios/app-design-windows-g1b.mjs` (15 steps) does it for the windows of a category and a brand on the
+  store, whose record is loaded inside the window, and for the usage limit of a coupon code on the page of
+  one promotion (`promotion-mock.mjs`); `backend.ai = true` turns AI on. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
   commit; all five can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that

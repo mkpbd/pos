@@ -1,0 +1,89 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Not implemented: navigation to another Document
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+ ❯ src/i18n/i18n.test.ts (7 tests | 1 failed) 599ms
+   ❯ admin dictionaries (BN1) (3)
+     × keeps Latin digits in Bangla texts (Bengali digits are not used) 25ms
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+ ❯ src/features/store-builder/app-parts-edit.test.ts (25 tests | 1 failed) 48ms
+   ❯ the parts of an admin page (U1) (7)
+     × hides and moves a column, never one the page needs 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/i18n/i18n.test.ts > admin dictionaries (BN1) > keeps Latin digits in Bangla texts (Bengali digits are not used)
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     "customers.filter.joined.last7",
++     "গত ৭ দিনে যোগ দিয়েছেন",
++   ],
++   [
++     "customers.filter.joined.last30",
++     "গত ৩০ দিনে যোগ দিয়েছেন",
++   ],
++ ]
+
+ ❯ src/i18n/i18n.test.ts:39:31
+     37|   it('keeps Latin digits in Bangla texts (Bengali digits are not used)…
+     38|     const withBengaliDigits = Object.entries(bn).filter(([, m]) => /[০…
+     39|     expect(withBengaliDigits).toEqual([])
+       |                               ^
+     40|   })
+     41|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/store-builder/app-parts-edit.test.ts > the parts of an admin page (U1) > hides and moves a column, never one the page needs
+AssertionError: expected [ 'select', 'customer', …(11) ] to deeply equal [ 'customer', '-phone', 'group', …(6) ]
+
+- Expected
++ Received
+
+  [
++   "select",
+    "customer",
+    "-phone",
+    "group",
+    "credit_limit",
+    "balance",
++   "total_spent",
++   "orders",
++   "last_purchase",
+    "points",
+    "store_credit",
+    "status",
+    "actions",
+  ]
+
+ ❯ src/features/store-builder/app-parts-edit.test.ts:71:41
+
+     69|     expect(setPartFieldHidden(design, 'p_table', 'phone', false)).toBe…
+     70|     const hidden = setPartFieldHidden(design, 'p_table', 'phone', true)
+     71|     expect(fieldsOf(hidden, 'p_table')).toEqual(['customer', '-phone',…
+       |                                         ^
+     72|     // One that is left out is stepped over.
+     73|     expect(fieldsOf(stepPartField(hidden, 'p_table', 'group', -1), 'p_…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  2 failed | 653 passed | 2 skipped (657)
+      Tests  2 failed | 5248 passed | 4 skipped (5254)
+   Start at  01:36:29
+   Duration  431.95s (tests 42%, environment 38%, import 13%, setup 6%, transform 1%)
+
+Environment  jsdom was created 657 times · 2346.13s total, 38% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+vitest exit=1

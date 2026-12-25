@@ -1,12 +1,15 @@
-// Page builder on the windows for what the store shows of one category or brand (U5b, group 1b).
-// For each: its look as it was built, the same on the canvas, the same with the starting design live,
-// the same data sent. Then one design that changes the category's window.
+// Page builder on the windows for what the store shows of one category or brand, and on the window for
+// the usage limit of a coupon code (U5b, group 1b). For each: its look as it was built, the same on the
+// canvas, the same with the starting design live, the same data sent. Then one design that changes the
+// category's window, and what cannot be left out of the coupon's.
 //   node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/app-design-windows-g1b.mjs
 // Every step runs even if an earlier one failed; the scenario fails at the end with the list.
 import { APP_DOC_ID, mockAppDesigns } from '../app-design-mock.mjs'
+import { COUPONS, PROMOTION, promotionAnswers } from '../promotion-mock.mjs'
 
 const CATEGORY = 'window.storefront.category'
 const BRAND = 'window.storefront.brand'
+const LIMIT = 'window.promotions.coupon-limit'
 const envelope = (data) => ({ success: true, data, meta: { request_id: 'run' } })
 
 const CATEGORIES = [
@@ -26,8 +29,8 @@ export default async ({ page, canvas, shot, expect }) => {
   }
   const backend = await mockAppDesigns(page, {
     target: CATEGORY,
-    also: ['storefront.categories', 'storefront.brands', BRAND],
-    permissions: ['online_catalog.view', 'online_catalog.manage'],
+    also: ['storefront.categories', 'storefront.brands', BRAND, 'promotions.promotion', LIMIT],
+    permissions: ['online_catalog.view', 'online_catalog.manage', 'promotions.view', 'promotions.manage'],
     answers: {
       'GET /online-catalog/categories': () => envelope(CATEGORIES),
       'GET /online-catalog/categories/c-1': () => envelope(DRINKS),
@@ -35,6 +38,7 @@ export default async ({ page, canvas, shot, expect }) => {
       'GET /online-catalog/brands': () => envelope(BRANDS),
       'GET /online-catalog/brands/b-1': () => envelope(PRAN),
       'PUT /online-catalog/brands/b-1': keep(PRAN),
+      ...promotionAnswers(sent),
     },
   })
   // The AI writer is drawn only where AI is on.
@@ -105,7 +109,11 @@ export default async ({ page, canvas, shot, expect }) => {
   const WINDOWS = [
     { id: CATEGORY, name: 'Category on the store', at: '/admin/storefront/categories', there: 'Juices', edit: 'Edit web listing of Drinks' },
     { id: BRAND, name: 'Brand on the store', at: '/admin/storefront/brands', there: 'Pran', edit: 'Edit web listing of Pran' },
+    // Opened from the list of codes on the page of one promotion; the canvas opens that tab by itself.
+    // It is not on its page before it opens (`late`): its design is fetched when it opens.
+    { id: LIMIT, name: 'Usage limit of a coupon code', at: `/admin/promotions/${PROMOTION.id}?tab=coupons`, there: COUPONS[1].code, edit: `Edit limit of ${COUPONS[0].code}`, input: /^Uses allowed/, value: '25', late: true },
   ]
+  const TITLE = /^(SEO title|Mobile title)/
   const arrive = async (w, query = '') => {
     await page.goto(`${w.at}${query}`)
     await expect(page.getByText(w.there).first()).toBeVisible({ timeout: 40_000 })
@@ -113,11 +121,11 @@ export default async ({ page, canvas, shot, expect }) => {
   // The record is loaded inside the window: it is there when its inputs are.
   const open = async (w, where = page) => {
     if (where === page) await page.getByRole('button', { name: w.edit }).click()
-    await expect(dialog(where).getByRole('textbox', { name: /^(SEO title|Mobile title)/ })).toBeVisible({ timeout: 40_000 })
+    await expect(dialog(where).getByRole('textbox', { name: w.input ?? TITLE })).toBeVisible({ timeout: 40_000 })
   }
-  const save = async () => {
+  const save = async (w) => {
     const before = sent.length
-    await dialog().getByRole('textbox', { name: /^(SEO title|Mobile title)/ }).fill('Fresh every day')
+    await dialog().getByRole('textbox', { name: w.input ?? TITLE }).fill(w.value ?? 'Fresh every day')
     await dialog().locator('button[type="submit"]').click()
     await expect.poll(() => sent.length).toBe(before + 1)
     await expect(dialog()).toHaveCount(0)
@@ -135,7 +143,7 @@ export default async ({ page, canvas, shot, expect }) => {
       original = await lookOf()
       console.log(`     ${short}: ${(await labels()).join(' | ')}`)
       await shot(`${short}-1-original`)
-      plain = await save()
+      plain = await save(w)
       if (asked.includes(w.id)) throw new Error('a design was asked for, and there is none')
     })
 
@@ -155,7 +163,7 @@ export default async ({ page, canvas, shot, expect }) => {
       asked.length = 0
       await arrive(w)
       // Fetched while the page is open, before anyone opens the window.
-      await expect.poll(() => asked.filter((id) => id === w.id).length).toBeGreaterThan(0)
+      if (!w.late) await expect.poll(() => asked.filter((id) => id === w.id).length).toBeGreaterThan(0)
       await page.waitForLoadState('networkidle')
       const before = asked.filter((id) => id === w.id).length
       await open(w)
@@ -163,10 +171,10 @@ export default async ({ page, canvas, shot, expect }) => {
       await page.waitForTimeout(400)
       await shot(`${short}-3-live`)
       same(original, await lookOf(), 'live')
-      const designed = await save()
+      const designed = await save(w)
       if (designed !== plain) throw new Error(`sent ${designed}, without a design ${plain}`)
       const after = asked.filter((id) => id === w.id).length
-      if (after !== before) throw new Error(`its design was asked for ${before} times before it opened, ${after} in all`)
+      if (w.late ? after === 0 : after !== before) throw new Error(`its design was asked for ${before} times before it opened, ${after} in all`)
     })
 
     await step(`${short}: on a tablet and a phone`, async () => {
@@ -210,7 +218,7 @@ export default async ({ page, canvas, shot, expect }) => {
     await expect(dialog().getByRole('button', { name: 'Write with AI' })).toHaveCount(0)
     await expect(dialog().getByRole('switch')).toBeVisible()
     await shot('category-6-live')
-    const designed = await save()
+    const designed = await save(w)
     if (designed !== JSON.stringify(sent[0])) throw new Error(`sent ${designed}, without a design ${JSON.stringify(sent[0])}`)
   })
 
@@ -248,6 +256,29 @@ export default async ({ page, canvas, shot, expect }) => {
     await page.getByRole('button', { name: w.edit }).click()
     await expect(dialog().getByRole('button', { name: 'Write with AI' })).toBeVisible({ timeout: 40_000 })
     if (await dialog().locator('.b-app-part').count()) throw new Error('?original=1 was drawn by the design')
+    await page.keyboard.press('Escape')
+  })
+
+  await step('coupon limit: its one input and its saving button stay; an error stands at the input', async () => {
+    const w = WINDOWS[2]
+    await arrive(w)
+    await designWindow(w.name)
+    await open(w, canvas)
+    await pick(item('usage_limit'), 'Uses allowed')
+    await bar.getByRole('button', { name: /remove/i }).click()
+    await expect(page.getByText(/needs Uses allowed, so it stays/).first()).toBeVisible()
+    await expect(dialog(canvas).getByRole('textbox', { name: w.input })).toBeVisible()
+    await shot('coupon-limit-5-canvas')
+    // Its design is live since the steps before: a limit the page refuses is said below the input.
+    await arrive(w)
+    await open(w)
+    await dialog().getByRole('textbox', { name: w.input }).fill('0')
+    await dialog().locator('button[type="submit"]').click()
+    await expect(dialog().locator('p.text-destructive')).toBeVisible()
+    const input = await dialog().getByRole('textbox', { name: w.input }).boundingBox()
+    const error = await dialog().locator('p.text-destructive').boundingBox()
+    if (error.y < input.y + input.height || error.y > input.y + input.height + 12) throw new Error(`the error stands at ${error.y}, the input ends at ${input.y + input.height}`)
+    await shot('coupon-limit-6-error')
     await page.keyboard.press('Escape')
   })
 

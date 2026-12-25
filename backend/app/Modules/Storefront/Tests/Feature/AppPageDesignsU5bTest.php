@@ -244,6 +244,34 @@ class AppPageDesignsU5bTest extends TestCase
         $this->assertEquals(['window.storefront.category' => 1, 'window.storefront.brand' => 1], $this->getJson('/api/v1/auth/me')->assertOk()->json('data.app_designs'));
     }
 
+    public function test_the_window_of_a_coupons_usage_limit_keeps_its_one_input(): void
+    {
+        $window = 'window.promotions.coupon-limit';
+        $definition = AppPages::find($window);
+        $this->assertNotNull($definition);
+        $this->assertSame(AppPages::find('promotions.promotion')['route'], $definition['route']);
+        $this->assertSame(AppPages::find('promotions.promotion')['permissions'], $definition['permissions']);
+
+        $id = $this->start($window);
+        $content = $this->content($id);
+        $elements = $content['sections'][0]['columns'][0]['elements'];
+        $this->assertSame([$window.':header', $window.':form', $window.':footer'], array_map(fn (array $e) => $e['props']['part'], $elements));
+        $this->assertSame(['usage_limit'], array_column($elements[1]['props']['fields'], 'id'));
+
+        // The server takes a change without the limit, yet the window is for nothing else: it stays.
+        $hidden = $content;
+        $hidden['sections'][0]['columns'][0]['elements'][1]['props']['fields'][0]['hidden'] = true;
+        $this->assertStringContainsString('cannot be hidden', $this->save($id, $hidden)->assertStatus(422)->json('error.details.errors.0.message'));
+        $this->save($id, $content)->assertOk();
+        $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
+
+        $promotion = $this->postJson('/api/v1/promotions', ['name' => 'Ten off', 'type' => 'fixed', 'value' => '10', 'scope' => 'order', 'trigger' => 'coupon', 'coupon_code' => 'TEN'])->assertCreated()->json('data.id');
+        $coupon = $this->getJson("/api/v1/promotions/{$promotion}/coupons")->assertOk()->json('data.0.id');
+        $this->patchJson("/api/v1/coupons/{$coupon}", [])->assertOk();
+        $this->patchJson("/api/v1/coupons/{$coupon}", ['usage_limit' => 5])->assertOk()->assertJsonPath('data.usage_limit', 5);
+        $this->patchJson("/api/v1/coupons/{$coupon}", ['usage_limit' => null])->assertOk()->assertJsonPath('data.usage_limit', null);
+    }
+
     public function test_the_permission_of_the_page_it_is_opened_from_decides(): void
     {
         $id = $this->start(self::WINDOW);

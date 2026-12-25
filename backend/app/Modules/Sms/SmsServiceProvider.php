@@ -5,7 +5,9 @@ namespace App\Modules\Sms;
 use App\Modules\Shared\Application\Contracts\RetentionTask;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use App\Modules\Sms\Application\Contracts\PhoneVerification;
+use App\Modules\Sms\Application\Contracts\SmsHistory;
 use App\Modules\Sms\Application\Contracts\SmsSender;
+use App\Modules\Sms\Application\Services\EloquentSmsHistory;
 use App\Modules\Sms\Application\Services\OtpCodes;
 use App\Modules\Sms\Application\Services\SmsMessenger;
 use App\Modules\Sms\Infrastructure\Retention\PruneSmsRecords;
@@ -25,6 +27,8 @@ class SmsServiceProvider extends ModuleServiceProvider
     {
         $this->app->bind(SmsSender::class, SmsMessenger::class);
         $this->app->bind(PhoneVerification::class, OtpCodes::class);
+        // CU1b: messages to a phone, for a customer's timeline.
+        $this->app->bind(SmsHistory::class, EloquentSmsHistory::class);
         $this->app->tag([PruneSmsRecords::class], RetentionTask::TAG);
     }
 

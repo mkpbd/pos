@@ -100,9 +100,17 @@ class CustomerController
         return ApiResponse::created((new CustomerResource($save(null, $request->validated())->load('group')))->withOnlineAccount());
     }
 
-    public function show(Customer $customer): JsonResponse
+    /**
+     * Show a customer
+     *
+     * Archived customers too (`archived_at`). CU1b: with the list's `has_online_account` and,
+     * with `sales.view`, `figures` (due, total spent, orders, last purchase).
+     */
+    public function show(Customer $customer, CustomerList $list): JsonResponse
     {
-        return ApiResponse::success((new CustomerResource($customer->load('group')))->withOnlineAccount());
+        $row = $list->withFigures(['ids' => [$customer->id], 'archived' => $customer->trashed()])->firstOrFail();
+
+        return ApiResponse::success((new CustomerResource($row))->withOnlineAccount()->withFigures());
     }
 
     /**

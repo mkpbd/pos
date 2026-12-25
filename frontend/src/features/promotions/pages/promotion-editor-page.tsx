@@ -8,6 +8,7 @@ import { FormField, RequiredStar } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
 import { InDesignOrder, PageFields, PageFieldset, PageForm, PageItem, PageLayout, PagePanel, PagePart } from '@/components/common/page-part'
 import type { Words } from '@/components/common/page-part-context'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -390,7 +391,8 @@ function PromotionView({ promotion }: { promotion?: Promotion }) {
   const lockedTill = tillLocked && !!promotion?.channels?.includes('till')
   const canManage = can('promotions.manage') && !lockedTill
   const [searchParams, setSearchParams] = useSearchParams()
-  const requested = searchParams.get('tab') as Tab | null
+  // The window of a coupon's limit opens from the list of codes: its canvas shows that tab.
+  const requested = (isOpenForDesign('window.promotions.coupon-limit') ? 'coupons' : searchParams.get('tab')) as Tab | null
   const hasCoupons = promotion?.trigger === 'coupon'
   const tab: Tab = promotion && requested && TABS.includes(requested) && (requested !== 'coupons' || hasCoupons) ? requested : 'details'
   const badge = promotion ? stateBadge(promotion.state) : null

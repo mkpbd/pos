@@ -15,6 +15,7 @@ import { contactMessagesParts } from '@/features/content/pages/messages-page.des
 import { subscribersParts } from '@/features/content/pages/newsletter-page.design'
 import { contentPageLayout, contentPageParts, newContentPageLayout, newContentPageParts } from '@/features/content/pages/page-editor-page.design'
 import { contentPagesParts } from '@/features/content/pages/pages-page.design'
+import { customerLayout, customerParts } from '@/features/customers/pages/customer-page.design'
 import { customersParts } from '@/features/customers/pages/customers-page.design'
 import { dashboardLayout, dashboardParts } from '@/features/dashboard/pages/dashboard-page.design'
 import { expensesParts } from '@/features/expenses/pages/expenses-page.design'
@@ -88,6 +89,7 @@ import type { PageLayout, PageParts } from './parts'
  */
 export const PARTS: Readonly<Record<string, PageParts>> = {
   'customers.list': customersParts,
+  'customers.customer': customerParts,
   dashboard: dashboardParts,
   ai: aiInsightsParts,
   sales: salesParts,
@@ -223,6 +225,7 @@ export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   'purchasing.receipts.receipt': receiptLayout,
   'purchasing.returns.return': purchaseReturnLayout,
   'suppliers.supplier': supplierLayout,
+  'customers.customer': customerLayout,
   'marketing.campaigns.campaign': campaignLayout,
   'marketing.newsletter.campaign': newsletterCampaignLayout,
   'content.pages.new': newContentPageLayout,

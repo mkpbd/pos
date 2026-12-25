@@ -12,6 +12,7 @@ import {
   shiftWindowParts,
 } from '@/features/hr/components/hr-windows.design'
 import { webBrandWindowParts, webCategoryWindowParts } from '@/features/online-catalog/pages/web-taxonomy-pages.design'
+import { couponLimitWindowParts } from '@/features/promotions/components/coupon-windows.design'
 import { rejectReviewWindowParts } from '@/features/reviews/components/review-windows.design'
 import { supplierWindowParts } from '@/features/suppliers/components/supplier-window.design'
 import type { AppPageDefinition, AppPartDefinition, PageName } from './define-page'
@@ -44,6 +45,7 @@ const WINDOWS: readonly Window[] = [
   ['window.reviews.reject', 'reviews', named('Reject a review', 'রিভিউ বাতিল'), rejectReviewWindowParts],
   ['window.storefront.category', 'storefront.categories', named('Category on the store', 'স্টোরে ক্যাটাগরি'), webCategoryWindowParts],
   ['window.storefront.brand', 'storefront.brands', named('Brand on the store', 'স্টোরে ব্র্যান্ড'), webBrandWindowParts],
+  ['window.promotions.coupon-limit', 'promotions.promotion', named('Usage limit of a coupon code', 'কুপন কোডের ব্যবহার সীমা'), couponLimitWindowParts],
   ['window.hr.employee', 'hr.employees', named('Employee: new and edit', 'কর্মী: নতুন ও এডিট'), employeeWindowParts],
   ['window.hr.leave-company', 'hr.employees.employee', named('Employee leaves the company', 'কর্মীর চাকরি ছাড়া'), leaveCompanyWindowParts],
   ['window.hr.salary', 'hr.employees.employee', named('New salary', 'নতুন বেতন'), salaryWindowParts],

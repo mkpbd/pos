@@ -4,8 +4,9 @@ import { toast } from 'sonner'
 import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { PageFields, PageItem } from '@/components/common/page-part'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { useItemWords } from '@/components/common/page-part-context'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -82,21 +83,25 @@ function UsageLimitDialog({ promotionId, coupon, onClose }: { promotionId: strin
   }
 
   return (
-    <Dialog open={coupon !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog window="window.promotions.coupon-limit" open={coupon !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent onInteractOutside={(e) => e.preventDefault()}>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{t('promotions.coupons.limitTitle', { code: coupon?.code ?? '' })}</DialogTitle>
-            <DialogDescription>{t('promotions.coupons.limitHint', { count: coupon?.used_count ?? 0 })}</DialogDescription>
-          </DialogHeader>
-          <FormField label={t('promotions.coupons.usesAllowed')} error={error} hint={t('promotions.coupons.usesAllowedHint')}>
+        <DialogHeader>
+          <DialogTitle>{t('promotions.coupons.limitTitle', { code: coupon?.code ?? '' })}</DialogTitle>
+          <DialogDescription>{t('promotions.coupons.limitHint', { count: coupon?.used_count ?? 0 })}</DialogDescription>
+        </DialogHeader>
+        <PagePart id="form">
+        <PageFields as="form" id="coupon-limit-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <FormField name="usage_limit" label={t('promotions.coupons.usesAllowed')} error={error} hint={t('promotions.coupons.usesAllowedHint')}>
             <Input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
           </FormField>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={update.isPending}>{update.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {t('promotions.coupons.saveLimit')}</Button>
-          </DialogFooter>
-        </form>
+        </PageFields>
+        </PagePart>
+        <DialogFooter>
+          <PageItem id="cancel">{(words) => <Button type="button" variant="outline" onClick={onClose}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">
+            <Button type="submit" form="coupon-limit-form" disabled={update.isPending}>{update.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {t('promotions.coupons.saveLimit')}</Button>
+          </PageItem>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -206,6 +211,8 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
   const [generated, setGenerated] = useState<string[]>([])
   const [limitOf, setLimitOf] = useState<Coupon | null>(null)
   const [deleting, setDeleting] = useState<Coupon | null>(null)
+  // On the canvas of its design the window stands open, with the first code of the list.
+  const limit = limitOf ?? (canManage && isOpenForDesign('window.promotions.coupon-limit') ? coupons.data?.items[0] : undefined) ?? null
 
   return (
     <Card>
@@ -287,7 +294,7 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
       </CardContent>
 
       <GeneratedCodesDialog codes={generated} onClose={() => setGenerated([])} />
-      {limitOf && <UsageLimitDialog key={limitOf.id} promotionId={promotion.id} coupon={limitOf} onClose={() => setLimitOf(null)} />}
+      {limit && <UsageLimitDialog key={limit.id} promotionId={promotion.id} coupon={limit} onClose={() => setLimitOf(null)} />}
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}

@@ -4,15 +4,29 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-### Page builder: windows of a category and a brand on the store (U5b, group 1b)
+### Customers: a page for each customer, with one timeline and staff notes (CU1b)
+
+#### Added
+- **Each customer has a page of their own** (*Customers*, click the name). At the top: what they owe, spent in the shop and online, how many orders, when they last bought, their points and store credit. The buttons receive a payment, edit the customer, call, open WhatsApp, archive and restore. The back button returns to the list with its filters.
+- **One timeline of everything that happened:** shop sales (and what was left unpaid), returns, payments received, web orders and web returns with their status, points that moved on their own (birthday, expiry, adjustments), store credit, text messages sent to them, staff notes and the day they joined. Newest first; *Show older* loads the rest. Each person sees only what their role may see: without sales access, no sales or payments; a branch user sees only their branches' sales.
+- **Staff notes** next to the timeline: "prefers delivery after 5pm", "ask before giving credit". A note can be pinned to the top. Whoever wrote a note, or a manager, can change or remove it; every change is in the audit log. The customer never sees them.
+- The page also has the tabs *Statement*, *Loyalty points*, *Online* (the online account and web activity) and *Details*. Archived customers open too.
+- The page can be designed in the page builder (*One customer*).
+
+#### Notes
+- Two migrations: a new table `customer_notes`, and an index on text messages by phone. Run `php artisan migrate`.
+- New endpoints: `GET /customers/{id}/timeline`, `GET|POST /customers/{id}/notes`, `PATCH|DELETE /customer-notes/{id}`. `GET /customers/{id}` now also finds archived customers and carries the figures. No new permission: notes are written with *Register customers* or *Edit customers*. English and Bangla.
+
+### Page builder: windows of a category and a brand on the store, and of a coupon's usage limit (U5b, group 1b)
 
 #### Added
 - **Two more windows can have a design of their own:** what the store shows of a category, and of a brand (*Online store → Catalogue*, the pencil in a row). Their inputs, the pictures, *Write with AI*, the description and the Bangla block are items that can be moved, hidden and styled; inputs and pictures can get other words.
+- **The window for the usage limit of a coupon code** (a promotion, tab *Coupons*, the pencil in a row) can have a design too.
 
 #### Notes
-- *Visible on the store* and the button that saves cannot be left out: the server asks for the first.
+- *Visible on the store* and the button that saves cannot be left out: the server asks for the first. In the window of the usage limit its one input stays.
 - A window without a published design looks and works as before; one with a design sends the same data. No database change and no new permission. English and Bangla.
-- Not part of this step: the windows of coupons, label pickers, bulk edit of products and the AI writer. Report: `docs/page-builder/universal/12-u5b-windows-group-1b.md`.
+- Not part of this step: the window that shows generated coupon codes, label pickers, bulk edit of products and the AI writer. Report: `docs/page-builder/universal/12-u5b-windows-group-1b.md`.
 
 ### Page builder: windows of HR (U5b, second group)
 
