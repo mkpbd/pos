@@ -60,6 +60,7 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - The ten product pictures are drawings made for this project, not photos. They can be replaced by photos later without other changes.
 - The list of looks on the theme page keeps every look in a full row with eleven looks (three or four in a row; on a phone the last one takes the whole row).
 - The demo store appears after `php artisan db:seed --class=DemoThemesSeeder`. No database change and no new permission.
+- A browser test walks through the demo store on a real backend (`frontend/e2e/demo-computers.spec.ts`, opt-in with `E2E_BACKEND=1 E2E_DEMOS=1`): the look and the home sections, Bangla, the "Upgrade week" offer in the cart, an order with `BUILD10` and free delivery, a sold-out product, the owner's theme page and templates, and that another store's owner cannot see the order.
 
 ### Page builder: list pages part by part (U4)
 
