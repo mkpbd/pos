@@ -101,7 +101,9 @@ class AppPageDesignsU1Test extends TestCase
         $this->assertSame(array_map(fn (string $id) => self::PAGE.':'.$id, array_keys($parts)), array_map(fn (array $e) => $e['props']['part'], $elements));
         $table = $elements[$this->at($content, 'table')]['props'];
         $this->assertSame(array_column($parts['table']['fields'], 'id'), array_column($table['fields'], 'id'));
-        $this->assertEquals(['id' => 'customer', 'label' => '', 'hidden' => false, 'width' => null], $table['fields'][0]);
+        // CU1: the check box column for bulk actions comes first, then the customer.
+        $this->assertEquals(['id' => 'select', 'label' => '', 'hidden' => false, 'width' => null], $table['fields'][0]);
+        $this->assertEquals(['id' => 'customer', 'label' => '', 'hidden' => false, 'width' => null], $table['fields'][1]);
 
         $this->postJson(self::DOCS, ['kind' => 'app', 'key' => self::KEY, 'title' => 'Again'])->assertStatus(409)->assertJsonPath('error.code', 'DOCUMENT_EXISTS');
         $this->postJson(self::DOCS, ['kind' => 'app', 'key' => 'app:no.such', 'title' => 'X'])->assertStatus(422);
@@ -114,10 +116,11 @@ class AppPageDesignsU1Test extends TestCase
         $table = $this->at($content, 'table');
         $elements = &$content['sections'][0]['columns'][0]['elements'];
         // Phone first and called something else, no group, a fixed width; an unknown column is dropped.
-        $fields = $elements[$table]['props']['fields'];
-        $fields[1] = ['label' => 'Mobile', 'width' => 160] + $fields[1];
-        $fields[2] = ['hidden' => true] + $fields[2];
-        [$fields[0], $fields[1]] = [$fields[1], $fields[0]];
+        $fields = array_column($elements[$table]['props']['fields'], null, 'id');
+        $phone = ['label' => 'Mobile', 'width' => 160] + $fields['phone'];
+        $group = ['hidden' => true] + $fields['group'];
+        unset($fields['phone'], $fields['group']);
+        $fields = [$phone, $fields['customer'], $group, ...array_values(array_diff_key($fields, ['customer' => true]))];
         $elements[$table]['props']['fields'] = [...$fields, ['id' => 'gone', 'label' => 'x', 'hidden' => false]];
         $elements[$table]['translations'] = ['bn' => ['fields.phone.label' => 'মোবাইল নম্বর']];
         $elements[] = ['id' => 'note', 'type' => 'text', 'props' => ['html' => '<p>Call <b>first</b><script>alert(1)</script></p>'], 'translations' => ['bn' => ['html' => '<p>আগে ফোন করুন</p>']]];
@@ -205,7 +208,8 @@ class AppPageDesignsU1Test extends TestCase
 
         $table = $this->at($starter, 'table');
         $hidden = $starter;
-        $hidden['sections'][0]['columns'][0]['elements'][$table]['props']['fields'][0]['hidden'] = true;
+        $customer = array_search('customer', array_column($starter['sections'][0]['columns'][0]['elements'][$table]['props']['fields'], 'id'), true);
+        $hidden['sections'][0]['columns'][0]['elements'][$table]['props']['fields'][$customer]['hidden'] = true;
         $this->assertStringContainsString('cannot be hidden', $errors($hidden)[0]['message']);
         $wide = $starter;
         $wide['sections'][0]['columns'][0]['elements'][$table]['props']['fields'][0]['width'] = 5000;
