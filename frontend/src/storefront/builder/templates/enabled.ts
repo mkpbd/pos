@@ -22,6 +22,8 @@ function elementHasH1(element: RenderElement): boolean {
   if (element.type === 'dynamic_text') return element.props?.tag === 'h1'
   // CAT1: a listing template's products with the page's name as their heading.
   if (element.type === 'product_listing') return element.props?.scope === 'current' && element.props?.show_heading === true
+  // LP1: a listing page's header part, unless the page's name is left out of it.
+  if (element.type === 'listing_header') return element.props?.show_heading !== false
   if (element.type === 'inner_row') return (element.columns ?? []).some((column) => (column.elements ?? []).some(elementHasH1))
   return false
 }

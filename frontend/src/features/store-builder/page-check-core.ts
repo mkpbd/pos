@@ -43,6 +43,16 @@ export type Place = {
   ownerTitle: string | null
 }
 
+/**
+ * What an issue is about: its node — or, for one about the page as a whole that names a missing
+ * part (`details.element`), that part, so a page lacking two parts lists both.
+ */
+export function issueSubject(issue: { node_id: string | null; details?: Record<string, unknown> }): string {
+  if (issue.node_id) return issue.node_id
+  const element = issue.details?.element
+  return typeof element === 'string' ? `+${element}` : ''
+}
+
 export class Collector {
   issues: PageCheckIssue[] = []
   private keys = new Set<string>()
@@ -56,7 +66,7 @@ export class Collector {
       fix = { kind: 'focus', label: ct('fix.selectGlobal'), node_id: place.owner, tab: 'content', field: null }
       message = ct('issue.inGlobal', { message, title: quotedTitle(place.ownerTitle) })
     }
-    const key = `${issue.code}:${issue.node_id ?? ''}:${issue.field ?? ''}`
+    const key = `${issue.code}:${issueSubject(issue)}:${issue.field ?? ''}`
     if (this.keys.has(key)) return
     this.keys.add(key)
     const next: PageCheckIssue = { ...issue, node_id, fix, message, key, source: 'client' }

@@ -134,13 +134,15 @@ describe('B18 validators (client mirror of the backend contract)', () => {
     expect(normalizeCardHover('shop_the_look', 'second_image')).toBeUndefined()
     expect(normalizeCardHover('shop_the_look', 'glare')).toBe('glare')
     expect(normalizeCardHover('heading', 'lift')).toBeUndefined()
+    // LP1: a listing page's products part takes the cards' effects as the whole listing does.
+    expect(normalizeCardHover('listing_products', 'second_image')).toBe('second_image')
     expect(normalizeCardHover('product_grid', 'none')).toBeUndefined()
     expect(normalizeSectionShape({ shape: 'blob', color: '#ffffff', height: 64, animate: 'flow' })).toEqual({ shape: 'blob', color: '#ffffff', height: 64, flip: false, animate: 'flow' })
     expect(normalizeSectionShape({ shape: 'wave', color: '#ffffff', height: 64, animate: 'none' })).toEqual({ shape: 'wave', color: '#ffffff', height: 64, flip: false })
     expect(normalizeSectionShape({ shape: 'layered_waves', color: '#ffffff', height: 64, animate: 'spin' })).toEqual({ shape: 'layered_waves', color: '#ffffff', height: 64, flip: false })
     expect(normalizeMotionTheme('festive')).toBe('festive')
     expect(normalizeMotionTheme('loud')).toBeUndefined()
-    expect(B18_ENUMS.cardHoverElements).toHaveLength(7)
+    expect(B18_ENUMS.cardHoverElements).toHaveLength(8)
   })
 })
 

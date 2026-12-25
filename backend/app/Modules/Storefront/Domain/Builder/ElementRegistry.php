@@ -183,10 +183,26 @@ final class ElementRegistry
     /** CP1: the products in the cart (with its empty and loading states) and the way on to the checkout: a cart made of parts needs both. */
     public const CART_REQUIRED = ['cart_items', 'cart_checkout'];
 
-    /** CB1, OP1, CP1: the store page templates that can be made of parts instead of their one main part. */
-    public const TEMPLATE_PARTS = ['checkout' => self::CHECKOUT, 'order' => self::ORDER, 'cart' => self::CART];
+    /**
+     * LP1: the parts of a listing page (group `listing`; the shop, category, brand and search
+     * templates only), each one block of the store's listing, instead of the whole of it in one
+     * piece (`product_listing`). A design holds one or the other (BuilderDocumentSchema::mainParts).
+     */
+    public const LISTING = ['listing_header', 'listing_filters', 'listing_toolbar', 'listing_products'];
 
-    public const TEMPLATE_REQUIRED_PARTS = ['checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED, 'cart' => self::CART_REQUIRED];
+    /** LP1: the products themselves (with their loading, empty and "nothing found" states and the pages): a listing made of parts needs them. */
+    public const LISTING_REQUIRED = ['listing_products'];
+
+    /** CB1, OP1, CP1, LP1: the store page templates that can be made of parts instead of their one main part. */
+    public const TEMPLATE_PARTS = [
+        'checkout' => self::CHECKOUT, 'order' => self::ORDER, 'cart' => self::CART,
+        'shop' => self::LISTING, 'category' => self::LISTING, 'brand' => self::LISTING, 'search' => self::LISTING,
+    ];
+
+    public const TEMPLATE_REQUIRED_PARTS = [
+        'checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED, 'cart' => self::CART_REQUIRED,
+        'shop' => self::LISTING_REQUIRED, 'category' => self::LISTING_REQUIRED, 'brand' => self::LISTING_REQUIRED, 'search' => self::LISTING_REQUIRED,
+    ];
 
     /**
      * U1: a part of an application (admin) page — its table, filters, buttons — placed by a design of
@@ -1026,12 +1042,12 @@ final class ElementRegistry
     public const TEXT_EFFECT_TOO_LONG = 'TEXT_EFFECT_TOO_LONG';
 
     /** B18: product listing elements with an optional card hover effect (`props.card_hover`). */
-    public const CARD_HOVER_ELEMENTS = ['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'category_card', 'product_spotlight', 'shop_the_look'];
+    public const CARD_HOVER_ELEMENTS = ['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'listing_products', 'category_card', 'product_spotlight', 'shop_the_look'];
 
     public const CARD_HOVER_EFFECTS = ['none', 'lift', 'zoom_image', 'tilt_3d', 'glare', 'second_image'];
 
     /** B18: the elements whose cards have a second image to show on hover (product cards). */
-    public const CARD_HOVER_SECOND_IMAGE = ['product_grid', 'product_carousel', 'product_tabs', 'product_listing'];
+    public const CARD_HOVER_SECOND_IMAGE = ['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'listing_products'];
 
     /** Text limits of the basic elements' props (characters). */
     public const TEXT_LIMITS = ['heading.text' => 200, 'text.html' => 20000, 'button.label' => 60, 'image.alt' => 200];
@@ -1044,7 +1060,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::CART, ...self::APP];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::CART, ...self::LISTING, ...self::APP];
     }
 
     public static function exists(mixed $type): bool
@@ -1060,7 +1076,7 @@ final class ElementRegistry
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
             || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
-            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::APP, true)
+            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::LISTING, true) || in_array($type, self::APP, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -1101,8 +1117,8 @@ final class ElementRegistry
         if (in_array($type, self::PRODUCT, true)) {
             return ['product'];
         }
-        // CB1, OP1, CP1: the checkout's, the order page's and the cart's parts only in store page templates (and there only their own).
-        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true)) {
+        // CB1, OP1, CP1, LP1: the checkout's, the order page's, the cart's and the listing pages' parts only in store page templates (and there only their own).
+        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::LISTING, true)) {
             return ['template'];
         }
         // U1: a part of an application page only in the design of that page.
@@ -1162,6 +1178,9 @@ final class ElementRegistry
         }
         if (in_array($type, self::CART, true)) {
             return 'cart';
+        }
+        if (in_array($type, self::LISTING, true)) {
+            return 'listing';
         }
         if (in_array($type, self::APP, true)) {
             return 'app';
@@ -1285,6 +1304,11 @@ final class ElementRegistry
             'cart_coupon' => 'Coupon box',
             'cart_totals' => 'Cart total',
             'cart_checkout' => 'Checkout button',
+            // LP1.
+            'listing_header' => 'Page header',
+            'listing_filters' => 'Filters',
+            'listing_toolbar' => 'Sort and count bar',
+            'listing_products' => 'Products',
             'scroll_story' => 'Scroll story',
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
@@ -1925,6 +1949,11 @@ final class ElementRegistry
             'cart_coupon' => ['box' => 'filled'],
             'cart_totals' => ['title' => '', 'show_title' => true, 'box' => 'filled'],
             'cart_checkout' => ['label' => '', 'show_continue' => true, 'continue_label' => '', 'box' => 'none'],
+            // LP1: a listing page's parts.
+            'listing_header' => ['show_breadcrumbs' => true, 'show_banner' => true, 'show_heading' => true, 'description' => 'short', 'subcategories' => 'chips'],
+            'listing_filters' => ['filters' => array_fill_keys(self::LISTING_FILTERS, true), 'layout' => 'sidebar', 'box' => 'filled'],
+            'listing_toolbar' => ['show_count' => true, 'show_sort' => true, 'show_per_page' => true, 'show_view' => true, 'box' => 'filled'],
+            'listing_products' => ['sort_default' => 'featured', 'per_page' => 24, 'columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2], 'pagination' => 'pages'],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
             'scroll_story' => [
@@ -2289,6 +2318,9 @@ final class ElementRegistry
                 // CP1.
                 'cart_parts' => self::CART,
                 'cart_required_parts' => self::CART_REQUIRED,
+                // LP1.
+                'listing_parts' => self::LISTING,
+                'listing_required_parts' => self::LISTING_REQUIRED,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

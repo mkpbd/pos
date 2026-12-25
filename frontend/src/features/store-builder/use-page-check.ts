@@ -34,6 +34,16 @@ type Input = PageCheckInput & {
   touch?: readonly SmallTarget[] | null
 }
 
+/**
+ * The server's last answer as far as it still holds for the draft as it is now (the next run
+ * replaces it): not its issues about nodes that are gone since, and not "the main part is missing
+ * / hidden" — the live check works that one out itself, by the same rule and under the same code,
+ * so the server's line would only stay behind after "Add it" or "Show it".
+ */
+export function keptServerIssues(issues: readonly ServerCheckIssue[], ids: ReadonlySet<string>): ServerCheckIssue[] {
+  return issues.filter((issue) => issue.code !== 'TEMPLATE_CORE_MISSING' && (issue.node_id === null || ids.has(issue.node_id)))
+}
+
 /** Client checks (debounced, over `content` as the canvas draws it) plus the last server answer, merged in page order. */
 export function usePageCheck({ content, draft, documentId, document, theme, media, touch = null, data, bangla, ai }: Input, options: { debounce?: number } = {}): PageCheck {
   const debounce = options.debounce ?? CHECK_DEBOUNCE
@@ -73,10 +83,8 @@ export function usePageCheck({ content, draft, documentId, document, theme, medi
   )
 
   const issues = useMemo(() => {
-    // Server issues about nodes that are gone since are dropped until the next run.
     const ids = collectIds(content)
-    const kept = server.issues.filter((issue) => issue.node_id === null || ids.has(issue.node_id))
-    return mergeCheckIssues([...client, ...touchTargetIssues(touch, ids)], kept, content)
+    return mergeCheckIssues([...client, ...touchTargetIssues(touch, ids)], keptServerIssues(server.issues, ids), content)
   }, [client, server.issues, content, touch])
   const counts = useMemo(() => checkCounts(issues), [issues])
   return { issues, counts, server, runServer }

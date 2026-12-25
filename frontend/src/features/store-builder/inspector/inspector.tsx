@@ -53,6 +53,8 @@ import { CheckoutPartForm } from './checkout-forms'
 import { CHECKOUT_TYPES } from './checkout-model'
 import { CartPartForm } from './cart-forms'
 import { CART_TYPES } from './cart-model'
+import { ListingPartForm } from './listing-forms'
+import { LISTING_TYPES } from './listing-model'
 import { OrderPartForm } from './order-forms'
 import { ORDER_TYPES } from './order-model'
 import { ToggleField } from './pickers'
@@ -152,6 +154,7 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
   if (CHECKOUT_TYPES.has(node.type)) return <CheckoutPartForm key={node.id} node={node as Element} {...common} context={b4.context} content={content} onCommand={onCommand} />
   if (ORDER_TYPES.has(node.type)) return <OrderPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
   if (CART_TYPES.has(node.type)) return <CartPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
+  if (LISTING_TYPES.has(node.type)) return <ListingPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
   if (node.type === APP_PART_TYPE) return <AppPartForm key={node.id} node={node as Element} {...common} context={b4.context} onSplit={() => onCommand({ type: 'split-parts', nodeId: node.id })} />
   if (B17_TYPES.has(node.type)) return <B17Form key={node.id} node={node as Element} {...common} context={b4.context} enums={b4.enums} />
   if (B19_TYPES.has(node.type)) return <B19Form key={node.id} node={node as Element} {...common} context={b4.context} limits={b4.limits} />

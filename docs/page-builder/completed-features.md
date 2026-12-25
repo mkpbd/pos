@@ -1,5 +1,17 @@
 # Page builder — completed in this effort
 
+## LP1 — Shop, category, brand and search pages, part by part (2026-12-25)
+
+- A listing page design can hold four parts instead of the one product listing: page header, filters, sort and count bar, products. Each can be moved, styled, deleted and added again; "Edit each part separately" in the listing's settings opens it into them.
+- Products is required to publish. The parts share one listing: state in the page address, one products request per page.
+- No database change; `product_listing` and the standard pages still work as before. Rules: `ElementRegistry::LISTING`, `ListingElementProps`; storefront `catalog/listing-parts.tsx`, `builder/templates/listing-parts.ts`; editor `listing-parts-edit.ts`, `inspector/listing-forms.tsx`.
+
+## CP2 — Check page and the parts a store page needs (2026-12-25)
+
+- A design lacking two needed parts (a cart without its products and its checkout button) lists both in **Check page**, each with **Add it**. The issue key of an issue about the page as a whole now carries the part it names (`issueSubject` in `page-check-core.ts`); the server's two lines merge the same way.
+- The server's "main part missing / hidden" line is dropped from the merged list (`keptServerIssues` in `use-page-check.ts`): the live check works that rule out itself under the same code, so the server's copy only stayed behind after **Add it** / **Show it** until **Check again**. Publishing is still refused by the server as before.
+- Found on a real backend, not with the mocked one (which answers the server check with nothing): CP1 walked end to end on the demo store — open the cart into parts, own words, delete and add parts, publish, then a visitor's cart, phone width, the checkout and an empty cart.
+
 ## CP1 — The cart page, part by part (2026-12-25)
 
 - A second click on the cart opens it into five parts: products, free delivery progress, coupon box, total, checkout button. Each can be moved, styled, deleted and added again; the total's heading, the buttons' words and the empty cart's words can be changed.

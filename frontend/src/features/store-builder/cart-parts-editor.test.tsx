@@ -14,9 +14,10 @@ import { Inspector, type BuilderNode, type ElementsMetadata } from './inspector'
 import { buildElement } from './inspector/create-element'
 import { preloadInspectorForms } from './inspector/lazy-forms'
 import { validateNode } from './inspector/validate'
-import { runPageCheck } from './page-check'
+import { mergeCheckIssues, runPageCheck, type ServerCheckIssue } from './page-check'
 import { coreInsertRefusal, elementsOfType, hiddenMainNodes } from './store-page-core'
-import { findNode } from './tree'
+import { collectIds, findNode } from './tree'
+import { keptServerIssues } from './use-page-check'
 
 beforeAll(() => preloadInspectorForms())
 
@@ -87,9 +88,23 @@ describe('what a cart design may hold', () => {
   })
 
   it('needs the products and the checkout button, shown to everyone', () => {
-    // One at a time: the products first, then the checkout button.
-    expect(codes(content(node('cart_totals')))).toEqual(['TEMPLATE_CORE_MISSING:'])
+    // Both missing: both listed, each with its own "Add it".
+    const lacking = runPageCheck({ content: content(node('cart_totals')), document: { kind: 'page', key: 'template:cart' }, theme: null, media: {} }).filter((issue) => issue.code === 'TEMPLATE_CORE_MISSING')
+    expect(lacking.map((issue) => issue.fix)).toEqual([expect.objectContaining({ kind: 'insert', type: 'cart_items' }), expect.objectContaining({ kind: 'insert', type: 'cart_checkout' })])
+    expect(new Set(lacking.map((issue) => issue.key)).size).toBe(2)
+    // The server says the same two: still two, not four and not one.
+    const server: ServerCheckIssue[] = ['cart_items', 'cart_checkout'].map((element) => ({ code: 'TEMPLATE_CORE_MISSING', severity: 'error', node_id: null, message: 'needs ' + element, details: { element } }))
+    expect(mergeCheckIssues(lacking, server).map((issue) => issue.source)).toEqual(['client', 'client'])
+    expect(mergeCheckIssues([], server).map((issue) => issue.details?.element)).toEqual(['cart_items', 'cart_checkout'])
     expect(codes(content(node('cart_items')))).toEqual(['TEMPLATE_CORE_MISSING:'])
+    // After "Add it" the server's earlier "missing" lines don't stay behind; its other lines do, while their node is there.
+    const back = content(node('cart_items'), node('cart_checkout'))
+    const other: ServerCheckIssue[] = [
+      { code: 'LINK_BROKEN', severity: 'warning', node_id: 'e_cart_items', message: 'x' },
+      { code: 'LINK_BROKEN', severity: 'warning', node_id: 'e_gone', message: 'x' },
+      { code: 'SEO_TITLE', severity: 'tip', node_id: null, message: 'x' },
+    ]
+    expect(keptServerIssues([...server, ...other], collectIds(back)).map((issue) => `${issue.code}:${issue.node_id ?? ''}`)).toEqual(['LINK_BROKEN:e_cart_items', 'SEO_TITLE:'])
     expect(codes(content(node('cart_items'), node('cart_checkout')))).toEqual([])
     expect(codes(content(node('cart_body', {}, 'e_cart'), node('cart_items'), node('cart_checkout')))).toEqual(['CART_PARTS_MIXED:e_cart'])
     const phones = content(node('cart_items'), node('cart_checkout', {}, 'e_go', { visibility: { desktop: false, tablet: true, mobile: true } }))

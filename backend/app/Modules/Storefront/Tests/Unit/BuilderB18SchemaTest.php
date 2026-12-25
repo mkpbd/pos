@@ -279,7 +279,7 @@ class BuilderB18SchemaTest extends TestCase
         $this->assertSame(['heading', 'text', 'cta'], $meta['enums']['text_effect_elements']);
         $this->assertSame(['none', 'lift', 'zoom_image', 'tilt_3d', 'glare', 'second_image'], $meta['enums']['card_hover_effects']);
         $this->assertSame(ElementRegistry::CARD_HOVER_ELEMENTS, $meta['enums']['card_hover_elements']);
-        $this->assertSame(['product_grid', 'product_carousel', 'product_tabs', 'product_listing'], $meta['enums']['card_hover_second_image_elements']);
+        $this->assertSame(['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'listing_products'], $meta['enums']['card_hover_second_image_elements']);
         $this->assertSame(['calm', 'lively', 'festive', 'premium', 'minimal'], $meta['enums']['motion_themes']);
         $this->assertSame([
             'words' => ['min' => 1, 'max' => 6], 'word_max' => 40, 'reveal_letters_max' => 80, 'cycles' => ['min' => 1, 'max' => 5],

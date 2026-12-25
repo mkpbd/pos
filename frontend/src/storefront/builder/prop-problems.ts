@@ -6,6 +6,19 @@
 
 import { CHECKOUT_FIELD_READ_ONLY_KINDS, CHECKOUT_OPTIONAL_FIELDS, CHECKOUT_PART_ENUMS, CHECKOUT_PART_TEXT, isCheckoutPartType, standardPartFields } from './templates/checkout-parts'
 import { CART_PART_BOXES, CART_PART_DEFAULTS, CART_PART_TEXT_LIMITS, isCartPartType } from './templates/cart-parts'
+import {
+  isListingPartType,
+  LISTING_PART_BOXES,
+  LISTING_PART_COLUMNS,
+  LISTING_PART_DESCRIPTIONS,
+  LISTING_PART_FILTER_LAYOUTS,
+  LISTING_PART_FILTERS,
+  LISTING_PART_FLAGS,
+  LISTING_PART_PAGINATIONS,
+  LISTING_PART_PER_PAGE,
+  LISTING_PART_SORTS,
+  LISTING_PART_SUBCATEGORIES,
+} from './templates/listing-parts'
 import { isOrderPartType, isStandardOrderField, ORDER_FIXED_FIELDS, ORDER_LINES_MAX, ORDER_PART_ENUMS, ORDER_PART_FIELDS, ORDER_PART_TEXT } from './templates/order-parts'
 import { ICON_NAMES } from './icons'
 import { fieldsFor, type StoreTemplateKey } from './templates/types'
@@ -583,6 +596,7 @@ export function elementPropProblems(type: string, props: unknown): PropProblem[]
     ...checkoutPartPropProblems(type, props),
     ...orderPartPropProblems(type, props),
     ...cartPartPropProblems(type, props),
+    ...listingPartPropProblems(type, props),
     ...b19PropProblems(type, props),
     ...b20PropProblems(type, props),
   ]
@@ -1056,6 +1070,37 @@ export function cartPartPropProblems(type: string, props: unknown): PropProblem[
   if (type !== 'cart_items') enumOf(problems, 'box', p.box, CART_PART_BOXES)
   for (const [key, max] of Object.entries(CART_PART_TEXT_LIMITS[type])) text(problems, key, p[key], max)
   for (const key of Object.keys(CART_PART_DEFAULTS[type])) if (key.startsWith('show_')) flag(problems, key, p[key])
+  return problems
+}
+
+/** LP1: the client mirror of the server's rules for a listing page's parts (empty = valid; other types []). */
+export function listingPartPropProblems(type: string, props: unknown): PropProblem[] {
+  if (!isListingPartType(type)) return []
+  const p: Obj = isObject(props) ? props : {}
+  const problems: Problems = []
+  for (const key of LISTING_PART_FLAGS[type]) flag(problems, key, p[key])
+  if (type === 'listing_header') {
+    enumOf(problems, 'description', p.description, LISTING_PART_DESCRIPTIONS)
+    enumOf(problems, 'subcategories', p.subcategories, LISTING_PART_SUBCATEGORIES)
+  }
+  if (type === 'listing_filters') {
+    if (!isObject(p.filters)) problems.push({ path: 'filters', code: 'invalid' })
+    else for (const key of LISTING_PART_FILTERS) if (p.filters[key] !== undefined) flag(problems, `filters.${key}`, p.filters[key])
+    enumOf(problems, 'layout', p.layout, LISTING_PART_FILTER_LAYOUTS)
+  }
+  if (type === 'listing_filters' || type === 'listing_toolbar') enumOf(problems, 'box', p.box, LISTING_PART_BOXES)
+  if (type === 'listing_products') {
+    enumOf(problems, 'sort_default', p.sort_default, LISTING_PART_SORTS)
+    if (!(LISTING_PART_PER_PAGE as readonly unknown[]).includes(p.per_page)) problems.push({ path: 'per_page', code: typeof p.per_page === 'number' ? 'out_of_range' : 'invalid' })
+    if (!isObject(p.columns)) problems.push({ path: 'columns', code: 'invalid' })
+    else {
+      for (const device of ['desktop', 'tablet', 'mobile'] as const) {
+        const value = p.columns[device]
+        if (value !== undefined && !(LISTING_PART_COLUMNS[device] as readonly unknown[]).includes(value)) problems.push({ path: `columns.${device}`, code: typeof value === 'number' ? 'out_of_range' : 'invalid' })
+      }
+    }
+    enumOf(problems, 'pagination', p.pagination, LISTING_PART_PAGINATIONS)
+  }
   return problems
 }
 

@@ -798,6 +798,10 @@ export const builderEditor = {
   'builderEditor.cart.opened': 'The cart page is now in parts: click any of them to change it. Undo puts it back together.',
   'builderEditor.cart.partsThere': 'This cart page is made of parts already. Delete the parts first to go back to the one cart.',
   'builderEditor.cart.partTaken': 'This cart page already has “{name}”. It holds each part once — move the one you have instead.',
+  // LP1: a listing page, part by part.
+  'builderEditor.listing.opened': 'The product listing is now in parts: click any of them to change it. Undo puts it back together.',
+  'builderEditor.listing.partsThere': 'This page is made of parts already. Delete the parts first to go back to the one product listing.',
+  'builderEditor.listing.partTaken': 'This page already has “{name}”. It holds each part once — move the one you have instead.',
   'builderEditor.size.noteTablet': 'At {width} px your store shows the tablet design (phones get the phone design below 640 px). What you change here still goes to the phone design.',
   'builderEditor.size.noteComputer': 'At {width} px your store shows the computer design (tablets get the tablet design below 1024 px). What you change here still goes to the tablet design.',
   'builderEditor.undo.reset': 'Undo history was reset because the page changed elsewhere.',

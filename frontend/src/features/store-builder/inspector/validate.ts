@@ -52,6 +52,7 @@ import { kenBurnsProblems } from './b19-scroll'
 import { B14_TYPES, b14Problems } from './b14-model'
 import { CHECKOUT_TYPES, checkoutPartProblems } from './checkout-model'
 import { CART_TYPES, cartPartProblems } from './cart-model'
+import { LISTING_TYPES, listingPartProblems } from './listing-model'
 import { ORDER_TYPES, orderPartProblems } from './order-model'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { audienceProblems } from '../audience/words'
@@ -631,6 +632,11 @@ function validateElement(node: Element, add: (path: string, message: string) => 
   if (CART_TYPES.has(node.type)) {
     // CP1: the cart page's own parts.
     for (const problem of cartPartProblems(node.type, node.props)) add(problem.path, problem.message)
+    return
+  }
+  if (LISTING_TYPES.has(node.type)) {
+    // LP1: a listing page's own parts.
+    for (const problem of listingPartProblems(node.type, node.props)) add(problem.path, problem.message)
     return
   }
   if (P2A_TYPES.has(node.type)) {

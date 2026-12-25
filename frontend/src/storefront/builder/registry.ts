@@ -7,6 +7,7 @@
 
 import { CHECKOUT_PART_TYPES, isCheckoutPartType, standardPartFields, type CheckoutPartType } from './templates/checkout-parts'
 import { CART_PART_DEFAULTS, CART_PART_TEXT_LIMITS, CART_PART_TYPES, isCartPartType, type CartPartType } from './templates/cart-parts'
+import { isListingPartType, LISTING_PART_DEFAULTS, LISTING_PART_TEMPLATES, LISTING_PART_TYPES, type ListingPartType } from './templates/listing-parts'
 import { isOrderPartType, ORDER_PART_TEXT_LIMITS, ORDER_PART_TYPES, standardOrderFields, type OrderPartType } from './templates/order-parts'
 import { APP_PART_TYPE } from './app/app-parts'
 import { isWrappedSectionType, NODE_ID, WRAPPED_SECTION_TYPES } from './node-types'
@@ -16,7 +17,7 @@ import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
 export { isWrappedSectionType, NODE_ID, WRAPPED_SECTION_TYPES }
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
-export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order' | 'cart' | 'app'
+export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order' | 'cart' | 'listing' | 'app'
 
 export type ElementMeta = {
   type: ElementType
@@ -854,6 +855,15 @@ const CART_PART_LABELS: Record<CartPartType, string> = {
 }
 const CART_PARTS: BaseMeta[] = CART_PART_TYPES.map((type) => ({ type, group: 'cart', label: CART_PART_LABELS[type], translatable: Object.keys(CART_PART_TEXT_LIMITS[type]), props: { ...CART_PART_DEFAULTS[type] }, children: null }))
 
+/** LP1: a listing page's own parts, only in the shop, category, brand and search templates (instead of `product_listing`; ../elements/listing.tsx). */
+const LISTING_PART_LABELS: Record<ListingPartType, string> = {
+  listing_header: 'Page header',
+  listing_filters: 'Filters',
+  listing_toolbar: 'Sort and count bar',
+  listing_products: 'Products',
+}
+const LISTING_PARTS: BaseMeta[] = LISTING_PART_TYPES.map((type) => ({ type, group: 'listing', label: LISTING_PART_LABELS[type], translatable: [], props: structuredClone(LISTING_PART_DEFAULTS[type]), children: null }))
+
 /** U1: a block of an application page, only in that page's own design (./app/app-part.tsx). */
 const APP_PART: BaseMeta = { type: APP_PART_TYPE, group: 'app', label: 'Part of this page', translatable: ['fields.*.label'], props: { part: '', fields: [] }, children: null }
 
@@ -976,6 +986,7 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   // OP1: the order page's own parts, in its template only (isAllowedInTemplate).
   ...(Object.fromEntries(ORDER_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<OrderPartType, readonly DocumentContext[]>),
   ...(Object.fromEntries(CART_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<CartPartType, readonly DocumentContext[]>),
+  ...(Object.fromEntries(LISTING_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<ListingPartType, readonly DocumentContext[]>),
   app_part: ['app'],
   // B22b: the product page's own blocks, in product layouts only.
   ...(Object.fromEntries(PRODUCT_PAGE.map((meta) => [meta.type, ['product'] as readonly DocumentContext[]])) as Record<ProductPageElement['type'], readonly DocumentContext[]>),
@@ -1011,6 +1022,7 @@ export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
   ...CHECKOUT_PARTS,
   ...ORDER_PARTS,
   ...CART_PARTS,
+  ...LISTING_PARTS,
   APP_PART,
 ].map((meta) => ({ ...meta, allowed_in: APP_ELEMENTS.has(meta.type) ? [...withTemplate(ALLOWED_IN[meta.type]), 'app'] : withTemplate(ALLOWED_IN[meta.type]) }))
 
@@ -1044,6 +1056,7 @@ export function isAllowedInTemplate(type: string, template: StoreTemplateKey): b
   if (isCheckoutPartType(type)) return template === 'checkout'
   if (isOrderPartType(type)) return template === 'order'
   if (isCartPartType(type)) return template === 'cart'
+  if (isListingPartType(type)) return (LISTING_PART_TEMPLATES as readonly string[]).includes(template)
   const cores = Object.entries(TEMPLATE_CORE_ELEMENT) as [StoreTemplateKey, string][]
   if (!cores.some(([, core]) => core === type)) return true
   return TEMPLATE_CORE_ELEMENT[template] === type

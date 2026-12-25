@@ -1260,9 +1260,9 @@ export const B18_ENUMS = {
   /** Elements that take `props.text_effect` (cta: on its title). */
   textEffectElements: ['heading', 'text', 'cta'],
   /** Elements that take `props.card_hover` (wrapped sections: at props top level). */
-  cardHoverElements: ['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'category_card', 'product_spotlight', 'shop_the_look'],
+  cardHoverElements: ['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'listing_products', 'category_card', 'product_spotlight', 'shop_the_look'],
   /** Elements whose cards have a second image (`card_hover: second_image`). */
-  cardHoverSecondImageElements: ['product_grid', 'product_carousel', 'product_tabs', 'product_listing'],
+  cardHoverSecondImageElements: ['product_grid', 'product_carousel', 'product_tabs', 'product_listing', 'listing_products'],
 } as const
 
 /** Bounds of B18 (min / max inclusive). */

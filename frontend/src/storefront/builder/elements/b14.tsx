@@ -182,7 +182,7 @@ export function ProductListingElement({ element }: { element: El<'product_listin
  * banner, the heading, the description and the subcategories, each as the design chose. On the
  * store from what the route loaded; on the canvas from the sample category / brand.
  */
-function PageHeader({ parts }: { parts: ListingHeaderParts }) {
+export function ListingPageHeader({ parts }: { parts: ListingHeaderParts }) {
   const runtime = useStorePage()
   const { t } = useLocale()
   if (!runtime || !hasListingHeader(parts)) return null
@@ -218,7 +218,7 @@ function LiveListing({ element, setup, scope, ownPage, reportTotal }: { element:
   }, [reportTotal, total])
   return (
     <div data-b={element.id} className="b-product-listing" data-testid="builder-product-listing" data-b-card-hover={normalizeCardHover(element.type, (element.props as { card_hover?: unknown } | undefined)?.card_hover)}>
-      {ownPage && <PageHeader parts={setup.header} />}
+      {ownPage && <ListingPageHeader parts={setup.header} />}
       <ListingBody controller={controller} options={setup.options} />
     </div>
   )
@@ -256,7 +256,7 @@ function CanvasListing({ element, setup, scope, ownPage }: { element: RenderElem
   }
   return (
     <div data-b={element.id} className="b-product-listing" data-testid="builder-product-listing" data-b-card-hover={normalizeCardHover(element.type, (element.props as { card_hover?: unknown } | undefined)?.card_hover)}>
-      {ownPage && <PageHeader parts={setup.header} />}
+      {ownPage && <ListingPageHeader parts={setup.header} />}
       <ListingBody controller={controller} options={setup.options} />
     </div>
   )

@@ -297,6 +297,13 @@ export const builderForms = {
   'builderForms.cp.label': 'Words on the checkout button',
   'builderForms.cp.show_continue': 'Show “Continue shopping”',
   'builderForms.cp.continue_label': 'Words on “Continue shopping”',
+  // listing-forms.tsx (LP1: a listing page, part by part)
+  'builderForms.lp.splitText': 'Open the listing into its parts — page header, filters, sort bar and products — to move, style or remove each by itself. Nothing changes for shoppers until you publish.',
+  'builderForms.lp.note.listing_header': 'The name, banner and description come from the category, brand or search a shopper is on; the canvas shows samples.',
+  'builderForms.lp.note.listing_filters': 'Shoppers narrow the products with these. A filter with nothing to choose from doesn’t show. Works together with the products part of this page.',
+  'builderForms.lp.note.listing_toolbar': 'The count, the order and the filters in use — always those of the products part of this page.',
+  'builderForms.lp.note.listing_products': 'The products of the page a shopper is on, with its loading and “nothing found” states. A page made of parts needs this one. Cards use your store’s card style.',
+  'builderForms.lp.layoutHint': 'On phones and tablets the filters always open from a button.',
   'builderForms.op.note': 'Each shopper sees only their own order; the products, amounts and status come from it.',
   'builderForms.op.payNote': 'Shows only on orders that still have to be paid, with your store’s payment details. The page can’t be published without it: those shoppers couldn’t pay.',
   'builderForms.op.alignLabel': 'Line up',

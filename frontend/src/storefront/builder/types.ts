@@ -7,6 +7,7 @@
 import type { CheckoutExtraProps, CheckoutFieldProps, CheckoutFieldsPartProps, CheckoutNotesProps, CheckoutOptionsPartProps, CheckoutSubmitProps, CheckoutSummaryProps } from './templates/checkout-parts'
 import type { AppPartProps } from './app/app-parts'
 import type { CartBoxProps, CartCheckoutProps, CartItemsProps, CartTotalsProps } from './templates/cart-parts'
+import type { ListingFiltersProps, ListingHeaderProps, ListingProductsProps, ListingToolbarProps } from './templates/listing-parts'
 import type { OrderAddressProps, OrderCardProps, OrderHeadingProps, OrderItemsProps, OrderTimelineProps, OrderTotalsProps } from './templates/order-parts'
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
@@ -942,6 +943,13 @@ export type CartPartElement =
   | ElementOf<'cart_totals', CartTotalsProps>
   | ElementOf<'cart_checkout', CartCheckoutProps>
 
+/** LP1: a listing page's own parts (group `listing`, only in the shop, category, brand and search templates). Props: ./templates/listing-parts.ts. */
+export type ListingPartElement =
+  | ElementOf<'listing_header', ListingHeaderProps>
+  | ElementOf<'listing_filters', ListingFiltersProps>
+  | ElementOf<'listing_toolbar', ListingToolbarProps>
+  | ElementOf<'listing_products', ListingProductsProps>
+
 /** U1: a block of an application (admin) page (group `app`, only in documents `app:<page>`). Props: ./app/app-parts.ts. */
 export type AppPartElement = ElementOf<'app_part', AppPartProps>
 
@@ -1006,6 +1014,7 @@ export type Element =
   | CheckoutPartElement
   | OrderPartElement
   | CartPartElement
+  | ListingPartElement
   | AppPartElement
 
 export type ElementType = Element['type']

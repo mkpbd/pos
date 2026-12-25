@@ -3,7 +3,7 @@ import { documentContext } from '@/storefront/builder/registry'
 import type { Breakpoint, BuilderContent, Column, DocumentContext, Element } from '@/storefront/builder/types'
 import { BREAKPOINTS, safeUrl } from '@/storefront/builder/validate'
 import { hasSeo, readSeo } from './inspector/seo-panel-model'
-import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
+import { Collector, contentWidth, focus, isObj, issueSubject, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
 import { ct, ctFor } from './builder-text'
 import { translatedRecord } from './catalogue'
 import { runSpeedCheck, type CheckFonts } from './page-check-speed'
@@ -15,6 +15,7 @@ import { runAppPageCheck, showsPageTitle } from './page-check-app'
 import { checkBangla, checkContentElement } from './page-check-content'
 import { resolveStyleValue } from './inspector/style-model'
 import { isSafeTemplate, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
+import { LISTING_PART_TEMPLATES } from '@/storefront/builder/templates/listing-parts'
 import { conditionalElements, coreElementOf, elementIsConditional, elementsOfType, elementsOfTypeWithState, mainPartName, mainPartsOf, partsOf } from './store-page-core'
 
 /*
@@ -819,10 +820,10 @@ function addPartIssue(out: Collector, code: string, message: string, id: string,
   out.add({ code, severity: 'error', message, node_id: id, field: null, fix: focus(ct('fix.selectIt'), id, null), details: { element } }, null)
 }
 
-/** CB1, OP1, CP1: a checkout, order or cart page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
+/** CB1, OP1, CP1, LP1: a checkout, order, cart or listing page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
 function checkParts(input: PageCheckInput, out: Collector, template: StoreTemplateKey, parts: readonly string[]): void {
   const whole = coreElementOf(template)
-  const [mixed, message] = template === 'checkout' ? (['CHECKOUT_PARTS_MIXED', 'issue.checkoutMixed'] as const) : template === 'cart' ? (['CART_PARTS_MIXED', 'issue.cartMixed'] as const) : (['ORDER_PARTS_MIXED', 'issue.orderMixed'] as const)
+  const [mixed, message] = template === 'checkout' ? (['CHECKOUT_PARTS_MIXED', 'issue.checkoutMixed'] as const) : template === 'cart' ? (['CART_PARTS_MIXED', 'issue.cartMixed'] as const) : (LISTING_PART_TEMPLATES as readonly string[]).includes(template) ? (['LISTING_PARTS_MIXED', 'issue.listingMixed'] as const) : (['ORDER_PARTS_MIXED', 'issue.orderMixed'] as const)
   for (const id of elementsOfType(input.content, whole)) addPartIssue(out, mixed, ct(message), id, whole)
   const required = mainPartsOf(input.content, template)
   for (const type of parts) {
@@ -912,7 +913,7 @@ export function fromServerIssue(issue: ServerCheckIssue): PageCheckIssue {
       ? focus(ct('fix.fixIt'), null, field)
       : null
   return {
-    key: `server:${issue.code}:${issue.node_id ?? ''}:${field ?? ''}`,
+    key: `server:${issue.code}:${issueSubject(issue)}:${field ?? ''}`,
     code: issue.code,
     severity,
     message: issue.message,
@@ -929,8 +930,8 @@ export function fromServerIssue(issue: ServerCheckIssue): PageCheckIssue {
  * the page order of the server's nodes (else they follow the client issues of their severity).
  */
 export function mergeCheckIssues(client: PageCheckIssue[], server: ServerCheckIssue[], content?: BuilderContent): PageCheckIssue[] {
-  const seen = new Set(client.map((issue) => `${issue.code}:${issue.node_id ?? ''}`))
-  const extra = server.filter((issue) => !seen.has(`${issue.code}:${issue.node_id ?? ''}`)).map(fromServerIssue)
+  const seen = new Set(client.map((issue) => `${issue.code}:${issueSubject(issue)}`))
+  const extra = server.filter((issue) => !seen.has(`${issue.code}:${issueSubject(issue)}`)).map(fromServerIssue)
   const unique = [...new Map([...client, ...extra].map((issue) => [issue.key, issue])).values()]
   return sortIssues(unique, content ? nodeOrder(content) : new Map())
 }

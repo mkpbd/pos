@@ -316,6 +316,7 @@ export function ProductListingForm(props: B14FormProps<ProductListingElement>) {
           })}
           <FieldError message={errors.filters} />
         </fieldset>
+        {listing && props.onSplit && <SplitButton text={t('builderForms.lp.splitText')} onSplit={props.onSplit} />}
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={['columns', 'filter_layout', 'pagination', 'per_page', 'sort_default']}>
         <ChoiceField label={t('builderForms.b14.listing.filterLayout')} value={p.filter_layout} options={FILTER_LAYOUTS} error={errors.filter_layout} hint={t('builderForms.b14.listing.filterLayoutHint')} onChange={(filter_layout) => set({ filter_layout })} />

@@ -180,6 +180,9 @@ final class BuilderDocumentSchema
     /** CP1: a cart design holds the whole cart in one piece and parts of it as well. */
     public const CART_PARTS_MIXED = 'CART_PARTS_MIXED';
 
+    /** LP1: a listing page design holds the whole product listing in one piece and parts of it as well. */
+    public const LISTING_PARTS_MIXED = 'LISTING_PARTS_MIXED';
+
     /** U1: the parts of an application page: placed twice; not there, hidden or shown only sometimes though the page needs it. */
     public const APP_PART_DUPLICATE = 'APP_PART_DUPLICATE';
 
@@ -1233,6 +1236,7 @@ final class BuilderDocumentSchema
         [$wholeName, $pageName, $mixed] = match ($template) {
             'checkout' => ['checkout form', 'The checkout', self::PARTS_MIXED],
             'cart' => ['cart', 'The cart page', self::CART_PARTS_MIXED],
+            'shop', 'category', 'brand', 'search' => ['product listing', 'This page', self::LISTING_PARTS_MIXED],
             default => ['order summary', 'The order page', self::ORDER_PARTS_MIXED],
         };
         foreach (self::coreElements($document, $template) as $whole) {
@@ -1279,9 +1283,11 @@ final class BuilderDocumentSchema
         // listing templates).
         $otherTemplate = $this->template !== null && in_array($type, ElementRegistry::TEMPLATE_CORE, true)
             && ElementRegistry::TEMPLATE_CORE[$this->template] !== $type;
-        // CB1, OP1: the checkout's parts only on the checkout, the order page's only there.
-        foreach (ElementRegistry::TEMPLATE_PARTS as $template => $parts) {
-            $otherTemplate = $otherTemplate || ($this->template !== null && $this->template !== $template && in_array($type, $parts, true));
+        // CB1, OP1: the checkout's parts only on the checkout, the order page's only there. LP1: the
+        // listing pages share theirs, so a part is out of place only where the page's own list lacks it.
+        foreach (ElementRegistry::TEMPLATE_PARTS as $parts) {
+            $otherTemplate = $otherTemplate || ($this->template !== null && in_array($type, $parts, true)
+                && ! in_array($type, ElementRegistry::TEMPLATE_PARTS[$this->template] ?? [], true));
         }
         if ($otherTemplate || ! in_array($this->context, ElementRegistry::allowedIn($type), true)) {
             $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page', 'product' => 'the product page layout', 'app' => 'an application page'][$this->context];
@@ -1739,6 +1745,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::CART, true)) {
             return (new CartElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::LISTING, true)) {
+            return (new ListingElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::APP, true)) {
             return (new AppElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->on($this->page)->normalize($type, $props);

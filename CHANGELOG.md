@@ -4,6 +4,28 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: shop, category, brand and search pages, part by part (LP1)
+
+#### Added
+- **Parts**: a Shop, Category, Brand or Search results design can hold the product listing as four separate parts instead of one block: **Page header** (breadcrumbs, banner, name, description, subcategories), **Filters**, **Sort and count bar** and **Products**. Each can be moved, put in any column, sized, styled per device, deleted, and added again from **Product list parts** in the Add panel.
+- **Edit each part separately** in the product listing's settings opens it into its parts, laid out as before: header on top, filters beside the bar and the products (or above them, as the listing was set). One undo puts it back together. Adding a part from the Add panel while the whole listing is there does the same.
+- **Settings per part**: header pieces on or off; which filters show and where they sit (side panel, bar on top, or behind a button); count, order, per-page and grid/list buttons; the starting order, products per page, products in a row per device, page numbers or "Load more", and the card hover effect.
+- **Check page**: a design made of parts needs **Products** to publish; the whole listing and its parts together, or a part twice, is an error with a button to select it.
+
+#### Notes
+- The parts share one listing: filters, order and page stay in the page address as before, and the store asks for the products once however many parts the page has.
+- No API route or database change. The one-block product listing and the standard pages work as before; nothing changes for shoppers until a design made of parts is published.
+- Checked on a real store (demo data): open a category design into its parts, change them, publish, browse as a visitor on a computer and a phone.
+
+### Page builder: Check page and the parts a store page needs (CP2)
+
+#### Fixed
+- **Check page** lists every part a Cart, Checkout or Order design still needs, each with its own **Add it**. Before, a page lacking two of them showed only the first; the second appeared after the first was added.
+- After **Add it** or **Show it** the error goes away at once. Before, the server's line about the same missing part stayed in the list until **Check again**.
+
+#### Notes
+- Checked on a real store (demo data): design the cart part by part, publish, shop as a visitor. Editor only; no API or database change.
+
 ### Page builder: the cart page, part by part (CP1)
 
 #### Added

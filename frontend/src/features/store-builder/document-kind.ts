@@ -1,6 +1,7 @@
 import { documentContext, elementMeta } from '@/storefront/builder/registry'
 import { isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
 import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
+import { isListingPartType, LISTING_PART_TEMPLATES } from '@/storefront/builder/templates/listing-parts'
 import { isOrderPartType } from '@/storefront/builder/templates/order-parts'
 import { isSafeTemplate, SAFE_TEMPLATE_BLOCKED, TEMPLATE_CORE_ELEMENT, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { DocumentContext } from '@/storefront/builder/types'
@@ -94,6 +95,8 @@ export function allowedIn(meta: { type: string; allowed_in?: readonly string[] }
   if (isCheckoutPartType(meta.type)) return template === 'checkout'
   if (isOrderPartType(meta.type)) return template === 'order'
   if (isCartPartType(meta.type)) return template === 'cart'
+  // LP1: a listing page's parts only on the pages that list products.
+  if (isListingPartType(meta.type)) return template !== null && (LISTING_PART_TEMPLATES as readonly string[]).includes(template)
   // B14: a store page's main part only in its own templates (the product listing also on normal pages).
   return context !== 'template' || !isCoreElement(meta.type) || (template !== null && TEMPLATE_CORE_ELEMENT[template] === meta.type)
 }

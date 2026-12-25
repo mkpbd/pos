@@ -172,6 +172,37 @@ class StoreBuilderB23cTest extends TestCase
         $this->assertSame('Order now', $elements[2]['props']['label']);
     }
 
+    public function test_a_listing_page_made_of_parts_needs_its_products_to_go_live(): void
+    {
+        $category = $this->create('template:category');
+        $part = fn (string $type, array $props = []) => ['id' => 'e_'.$type, 'type' => $type, 'props' => $props];
+        $whole = ['id' => 'e_list', 'type' => 'product_listing', 'props' => ['scope' => 'current']];
+
+        $mixed = $this->save($category, self::page([$whole, $part('listing_toolbar')]))->assertUnprocessable();
+        $this->assertSame([['LISTING_PARTS_MIXED', 'e_list']], self::errors($mixed));
+        // Another page's part has no place here, and a listing part none on the cart.
+        $this->save($category, self::page([$part('listing_products'), $part('cart_totals')]))->assertUnprocessable();
+        $this->save($this->create('template:cart'), self::page([self::cart(), $part('listing_header')]))->assertUnprocessable();
+
+        $this->save($category, self::page([$part('listing_header'), $part('listing_filters')]))->assertOk();
+        $this->postJson(self::DOCS."/{$category}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_MISSING')->assertJsonPath('error.details.element', 'listing_products');
+
+        $this->save($category, self::page([
+            $part('listing_header', ['show_banner' => false]),
+            $part('listing_filters', ['layout' => 'top']),
+            $part('listing_toolbar', ['show_view' => false]),
+            $part('listing_products', ['per_page' => 12, 'pagination' => 'load_more']),
+        ]))->assertOk();
+        $this->postJson(self::DOCS."/{$category}/publish")->assertOk();
+
+        $this->asVisitor();
+        $elements = $this->getJson('http://berry.test/api/v1/store/builder/templates/category')->assertOk()->json('data.sections.0.columns.0.elements');
+        $this->assertSame(['listing_header', 'listing_filters', 'listing_toolbar', 'listing_products'], array_column($elements, 'type'));
+        $this->assertFalse($elements[0]['props']['show_banner']);
+        $this->assertSame('top', $elements[1]['props']['layout']);
+        $this->assertEquals(['sort_default' => 'featured', 'per_page' => 12, 'columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2], 'pagination' => 'load_more'], $elements[3]['props']);
+    }
+
     public function test_the_main_part_is_held_once_only_in_its_own_template_with_layout_props(): void
     {
         $cart = $this->create('template:cart');

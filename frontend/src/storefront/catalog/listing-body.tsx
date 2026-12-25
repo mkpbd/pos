@@ -184,7 +184,7 @@ export function ListingBody({ controller, options = {} }: { controller: ListingC
 }
 
 /** B14 "Load more": adds the next page below (the address keeps `?page=N`, so back and a shared link show the same). */
-function LoadMore({ pagination, loading, onMore }: { pagination: ListingPagination; loading: boolean; onMore: () => void }) {
+export function LoadMore({ pagination, loading, onMore }: { pagination: ListingPagination; loading: boolean; onMore: () => void }) {
   const { t } = useLocale()
   const shown = Math.min(pagination.total, pagination.per_page)
   if (shown >= pagination.total) return null
@@ -197,7 +197,7 @@ function LoadMore({ pagination, loading, onMore }: { pagination: ListingPaginati
   )
 }
 
-function ActiveFilters({
+export function ActiveFilters({
   state,
   facets,
   listing,
@@ -260,7 +260,7 @@ function ActiveFilters({
   )
 }
 
-function Results({
+export function Results({
   results,
   state,
   scope,

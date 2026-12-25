@@ -8,6 +8,7 @@ import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { elementName } from './builder-text'
 import { CHECKOUT_OPTIONAL_FIELDS, isCheckoutPartType, placePart, type CheckoutFieldKind, type CheckoutFieldPlace, type CheckoutFieldProps, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
+import { isListingPartType } from '@/storefront/builder/templates/listing-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
 import { boxOf, clickedBoxTarget, elementOfType, insertOwnField, layerBoxTarget, moveOwnField, moveOwnFieldOut, openCheckoutForm, setFieldHidden, stepOwnField, stepsPast, type BoxTarget } from './checkout-fields-edit'
 import { partFieldName, withFieldKind } from './inspector/checkout-model'
@@ -15,6 +16,8 @@ import { pickedItem, revealItem } from './inspector/item-reveal'
 import { orderEntryName } from './inspector/order-model'
 import { appPartName, newPartProps, openPage, partEntry, partsRefusal, setPartFieldHidden, stepPartField } from './app-parts-edit'
 import { openCartBody } from './cart-parts-edit'
+import { isListingTemplate } from './inspector/b14-model'
+import { openProductListing } from './listing-parts-edit'
 import { openOrderSummary, orderEntry, removeOrderLine, setOrderEntryHidden, stepOrderEntry } from './order-parts-edit'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
@@ -245,14 +248,16 @@ export function useCommands() {
       const state = store.getState()
       const form = appPage ? null : openCheckoutForm(state.content, item)
       const cart = appPage || form ? null : openCartBody(state.content, item)
-      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? cart ?? openOrderSummary(state.content, item))
+      // LP1: a listing page's one product listing.
+      const listing = appPage || form || cart || !isListingTemplate(template) ? null : openProductListing(state.content, item)
+      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? cart ?? listing ?? openOrderSummary(state.content, item))
       if (!opened || !state.apply(() => opened.content, { select: opened.id })) return false
       revealItem(opened.id, form?.field)
       reveal(opened.id)
-      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : cart ? 'builderEditor.cart.opened' : 'builderEditor.order.opened'))
+      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : cart ? 'builderEditor.cart.opened' : listing ? 'builderEditor.listing.opened' : 'builderEditor.order.opened'))
       return true
     },
-    [appPage, reveal, store],
+    [appPage, reveal, store, template],
   )
 
   /** `fieldKind`: what a new own checkout input asks for (CB4); `part`: which part of the application page (U1). */
@@ -275,6 +280,8 @@ export function useCommands() {
       if (template === 'order' && isOrderPartType(type) && elementOfType(state.content, 'order_summary')) return openParts(type)
       // CP1: the whole cart is there: the part is in it already.
       if (template === 'cart' && isCartPartType(type) && elementOfType(state.content, 'cart_body')) return openParts(type)
+      // LP1: the whole listing is there: the part is in it already.
+      if (isListingTemplate(template) && isListingPartType(type) && elementOfType(state.content, 'product_listing')) return openParts(type)
       if (appPage && part && part !== wholePart(appPage) && openPage(state.content, appPage)) return openParts(part)
       const existing = collectIds(state.content)
       // B24a: added while editing Bangla, it starts with Bangla texts.
