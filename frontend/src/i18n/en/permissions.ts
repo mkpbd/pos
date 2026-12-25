@@ -44,6 +44,8 @@ export const permissions = {
   'permissions.ai.ask': 'Ask the AI assistant questions answered from the reports you may run (natural-language reporting, sales and inventory assistant, reorder explanations)',
   'permissions.ai.insights': 'View AI business insights and customer (RFM) insights for accessible branches',
   'permissions.ai.manage': 'Manage AI settings for the organization (enable, monthly token budget) and view AI usage',
+  'permissions.app_design.manage': 'Design the pages of this application (drafts of the pages one may open)',
+  'permissions.app_design.publish': 'Publish page designs of this application and reset pages to the original',
   'permissions.attendance.manage': 'Mark and correct attendance, approve overtime, clock staff in / out with their PIN',
   'permissions.attendance.view': 'View attendance sheets and month summaries of accessible branches',
   'permissions.attributes.manage': 'Create, edit and delete product attributes (option names and values)',

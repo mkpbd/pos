@@ -5,6 +5,7 @@ namespace App\Modules\Storefront\Application\Builder\Collaboration;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Support\StaffActor;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Storefront\Application\Builder\BuilderAccess;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use App\Modules\Storefront\Infrastructure\Models\BuilderComment;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
@@ -205,11 +206,11 @@ class BuilderComments
      *
      * @return list<array{id: string, name: string}>
      */
-    public function mentionable(string $organizationId, ?string $query): array
+    public function mentionable(string $organizationId, ?string $query, string $permission = 'storefront.view'): array
     {
         $query = mb_strtolower(trim((string) $query));
 
-        return collect($this->candidates($organizationId))
+        return collect($this->candidates($organizationId, $permission))
             ->filter(fn (string $name) => $query === '' || str_contains(mb_strtolower($name), $query))
             ->sort(fn (string $a, string $b) => strcasecmp($a, $b))
             ->take(self::MENTIONABLE_MAX)
@@ -245,7 +246,7 @@ class BuilderComments
      */
     private function mentions(BuilderDocument $document, string $body, ?array $picked): array
     {
-        $candidates = $this->candidates($document->organization_id);
+        $candidates = $this->candidates($document->organization_id, BuilderAccess::viewPermission($document));
         $found = [];
         if (str_contains($body, '@')) {
             uksort($candidates, fn ($a, $b) => mb_strlen($candidates[$b]) <=> mb_strlen($candidates[$a]));
@@ -272,9 +273,9 @@ class BuilderComments
     /**
      * @return array<string, string> names by id
      */
-    private function candidates(string $organizationId): array
+    private function candidates(string $organizationId, string $permission): array
     {
-        return $this->users->withPermission($organizationId, 'storefront.view')
+        return $this->users->withPermission($organizationId, $permission)
             ->mapWithKeys(fn ($user) => [(string) $user->getAuthIdentifier() => (string) $user->getAttribute('name')])
             ->filter(fn (string $name) => trim($name) !== '')
             ->all();

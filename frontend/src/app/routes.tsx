@@ -131,6 +131,8 @@ const pages = {
   // B17: festival calendar and one-click setup.
   storefrontFestivals: page(() => import('@/features/storefront/pages/festivals-page'), 'FestivalsPage'),
   storeBuilderPages: page(() => import('@/features/store-builder/pages/pages-page'), 'StoreBuilderPagesPage'),
+  // U1: the designs of the admin's own pages (app_design.manage).
+  pageDesigns: page(() => import('@/features/app-designs/pages/page-designs-page'), 'PageDesignsPage'),
   storeBuilderEditor: page(() => import('@/features/store-builder/pages/editor-page'), 'StoreBuilderEditorPage'),
   webCategories: page(() => import('@/features/online-catalog/pages/web-taxonomy-pages'), 'WebCategoriesPage'),
   webBrands: page(() => import('@/features/online-catalog/pages/web-taxonomy-pages'), 'WebBrandsPage'),
@@ -284,8 +286,8 @@ export const routes: RouteObject[] = [
           guarded('web_orders.view', 'web-returns/:returnId/print', pages.webReturnPrint),
           // CR1: a remittance as an A4 statement, same minimal layout.
           guarded('web_orders.remit', 'cod-remittances/:remittanceId/print', pages.codRemittancePrint),
-          // Store builder editor (B2): full screen, outside the admin shell.
-          guarded('storefront.manage', 'storefront/builder/:documentId', pages.storeBuilderEditor),
+          // Store builder editor (B2): full screen, outside the admin shell; U1: also for the designs of admin pages.
+          guarded(['storefront.manage', 'app_design.manage'], 'storefront/builder/:documentId', pages.storeBuilderEditor),
           {
             element: <AppLayout />,
             children: [
@@ -494,6 +496,7 @@ export const routes: RouteObject[] = [
               guarded('sms.view', 'settings/sms', pages.sms),
               guarded('webhooks.manage', 'settings/webhooks', pages.webhooks),
               guarded('pos.terminals.manage', 'settings/tills', pages.tills),
+              guarded('app_design.manage', 'page-designs', pages.pageDesigns),
               guarded('audit.view', 'audit-log', pages.auditLog),
               guarded('audit.view', 'audit-log/sign-ins', pages.signIns),
               { element: <RequirePlatformAdmin />, children: [{ path: 'platform/organizations', ...pages.platformOrganizations }] },

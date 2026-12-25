@@ -7,6 +7,7 @@
 
 import type { SectionConfigs, SectionType, SectionTypeInfo } from '@/features/storefront/api'
 import { validateSectionDraft } from '@/features/storefront/components/section-draft'
+import { APP_PART_LABEL_MAX, APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { isWrappedSectionType, matchesTranslatable, NODE_ID } from '@/storefront/builder/registry'
 import { CHECKOUT_PART_TEXT_LIMITS, isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
 import { isOrderPartType, ORDER_PART_TEXT_LIMITS } from '@/storefront/builder/templates/order-parts'
@@ -143,6 +144,7 @@ function ownTranslatableFields(type: string): Record<string, number> {
   if (b14) return b14
   if (isCheckoutPartType(type)) return CHECKOUT_PART_TEXT_LIMITS[type]
   if (isOrderPartType(type)) return ORDER_PART_TEXT_LIMITS[type]
+  if (type === APP_PART_TYPE) return { 'fields.*.label': APP_PART_LABEL_MAX }
   switch (type) {
     case 'heading':
       return { text: TEXT_LIMITS.heading }

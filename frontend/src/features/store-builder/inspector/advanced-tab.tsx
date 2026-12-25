@@ -12,10 +12,11 @@ import { Switch } from '@/components/ui/switch'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
 import type { AdminMessageKey } from '@/i18n/types'
-import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Device, Element, Schedule, Section } from '@/storefront/builder/types'
 import { FieldError, type Errors } from './fields'
+import { appPartOf, isNeededPart } from '../app-parts-edit'
+import { useAppDesign, useDesignT } from '../app-design-context'
 import type { InspectorChangeOptions } from './types'
 import { WhoSeesThis } from './who-sees-this'
 
@@ -37,7 +38,7 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
   /** Anchors of the other sections (sections only). */
   takenAnchors?: Set<string>
 }) {
-  const t = useT()
+  const t = useDesignT()
   const me = useCurrentUserQuery()
   const timeZone = me.data?.organization?.timezone
   const schedule = node.schedule
@@ -52,6 +53,13 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
   const shownOn = DEVICES.filter((d) => node.visibility[d.device])
   const anchor = node.type === 'section' ? (node as Section).props.anchor : null
   const anchorTaken = anchor !== null && takenAnchors?.has(anchor)
+
+  // U1: a part the page needs is never hidden (what an older design may still say can be undone here).
+  const app = useAppDesign()
+  const part = appPartOf(node)
+  if (part && isNeededPart(part.definition) && !node.hidden && schedule === null && shownOn.length === DEVICES.length) {
+    return <p className="text-sm text-muted-foreground">{t('appDesigns.form.always')}</p>
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,6 +100,7 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
           <Label htmlFor={`hidden-${node.id}`}>{t('builderInspector.adv.hide')}</Label>
         </div>
         <p className="text-sm text-muted-foreground">{t('builderInspector.adv.hideHint')}</p>
+        {app && <p className="text-sm text-muted-foreground">{t('appDesigns.form.looksOnly')}</p>}
       </div>
 
       <fieldset className="flex flex-col gap-3">
@@ -104,20 +113,23 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
         </FormField>
       </fieldset>
 
-      <WhoSeesThis
-        nodeId={node.id}
-        noun={noun}
-        audience={node.audience}
-        errors={errors}
-        onChange={(audience, opts) => {
-          const next = { ...node }
-          if (audience) next.audience = audience
-          else delete next.audience
-          onChange(next, opts)
-        }}
-      />
+      {/* U1: who sees what on an admin page is up to roles and permissions, never to its design. */}
+      {!app && (
+        <WhoSeesThis
+          nodeId={node.id}
+          noun={noun}
+          audience={node.audience}
+          errors={errors}
+          onChange={(audience, opts) => {
+            const next = { ...node }
+            if (audience) next.audience = audience
+            else delete next.audience
+            onChange(next, opts)
+          }}
+        />
+      )}
 
-      {node.type === 'section' && (
+      {node.type === 'section' && !app && (
         <FormField
           label={t('builderInspector.adv.anchor')}
           error={errors.anchor ?? (anchorTaken ? t('builderInspector.adv.anchorTaken') : undefined)}

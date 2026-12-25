@@ -110,6 +110,11 @@ function outlineCss(frame: RenderFrame | null, dropTarget: string | null = null)
   // CB4: the clicked field (or part of the whole form) inside the selected checkout item.
   const [picked] = safeIds([frame.picked])
   if (selection && picked) rules.push(`[data-b="${selection}"] .b-picks [data-builder-item="${picked}"],.b-picks[data-b="${selection}"] [data-builder-item="${picked}"]{outline:2px solid var(--builder-accent) !important;outline-offset:4px;border-radius:2px}`)
+  // U1: a table's column is picked as one: lines beside its cells instead of a box around each.
+  if (selection && picked) {
+    const cell = `[data-b="${selection}"].b-picks :is(th,td)[data-builder-item="${picked}"]`
+    rules.push(`${cell}{outline:0 !important;border-radius:0;background:color-mix(in srgb,var(--builder-accent) 8%,transparent);box-shadow:inset 2px 0 var(--builder-accent),inset -2px 0 var(--builder-accent)}`)
+  }
   return rules.join('\n')
 }
 
@@ -127,6 +132,7 @@ const EDITOR_CSS = `
 .b-page a,.b-page button,.b-page input,.b-page label{cursor:default}
 html{scroll-behavior:auto}
 .b-picks [data-builder-item]:hover:not(:has([data-builder-item]:hover)){outline:1px dashed var(--builder-accent);outline-offset:4px;border-radius:2px}
+.b-picks :is(th,td)[data-builder-item]:hover:not(:has([data-builder-item]:hover)){outline-offset:-2px;border-radius:0}
 .b-page [data-b-global]:not(.b-sticky){position:relative}
 .b-page [data-b-global]::before{content:"Global section";position:absolute;top:6px;right:6px;z-index:40;max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:4px;background:#4c1d95;color:#fff;font:600 11px/1.4 system-ui,sans-serif;padding:2px 8px;pointer-events:none}
 .b-page [data-b-global][data-b-global-title]::before{content:"Global section · " attr(data-b-global-title)}
@@ -516,13 +522,22 @@ function useThemeEffects(bootstrap: StorefrontBootstrap | null, dark: boolean) {
   useLayoutEffect(() => (theme ? applyDataAttributes(document.documentElement, themeDataAttributes(theme)) : undefined), [theme])
 }
 
+/** U1: what the canvas hands to a `host`: the drawn draft, in the editor's language and light or dark. */
+export type CanvasFrameView = { content: ReactNode; sections: readonly unknown[]; locale: Locale; dark: boolean }
+
 type Props = {
   /** The editor window (tests pass their own). */
   parent?: Window
   origin?: string
+  /**
+   * U1: draws the draft inside an application page of the admin (features/app-designs/canvas)
+   * instead of the store's page: no store theme, fonts or header and footer, and since that page
+   * is a live one, keys never reach it.
+   */
+  host?: (view: CanvasFrameView) => ReactNode
 }
 
-export function CanvasApp({ parent = window.parent, origin = window.location.origin }: Props) {
+export function CanvasApp({ parent = window.parent, origin = window.location.origin, host }: Props) {
   const [init, setInit] = useState<InitFrame | null>(null)
   const [frame, setFrame] = useState<RenderFrame | null>(null)
   const [themeDraft, setThemeDraft] = useState<CanvasThemeSettings | null>(null)
@@ -715,6 +730,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     return () => window.removeEventListener('message', onMessage)
   }, [origin, parent, post, queryClient, touch, reportRects])
 
+  const hosted = host !== undefined
   // Display only: pointer input selects, links and forms do nothing, editor shortcuts go to the editor.
   // B10: except inside the text being edited and its format bar.
   useEffect(() => {
@@ -776,6 +792,11 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
     const onKey = (event: KeyboardEvent) => {
       // Keys typed into the text being edited stay there (Delete, Ctrl+Z …).
       if (editorRef.current.isEditing()) return
+      // U1: the application page around the draft has keys of its own (menus, search, shortcuts): it gets none but Tab.
+      if (hosted && event.key !== 'Tab') {
+        event.stopPropagation()
+        if (!event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault()
+      }
       // B24b: Enter / Space press the focused "Edit header" chip.
       if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof Element && event.target.closest('[data-canvas-chip]')) return
       if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
@@ -821,11 +842,11 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       document.removeEventListener('load', reportRects, options)
       observer?.disconnect()
     }
-  }, [post, reportRects])
+  }, [post, reportRects, hosted])
 
-  useThemeEffects(bootstrap, previewDark)
+  useThemeEffects(hosted ? null : bootstrap, previewDark)
   // B10: only the fonts the (draft) theme uses.
-  useThemeFonts(bootstrap?.theme ?? null, locale)
+  useThemeFonts(hosted ? null : (bootstrap?.theme ?? null), locale)
   useLayoutEffect(() => {
     document.documentElement.lang = locale
     setLocaleRuntime({ lang: locale, banglaDigits: locale === 'bn' && bootstrap?.store.bangla_digits === true })
@@ -952,6 +973,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
             ) : surroundings === 'zone:product.below_price' ? (
               // P1b: in the summary column, between the price and Add to cart.
               <SummaryColumnFrame {...productSample}>{drawn}</SummaryColumnFrame>
+            ) : host ? (
+              host({ content: drawn, sections: page.sections, locale, dark: previewDark })
             ) : (
               drawn
             )}

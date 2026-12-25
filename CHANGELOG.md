@@ -4,6 +4,22 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder on the admin's own pages, pilot: Customers (U1)
+
+#### Added
+- **Design this page** in the account menu, on the Customers page, and a new screen **Page designs**. Both open the existing page builder with the real Customers page on the canvas.
+- **Parts of this page**: title and buttons, tabs, search and filters, customer list, page numbers, customer groups. Each can be moved, put into columns, sized and styled per device. Parts the page can do without can be taken off and put back from the Add panel.
+- **Columns, buttons, inputs and tabs**: click one on the canvas to rename it (English and Bangla), move it, leave it out or, for a column, set its width.
+- Heading, text, picture, button, icon, notice, accordion, tabs, divider, spacer and inner row can be placed around the parts.
+- Draft, page check, publish now or later, versions, comments and undo work as for store pages. **Reset to original** brings the page back as it was built and keeps the design.
+- Permissions `app_design.manage` and `app_design.publish`. API: `GET /app-designs`, `GET /app-designs/{page}`, `app_designs` in `/auth/me`, document kind `app`, element `app_part`. Server switch `APP_DESIGNS_ENABLED` (on by default).
+
+#### Notes
+- A design changes looks only. Data, permissions, export and what the buttons do stay in the page. Leaving a column out is not access control.
+- The canvas cannot change data: every request that would is refused there, and so are downloads.
+- A page without a design is drawn as before and makes no extra request. If a design cannot be loaded or drawn, the original page shows. `?original=1` in the address always shows it.
+- No database change. After the update run `php artisan pos:permissions:sync`. English and Bangla.
+
 ### Page builder: the order / thank-you page, part by part (OP1)
 
 #### Added

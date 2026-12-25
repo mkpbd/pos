@@ -550,8 +550,9 @@ export function useRemoveDomainMutation() {
   })
 }
 
-export function useThemeQuery() {
+export function useThemeQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: storefrontKeys.theme,
     queryFn: ({ signal }) => api.get<ThemeResponse>('/storefront/theme', { signal }).then((r) => r.data),
   })
@@ -570,8 +571,9 @@ export function useThemePresetsQuery() {
  * only on publish. Every call answers with the draft payload, which replaces the cached one.
  */
 
-export function useThemeDraftQuery() {
+export function useThemeDraftQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: storefrontKeys.themeDraft,
     queryFn: ({ signal }) => api.get<ThemeDraft>('/storefront/theme/draft', { signal }).then((r) => r.data),
     // The editor owns the draft once loaded; a background refetch must not replace unsaved edits.
@@ -716,8 +718,9 @@ export function useDeleteMenuMutation() {
   })
 }
 
-export function useLinkTargetsQuery() {
+export function useLinkTargetsQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: storefrontKeys.linkTargets,
     queryFn: ({ signal }) => api.get<LinkTargets>('/storefront/link-targets', { signal }).then((r) => r.data),
     staleTime: 60_000,

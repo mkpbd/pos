@@ -7,11 +7,12 @@
 
 import { CHECKOUT_PART_TYPES, isCheckoutPartType, standardPartFields, type CheckoutPartType } from './templates/checkout-parts'
 import { isOrderPartType, ORDER_PART_TEXT_LIMITS, ORDER_PART_TYPES, standardOrderFields, type OrderPartType } from './templates/order-parts'
+import { APP_PART_TYPE } from './app/app-parts'
 import type { DocumentContext, ElementType, FormField, FormFieldKind, ProductPageElement, WrappedSectionType } from './types'
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
-export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order'
+export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order' | 'app'
 
 export type ElementMeta = {
   type: ElementType
@@ -855,6 +856,12 @@ const ORDER_PARTS: BaseMeta[] = (
   ] as const
 ).map(([type, label, props]) => ({ type, group: 'order', label, translatable: Object.keys(ORDER_PART_TEXT_LIMITS[type]), props: { ...props, fields: standardOrderFields(type) }, children: null }))
 
+/** U1: a block of an application page, only in that page's own design (./app/app-part.tsx). */
+const APP_PART: BaseMeta = { type: APP_PART_TYPE, group: 'app', label: 'Part of this page', translatable: ['fields.*.label'], props: { part: '', fields: [] }, children: null }
+
+/** U1: what else an application page's design may hold (backend ElementRegistry::APP_ELEMENTS): nothing of the store. */
+const APP_ELEMENTS: ReadonlySet<ElementType> = new Set(['heading', 'text', 'image', 'button', 'icon', 'divider', 'spacer', 'inner_row', 'icon_box', 'icon_list', 'notice', 'accordion', 'tabs'])
+
 const PRODUCT_PAGE: BaseMeta[] = [
   { type: 'product_breadcrumbs', group: 'product', label: 'Breadcrumbs', translatable: [], props: {}, children: null },
   { type: 'product_gallery', group: 'product', label: 'Product photos', translatable: [], props: { thumbnails: 'bottom', zoom: true, badges: true }, children: null },
@@ -970,6 +977,7 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   ...(Object.fromEntries(CHECKOUT_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<CheckoutPartType, readonly DocumentContext[]>),
   // OP1: the order page's own parts, in its template only (isAllowedInTemplate).
   ...(Object.fromEntries(ORDER_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<OrderPartType, readonly DocumentContext[]>),
+  app_part: ['app'],
   // B22b: the product page's own blocks, in product layouts only.
   ...(Object.fromEntries(PRODUCT_PAGE.map((meta) => [meta.type, ['product'] as readonly DocumentContext[]])) as Record<ProductPageElement['type'], readonly DocumentContext[]>),
 }
@@ -1003,7 +1011,8 @@ export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
   ...PRODUCT_PAGE,
   ...CHECKOUT_PARTS,
   ...ORDER_PARTS,
-].map((meta) => ({ ...meta, allowed_in: withTemplate(ALLOWED_IN[meta.type]) }))
+  APP_PART,
+].map((meta) => ({ ...meta, allowed_in: APP_ELEMENTS.has(meta.type) ? [...withTemplate(ALLOWED_IN[meta.type]), 'app'] : withTemplate(ALLOWED_IN[meta.type]) }))
 
 /** B22b: the product page block types (group `product`). */
 export const PRODUCT_ELEMENT_TYPES = PRODUCT_PAGE.map((meta) => meta.type) as readonly ProductPageElement['type'][]
@@ -1013,7 +1022,7 @@ export function isAllowedIn(type: string, context: DocumentContext): boolean {
   return elementMeta(type)?.allowed_in.includes(context) ?? false
 }
 
-/** The document context of a builder document key: `home` / `landing:*` → page, `cms:*`, `header`, `footer`, `zone:*`, B8b `popup:*`, B14 `template:*`, B22b `product_layout` / `product_layout@…` → product. */
+/** The document context of a builder document key: `home` / `landing:*` → page, `cms:*`, `header`, `footer`, `zone:*`, B8b `popup:*`, B14 `template:*`, B22b `product_layout` / `product_layout@…` → product, U1 `app:*`. */
 export function documentContext(key: string): DocumentContext {
   if (key === 'header' || key === 'footer') return key
   if (key === 'product_layout' || key.startsWith('product_layout@')) return 'product'
@@ -1021,6 +1030,7 @@ export function documentContext(key: string): DocumentContext {
   if (key.startsWith('zone:')) return 'zone'
   if (key.startsWith('popup:')) return 'popup'
   if (key.startsWith('template:')) return 'template'
+  if (key.startsWith('app:')) return 'app'
   return 'page'
 }
 

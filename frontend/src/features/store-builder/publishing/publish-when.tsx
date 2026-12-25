@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useT } from '@/i18n/use-i18n'
+import { useDesignT } from '../app-design-context'
 import { formatStoreTime, scheduleBounds, storeTimeLabel } from './schedule-time'
 import type { PublishWhen } from './use-publish-when'
 import { SECTION_TITLE_CLASS } from '../panel-header'
@@ -15,7 +16,7 @@ import { SECTION_TITLE_CLASS } from '../panel-header'
 /** The radios, the date and time, and the planned-publish choice (nothing without `later`). */
 export function PublishWhenFields({ when, noun }: { when: PublishWhen; noun: string }) {
   const id = useId()
-  const t = useT()
+  const t = useDesignT()
   const { later, scheduling, checked, replaces } = when
   if (!later) return null
   const bounds = scheduleBounds(later.timeZone)

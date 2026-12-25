@@ -1,0 +1,254 @@
+{
+  "customers.list": {
+    "title": "Customers",
+    "route": "/customers",
+    "permission": "customers.view",
+    "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          {
+            "id": "title",
+            "label": "Title",
+            "required": true,
+            "words": true,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "description",
+            "label": "Description",
+            "required": false,
+            "words": true,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "export",
+            "label": "Export button",
+            "required": false,
+            "words": false,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "import",
+            "label": "Import button",
+            "required": false,
+            "words": true,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "create",
+            "label": "New customer button",
+            "required": false,
+            "words": true,
+            "width": false,
+            "was": []
+          }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          {
+            "id": "customers",
+            "label": "Customers",
+            "required": true,
+            "words": true,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "groups",
+            "label": "Groups",
+            "required": false,
+            "words": true,
+            "width": false,
+            "was": []
+          }
+        ]
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          {
+            "id": "search",
+            "label": "Search",
+            "required": false,
+            "words": true,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "group",
+            "label": "Customer group",
+            "required": false,
+            "words": false,
+            "width": false,
+            "was": []
+          },
+          {
+            "id": "archived",
+            "label": "Archived",
+            "required": false,
+            "words": true,
+            "width": false,
+            "was": []
+          }
+        ]
+      },
+      "table": {
+        "label": "Customer list",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          {
+            "id": "customer",
+            "label": "Customer",
+            "required": true,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "phone",
+            "label": "Phone",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "group",
+            "label": "Group",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "credit_limit",
+            "label": "Credit limit",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "balance",
+            "label": "Balance owed",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "points",
+            "label": "Points",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "store_credit",
+            "label": "Store credit",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "status",
+            "label": "Status",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "actions",
+            "label": "Actions",
+            "required": true,
+            "words": false,
+            "width": true,
+            "was": []
+          }
+        ]
+      },
+      "pagination": {
+        "label": "Page numbers",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
+      "groups": {
+        "label": "Customer groups",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          {
+            "id": "name",
+            "label": "Name",
+            "required": true,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "discount",
+            "label": "Discount",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "price_level",
+            "label": "Price level",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "customers",
+            "label": "Customers",
+            "required": false,
+            "words": true,
+            "width": true,
+            "was": []
+          },
+          {
+            "id": "actions",
+            "label": "Actions",
+            "required": true,
+            "words": false,
+            "width": true,
+            "was": []
+          }
+        ]
+      }
+    }
+  }
+}

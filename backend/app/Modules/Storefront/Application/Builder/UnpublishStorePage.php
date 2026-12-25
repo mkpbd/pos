@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  * pointer is cleared (the draft and every version stay, so publishing again brings it back) and a
  * pending "publish later" is cancelled. Template documents only (422 NOT_A_TEMPLATE); 409
  * NOTHING_PUBLISHED when it is not live. Audited; the model refreshes the storefront cache.
+ *
+ * U1: "Reset to the original page" — the same for the design of an application page.
  */
 class UnpublishStorePage
 {
@@ -23,7 +25,7 @@ class UnpublishStorePage
 
     public function __invoke(BuilderDocument $document): BuilderDocument
     {
-        if ($document->templateKey() === null) {
+        if ($document->templateKey() === null && ! $document->isApp()) {
             throw new BusinessRuleViolation('NOT_A_TEMPLATE', 'Only a store page design can be switched back to the standard page.');
         }
 
@@ -31,7 +33,7 @@ class UnpublishStorePage
             $locked = BuilderDocument::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             $before = $locked->published_version_id;
             if ($before === null) {
-                throw new BusinessRuleViolation('NOTHING_PUBLISHED', 'This store page design is not on the store.', [], 409);
+                throw new BusinessRuleViolation('NOTHING_PUBLISHED', $locked->isApp() ? 'This page has no published design.' : 'This store page design is not on the store.', [], 409);
             }
             $this->schedules->cancelIfPending($locked, 'unpublished');
             $locked->published_version_id = null;

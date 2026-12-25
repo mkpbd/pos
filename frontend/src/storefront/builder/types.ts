@@ -5,6 +5,7 @@
  */
 
 import type { CheckoutExtraProps, CheckoutFieldProps, CheckoutFieldsPartProps, CheckoutNotesProps, CheckoutOptionsPartProps, CheckoutSubmitProps, CheckoutSummaryProps } from './templates/checkout-parts'
+import type { AppPartProps } from './app/app-parts'
 import type { OrderAddressProps, OrderCardProps, OrderHeadingProps, OrderItemsProps, OrderTimelineProps, OrderTotalsProps } from './templates/order-parts'
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
@@ -921,6 +922,9 @@ export type OrderPartElement =
   | ElementOf<'order_delivery', OrderCardProps>
   | ElementOf<'order_timeline', OrderTimelineProps>
 
+/** U1: a block of an application (admin) page (group `app`, only in documents `app:<page>`). Props: ./app/app-parts.ts. */
+export type AppPartElement = ElementOf<'app_part', AppPartProps>
+
 /* ----------------------------------------------------------------------------------------------
  * B22b: the product page's own blocks (group `product`, only in `product_layout*` documents —
  * context `product`). All props optional; defaults in the registry (PRODUCT_ELEMENT_TYPES).
@@ -981,6 +985,7 @@ export type Element =
   | ProductPageElement
   | CheckoutPartElement
   | OrderPartElement
+  | AppPartElement
 
 export type ElementType = Element['type']
 
@@ -1402,7 +1407,7 @@ export type BuilderPage = {
  * -------------------------------------------------------------------------------------------- */
 
 /** Where an element may be used (registry `allowed_in`): home / landing pages, CMS pages, header, footer, zones; B8b popups; B14 store page templates (`template:<key>`); B22b product layouts (`product_layout*`). */
-export type DocumentContext = 'page' | 'cms' | 'header' | 'footer' | 'zone' | 'popup' | 'template' | 'product'
+export type DocumentContext = 'page' | 'cms' | 'header' | 'footer' | 'zone' | 'popup' | 'template' | 'product' | 'app'
 
 export type ZoneKey = 'listing.top' | 'listing.bottom' | 'product.after'
 

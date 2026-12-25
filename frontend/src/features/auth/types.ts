@@ -53,6 +53,8 @@ export type CurrentUser = {
   two_factor?: CurrentUserTwoFactor
   /** POS1a: the signed-in user has a till PIN (absent before POS1a). */
   pin_set?: boolean
+  /** U1: the application pages with a published design and its version (null: switched off on the server; absent before U1). */
+  app_designs?: Record<string, number> | null
   /** BN1: the admin language, when a server sends it at the top level rather than in `user`. */
   locale?: string
 }

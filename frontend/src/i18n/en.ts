@@ -71,6 +71,7 @@ import { builderPanels } from './en/builder-panels'
 import { builderChecks } from './en/builder-checks'
 import { builderCatalogue } from './en/builder-catalogue'
 import { builderForms } from './en/builder-forms'
+import { appDesigns } from './en/app-designs'
 
 /**
  * The English admin dictionary (BN1): one namespace file per area under ./en, keys prefixed with
@@ -149,4 +150,5 @@ export const en = {
   ...builderChecks,
   ...builderCatalogue,
   ...builderForms,
+  ...appDesigns,
 }

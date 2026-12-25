@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { fromZonedInput, toZonedInput } from '@/features/promotions/zoned-time'
-import { useI18n, useT } from '@/i18n/use-i18n'
+import { useI18n } from '@/i18n/use-i18n'
+import { useDesignT } from '../app-design-context'
 import type { Element, Section } from '@/storefront/builder/types'
 import { showOnOf, withShowOn, withShowUntil, type ShowOn } from './show-on-model'
 
@@ -43,7 +44,7 @@ export function ShowOnMenuItems({ node, onChange, onOpenUntil }: { node: Section
 
 /** The "Show until" date and time (the organization's timezone, like the Advanced tab). */
 export function ShowUntilPanel({ node, onChange, onDone }: { node: Section | Element; onChange: (next: Section | Element, coalesceKey?: string) => void; onDone: () => void }) {
-  const t = useT()
+  const t = useDesignT()
   const id = useId()
   const timeZone = useCurrentUserQuery().data?.organization?.timezone
   const endsAt = node.schedule?.ends_at ?? null

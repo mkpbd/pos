@@ -1,9 +1,9 @@
-import { elementMeta } from '@/storefront/builder/registry'
+import { documentContext, elementMeta } from '@/storefront/builder/registry'
 import type { BuilderContent } from '@/storefront/builder/types'
 import { BANGLA_STARTING_TEXTS, STARTING_PROPS } from './inspector/create-element'
 import { untranslatedEntries } from './inspector/ai-writer-model'
 import type { BuilderNode } from './inspector/types'
-import { ct } from './builder-text'
+import { ct, ctFor } from './builder-text'
 import { Collector, focus, isObj, label, list, str, type Obj, type Place, type StyledNode } from './page-check-core'
 import type { PageCheckFix, PageCheckInput } from './page-check'
 import { TEMPLATE_SAMPLE_QUOTES } from './page-check-quotes'
@@ -151,7 +151,7 @@ export function checkBangla(input: PageCheckInput, out: Collector): void {
     {
       code: 'bangla_missing',
       severity: input.bangla === 'main' ? 'warning' : 'tip',
-      message: ct('issue.banglaMissing', { count: String(count) }),
+      message: ctFor(documentContext(input.document.key ?? '') === 'app', 'issue.banglaMissing', { count: String(count) }),
       node_id: null,
       field: null,
       fix: input.ai ? { kind: 'translate-page', label: ct('fix.translateAi') } : null,

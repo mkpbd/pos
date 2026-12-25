@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useT } from '@/i18n/use-i18n'
+import { useDesignT } from '../app-design-context'
 import { cn } from '@/lib/utils'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 import { contrast, CURATED_COLORS, describeColor, isThemeToken, parseColor, resolveColor, roleLabel, toHex, toRgbString, type PaletteColor } from './color-utils'
@@ -100,7 +101,7 @@ export function ContrastHint({ ratio }: { ratio: number }) {
 /** The editor inside the popover (also usable inline, e.g. for gradient stops). */
 export function ColorEditor({ label, value, onChange, themeColors, allowTokens = false, tokenRoles = THEME_COLOR_ROLES, allowAlpha = false, palette = [], disabled }: ColorControlProps) {
   const id = useId()
-  const t = useT()
+  const t = useDesignT()
   const parsed = isThemeToken(value) ? null : parseColor(value)
   const resolved = resolveColor(value, themeColors)
   const alpha = parsed?.a ?? 1

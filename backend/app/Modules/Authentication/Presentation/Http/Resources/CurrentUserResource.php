@@ -7,6 +7,7 @@ use App\Modules\Branches\Application\Contracts\BranchDirectory;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Shared\Application\Authorization\PermissionRegistry;
 use App\Modules\Shared\Application\Contracts\AiFeatures;
+use App\Modules\Shared\Application\Contracts\AppDesigns;
 use App\Modules\Users\Infrastructure\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -34,6 +35,8 @@ class CurrentUserResource extends JsonResource
         $branches = $organization
             ? app(BranchDirectory::class)->summaries($this->organization_id, $this->workableBranchIds())
             : [];
+
+        $appDesigns = app(AppDesigns::class)->published($this->organization_id);
 
         return [
             'user' => [
@@ -66,6 +69,8 @@ class CurrentUserResource extends JsonResource
             ],
             // Phase 8: whether AI summaries / the assistant are on for the organization (app + organization switch).
             'ai_enabled' => app(AiFeatures::class)->enabledFor($this->organization_id),
+            // U1: application pages with a published design, page id => version; null = switched off.
+            'app_designs' => $appDesigns === null ? null : (object) $appDesigns,
             'branches' => $branches,
             // AC1: when the user holds roles in specific branches, the effective permissions per
             // branch (every listed branch), so the SPA follows the branch switcher without a refetch.

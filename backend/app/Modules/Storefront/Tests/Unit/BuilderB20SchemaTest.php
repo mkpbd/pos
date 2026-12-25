@@ -159,7 +159,8 @@ class BuilderB20SchemaTest extends TestCase
 
     public function test_where_the_new_elements_may_be_used(): void
     {
-        $this->assertSame(ElementRegistry::allowedIn('icon'), ElementRegistry::allowedIn('animated_icon'));
+        // U1: but for the designs of application pages, which keep still.
+        $this->assertSame(array_values(array_diff(ElementRegistry::allowedIn('icon'), ['app'])), ElementRegistry::allowedIn('animated_icon'));
         $this->assertSame(['page', 'cms', 'header', 'footer', 'zone', 'template', 'product', 'popup'], ElementRegistry::allowedIn('animated_icon'));
         $this->assertSame(['page', 'cms', 'zone', 'template', 'product', 'popup'], ElementRegistry::allowedIn('illustration'));
         foreach (ElementRegistry::B20 as $type) {

@@ -3,6 +3,8 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent, BuilderNode, Column, DocumentContext, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
+import type { AppPageDefinition } from '@/features/app-designs/define-page'
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { elementName } from './builder-text'
 import { CHECKOUT_OPTIONAL_FIELDS, isCheckoutPartType, placePart, type CheckoutFieldKind, type CheckoutFieldPlace, type CheckoutFieldProps, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
@@ -10,6 +12,7 @@ import { boxOf, clickedBoxTarget, elementOfType, insertOwnField, layerBoxTarget,
 import { partFieldName, withFieldKind } from './inspector/checkout-model'
 import { pickedItem, revealItem } from './inspector/item-reveal'
 import { orderEntryName } from './inspector/order-model'
+import { appPartName, newPartProps, partEntry, partsRefusal, setPartFieldHidden, stepPartField } from './app-parts-edit'
 import { openOrderSummary, orderEntry, removeOrderLine, setOrderEntryHidden, stepOrderEntry } from './order-parts-edit'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
@@ -41,6 +44,8 @@ export type EditorUi = {
   context?: DocumentContext
   /** B14: the store page a template document designs (its main part goes in once); null / absent otherwise. */
   template?: StoreTemplateKey | null
+  /** U1: the application page the document designs (its parts stand on it once); null / absent for the store's documents. */
+  appPage?: AppPageDefinition | null
   /** B5: opens Save as template for a section (absent: not offered). */
   requestSaveTemplate?: (sectionId: string) => void
   /** B9: the store (clipboard key and same-store check); '' when unknown. */
@@ -76,6 +81,9 @@ export function nodeLabel(node: BuilderNode, registry?: ElementsMetadata): strin
   if (isGlobalRef(node)) return translate('builderEditor.type.global')
   if (node.type === 'section') return translate('builderEditor.type.section')
   if (node.type === 'column') return translate('builderEditor.type.column')
+  // U1: a part of an application page by its own name ("Customer list").
+  const part = appPartName(node)
+  if (part) return part
   return registry?.types.find((t) => t.type === node.type)?.label ?? elementName(node.type)
 }
 
@@ -180,7 +188,7 @@ const singleSectionNote = () => translate('builderEditor.singleSectionNote')
 export function useCommands() {
   const store = useEditorStoreApi()
   const ui = useEditorUi()
-  const { registry, canvas, requestDelete: askDelete, canCustomHtml = true, context = 'page', template = null, requestSaveTemplate, org = '', single = false, noun = 'page', globals, requestMakeGlobal, requestDetach, openGlobal, onInserted } = ui
+  const { registry, canvas, requestDelete: askDelete, canCustomHtml = true, context = 'page', template = null, appPage = null, requestSaveTemplate, org = '', single = false, noun = 'page', globals, requestMakeGlobal, requestDetach, openGlobal, onInserted } = ui
 
   const reveal = useCallback(
     (id: string | null) => {
@@ -189,6 +197,16 @@ export function useCommands() {
       setTimeout(() => canvas.current?.scrollTo(id), 50)
     },
     [canvas],
+  )
+
+  /** U1: says why an application page's design cannot become `next` (true: refused). */
+  const refused = useCallback(
+    (next: BuilderContent): boolean => {
+      const reason = appPage && partsRefusal(store.getState().content, next, appPage)
+      if (reason) toast.error(reason)
+      return Boolean(reason)
+    },
+    [appPage, store],
   )
 
   /**
@@ -209,8 +227,9 @@ export function useCommands() {
     [reveal, store],
   )
 
+  /** `fieldKind`: what a new own checkout input asks for (CB4); `part`: which part of the application page (U1). */
   const insert = useCallback(
-    async (type: string, target?: DropTarget | BoxTarget, fieldKind?: CheckoutFieldKind): Promise<boolean> => {
+    async (type: string, target?: DropTarget | BoxTarget, fieldKind?: CheckoutFieldKind, part?: string): Promise<boolean> => {
       if (type === 'custom_html' && !canCustomHtml) {
         toast.error(customHtmlDenied())
         return false
@@ -231,6 +250,11 @@ export function useCommands() {
       const node = await createElement(type, { registry, existingIds: existing, context, locale: state.editLocale })
       if (!node) return false
       const current = store.getState()
+      if (type === APP_PART_TYPE) {
+        const props = appPage && part ? newPartProps(appPage, part) : null
+        if (!props) return false
+        ;(node as Element).props = props as unknown as Element['props']
+      }
       if (type === 'checkout_field') {
         const field = node as Element
         if (fieldKind === 'label') {
@@ -253,14 +277,16 @@ export function useCommands() {
       if (target?.kind === 'checkout-box') return false
       let where = target ?? insertionTarget(current.content, current.selection, type)
       if (single) where = singleSectionTarget(current.content, where)
-      const ok = current.apply((content) => insertElement(content, node as Element, where, new Set([...collectIds(content), ...existing])), { select: node.id })
+      const added = insertElement(current.content, node as Element, where, new Set([...collectIds(current.content), ...existing]))
+      if (refused(added)) return false
+      const ok = current.apply(() => added, { select: node.id })
       if (ok) {
         reveal(node.id)
         onInserted?.(node.id)
       }
       return ok
     },
-    [registry, reveal, store, canCustomHtml, context, single, template, onInserted, openParts],
+    [registry, reveal, store, canCustomHtml, context, single, template, appPage, refused, onInserted, openParts],
   )
 
   /** `layers`: dropped in the Layers list (CB4: next to a box's own inputs an own input joins them). */
@@ -315,12 +341,12 @@ export function useCommands() {
         return false
       }
       const result = duplicateNode(state.content, id)
-      if (!result.id) return false
+      if (!result.id || refused(result.content)) return false
       const ok = state.apply(() => result.content, { select: result.id })
       if (ok) reveal(result.id)
       return ok
     },
-    [reveal, store, canCustomHtml, single, template],
+    [reveal, store, canCustomHtml, single, template, refused],
   )
 
   /** CB4: a standard field of the checkout left out or put back; one an order can't be placed without says so. */
@@ -338,11 +364,21 @@ export function useCommands() {
     [store],
   )
 
-  /** CB4, OP1: Delete with a field of the checkout or a line of an order card clicked: that, never its whole part. False: nothing of the kind. */
+  /** CB4, OP1, U1: Delete with a field of the checkout, a line of an order card or a column / input / button of a page part clicked: that, never its whole part. False: nothing of the kind. */
   const removePickedField = useCallback((): boolean => {
     const { content, selection, apply } = store.getState()
     const item = pickedItem(selection)
     const node = findNode(content, selection)?.node
+    const shown = partEntry(node, item)
+    if (selection && item && shown && !shown.field.hidden) {
+      const name = shown.field.label.trim() || shown.name
+      if (shown.definition.required) toast.info(translate('appDesigns.field.needed', { name }))
+      else if (apply((c) => setPartFieldHidden(c, selection, item, true))) {
+        revealItem(null, null)
+        toast.info(translate('builderEditor.order.removed', { name }))
+      }
+      return true
+    }
     if (selection && node?.type === 'order_summary' && isOrderPartType(item)) {
       // A card of the whole summary: opened first, then deleted as any element (asks first).
       const part = openParts(item) ? store.getState().selection : null
@@ -369,11 +405,19 @@ export function useCommands() {
     return true
   }, [askDelete, openParts, setCheckoutField, store])
 
-  /** OP1: the clicked line of an order card one place up or down in it. False: none is clicked. */
+  /** OP1: the clicked line of an order card (U1: a page part's column or button) one place up or down in it. False: none is clicked. */
   const stepPickedLine = useCallback(
     (direction: -1 | 1): boolean => {
       const { content, selection, apply } = store.getState()
-      const entry = orderEntry(findNode(content, selection)?.node as Element | undefined, pickedItem(selection))
+      const item = pickedItem(selection)
+      const node = findNode(content, selection)?.node
+      const shown = partEntry(node, item)
+      if (selection && item && shown && !shown.field.hidden) {
+        // One with a place of its own (the page's title) says nothing: the part stays where it is.
+        apply((c) => stepPartField(c, selection, item, direction))
+        return true
+      }
+      const entry = orderEntry(node as Element | undefined, item)
       if (!selection || !entry || entry.fixed || entry.hidden) return false
       apply((c) => stepOrderEntry(c, selection, entry.id, direction))
       return true
@@ -394,9 +438,11 @@ export function useCommands() {
         toast.info(singleSectionNote())
         return
       }
+      // U1: what an application page needs can be moved, not deleted (nor what is around it).
+      if (refused(deleteNode(store.getState().content, id))) return
       askDelete(id)
     },
-    [askDelete, single, store],
+    [askDelete, single, store, refused],
   )
 
   const toggleHidden = useCallback(
@@ -404,9 +450,10 @@ export function useCommands() {
       const state = store.getState()
       const info = findNode(state.content, id)
       if (!info || info.kind === 'column') return false
-      return state.apply((content) => setHidden(content, id, !(info.node as { hidden: boolean }).hidden))
+      const next = setHidden(state.content, id, !(info.node as { hidden: boolean }).hidden)
+      return !refused(next) && state.apply(() => next)
     },
-    [store],
+    [store, refused],
   )
 
   /** Deletes without asking (after the confirmation). */
@@ -475,11 +522,12 @@ export function useCommands() {
         toast.error(result.message)
         return false
       }
+      if (refused(result.content)) return false
       const ok = state.apply(() => result.content, result.ids.length > 1 ? { selectMany: result.ids } : { select: result.id })
       if (ok) reveal(result.id)
       return ok
     },
-    [store, org, context, registry, canCustomHtml, single, noun, reveal],
+    [store, org, context, registry, canCustomHtml, single, noun, reveal, refused],
   )
 
   const copyStyleOf = useCallback(
@@ -561,11 +609,12 @@ export function useCommands() {
         toast.error(translate('builderEditor.copies.noRoom'))
         return false
       }
+      if (refused(result.content)) return false
       const ok = state.apply(() => result.content, { selectMany: result.ids })
       if (ok) reveal(result.ids[0]!)
       return ok
     },
-    [store, canCustomHtml, single, reveal],
+    [store, canCustomHtml, single, reveal, refused],
   )
 
   /** Asks once before deleting several items (columns are left out: they go with the column layout). */
@@ -578,9 +627,10 @@ export function useCommands() {
         return
       }
       if (nodes.length === 1 || !ui.requestDeleteMany) return requestDelete(nodes[0]!.node.id)
+      if (refused(deleteGroup(store.getState().content, ids).content)) return
       ui.requestDeleteMany(nodes.map((n) => n.node.id))
     },
-    [store, single, requestDelete, ui],
+    [store, single, requestDelete, ui, refused],
   )
 
   /** Deletes several items without asking (after the confirmation); one undo step. */
@@ -597,10 +647,10 @@ export function useCommands() {
   const toggleHiddenMany = useCallback(
     (ids: string[]): boolean => {
       const state = store.getState()
-      const hide = groupHides(state.content, ids)
-      return state.apply((c) => setHiddenGroup(c, ids, hide))
+      const next = setHiddenGroup(state.content, ids, groupHides(state.content, ids))
+      return !refused(next) && state.apply(() => next)
     },
-    [store],
+    [store, refused],
   )
 
   const copyMany = useCallback(

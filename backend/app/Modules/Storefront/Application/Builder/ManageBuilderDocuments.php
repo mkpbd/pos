@@ -12,6 +12,7 @@ use App\Modules\Storefront\Application\Builder\Collaboration\BuilderEditLock;
 use App\Modules\Storefront\Application\Builder\Publishing\BuilderVersionRetention;
 use App\Modules\Storefront\Application\Builder\Templates\ManageBuilderTemplates;
 use App\Modules\Storefront\Application\Builder\Templates\StorePageStarters;
+use App\Modules\Storefront\Domain\Builder\AppPages;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use App\Modules\Storefront\Domain\Builder\Experiments;
@@ -94,8 +95,8 @@ class ManageBuilderDocuments
         }
         $content = $content !== null ? ($this->prepare)($content, $context) : match ($attributes['from'] ?? 'blank') {
             'homepage' => ($this->prepare)($this->importer->document(), $context),
-            // B14: a store page template's starter design.
-            'starter' => ($this->prepare)($this->starters->content((string) BuilderDocumentSchema::splitContext($key)[1]), $context),
+            // B14: a store page template's starter design. U1: an application page as it is today.
+            'starter' => ($this->prepare)(($appPage = AppPages::idOf($key)) !== null ? AppPages::starter($appPage) : $this->starters->content((string) BuilderDocumentSchema::splitContext($key)[1]), $context),
             'cms' => ($this->prepare)($this->cmsImporter->document($page), $context),
             'current' => ($this->prepare)($key === BuilderDocument::HEADER ? $this->siteParts->header() : $this->siteParts->footer(), $context),
             default => BuilderDocumentSchema::blank(),
@@ -122,6 +123,7 @@ class ManageBuilderDocuments
                     $attributes['kind'] === BuilderDocument::KIND_ZONE => 'This area already has a builder design.',
                     str_starts_with($attributes['key'], BuilderDocument::CMS_PREFIX) => 'This content page is already designed with the builder.',
                     str_starts_with($attributes['key'], BuilderDocument::TEMPLATE_PREFIX) => 'This store page already has a design.',
+                    $attributes['kind'] === BuilderDocument::KIND_APP => 'This page already has a design.',
                     default => 'Another landing page already uses this address.',
                 }, ['key' => $attributes['key']], 409);
             }
@@ -417,6 +419,10 @@ class ManageBuilderDocuments
         if (($content['sections'] ?? []) === []) {
             throw new BusinessRuleViolation('DOCUMENT_EMPTY', 'Add at least one section before publishing this page.');
         }
+        // U1: an application page goes live only with the parts it needs, always shown.
+        if ($locked->isApp()) {
+            $this->assertAppPage($locked, $content);
+        }
         // B14: a store page template goes live only with its main part.
         $template = $locked->templateKey();
         if ($template !== null) {
@@ -471,6 +477,24 @@ class ManageBuilderDocuments
         $this->retention->prune($locked);
 
         return $locked;
+    }
+
+    /**
+     * U1: 422 with the first of BuilderDocumentSchema::appPartErrors, or APP_PAGE_GONE when the
+     * application has no such page (any more).
+     *
+     * @param  array<string, mixed>  $content
+     */
+    private function assertAppPage(BuilderDocument $document, array $content): void
+    {
+        $page = $document->appPage();
+        if ($page === null) {
+            throw new BusinessRuleViolation('APP_PAGE_GONE', 'The application has no such page any more, so its design cannot be published.', ['key' => $document->key]);
+        }
+        $error = BuilderDocumentSchema::appPartErrors($content, $page)[0] ?? null;
+        if ($error !== null) {
+            throw new BusinessRuleViolation($error['code'], $error['message'], ['part' => $error['part'], 'node_id' => $error['node_id']]);
+        }
     }
 
     /**

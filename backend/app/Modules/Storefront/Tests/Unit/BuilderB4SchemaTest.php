@@ -127,7 +127,8 @@ class BuilderB4SchemaTest extends TestCase
             // B14: whatever a page takes, a store page template takes too (B22b: and whatever a
             // shop area takes, the product page layout).
             ['hero_slider', ['page', 'cms', 'zone', 'template', 'product'], ['header', 'footer', 'popup']],
-            ['heading', ['page', 'cms', 'zone', 'header', 'footer', 'popup', 'template', 'product'], []],
+            // U1: the plain content elements also in the designs of application pages.
+            ['heading', ['page', 'cms', 'zone', 'header', 'footer', 'popup', 'template', 'product', 'app'], []],
             ['search_box', ['page', 'cms', 'zone', 'header', 'template', 'product'], ['footer']],
             ['newsletter_form', ['page', 'cms', 'zone', 'footer', 'popup', 'template', 'product'], ['header']],
             ['cart_icon', ['header'], ['page', 'cms', 'zone', 'footer', 'template', 'product']],
@@ -155,7 +156,7 @@ class BuilderB4SchemaTest extends TestCase
         $byType = array_column($meta['types'], null, 'type');
         foreach ($meta['types'] as $type) {
             $this->assertNotEmpty($type['allowed_in'], $type['type']);
-            $this->assertSame([], array_diff($type['allowed_in'], ElementRegistry::CONTEXTS));
+            $this->assertSame([], array_diff($type['allowed_in'], [...ElementRegistry::CONTEXTS, 'app']));
         }
         $this->assertSame(['page', 'cms', 'zone', 'template', 'product'], $byType['product_grid']['allowed_in']);
         $this->assertSame(['header', 'footer'], $byType['logo']['allowed_in']);

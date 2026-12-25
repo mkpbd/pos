@@ -209,6 +209,8 @@ export function kindInfo(doc: { kind: DocumentKind; key: string; target?: ZoneTa
       }
     case 'product_layout':
       return { noun: ct('kind.noun.productPage'), placement: productLayoutPlacement(doc.key, doc.target), empty: ct('kind.productLayout.empty'), sample: 'none' }
+    case 'app':
+      return { noun: ct('kind.noun.page'), placement: ct('kind.app.placement'), empty: ct('kind.app.empty'), sample: 'none' }
     case 'page': {
       const template = documentTemplate(doc)
       if (template) return { noun: ct('kind.noun.storePage'), placement: templatePlacement(template), empty: ct('kind.template.empty'), sample: 'none' }

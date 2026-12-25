@@ -87,7 +87,9 @@ class BuilderDocumentController
      * built-in popup template), created switched off. B9: global section — `{kind: global, title,
      * context: page|header|footer, from?: blank|section, section?}` (no key: the server makes
      * `global:<uuid>`; blank = one empty section; `section` = a section from a draft, validated
-     * as the global's content in that context).
+     * as the global's content in that context). U1: the design of an application page — `{kind: app,
+     * key: app:<page>, title, from?: blank|starter}` (starter = the page as it is today); needs
+     * app_design.manage and the page's own permission instead of storefront.manage.
      */
     public function store(CreateBuilderDocumentRequest $request, ManageBuilderDocuments $documents): JsonResponse
     {
@@ -374,7 +376,10 @@ class BuilderDocumentController
      */
     public function resolve(ResolveBuilderElementsRequest $request, ResolveBuilderElements $resolve): JsonResponse
     {
-        return ApiResponse::success($resolve($request->elements(), $request->mediaIds(), $request->validated('locale')));
+        // U1: whoever designs application pages only needs their pictures, not the store's records.
+        $elements = Gate::allows('storefront.manage') ? $request->elements() : [];
+
+        return ApiResponse::success($resolve($elements, $request->mediaIds(), $request->validated('locale')));
     }
 
     /**
@@ -400,7 +405,7 @@ class BuilderDocumentController
     {
         $source = $request->validate(['source' => ['sometimes', Rule::in(['draft', 'published'])]])['source'] ?? 'draft';
 
-        $payload = $locale->using($request->query('lang'), fn () => $pages->renderDocument($document->load('publishedVersion'), $source));
+        $payload = $locale->using($request->query('lang'), fn () => $pages->renderDocument($document->load('publishedVersion'), $source), $document);
         if ($payload === null) {
             throw new BusinessRuleViolation('NOTHING_PUBLISHED', 'This page has not been published yet.', [], 409);
         }

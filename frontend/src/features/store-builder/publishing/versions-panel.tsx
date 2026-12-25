@@ -18,6 +18,7 @@ import type { StorefrontBootstrap } from '@/storefront/types'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useT } from '@/i18n/use-i18n'
+import { designKey, useAppDesign, useDesignT } from '../app-design-context'
 import { formatStoreTime } from './schedule-time'
 import {
   CHECKPOINT_LIMIT,
@@ -47,6 +48,8 @@ import { ActivityList } from '../collab/activity-list'
 
 /** What compare and restore need from the editor. */
 export type CompareSupport = {
+  /** U1: the page the compared canvases run on (default: the store's canvas). */
+  src?: string
   bootstrap: StorefrontBootstrap
   surroundings: CanvasSurroundings
   emptyText?: string
@@ -131,7 +134,7 @@ function CheckpointForm({ documentId, count, flush }: { documentId: string; coun
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const id = useId()
-  const t = useT()
+  const t = useDesignT()
   const save = async (event: FormEvent) => {
     event.preventDefault()
     const trimmed = name.trim()
@@ -198,7 +201,7 @@ function CheckpointForm({ documentId, count, flush }: { documentId: string; coun
 
 export function VersionHistoryDialog({ documentId, open, onOpenChange, liveVersionId, liveUrl, canRestore, canManage = true, onRestore, flush, compare, activity = false }: Props) {
   const [tab, setTab] = useState<'versions' | 'activity'>('versions')
-  const t = useT()
+  const t = useDesignT()
   // B16: "See version N" from the activity: the versions tab, that row scrolled to and focused.
   const [highlight, setHighlight] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
@@ -444,10 +447,11 @@ function useSide(documentId: string, side: CompareSide, draft: () => RenderPaylo
     staleTime: 5 * 60_000,
   })
   const [draftPayload] = useState(draft)
+  const app = useAppDesign()
   if (side === 'draft') return { status: 'ready', payload: draftPayload }
   if (query.isPending) return { status: 'loading' }
   if (query.error) return { status: 'error', error: query.error, retry: () => void query.refetch() }
-  if (query.data === null) return { status: 'empty', text: translate('builderPanels.versions.notLive') }
+  if (query.data === null) return { status: 'empty', text: translate(designKey('builderPanels.versions.notLive', app)) }
   return { status: 'ready', payload: query.data }
 }
 
@@ -529,6 +533,7 @@ function CompareDialog({ documentId, entries, liveVersionId, initial, support, c
           </Button>
         </DialogHeader>
         <SideBySide
+          src={support.src}
           bootstrap={support.bootstrap}
           surroundings={support.surroundings}
           emptyText={support.emptyText}

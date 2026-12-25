@@ -43,6 +43,7 @@ import { hasBackgroundPicture, withBackgroundScroll, withoutBackgroundScroll } f
 import { canParallax, canStagger } from './b9-motion'
 import { DeviceStatus } from './device-status'
 import { InspectorGroup } from './inspector-group'
+import { useAppDesign } from '../app-design-context'
 import { alignOptions, GROUP_TIPS, GROUP_TITLES, groupsFor, justifyOptions, type GroupId } from './style-groups'
 import { BREAKPOINT, CASCADE, DEVICE_KEY, effectiveGroup, getAt, resolveStyleValue, sameJson, styleIsValid, widthAt, writeStyleValue, type Resolved, type StylePath } from './style-model'
 import type { BuilderNode, InspectorChangeOptions, InspectorCommand } from './types'
@@ -136,6 +137,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
   // B21: Easy mode styles every device at once (no per-device values) with fewer, simpler controls.
   const t = useT()
   const { easy } = useEaseUi()
+  const app = useAppDesign()
   const bp: Breakpoint = easy ? 'base' : BREAKPOINT[device]
   const style: ResponsiveStyle = node.style ?? {}
   const [refused, setRefused] = useState<string | null>(null)
@@ -244,7 +246,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
           tooltip={t('builderInspector.style.backgroundTip')}
         />
         {/* B20: sections and inner rows can have a moving background (desktop style = every device). */}
-        {(node.type === 'section' || node.type === 'inner_row') && (!easy || style.base?.background_fx !== undefined) && (
+        {!app && (node.type === 'section' || node.type === 'inner_row') && (!easy || style.base?.background_fx !== undefined) && (
           <MovingBackgroundControl value={style.base?.background_fx} onChange={(fx: BackgroundFx | undefined) => setBase(['background_fx'], fx)} themeColors={themeColors} />
         )}
       </>
@@ -309,7 +311,7 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
         value={group<Typography>(['typography'])}
         onChange={(key: TypographyKey, v: unknown) => set(['typography', key], v)}
         statusFor={(key) => status(['typography', key], t(TYPOGRAPHY_LABELS[key]))}
-        fields={easy ? EASY_TYPOGRAPHY : undefined}
+        fields={(easy ? EASY_TYPOGRAPHY : ALL_TYPOGRAPHY).filter((key) => !app || key !== 'font')}
       />
     ),
     spacing: () => easy ? (
@@ -421,7 +423,8 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
     ),
   }
 
-  const groups = easy ? easyGroups(groupsFor(node), node.type) : groupsFor(node)
+  const specs = groupsFor(node, app)
+  const groups = easy ? easyGroups(specs, node.type) : specs
   return (
     <div className="flex flex-col gap-3" data-testid="style-tab" data-easy={easy || undefined}>
       {easy ? <EasyDeviceNote style={style} device={device} /> : <DeviceBanner device={device} onDevice={(d) => onCommand({ type: 'set-device', device: d })} />}
@@ -460,6 +463,9 @@ const TYPOGRAPHY_LABELS: Record<TypographyKey, AdminMessageKey> = {
   align: 'builderInspector.type.align',
   transform: 'builderInspector.type.transform',
 }
+
+/** U1: an admin page has one font, so its designs have none to choose. */
+const ALL_TYPOGRAPHY = Object.keys(TYPOGRAPHY_LABELS) as TypographyKey[]
 
 /** B21: Easy mode's text controls (no line height, letter spacing or capitals). */
 const EASY_TYPOGRAPHY: readonly TypographyKey[] = ['font', 'size', 'weight', 'align']

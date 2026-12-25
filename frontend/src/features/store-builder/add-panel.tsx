@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
-import { SearchIcon } from 'lucide-react'
+import { CheckIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { EmptyState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,7 +11,8 @@ import type { ElementsMetadata } from './api'
 import { ELEMENT_HINTS, GROUP_LABELS, GROUP_ORDER } from './catalogue'
 import { matchScore } from './command-model'
 import { elementWords } from './command-words'
-import { customHtmlDenied, useCommands } from './commands'
+import { partTiles, type PartTile } from './app-parts-edit'
+import { customHtmlDenied, useCommands, useEditorUi } from './commands'
 import { allowedIn, type ElementContext } from './document-kind'
 import type { Dragged } from './drop-targets'
 import { ElementIcon } from './element-icon'
@@ -19,9 +20,52 @@ import { CHECKOUT_FIELD_KINDS, COMMON_FIELD_KINDS } from './inspector/checkout-m
 import { useEaseUi } from './easy/ease-context'
 import { easyAddShows, easyShowAll } from './easy/ease-store'
 import { coreInsertRefusal } from './store-page-core'
-import { useEditor } from './store'
+import { useEditor, useEditorStoreApi } from './store'
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { SectionTitle } from './panel-header'
+
+/** U1: the blocks of an application page, on top of its Add panel. One that is on the page already is found from its tile. */
+function PagePartTile({ tile, onInserted }: { tile: PartTile; onInserted?: () => void }) {
+  const t = useT()
+  const commands = useCommands()
+  const store = useEditorStoreApi()
+  const { id, label, placed } = tile
+  const dragged: Dragged = { kind: 'new', type: APP_PART_TYPE, part: id }
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `add:part-${id}`, data: { dragged }, disabled: placed !== null })
+  const { onKeyDown: _keyboardDrag, ...pointerListeners } = listeners ?? {}
+  const pick = () => {
+    if (placed === null) return void commands.insert(APP_PART_TYPE, undefined, undefined, id).then((ok) => ok && onInserted?.())
+    store.getState().select(placed)
+    commands.reveal(placed)
+  }
+  return (
+    <li>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            ref={setNodeRef}
+            type="button"
+            {...(placed === null ? { ...attributes, ...pointerListeners, 'aria-roledescription': t('builderEditor.add.roleDescription') } : {})}
+            aria-label={t(placed === null ? 'builderEditor.add.item' : 'appDesigns.add.find', { label })}
+            data-testid={`add-part-${id}`}
+            data-placed={placed !== null || undefined}
+            onClick={pick}
+            className={cn(
+              'flex w-full items-center gap-2 rounded-lg border bg-background p-2.5 text-left text-xs font-medium transition-colors outline-none hover:border-builder-accent/60 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50',
+              placed === null ? 'cursor-grab active:cursor-grabbing' : 'text-muted-foreground',
+              isDragging && 'opacity-50',
+            )}
+          >
+            {placed === null ? <PlusIcon className="size-4 shrink-0" aria-hidden /> : <CheckIcon className="size-4 shrink-0" aria-hidden />}
+            <span className="min-w-0 flex-1 leading-tight">{label}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{t(placed === null ? 'appDesigns.add.missing' : 'appDesigns.add.placed')}</TooltipContent>
+      </Tooltip>
+    </li>
+  )
+}
 
 type TypeMeta = ElementsMetadata['types'][number]
 type FieldTile = (typeof CHECKOUT_FIELD_KINDS)[number]
@@ -82,6 +126,7 @@ function CatalogueItem({ meta, field, disabledReason, onInserted }: { meta: Type
  */
 export function AddPanel({ registry, context = 'page', template = null, canCustomHtml = true, onInserted }: { registry: ElementsMetadata; context?: ElementContext; template?: StoreTemplateKey | null; canCustomHtml?: boolean; onInserted?: () => void }) {
   const t = useT()
+  const { appPage } = useEditorUi()
   const [query, setQuery] = useState('')
   const content = useEditor((s) => s.content)
   const { easy } = useEaseUi()
@@ -96,7 +141,7 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
     // CB4: the checkout's own input: a tile per kind, in a group of its own on top.
     const fieldMeta = registry.types.find((meta) => meta.type === 'checkout_field' && allowedIn(meta, context, template))
     const fields = !fieldMeta ? [] : !q || found(fieldMeta) ? COMMON_FIELD_KINDS : CHECKOUT_FIELD_KINDS.filter((field) => matchScore(q, `${field.label} ${field.hint}`, false) > 0)
-    const matches = registry.types.filter((meta) => meta !== fieldMeta && allowedIn(meta, context, template) && (!q || found(meta)))
+    const matches = registry.types.filter((meta) => meta !== fieldMeta && meta.type !== APP_PART_TYPE && allowedIn(meta, context, template) && (!q || found(meta)))
     const shown = short ? matches.filter(easyAddShows) : matches
     // A group the editor doesn't know goes under Content rather than disappearing.
     const groupOf = (meta: TypeMeta) => ((GROUP_ORDER as string[]).includes(meta.group) ? meta.group : 'content')
@@ -107,6 +152,11 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
       fields,
     }
   }, [query, registry.types, context, template, short])
+  const pageParts = useMemo(() => {
+    if (!appPage) return []
+    const q = query.trim()
+    return partTiles(content, appPage).filter((tile) => !q || matchScore(q, tile.label, false) > 0)
+  }, [appPage, content, query])
   const toggleAll = (on: boolean) => {
     easyShowAll.on = on
     setShowAll(on)
@@ -120,7 +170,19 @@ export function AddPanel({ registry, context = 'page', template = null, canCusto
       </div>
       <p className="px-3 pb-2 text-xs text-muted-foreground">{t('builderEditor.add.help')}</p>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {groups.length === 0 && fields.length === 0 && <EmptyState title={t('builderEditor.add.noMatch', { query })} />}
+        {groups.length === 0 && fields.length === 0 && pageParts.length === 0 && <EmptyState title={t('builderEditor.add.noMatch', { query })} />}
+        {pageParts.length > 0 && (
+          <section aria-labelledby="add-group-page-parts" className="mb-4">
+            <SectionTitle id="add-group-page-parts" className="mb-2">
+              {t('appDesigns.add.parts')}
+            </SectionTitle>
+            <ul className="flex flex-col gap-2">
+              {pageParts.map((tile) => (
+                <PagePartTile key={tile.id} tile={tile} onInserted={onInserted} />
+              ))}
+            </ul>
+          </section>
+        )}
         {fieldMeta && fields.length > 0 && (
           <section aria-labelledby="add-group-fields" className="mb-4">
             <SectionTitle id="add-group-fields" className="mb-2">

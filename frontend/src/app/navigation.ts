@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon, WebhookIcon } from 'lucide-react'
+import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, LayoutTemplateIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon, WebhookIcon } from 'lucide-react'
 import { effectivePermissions } from '@/features/auth/permissions'
 import type { CurrentUser } from '@/features/auth/types'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -13,6 +13,8 @@ export type NavItem = {
   permission?: string | string[]
   /** Platform-admin only. */
   platform?: boolean
+  /** U1: only while page designs are switched on for this server (auth/me `app_designs`). */
+  appDesigns?: true
   /** Hidden for users holding any of these (they reach the page through another entry). */
   unless?: string[]
 }
@@ -71,6 +73,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/settings/webhooks', label: 'nav.webhooks', icon: WebhookIcon, permission: 'webhooks.manage' },
   // POS1a: till devices for PIN sign-in.
   { to: '/settings/tills', label: 'nav.tills', icon: MonitorSmartphoneIcon, permission: 'pos.terminals.manage' },
+  // U1: how the admin's own pages look (the page builder on admin pages).
+  { to: '/page-designs', label: 'nav.pageDesigns', icon: LayoutTemplateIcon, permission: 'app_design.manage', appDesigns: true },
   { to: '/audit-log', label: 'nav.auditLog', icon: ScrollTextIcon, permission: 'audit.view' },
   { to: '/platform/organizations', label: 'nav.platformOrganizations', icon: Building2Icon, platform: true },
   { to: '/system-status', label: 'nav.systemStatus', icon: ActivityIcon },
@@ -83,6 +87,7 @@ export function visibleNavItems(me: CurrentUser, activeBranchId: string | null =
 
   return NAV_ITEMS.filter((item) => {
     if (item.platform) return isPlatform
+    if (item.appDesigns && !me.app_designs) return false
     if (item.unless && (isPlatform || item.unless.some((p) => permissions.includes(p)))) return false
     // Tenant pages need an organization; platform admins without one only see platform pages.
     if (item.permission && !me.organization) return false

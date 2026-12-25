@@ -39,6 +39,7 @@ export const nav = {
   'nav.organization': 'Organization',
   'nav.sms': 'SMS',
   'nav.webhooks': 'Webhooks',
+  'nav.pageDesigns': 'Page designs',
   'nav.tills': 'Tills',
   'nav.auditLog': 'Audit log',
   'nav.platformOrganizations': 'All organizations',

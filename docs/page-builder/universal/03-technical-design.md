@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **proposal, waiting for approval. Nothing here is built.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Step U1 (Customers) is built, see [U1 pilot](04-u1-customers-pilot.md); the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 

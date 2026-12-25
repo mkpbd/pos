@@ -14,6 +14,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { mediaKeys, useMediaLookup, type MediaItem } from '@/features/media/api'
 import { MediaPicker, MediaThumb } from '@/features/media/components/media-picker'
+import { visibleNavItems } from '@/app/navigation'
+import { useCurrentUserQuery } from '@/features/auth/api'
 import { useLinkTargetsQuery, useThemeQuery } from '@/features/storefront/api'
 import { BanglaTranslations } from '@/features/translations/components/bangla-translations'
 import { enumLabel } from '@/i18n/labels'
@@ -28,8 +30,10 @@ import type { MediaRef } from '@/storefront/types'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 import type { Section } from '@/storefront/builder/types'
 import { builderAdminKeys, type CanvasContext } from '../api'
+import { APP_CANVAS_CONTEXT } from '../app-document'
 import { matchScore } from '../command-model'
 import { EditorStoreContext, type EditorStore } from '../store'
+import { useAppDesign } from '../app-design-context'
 import { contactLinks, newAnchor, orderFormSection, pageSections, readWhatsApp, sectionAnchor, sectionText, whatsAppLink, withSectionAnchor } from './link-choices'
 
 export type Errors = Record<string, string>
@@ -55,10 +59,12 @@ const LINK_MAX = 255
 
 type LinkOption = { key: string; label: string; url: string; disabled?: boolean; hint?: string }
 
-/** Store pages, categories, brands and blog targets as `{key, label, url}`, grouped. */
-function useLinkOptions(): { group: string; options: LinkOption[] }[] {
+/** Store pages, categories, brands and blog targets as `{key, label, url}`, grouped; U1: on an application page the admin pages this person can open. */
+function useLinkOptions(app: boolean): { group: string; options: LinkOption[] }[] {
   const t = useT()
-  const targets = useLinkTargetsQuery()
+  const targets = useLinkTargetsQuery(!app)
+  const me = useCurrentUserQuery().data
+  if (app) return me ? [{ group: t('appDesigns.link.pages'), options: visibleNavItems(me).map((item) => ({ key: `admin:${item.to}`, label: t(item.label), url: item.to })) }] : []
   const data = targets.data
   const groups: { group: string; options: LinkOption[] }[] = [
     {
@@ -107,9 +113,10 @@ function specialKey(value: string | null, orderAnchor: string | null): string | 
  * Where a link leads: a store page, category, brand or blog target, or a custom path / URL.
  * Optional links offer "No link" (`null`). B24a: also WhatsApp / Messenger chat, a call, the order
  * form or a section of this page (`#anchor`; a section without one gets one in the same undo
- * step) — not with `siteOnly` (banners, section config: their links are site paths only).
+ * step) — not with `siteOnly` (banners, section config: their links are site paths only) and not
+ * on an application page (U1), whose links lead to admin pages.
  */
-export function LinkField({ label, value, onChange, required = false, error, hint, siteOnly = false }: {
+export function LinkField({ label, value, onChange, required = false, error, hint, siteOnly: site = false }: {
   label: string
   value: string | null
   onChange: (url: string | null) => void
@@ -120,11 +127,13 @@ export function LinkField({ label, value, onChange, required = false, error, hin
 }) {
   const t = useT()
   const id = useId()
+  const app = useAppDesign()
+  const siteOnly = site || app
   const store = useContext(EditorStoreContext)
   const sections = useEditorSections(siteOnly ? null : store)
   // The editor has loaded its canvas context (the store bootstrap); never fetched from here.
   const canvas = useQuery<CanvasContext>({ queryKey: builderAdminKeys.canvasContext, queryFn: skipToken })
-  const groups = useLinkOptions()
+  const groups = useLinkOptions(app)
   const all = groups.flatMap((g) => g.options)
   const orderSection = orderFormSection(sections)
   const special = siteOnly ? null : specialKey(value, orderSection ? sectionAnchor(orderSection) : null)
@@ -264,7 +273,7 @@ export function LinkField({ label, value, onChange, required = false, error, hin
       {selected === CUSTOM && (
         <Input
           aria-label={t('builderInspector.link.address', { label })}
-          placeholder={t('builderInspector.link.placeholder')}
+          placeholder={app ? '/customers' : t('builderInspector.link.placeholder')}
           spellCheck={false}
           maxLength={2048}
           value={value ?? ''}
@@ -424,8 +433,9 @@ const HEX = /^#[0-9a-f]{6}$/i
 export function ThemeColorField({ label, value, onChange, error }: { label: string; value: string; onChange: (value: string) => void; error?: string }) {
   const t = useT()
   const id = useId()
-  const theme = useThemeQuery()
-  const colors = theme.data?.settings.colors as Record<string, string> | undefined
+  const app = useAppDesign()
+  const theme = useThemeQuery(!app)
+  const colors = (app ? APP_CANVAS_CONTEXT.bootstrap.theme.colors : theme.data?.settings.colors) as Record<string, string> | undefined
   const isTheme = value.startsWith('theme:')
   const [hex, setHex] = useState(isTheme ? '' : value)
   const [seen, setSeen] = useState(value)

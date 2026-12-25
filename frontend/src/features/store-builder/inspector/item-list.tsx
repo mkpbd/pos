@@ -44,6 +44,8 @@ export type ItemListProps<T extends ItemWithId> = {
   openNew?: boolean
   /** CB2: always the same items: they are only reordered (no add, duplicate or remove). */
   fixed?: boolean
+  /** U1: items with one place in the list: they cannot be moved, and nothing moves past them. */
+  pinned?: (item: T) => boolean
   /** CB4: a button of the caller's own at the end of each card's row (ItemAction). */
   action?: (item: T) => ReactNode
   /** B19: opens this item's card and scrolls to it (a canvas click on the item); a new `token` asks again. */
@@ -51,7 +53,7 @@ export type ItemListProps<T extends ItemWithId> = {
 }
 
 export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
-  const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, fixed = false, action, reveal = null } = props
+  const { label, noun, items, min, max, onChange, create, summary, children, errors = {}, errorPrefix = 'items', lead, openNew = true, fixed = false, pinned, action, reveal = null } = props
   const t = useT()
   const headingId = useId()
   const listRef = useRef<HTMLElement | null>(null)
@@ -96,8 +98,9 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
     onChange([...items.slice(0, index + 1), copy, ...items.slice(index + 1)], { duplicated: { from: item.id, to: copy.id } })
     setOpen((current) => new Set(current).add(copy.id))
   }
+  const canMove = (from: number, to: number) => to >= 0 && to < items.length && from !== to && !items.slice(Math.min(from, to), Math.max(from, to) + 1).some((item) => pinned?.(item))
   const move = (from: number, to: number) => {
-    if (to < 0 || to >= items.length || from === to) return
+    if (!canMove(from, to)) return
     onChange(arrayMove([...items], from, to))
   }
   const onDragEnd = (event: DragEndEvent) => {
@@ -129,7 +132,9 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
                   key={item.id}
                   id={item.id}
                   index={index}
-                  count={items.length}
+                  pinned={pinned?.(item) ?? false}
+                  canUp={canMove(index, index - 1)}
+                  canDown={canMove(index, index + 1)}
                   noun={noun}
                   title={summary(item, index)}
                   lead={lead?.(item)}
@@ -162,10 +167,12 @@ export function ItemList<T extends ItemWithId>(props: ItemListProps<T>) {
   )
 }
 
-function SortableItem({ id, index, count, noun, title, lead, open, hasError, fixed, action, canAdd, canRemove, onToggle, onMove, onDuplicate, onRemove, children }: {
+function SortableItem({ id, index, pinned, canUp, canDown, noun, title, lead, open, hasError, fixed, action, canAdd, canRemove, onToggle, onMove, onDuplicate, onRemove, children }: {
   id: string
   index: number
-  count: number
+  pinned: boolean
+  canUp: boolean
+  canDown: boolean
   noun: string
   title: string
   lead?: ReactNode
@@ -181,7 +188,7 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, fix
   onRemove: () => void
   children: ReactNode
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: pinned })
   const t = useT()
   const panelId = useId()
   const name = `${noun} ${index + 1}`
@@ -194,16 +201,20 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, fix
       data-item-id={id}
     >
       <div className="flex items-center gap-1 p-1">
-        <button
-          ref={setActivatorNodeRef}
-          type="button"
-          aria-label={t('builderInspector.list.drag', { name })}
-          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
-          {...attributes}
-          {...listeners}
-        >
-          <GripVerticalIcon className="size-4" aria-hidden />
-        </button>
+        {pinned ? (
+          <span className="size-7 shrink-0" />
+        ) : (
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            aria-label={t('builderInspector.list.drag', { name })}
+            className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVerticalIcon className="size-4" aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           aria-expanded={open}
@@ -216,8 +227,12 @@ function SortableItem({ id, index, count, noun, title, lead, open, hasError, fix
           <span className="min-w-0 flex-1 truncate">{title || <span className="text-muted-foreground italic">{t('builderInspector.list.empty', { noun })}</span>}</span>
           {hasError && <CircleAlertIcon className="size-4 shrink-0 text-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
         </button>
-        <ItemAction label={t('builderInspector.list.up', { name })} disabled={index === 0} onClick={() => onMove(index - 1)}><ArrowUpIcon /></ItemAction>
-        <ItemAction label={t('builderInspector.list.down', { name })} disabled={index === count - 1} onClick={() => onMove(index + 1)}><ArrowDownIcon /></ItemAction>
+        {!pinned && (
+          <>
+            <ItemAction label={t('builderInspector.list.up', { name })} disabled={!canUp} onClick={() => onMove(index - 1)}><ArrowUpIcon /></ItemAction>
+            <ItemAction label={t('builderInspector.list.down', { name })} disabled={!canDown} onClick={() => onMove(index + 1)}><ArrowDownIcon /></ItemAction>
+          </>
+        )}
         {!fixed && (
           <>
             <ItemAction label={t('builderInspector.list.duplicate', { name })} disabled={!canAdd} onClick={onDuplicate}><CopyIcon /></ItemAction>

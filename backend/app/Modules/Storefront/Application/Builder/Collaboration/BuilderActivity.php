@@ -167,7 +167,7 @@ class BuilderActivity
                     'via' => $context['via'] ?? 'manual',
                 ], fn ($v) => $v !== null),
             ],
-            'unpublished' => ['Took the design off the store (the standard page shows again)', []],
+            'unpublished' => ['Took the design down (the standard page shows again)', []],
             'discarded' => ['Discarded the draft changes (back to version '.$number.')', ['version_number' => $number]],
             'restored' => ($new['kind'] ?? null) === 'checkpoint'
                 ? ['Restored the checkpoint '.$quote($new['name'] ?? 'without a name').' into the draft', ['version_id' => $new['version_id'] ?? null, 'kind' => 'checkpoint', 'name' => $new['name'] ?? null]]

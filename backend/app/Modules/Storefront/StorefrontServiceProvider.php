@@ -12,12 +12,15 @@ use App\Modules\Media\Application\Contracts\MediaReferences;
 use App\Modules\OnlineCatalog\Application\Contracts\ProductPageZones;
 use App\Modules\Orders\Application\Contracts\OrderForms;
 use App\Modules\Orders\Application\Contracts\OrderPageAttribution;
+use App\Modules\Shared\Application\Contracts\AppDesigns;
 use App\Modules\Shared\Application\Contracts\DocumentLetterhead;
 use App\Modules\Shared\Application\Contracts\StorefrontContentVersion;
 use App\Modules\Shared\Application\Events\PublicAddressChanged;
 use App\Modules\Shared\Application\Localization\LocaleContext;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
+use App\Modules\Storefront\Application\Builder\AppPageDesigns;
+use App\Modules\Storefront\Application\Builder\BuilderAccess;
 use App\Modules\Storefront\Application\Builder\BuilderInsightDocuments;
 use App\Modules\Storefront\Application\Builder\BuilderLandingPages;
 use App\Modules\Storefront\Application\Builder\BuilderProductZones;
@@ -44,9 +47,11 @@ use App\Modules\Storefront\Infrastructure\SectionMediaReferences;
 use App\Modules\Storefront\Infrastructure\ThemeLogoLetterhead;
 use App\Modules\Storefront\Infrastructure\ThemeMediaReferences;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -84,6 +89,8 @@ class StorefrontServiceProvider extends ModuleServiceProvider
         $this->app->bind(OrderPageAttribution::class, BuilderInsightDocuments::class);
         // AI2b: the shopper assistant's store settings (for the AI module).
         $this->app->bind(StoreAssistantSettings::class, AssistantSettingsReader::class);
+        // U1: which application pages have a published design (for the session bootstrap).
+        $this->app->bind(AppDesigns::class, AppPageDesigns::class);
     }
 
     public function boot(): void
@@ -91,6 +98,11 @@ class StorefrontServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'storefront');
+
+        // U1: a builder document's permissions follow its kind (the store's, or an application page's).
+        foreach (BuilderAccess::ACTIONS as $action) {
+            Gate::define("builder.{$action}", fn (Authorizable $user, BuilderDocument|string|null $document = null) => BuilderAccess::allows($user, $action, $document));
+        }
 
         // Public reads: generous per visitor IP (ADR-015).
         RateLimiter::for('storefront', fn (Request $request) => Limit::perMinute(300)->by($request->ip()));
@@ -130,6 +142,9 @@ class StorefrontServiceProvider extends ModuleServiceProvider
             'storefront.publish' => 'Publish store builder pages to the online store',
             // B4: custom HTML elements of the store builder (Organization Admin only by default).
             'storefront.custom_html' => 'Add and edit custom HTML in the store builder',
+            // U1: the look of the application's own pages, for everyone in the organization.
+            'app_design.manage' => 'Design the pages of this application (drafts of the pages one may open)',
+            'app_design.publish' => 'Publish page designs of this application and reset pages to the original',
             // B8b: what visitors send with store builder forms.
             'forms.view' => 'View and export form submissions from the online store',
             'forms.manage' => 'Mark form submissions read or archived and delete them',

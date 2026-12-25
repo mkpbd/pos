@@ -16,6 +16,7 @@ import { canMoveInDeviceOrder } from './device-order-edit'
 import { moveLabels } from './group-ops'
 import { GroupMenuItems } from './group-menu'
 import { useEditor, useEditorStoreApi } from './store'
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { findNode, setNode } from './tree'
 import { dropTargetOf } from './media-upload'
 import { useMotionUi } from './timeline/motion-ui'
@@ -153,10 +154,12 @@ function FullTopItems({ id, onEditText, onReplacePicture }: { id: string; onEdit
           <DropdownMenuItem disabled={!canDown} onSelect={() => commands.step(id, 1)}>
             <ArrowDownIcon /> {moves.down}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => commands.duplicate(id)}>
-            <CopyIcon /> {t('builderEditor.layers.duplicate')}
-            <DropdownMenuShortcut>{MOD}D</DropdownMenuShortcut>
-          </DropdownMenuItem>
+          {info.node.type !== APP_PART_TYPE && (
+            <DropdownMenuItem onSelect={() => commands.duplicate(id)}>
+              <CopyIcon /> {t('builderEditor.layers.duplicate')}
+              <DropdownMenuShortcut>{MOD}D</DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
         </>
       )}
       <DropdownMenuSeparator />

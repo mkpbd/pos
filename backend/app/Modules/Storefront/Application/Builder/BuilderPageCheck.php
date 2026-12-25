@@ -154,6 +154,11 @@ class BuilderPageCheck
         ['uses' => $uses, 'globals' => $globals] = $this->references->collect($tree);
         $this->checkReferences($uses, $nodes, $issue, $shown);
         $this->checkGlobals($globals, $context, $issue);
+        // U1: the parts an application page needs (publishing refuses the same).
+        $appPage = $document->appPage();
+        foreach ($appPage === null ? [] : BuilderDocumentSchema::appPartErrors($tree, $appPage) as $error) {
+            $issue($error['code'], 'error', $error['node_id'], $error['message'], $error['path'], ['part' => $error['part']]);
+        }
         // B14: a store page template needs its main part, shown.
         $template = $document->templateKey();
         if ($template !== null) {
@@ -188,7 +193,8 @@ class BuilderPageCheck
                 continue;
             }
             $props = is_array($entry['node']['props'] ?? null) ? $entry['node']['props'] : [];
-            foreach ($this->urls($props, $entry['path'].'.props') as $path => $url) {
+            // U1: links of an application page go to application pages, not to the store's.
+            foreach ($document->isApp() ? [] : $this->urls($props, $entry['path'].'.props') as $path => $url) {
                 $problem = $this->link($url);
                 if ($problem !== null) {
                     $issue($problem['code'], $problem['code'] === 'LINK_BROKEN' ? 'error' : 'warning', $id, $problem['message'], $path, $problem['details']);

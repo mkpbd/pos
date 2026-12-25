@@ -66,6 +66,11 @@ use Illuminate\Support\Facades\Validator;
  * (ElementRegistry::TEMPLATE_CORE) at most once (TEMPLATE_CORE_DUPLICATE; publishing needs it
  * exactly once), and `dynamic_text` fields of that template (B14ElementProps). Plain `template`
  * accepts any template's parts and fields (section templates checked for where they fit).
+ *
+ * U1: designs of application (admin) pages — context `app:<page>` (AppPages): plain content
+ * (ElementRegistry::APP_ELEMENTS) and the page's own parts (`app_part`, AppElementProps), each at
+ * most once (APP_PART_DUPLICATE); no audiences, A/B tests, global sections, sticky sections or
+ * background videos. What publishing needs of the parts: appPartErrors().
  */
 final class BuilderDocumentSchema
 {
@@ -167,6 +172,17 @@ final class BuilderDocumentSchema
     /** OP1: an order page design holds the whole order summary and parts of it as well. */
     public const ORDER_PARTS_MIXED = 'ORDER_PARTS_MIXED';
 
+    /** U1: the parts of an application page: placed twice; not there, hidden or shown only sometimes though the page needs it. */
+    public const APP_PART_DUPLICATE = 'APP_PART_DUPLICATE';
+
+    public const APP_PART_MISSING = 'APP_PART_MISSING';
+
+    public const APP_PART_HIDDEN = 'APP_PART_HIDDEN';
+
+    public const APP_PART_CONDITIONAL = 'APP_PART_CONDITIONAL';
+
+    public const APP_NOT_ALLOWED = 'APP_NOT_ALLOWED';
+
     private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
     private const INSTANT = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})$/';
@@ -207,14 +223,16 @@ final class BuilderDocumentSchema
     /**
      * B4: the document context (ElementRegistry::CONTEXTS) — which element types are allowed.
      * B9: `$global` — the content of a global section (one section, no references, no seo).
+     * U1: `$page` — the application page (AppPages) a design in context `app` is of.
      */
-    private function __construct(private readonly string $context, private readonly bool $global = false, private readonly ?string $template = null) {}
+    private function __construct(private readonly string $context, private readonly bool $global = false, private readonly ?string $template = null, private readonly ?string $page = null) {}
 
     /**
      * @param  array<string, mixed>  $document
      * @param  string  $context  B4: `page` (home / landing), `cms`, `header`, `footer` or `zone`;
      *                           B14: `template:<key>` for a store page template (its own rules:
-     *                           main part, fields), plain `template` for any template
+     *                           main part, fields), plain `template` for any template;
+     *                           U1: `app:<page>` for an application page
      * @param  bool  $global  B9: the content of a global section used in `$context`
      * @return array{schema_version: int, sections: list<array<string, mixed>>}
      *
@@ -222,6 +240,9 @@ final class BuilderDocumentSchema
      */
     public static function normalize(array $document, string $context = 'page', bool $global = false): array
     {
+        if ($context === 'app' || str_starts_with($context, AppPages::PREFIX)) {
+            return (new self('app', page: AppPages::idOf($context)))->document($document);
+        }
         [$base, $template] = self::splitContext($context);
         if (! in_array($base, ElementRegistry::CONTEXTS, true)) {
             throw new \InvalidArgumentException("Unknown builder document context \"{$context}\".");
@@ -252,13 +273,13 @@ final class BuilderDocumentSchema
      */
     public static function baseContext(string $context): string
     {
-        return self::splitContext($context)[0];
+        return str_starts_with($context, AppPages::PREFIX) ? 'app' : self::splitContext($context)[0];
     }
 
     /**
      * B4: the context of a document key — `cms:<uuid>` → cms, `header`, `footer`, `zone:*` →
      * zone, everything else (home, landing pages) → page. B14: `template:<key>` → itself (a
-     * store page template, validated with its own rules).
+     * store page template, validated with its own rules). U1: `app:<page>` → itself.
      */
     public static function contextOf(string $key): string
     {
@@ -272,6 +293,8 @@ final class BuilderDocumentSchema
             str_starts_with($key, 'popup:') => 'popup',
             // B14.
             str_starts_with($key, self::TEMPLATE_PREFIX) && self::splitContext($key)[1] !== null => $key,
+            // U1.
+            str_starts_with($key, AppPages::PREFIX) => $key,
             default => 'page',
         };
     }
@@ -400,6 +423,37 @@ final class BuilderDocumentSchema
                 $errors[] = ['path' => "{$path}.style.base.background.video", 'node_id' => $id, 'message' => "A background video cannot be used on {$page}.", 'code' => self::SAFE_EMBED];
             }
         });
+
+        return $errors;
+    }
+
+    /**
+     * U1: why a design of an application page cannot go live: a part the page needs is not there,
+     * hidden, or shows only at some times or on some devices. Used on publish and in the page check.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<array{code: string, node_id: ?string, path: string, message: string, part: string}>
+     */
+    public static function appPartErrors(array $document, string $page): array
+    {
+        $placed = [];
+        foreach (self::elements($document, ElementRegistry::APP) as $found) {
+            $placed[$found['node']['props']['part'] ?? ''] ??= $found;
+        }
+        $conditional = self::conditionalElements($document);
+        $errors = [];
+        foreach (AppPages::requiredParts($page) as $part => $label) {
+            $found = $placed[$part] ?? null;
+            [$code, $message] = match (true) {
+                $found === null => [self::APP_PART_MISSING, "This page needs its part \"{$label}\". Add it before publishing."],
+                $found['hidden'] => [self::APP_PART_HIDDEN, "The part \"{$label}\" is hidden, but this page needs it. Show it (and what is around it) before publishing."],
+                isset($conditional[$found['id']]) => [self::APP_PART_CONDITIONAL, "The part \"{$label}\" must always show, on every device. Remove its schedule or device switches (and those of what is around it) before publishing."],
+                default => [null, ''],
+            };
+            if ($code !== null) {
+                $errors[] = ['code' => $code, 'node_id' => $found['id'] ?? null, 'path' => $found['path'] ?? 'sections', 'message' => $message, 'part' => $part];
+            }
+        }
 
         return $errors;
     }
@@ -632,6 +686,15 @@ final class BuilderDocumentSchema
             foreach (self::safePageErrors(['sections' => $sections, 'experiments' => $experiments], $this->template) as $unsafe) {
                 $this->error($unsafe['path'], $unsafe['node_id'], $unsafe['message'], $unsafe['code']);
             }
+        }
+        // U1: each part of an application page once.
+        $placed = [];
+        foreach ($this->context === 'app' ? self::elements(['sections' => $sections], ElementRegistry::APP) : [] as $found) {
+            $part = $found['node']['props']['part'];
+            if ($part !== '' && isset($placed[$part])) {
+                $this->error($found['path'], $found['id'], 'This part is already on the page. Move it instead of adding it again.', self::APP_PART_DUPLICATE);
+            }
+            $placed[$part] = true;
         }
         // B22b: the product page layout — one buy block (the quick-buy bar and focus rely on it)
         // and whether the quick-buy bar shows (kept only when set; absent = on).
@@ -1181,6 +1244,10 @@ final class BuilderDocumentSchema
         $this->nodes++;
         $id = $this->id($node, $path);
         $type = $node['type'] ?? null;
+        if ($type === 'app_part') {
+            // U1: ids that changed in the code since the design was saved.
+            $node = AppElementProps::current($node, $this->page);
+        }
         if (! ElementRegistry::exists($type)) {
             $this->error("{$path}.type", $id, 'Unknown element type.');
 
@@ -1200,7 +1267,7 @@ final class BuilderDocumentSchema
             $otherTemplate = $otherTemplate || ($this->template !== null && $this->template !== $template && in_array($type, $parts, true));
         }
         if ($otherTemplate || ! in_array($this->context, ElementRegistry::allowedIn($type), true)) {
-            $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page', 'product' => 'the product page layout'][$this->context];
+            $noun = ['page' => 'this page', 'cms' => 'a content page', 'header' => 'the header', 'footer' => 'the footer', 'zone' => 'a shop area', 'popup' => 'a popup', 'template' => 'this store page', 'product' => 'the product page layout', 'app' => 'an application page'][$this->context];
             $this->error("{$path}.type", $id, 'The '.ElementRegistry::label($type).' element cannot be used in '.$noun.'.', 'ELEMENT_NOT_ALLOWED');
 
             return null;
@@ -1433,8 +1500,9 @@ final class BuilderDocumentSchema
             $hidden = false;
         }
 
+        // U1: no videos behind an application page.
         return [
-            'style' => StyleSchema::normalize($node['style'] ?? null, $backgroundVideo, $parallax),
+            'style' => StyleSchema::normalize($node['style'] ?? null, $backgroundVideo && $this->context !== 'app', $parallax),
             'visibility' => $visibility,
             'hidden' => $hidden,
             'schedule' => $this->schedule($node['schedule'] ?? null, "{$path}.schedule", $id),
@@ -1452,6 +1520,12 @@ final class BuilderDocumentSchema
      */
     private function audience(array $node, string $path, ?string $id): array
     {
+        if ($this->context === 'app' && ($node['audience'] ?? null) !== null) {
+            // U1: staff see one design; who may do what are permissions.
+            $this->error("{$path}.audience", $id, 'An application page looks the same for everyone who may open it.', self::APP_NOT_ALLOWED);
+
+            return [];
+        }
         $audience = AudienceRules::normalize(
             $node['audience'] ?? null,
             fn (string $at, string $message) => $this->error("{$path}.{$at}", $id, $message, AudienceRules::ERROR_CODE),
@@ -1615,6 +1689,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::ORDER, true)) {
             return (new OrderElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::APP, true)) {
+            return (new AppElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->on($this->page)->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::B14, true)) {
             return (new B14ElementProps(
@@ -2059,6 +2136,12 @@ final class BuilderDocumentSchema
         $url = is_array($value) ? ($value['url'] ?? null) : null;
         if (! is_string($url) || ! LinkTarget::isSafeElementLink($url)) {
             $this->error(is_array($value) ? "{$path}.url" : $path, $id, 'The link must be a site path such as /sale or an http(s) URL.');
+
+            return null;
+        }
+        // U1: from an application page only to its own pages, or safely out of it.
+        if ($this->context === 'app' && preg_match('/^http:/i', $url) === 1) {
+            $this->error("{$path}.url", $id, 'The link must be a page of this application such as /customers, or an https URL.', self::APP_NOT_ALLOWED);
 
             return null;
         }

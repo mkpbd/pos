@@ -20,12 +20,14 @@ import { BREAKPOINT } from './inspector/style-model'
 import { placePart, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
 import { elementName } from './builder-text'
+import { partEntry, stepPartField } from './app-parts-edit'
 import { canStepOwnField } from './checkout-fields-edit'
 import { canMoveInDeviceOrder } from './device-order-edit'
 import { partFieldName } from './inspector/checkout-model'
 import { usePickedItem } from './inspector/item-reveal'
 import { orderEntryName } from './inspector/order-model'
 import { orderEntry, stepOrderEntry } from './order-parts-edit'
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { moveLabels } from './group-ops'
 import { useGroupChecks } from './use-group-checks'
 import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
@@ -88,8 +90,11 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const card = info.node.type === 'order_summary' && isOrderPartType(picked) ? picked : null
   const entry = info.kind === 'element' ? orderEntry(info.node as Element, picked) : null
   const line = entry && !entry.fixed && !entry.hidden ? entry : null
-  const itemName = field ? partFieldName(field) : card ? elementName(card) : line ? orderEntryName(info.node.type as OrderPartType, line) : null
-  const canStepLine = (direction: -1 | 1) => (line ? stepOrderEntry(content, id, line.id, direction) !== content : null)
+  // U1: a clicked column, input or button of an application page's part.
+  const shownEntry = partEntry(info.node, picked)
+  const entryOfPart = shownEntry && !shownEntry.field.hidden ? shownEntry : null
+  const itemName = field ? partFieldName(field) : card ? elementName(card) : line ? orderEntryName(info.node.type as OrderPartType, line) : entryOfPart ? entryOfPart.field.label.trim() || entryOfPart.name : null
+  const canStepLine = (direction: -1 | 1) => (line ? stepOrderEntry(content, id, line.id, direction) !== content : entryOfPart ? stepPartField(content, id, entryOfPart.field.id, direction) !== content : null)
   const canUp = canStepLine(-1) ?? canStepOwnField(content, id, -1) ?? (moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, -1) : info.index > 0)
   const canDown = canStepLine(1) ?? canStepOwnField(content, id, 1) ?? (moves.deviceOnly ? canMoveInDeviceOrder(content, device, id, 1) : info.index < siblings - 1)
   const shown = info.kind !== 'column' ? (info.node as Section | Element) : null
@@ -157,9 +162,12 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           <ToolButton label={moves.down} disabled={!canDown} onClick={() => commands.stepPickedLine(1) || commands.step(id, 1)}>
             <ArrowDownIcon aria-hidden />
           </ToolButton>
-          <ToolButton label={t('builderEditor.layers.duplicate')} onClick={() => commands.duplicate(id)}>
-            <CopyIcon aria-hidden />
-          </ToolButton>
+          {/* U1: a part of an admin page is there once. */}
+          {info.node.type !== APP_PART_TYPE && (
+            <ToolButton label={t('builderEditor.layers.duplicate')} onClick={() => commands.duplicate(id)}>
+              <CopyIcon aria-hidden />
+            </ToolButton>
+          )}
           <ToolButton label={itemName ? t('builderForms.cb.removeField', { name: itemName }) : t('builderEditor.delete.delete')} onClick={() => (itemName ? commands.removePickedField() : commands.requestDelete(id))}>
             <Trash2Icon aria-hidden />
           </ToolButton>

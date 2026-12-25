@@ -71,11 +71,12 @@ export function requestedLocale(): Locale {
 }
 
 /**
- * Shows the admin in `next` (and remembers it on this device). Resolves once the texts are on
- * screen; a failed Bangla download keeps the current language and rejects.
+ * Shows the admin in `next` (and remembers it on this device; `remember: false`: only in this
+ * window, the page builder's canvas). Resolves once the texts are on screen; a failed Bangla
+ * download keeps the current language and rejects.
  */
-export async function setAdminLocale(next: Locale): Promise<void> {
-  rememberLocale(next)
+export async function setAdminLocale(next: Locale, { remember = true }: { remember?: boolean } = {}): Promise<void> {
+  if (remember) rememberLocale(next)
   useI18nStore.setState({ requested: next })
   const dictionary = await loadAdminDictionary(next).catch((error: unknown) => {
     if (useI18nStore.getState().requested === next) useI18nStore.setState((s) => ({ requested: s.locale }))

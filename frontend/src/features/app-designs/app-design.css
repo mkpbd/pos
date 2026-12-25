@@ -1,0 +1,60 @@
+/*
+ * U1: application pages drawn by a builder design (./designed-page.tsx, ./canvas). Loaded with the
+ * renderer, only for a page that has a design. The rules mirror the store's builder scaffolding
+ * (src/storefront/storefront.css, "Store builder pages") for the elements an application page may
+ * hold; the store's colour roles are the admin's own tokens, light and dark. Each node's own rules
+ * come from compileStyles in a <style> element after this sheet, on selectors of the same or a higher
+ * specificity (:where adds none), so they win.
+ */
+:where(.app-design),
+:where(.app-design) [data-light-ground] {
+  --sf-primary: var(--primary);
+  --sf-primary-foreground: var(--primary-foreground);
+  --sf-accent: var(--primary);
+  --sf-accent-foreground: var(--primary-foreground);
+  --sf-highlight: var(--info);
+  --sf-sale: var(--destructive);
+  --sf-heading: var(--heading);
+  --sf-text: var(--foreground);
+  --sf-canvas: var(--canvas);
+  --sf-surface: var(--card);
+  --sf-border: var(--border);
+  --sf-button: var(--primary);
+  --sf-button-foreground: var(--primary-foreground);
+  --sf-link: var(--primary-soft-foreground);
+  --sf-radius-button: calc(var(--radius) * 0.8);
+  --sf-radius-card: var(--radius);
+}
+
+:where(.app-design) [data-light-ground] { color: var(--foreground); color-scheme: light; }
+
+:where(.app-design) .b-row { --b-gap: 1.5rem; display: flex; flex-wrap: wrap; column-gap: var(--b-gap); row-gap: var(--b-gap); }
+:where(.app-design) .b-col { --b-align: flex-start; display: flex; flex-direction: column; gap: 1rem; min-width: 0; flex: 0 1 100%; }
+:where(.app-design .b-col) > [data-b] { max-width: 100%; }
+:where(.app-design .b-col) { overflow-wrap: break-word; }
+:where(.app-design) .b-button { align-self: var(--b-align); }
+:where(.app-design) .b-button.b-full-width { align-self: stretch; }
+:where(.app-design) .b-spacer { height: 1.5rem; }
+/* Not offered here (a section pasted from a store page may bring one). */
+:where(.app-design) .b-shape { display: none; }
+:where(.app-design) .b-layered { position: relative; isolation: isolate; }
+:where(.app-design) .b-layered > .b-container, :where(.app-design) .b-layered > .b-row { position: relative; z-index: 1; }
+
+/* A part of the page: as wide as its column; one with nothing to show right now (the other tab's) takes no room. */
+:where(.app-design) .b-app-part { min-width: 0; width: 100%; }
+:where(.app-design) .b-app-part:not(:has(> :not([hidden]))) { display: none; }
+
+/* Text written in the builder's editor. */
+:where(.app-design) .sf-rich-text {
+  line-height: 1.6;
+  & > * + * { margin-top: 0.75em; }
+  & > :first-child { margin-top: 0; }
+  & h2 { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+  & h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+  & h4 { font-size: 1.125rem; font-weight: 600; }
+  & a { color: var(--sf-link); text-decoration: underline; text-underline-offset: 3px; }
+  & ul { list-style: disc; padding-left: 1.5em; }
+  & ol { list-style: decimal; padding-left: 1.5em; }
+  & blockquote { border-left: 4px solid var(--sf-accent); padding-left: 1em; font-style: italic; }
+  & hr { border-top: 1px solid var(--sf-border); }
+}

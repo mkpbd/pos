@@ -14,8 +14,8 @@ import type { DocumentReview, DocumentSchedule } from './publishing-api'
 
 export type PublishedRef = { version_id: string; number: number; published_at: string | null }
 
-/** B22b: `product_layout` — the product page designed in the builder (all products, or one category / product). */
-export type DocumentKind = 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'global' | 'product_layout'
+/** B22b: `product_layout` — the product page designed in the builder (all products, or one category / product). U1: `app` — a page of the admin (`app:<page>`). */
+export type DocumentKind = 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'global' | 'product_layout' | 'app'
 
 /** The CMS page a `cms:<uuid>` document designs (B4; title, slug and status stay in the Cms module). */
 export type CmsPageRef = { id: string; title: string; slug: string; status: 'draft' | 'published'; template?: 'default' | 'faq' | 'contact' }
@@ -151,8 +151,8 @@ export function fetchDocuments({ signal }: { signal?: AbortSignal } = {}) {
   return api.get<DocumentSummary[]>(`${BASE}/documents`, { signal }).then((r) => r.data)
 }
 
-export function useDocumentsQuery() {
-  return useQuery({ queryKey: builderAdminKeys.documents, queryFn: fetchDocuments })
+export function useDocumentsQuery(enabled = true) {
+  return useQuery({ queryKey: builderAdminKeys.documents, queryFn: fetchDocuments, enabled })
 }
 
 /** A CMS page as the pages list shows it (B4). */
@@ -199,8 +199,9 @@ export function useElementsQuery() {
   })
 }
 
-export function useCanvasContextQuery() {
+export function useCanvasContextQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: builderAdminKeys.canvasContext,
     queryFn: ({ signal }) => api.get<CanvasContext>(`${BASE}/canvas-context`, { signal, query: { lang: 'en' } }).then((r) => r.data),
     staleTime: 5 * 60_000,
@@ -221,6 +222,8 @@ export type CreateDocumentInput =
   | { kind: 'header' | 'footer'; key: 'header' | 'footer'; title: string; from: 'blank' | 'current' }
   /** B14: a store page template (`template:shop`, …) from its starter or blank (409 DOCUMENT_EXISTS when it exists). */
   | { kind: 'page'; key: `template:${string}`; title: string; from: 'starter' | 'blank' }
+  /** U1: the design of an admin page, from the page as it is now or empty (409 DOCUMENT_EXISTS when it exists). */
+  | { kind: 'app'; key: `app:${string}`; title: string; from: 'starter' | 'blank' }
   | { kind: 'zone'; key: ZoneDocumentKey | TargetedZoneKey; title: string; from: 'blank' }
   /** B8b: the server makes the key (`popup:<uuid>`); `template` = a popup template's id (null = blank). */
   | { kind: 'popup'; key?: undefined; from?: undefined; title: string; template: string | null }

@@ -178,6 +178,22 @@ final class ElementRegistry
 
     public const TEMPLATE_REQUIRED_PARTS = ['checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED];
 
+    /**
+     * U1: a part of an application (admin) page — its table, filters, buttons — placed by a design of
+     * that page (AppElementProps; AppPages has the pages and their parts). Only there.
+     */
+    public const APP = ['app_part'];
+
+    /**
+     * U1: the elements a design of an application page may hold besides the page's own parts: plain
+     * content — no custom HTML, forms, embeds or anything that reads store data. The context `app`
+     * is not one of CONTEXTS: templates, global sections and copies stay with the store.
+     */
+    public const APP_ELEMENTS = [
+        'heading', 'text', 'image', 'button', 'icon', 'divider', 'spacer', 'inner_row',
+        'icon_box', 'icon_list', 'notice', 'accordion', 'tabs',
+    ];
+
     public const PRODUCT_GALLERY_THUMBNAILS = ['bottom', 'left', 'none'];
 
     public const PRODUCT_TITLE_TAGS = ['h1', 'h2'];
@@ -596,6 +612,8 @@ final class ElementRegistry
         'order_address.fields' => [0, 15],
         'order_delivery.fields' => [0, 14],
         'order_timeline.fields' => [0, 11],
+        // U1.
+        'app_part.fields' => [0, 60],
         // B19 (`horizontal_gallery.product_ids` is a list of product ids, no item ids).
         'scroll_story.steps' => [2, 6],
         'horizontal_gallery.items' => [2, 12],
@@ -722,6 +740,8 @@ final class ElementRegistry
         'order_address' => ['fields' => ['label' => 300]],
         'order_delivery' => ['fields' => ['label' => 300]],
         'order_timeline' => ['fields' => ['label' => 300]],
+        // U1: the own words of a column, an input or a button.
+        'app_part' => ['fields' => ['label' => AppElementProps::LABEL_MAX]],
     ];
 
     /**
@@ -1010,7 +1030,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::APP];
     }
 
     public static function exists(mixed $type): bool
@@ -1026,7 +1046,7 @@ final class ElementRegistry
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
             || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
-            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true)
+            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::APP, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -1071,6 +1091,10 @@ final class ElementRegistry
         if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true)) {
             return ['template'];
         }
+        // U1: a part of an application page only in the design of that page.
+        if (in_array($type, self::APP, true)) {
+            return ['app'];
+        }
         $contexts = match ($type) {
             'inner_row', 'heading', 'text', 'button', 'icon', 'image', 'divider', 'spacer',
             'social_icons', 'contact_block', 'custom_html', 'icon_list', 'marquee',
@@ -1102,6 +1126,10 @@ final class ElementRegistry
         if (in_array('zone', $contexts, true)) {
             $contexts[] = 'product';
         }
+        // U1: application pages take a fixed set of elements too.
+        if (in_array($type, self::APP_ELEMENTS, true)) {
+            $contexts[] = 'app';
+        }
 
         // B8b: popups and bars take a fixed set of elements.
         return in_array($type, self::POPUP_ELEMENTS, true) ? [...$contexts, 'popup'] : $contexts;
@@ -1117,6 +1145,9 @@ final class ElementRegistry
         }
         if (in_array($type, self::ORDER, true)) {
             return 'order';
+        }
+        if (in_array($type, self::APP, true)) {
+            return 'app';
         }
 
         return match ($type) {
@@ -1141,6 +1172,7 @@ final class ElementRegistry
     public static function label(string $type): string
     {
         return match ($type) {
+            'app_part' => 'Part of this page',
             'heading' => 'Heading',
             'text' => 'Text',
             'image' => 'Image',
@@ -1513,6 +1545,8 @@ final class ElementRegistry
     public static function defaults(string $type): array
     {
         return match ($type) {
+            // U1 (a part is placed from the page's own list, never blank).
+            'app_part' => ['part' => '', 'fields' => []],
             'heading' => ['text' => 'Heading', 'level' => 2, 'link' => null],
             'text' => ['html' => '<p>Write something here.</p>'],
             'image' => ['media_id' => null, 'alt' => '', 'link' => null, 'aspect' => 'auto', 'fit' => 'cover'],

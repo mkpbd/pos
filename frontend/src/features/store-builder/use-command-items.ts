@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { coreInsertRefusal } from './store-page-core'
 import { useNavigate } from 'react-router'
 import { translate, useT } from '@/i18n/use-i18n'
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { useDocumentsQuery, type DocumentSummary } from './api'
+import { partTiles } from './app-parts-edit'
 import { ELEMENT_HINTS } from './catalogue'
 import { ACTION_WORDS, elementWords } from './command-words'
 import type { CommandItem } from './command-model'
@@ -27,7 +29,8 @@ export type CommandActions = {
   preview: (() => void) | null
   check: () => void
   history: () => void
-  styles: () => void
+  /** The store's colours & fonts (null: a document without them). */
+  styles: (() => void) | null
   shortcuts: () => void
   /** B18: the Motion themes dialog (absent: not offered). */
   motion?: (() => void) | null
@@ -48,7 +51,7 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
   const t = useT()
   const store = useEditorStoreApi()
   const commands = useCommands()
-  const { registry, context = 'page', template = null, canCustomHtml = true, globals } = useEditorUi()
+  const { registry, context = 'page', template = null, canCustomHtml = true, globals, appPage = null } = useEditorUi()
   const navigate = useNavigate()
   const content = useEditor((s) => s.content)
   const documentId = useEditor((s) => s.document.id)
@@ -56,8 +59,10 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
   const device = useEditor((s) => s.device)
   const canUndo = useEditor((s) => s.history.past.length > 0)
   const canRedo = useEditor((s) => s.history.future.length > 0)
-  const documents = useDocumentsQuery()
-  const globalsList = useGlobalsQuery(open)
+  // U1: an application page's design has nothing to do with the store's documents.
+  const ofStore = context !== 'app'
+  const documents = useDocumentsQuery(ofStore)
+  const globalsList = useGlobalsQuery(open && ofStore)
   const templates = useTemplatesQuery(context, open && inserter !== null)
 
   return useMemo(() => {
@@ -65,13 +70,13 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
     const items: CommandItem[] = []
     const action = (id: string, label: string, run: () => void, extra: Partial<CommandItem> = {}) => items.push({ id: `action:${id}`, group: 'action', label, run, words: ACTION_WORDS[id] ?? '', ...extra })
 
-    if (actions.publish) action('publish', t('builderEditor.cmd.publish'), actions.publish, { hint: t('builderEditor.cmd.publishHint') })
+    if (actions.publish) action('publish', t('builderEditor.cmd.publish'), actions.publish, { hint: t(context === 'app' ? 'appDesigns.publishHint' : 'builderEditor.cmd.publishHint') })
     if (actions.submit) action('publish', t('builderEditor.cmd.submit'), actions.submit, { hint: t('builderEditor.cmd.submitHint') })
     if (actions.preview) action('preview', t('builderEditor.cmd.preview'), actions.preview, { hint: t('builderEditor.cmd.previewHint') })
     action('check', t('builderEditor.cmd.check'), actions.check, { hint: t('builderEditor.cmd.checkHint') })
     action('history', t('builderEditor.cmd.history'), actions.history, { hint: t('builderEditor.cmd.historyHint') })
     action('save-copy', t('builderEditor.cmd.saveCopy'), actions.history, { hint: t('builderEditor.cmd.saveCopyHint'), words: ACTION_WORDS['save-copy'] })
-    action('styles', t('builderEditor.cmd.styles'), actions.styles, { hint: t('builderEditor.cmd.stylesHint') })
+    if (actions.styles) action('styles', t('builderEditor.cmd.styles'), actions.styles, { hint: t('builderEditor.cmd.stylesHint') })
     if (actions.motion) action('motion', t('builderEditor.cmd.motion'), actions.motion, { hint: t('builderEditor.cmd.motionHint') })
     for (const value of ['desktop', 'tablet', 'mobile'] as const) {
       if (value !== device) items.push({ id: `action:device-${value}`, group: 'action', label: t(`builderEditor.cmd.device.${value}`), words: ACTION_WORDS.device, run: () => store.getState().setDevice(value) })
@@ -90,7 +95,7 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
     if (actions.resetTips) action('reset-tips', t('builderEditor.cmd.resetTips'), actions.resetTips, { hint: t('builderEditor.cmd.resetTipsHint'), words: 'hints help' })
 
     for (const meta of registry.types) {
-      if (!allowedIn(meta, context, template)) continue
+      if (meta.type === APP_PART_TYPE || !allowedIn(meta, context, template)) continue
       items.push({
         id: `add:${meta.type}`,
         group: 'add',
@@ -100,6 +105,11 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
         disabled: meta.type === 'custom_html' && !canCustomHtml ? customHtmlDenied() : coreInsertRefusal(content, meta.type, template),
         run: () => void commands.insert(meta.type),
       })
+    }
+
+    // U1: the page's own parts that are not on it; the others are under "Go to".
+    for (const part of partTiles(content, appPage)) {
+      if (part.placed === null) items.push({ id: `add:part:${part.id}`, group: 'add', label: part.label, hint: t('appDesigns.add.parts'), run: () => void commands.insert(APP_PART_TYPE, undefined, undefined, part.id) })
     }
 
     if (inserter) {
@@ -131,5 +141,5 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
       items.push({ id: `page:${doc.id}`, group: 'page', label: doc.title, hint: documentHint(doc), words: doc.key, run: () => void navigate(`/storefront/builder/${doc.id}`, back) })
     }
     return items
-  }, [t, open, actions, inserter, registry, context, template, canCustomHtml, globals, content, documentId, documentTitle, device, canUndo, canRedo, documents.data, globalsList.data, templates.data, store, commands, navigate])
+  }, [t, open, actions, inserter, registry, context, template, canCustomHtml, globals, appPage, content, documentId, documentTitle, device, canUndo, canRedo, documents.data, globalsList.data, templates.data, store, commands, navigate])
 }

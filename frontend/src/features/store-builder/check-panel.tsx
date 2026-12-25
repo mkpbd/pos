@@ -3,6 +3,7 @@ import { CircleAlertIcon, CircleCheckIcon, LightbulbIcon, Loader2Icon, RefreshCw
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { useDesignT } from './app-design-context'
 import { PanelHeader, SectionTitle } from './panel-header'
 import { countsText, groupBySeverity, type PageCheckFix, type PageCheckIssue, type PageCheckSeverity } from './page-check'
 import { speedScore } from './page-check-speed'
@@ -75,8 +76,10 @@ export function IssueRow({ issue, label, onShow, onFix }: { issue: PageCheckIssu
 const penalty = (issue: PageCheckIssue) => (typeof issue.details?.penalty === 'number' ? issue.details.penalty : 0)
 
 /** The Check page panel (in place of the left panel while it is open). */
-export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
+export function CheckPanel({ check, speed: withSpeed = true, labelOf, onShow, onFix, onClose }: {
   check: PageCheck
+  /** U1: false for an admin page: its speed is not the design's. */
+  speed?: boolean
   /** A node's name ("Heading: Fresh today"); null when it isn't on the page. */
   labelOf: (nodeId: string) => string | null
   onShow: (issue: PageCheckIssue) => void
@@ -89,6 +92,7 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
   const speedIssues = [...speed.issues].sort((a, b) => penalty(b) - penalty(a))
   const headingRef = useRef<HTMLHeadingElement>(null)
   const t = useT()
+  const say = useDesignT()
   useEffect(() => headingRef.current?.focus(), [])
   return (
     <section aria-labelledby="page-check-title" className="flex min-h-0 flex-1 flex-col" data-testid="check-panel">
@@ -111,7 +115,7 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
         <ServerCheckNote server={check.server} onRetry={() => void check.runServer()} />
         {groups.length === 0 ? (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
-            <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> {t('builderChecks.panel.nothing')}
+            <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> {say('builderChecks.panel.nothing')}
           </p>
         ) : (
           groups.map((group) => (
@@ -127,18 +131,20 @@ export function CheckPanel({ check, labelOf, onShow, onFix, onClose }: {
             </div>
           ))
         )}
-        <div className="flex flex-col gap-2 border-t pt-3" data-testid="check-speed">
-          <SectionTitle>{t('builderChecks.panel.speed')}</SectionTitle>
-          <SpeedScore score={speed.score} rating={speed.rating} label={speed.label} />
-          {speedIssues.length > 0 && (
-            <ul className="divide-y" aria-label={t('builderChecks.panel.speed')}>
-              {speedIssues.map((issue) => (
-                <IssueRow key={issue.key} issue={issue} label={issue.node_id ? labelOf(issue.node_id) : null} onShow={onShow} onFix={onFix} />
-              ))}
-            </ul>
-          )}
-        </div>
-        <p className="mt-auto pt-2 text-xs text-muted-foreground">{t('builderChecks.panel.footer')}</p>
+        {withSpeed && (
+          <div className="flex flex-col gap-2 border-t pt-3" data-testid="check-speed">
+            <SectionTitle>{t('builderChecks.panel.speed')}</SectionTitle>
+            <SpeedScore score={speed.score} rating={speed.rating} label={speed.label} />
+            {speedIssues.length > 0 && (
+              <ul className="divide-y" aria-label={t('builderChecks.panel.speed')}>
+                {speedIssues.map((issue) => (
+                  <IssueRow key={issue.key} issue={issue} label={issue.node_id ? labelOf(issue.node_id) : null} onShow={onShow} onFix={onFix} />
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        <p className="mt-auto pt-2 text-xs text-muted-foreground">{say('builderChecks.panel.footer')}</p>
       </div>
     </section>
   )

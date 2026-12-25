@@ -94,7 +94,7 @@ export type InspectorChangeOptions = {
 export type InspectorDocument = {
   id: string
   /** B4: page (default), header, footer or zone, and its key (`cms:<uuid>`, `zone:listing.top`, …). B8b: popup (`popup:<uuid>`). */
-  kind?: 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'product_layout'
+  kind?: 'page' | 'header' | 'footer' | 'theme' | 'zone' | 'popup' | 'product_layout' | 'app'
   key?: string
   title: string
   /** null for the header, footer and zones. */

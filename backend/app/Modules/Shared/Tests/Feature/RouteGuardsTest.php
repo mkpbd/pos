@@ -93,6 +93,9 @@ class RouteGuardsTest extends TestCase
         'Reference data any staff user needs for addresses (divisions, districts, thanas)' => [
             'GET api/v1/geography/divisions', 'GET api/v1/geography/districts', 'GET api/v1/geography/thanas',
         ],
+        "U1: the published look of one of the application's own pages, drawn for every staff user (layout and words, no records)" => [
+            'GET api/v1/app-designs/{page}',
+        ],
         'Imports: each import type needs its own permission (ImportController / StartImport::requireHandler)' => [
             'GET api/v1/imports/types', 'GET api/v1/imports/templates/{type}', 'GET api/v1/imports', 'POST api/v1/imports',
             'GET api/v1/imports/{import}', 'GET api/v1/imports/{import}/errors.csv', 'POST api/v1/imports/{import}/run',

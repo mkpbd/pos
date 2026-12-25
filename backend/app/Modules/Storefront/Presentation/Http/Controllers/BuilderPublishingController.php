@@ -101,7 +101,7 @@ class BuilderPublishingController
      */
     public function renderVersion(Request $request, BuilderDocument $document, BuilderVersion $version, BuilderSnapshots $snapshots, BuilderPreviewLocale $locale): JsonResponse
     {
-        return ApiResponse::success($locale->using($request->query('lang'), fn () => $snapshots->renderVersion($document, $version)))
+        return ApiResponse::success($locale->using($request->query('lang'), fn () => $snapshots->renderVersion($document, $version), $document))
             ->header('Cache-Control', 'no-store, private');
     }
 

@@ -18,7 +18,7 @@ const doc = (id: string) => `${BASE}/documents/${encodeURIComponent(id)}`
 export const collabKeys = {
   comments: (id: string) => ['store-builder', 'documents', id, 'comments'] as const,
   activity: (id: string) => ['store-builder', 'documents', id, 'activity'] as const,
-  mentionable: (q: string) => ['store-builder', 'mentionable', q] as const,
+  mentionable: (q: string, app = false) => ['store-builder', 'mentionable', q, ...(app ? ['app'] : [])] as const,
 }
 
 /** How often the editor says "I'm here" (and comments are fetched again). */
@@ -233,9 +233,9 @@ export async function deleteComment(documentId: string, commentId: string): Prom
   await api.delete(`${doc(documentId)}/comments/${encodeURIComponent(commentId)}`)
 }
 
-/** Staff of the store who can view the store builder, for @mentions (at most 20). */
-export async function fetchMentionable(query: string, signal?: AbortSignal): Promise<Person[]> {
-  const data = (await api.get<unknown>(`${BASE}/mentionable`, { query: { q: query }, signal })).data
+/** Staff of the store who can view the store builder, for @mentions (at most 20); U1 `app`: who can open the designs of admin pages. */
+export async function fetchMentionable(query: string, signal?: AbortSignal, app = false): Promise<Person[]> {
+  const data = (await api.get<unknown>(`${BASE}/mentionable`, { query: { q: query, ...(app ? { for: 'app' } : {}) }, signal })).data
   return (Array.isArray(data) ? data : []).map(person).filter((p): p is Person => p !== null)
 }
 

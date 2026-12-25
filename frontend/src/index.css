@@ -76,9 +76,27 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    /*
+     * U1: the builder's colour roles, for the elements of a page design (heading, notice, tabs …). They
+     * have values only inside `.app-design` (features/app-designs/app-design.css), from the tokens above.
+     */
+    --color-sf-primary: var(--sf-primary);
+    --color-sf-primary-foreground: var(--sf-primary-foreground);
+    --color-sf-accent: var(--sf-accent);
+    --color-sf-accent-foreground: var(--sf-accent-foreground);
+    --color-sf-sale: var(--sf-sale);
+    --color-sf-heading: var(--sf-heading);
+    --color-sf-text: var(--sf-text);
+    --color-sf-surface: var(--sf-surface);
+    --color-sf-border: var(--sf-border);
+    --color-sf-link: var(--sf-link);
+    --radius-sf-button: var(--sf-radius-button);
+    --radius-sf-card: var(--sf-radius-card);
 }
 
-:root {
+/* U1: `data-light-ground`: a block of a page design painted in a light colour of its own; what stands on it keeps the light colours in the dark admin. */
+:root,
+[data-light-ground] {
     --topbar-height: 4.375rem;
     --sidebar-width: 15.25rem;
     --canvas: #f3f3f3;

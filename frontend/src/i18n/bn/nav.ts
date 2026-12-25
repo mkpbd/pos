@@ -39,6 +39,7 @@ export const nav: Translations<typeof en> = {
   'nav.organization': 'প্রতিষ্ঠান',
   'nav.sms': 'SMS',
   'nav.webhooks': 'ওয়েবহুক',
+  'nav.pageDesigns': 'পেজ ডিজাইন',
   'nav.tills': 'টিল',
   'nav.auditLog': 'অডিট লগ',
   'nav.platformOrganizations': 'সব প্রতিষ্ঠান',

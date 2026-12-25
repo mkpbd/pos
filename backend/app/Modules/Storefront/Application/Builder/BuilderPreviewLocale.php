@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Application\Builder;
 
 use App\Modules\Shared\Application\Localization\LocaleContext;
 use App\Modules\Storefront\Application\Queries\StorefrontConfig;
+use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 
 /**
  * Staff requests read in the base language; the builder's admin render (B1) can show a page
@@ -18,13 +19,19 @@ class BuilderPreviewLocale
     ) {}
 
     /**
+     * U1: with a `$document` that designs an application page, the application's languages
+     * (always both) instead of the store's.
+     *
      * @template T
      *
      * @param  callable(): T  $callback
      * @return T
      */
-    public function using(mixed $lang, callable $callback): mixed
+    public function using(mixed $lang, callable $callback, ?BuilderDocument $document = null): mixed
     {
+        if ($document?->isApp() === true) {
+            return $this->locale->runAs(LocaleContext::resolve($lang, true, LocaleContext::BASE), $callback);
+        }
         $settings = $this->config->settings();
         // Same fallbacks as ResolveStorefront.
         $bangla = (bool) ($settings->bangla_enabled ?? true);

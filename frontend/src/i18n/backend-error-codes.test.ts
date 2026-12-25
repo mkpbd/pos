@@ -23,6 +23,8 @@ const CODE = String.raw`'([A-Z][A-Z0-9_]*)'`
 const BUILT_CODES = [
   // ManageHomepageSections / ReplaceMenuItems: strtoupper($type).'_NOT_FOUND'.
   'PRODUCT_NOT_FOUND', 'CATEGORY_NOT_FOUND', 'BRAND_NOT_FOUND', 'BLOG_CATEGORY_NOT_FOUND', 'BLOG_POST_NOT_FOUND',
+  // U1: BuilderDocumentSchema::appPartErrors, thrown by ManageBuilderDocuments on publish.
+  'APP_PART_MISSING', 'APP_PART_HIDDEN', 'APP_PART_CONDITIONAL',
 ]
 
 function phpFiles(dir: string): string[] {

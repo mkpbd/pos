@@ -4,9 +4,10 @@ import { ArrowLeftIcon } from 'lucide-react'
 import { ErrorState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useT } from '@/i18n/use-i18n'
+import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { useCanvasContextQuery, useDocumentQuery, useElementsQuery, type DocumentDetail } from '../api'
+import { APP_CANVAS_CONTEXT, isAppDocument, PAGE_DESIGNS_PATH } from '../app-document'
 import { localizeElements } from '../catalogue'
 import { Editor } from '../editor'
 import { onDemand } from '../on-demand'
@@ -38,7 +39,10 @@ export function StoreBuilderEditorPage() {
 function DocumentEditorRoute({ documentId, quick, onOpenFull }: { documentId: string; quick: boolean; onOpenFull: () => void }) {
   const document = useDocumentQuery(documentId)
   const elements = useElementsQuery()
-  const context = useCanvasContextQuery()
+  // U1: the design of an application page has the admin around it: nothing of the store is loaded for it.
+  const app = document.data !== undefined && isAppDocument(document.data)
+  const context = useCanvasContextQuery(document.data !== undefined && !app)
+  const canvasContext = app ? APP_CANVAS_CONTEXT : context.data
   const t = useT()
   // B9: a document opened again in this session (back from a global section, say) is fetched again,
   // so the editor never starts from an old draft and revision. Data set just before opening (a new
@@ -58,20 +62,20 @@ function DocumentEditorRoute({ documentId, quick, onOpenFull }: { documentId: st
         <ErrorState title={missing ? t('builderChecks.editor.missing') : t('builderChecks.editor.failed')} error={error} onRetry={missing ? undefined : () => {
           void document.refetch()
           void elements.refetch()
-          void context.refetch()
+          if (!app) void context.refetch()
         }} />
         <Button variant="outline" className="mt-4" asChild>
-          <Link to="/storefront/pages">
-            <ArrowLeftIcon /> {t('builderChecks.editor.back')}
+          <Link to={app ? PAGE_DESIGNS_PATH : '/storefront/pages'}>
+            <ArrowLeftIcon /> {t(app ? 'appDesigns.back' : 'builderChecks.editor.back')}
           </Link>
         </Button>
       </div>
     )
   }
 
-  if (!document.data || stale || !elements.data || !context.data) return quick ? <PhoneSkeleton /> : <EditorSkeleton label={t('builderChecks.editor.opening')} />
+  if (!document.data || stale || !elements.data || !canvasContext) return quick ? <PhoneSkeleton /> : <EditorSkeleton label={t('builderChecks.editor.opening')} />
 
-  return <LoadedEditor detail={document.data} registry={localizeElements(elements.data)} canvasContext={context.data} quick={quick} onOpenFull={onOpenFull} />
+  return <LoadedEditor detail={document.data} registry={localizeElements(elements.data)} canvasContext={canvasContext} quick={quick && !app} onOpenFull={onOpenFull} />
 }
 
 /** B23b: the editor's shape while it opens — the toolbar, the rail and the three panels. */
@@ -140,8 +144,9 @@ type LoadedProps = {
 }
 
 function LoadedEditor({ detail, registry, canvasContext, quick, onOpenFull }: LoadedProps) {
-  // B24a: a Bangla-first store opens editing Bangla.
-  const [store] = useState(() => createEditorStore(detail, undefined, startEditLocale(canvasContext)))
+  const { locale } = useI18n()
+  // B24a: a Bangla-first store opens editing Bangla; U1: an admin page in the language its reader has.
+  const [store] = useState(() => createEditorStore(detail, undefined, isAppDocument(detail) ? (locale === 'bn' ? 'bn' : 'en') : startEditLocale(canvasContext)))
   const title = store.getState().document.title
   const t = useT()
   useEffect(() => {

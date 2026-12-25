@@ -52,6 +52,9 @@ import { cancelSchedule, withdrawReview, type VersionEntry } from './publishing-
 import { formatStoreTime } from './publishing/schedule-time'
 import { ReviewChip, ScheduleChip } from './publishing/status-chips'
 import { canvasSurroundings } from './publishing/surroundings'
+import { AppDesignContext } from './app-design-context'
+import { appPartName, partTiles } from './app-parts-edit'
+import { adminPageUrl, appPageOf, canvasUrlOf, isAppDocument } from './app-document'
 import { ProductPreviewPicker, type PreviewChoice } from './product-preview'
 import { entryTitle } from './publishing/version-names'
 import type { CompareSupport } from './publishing/versions-panel'
@@ -244,10 +247,12 @@ type EditorProps = {
 export function Editor({ registry, canvasContext, autosaveOverrides }: EditorProps) {
   const store = useEditorStoreApi()
   const can = useCan()
-  const canPublish = can('storefront.publish')
+  // U1: the design of an application page has its own permissions, and no approvals or code.
+  const app = useEditor((s) => isAppDocument(s.document))
+  const canPublish = can(app ? 'app_design.publish' : 'storefront.publish')
   // B11: people who may edit but not publish send the draft for approval.
-  const canSubmit = can('storefront.manage') && !canPublish
-  const canCustomHtml = can('storefront.custom_html')
+  const canSubmit = !app && can('storefront.manage') && !canPublish
+  const canCustomHtml = !app && can('storefront.custom_html')
   const queryClient = useQueryClient()
   const canvas = useRef<CanvasHandle | null>(null)
   const [deleteIds, setDeleteIds] = useState<string[]>([])
@@ -309,7 +314,8 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
       canCustomHtml,
       context,
       template: documentTemplate({ kind: documentKind, key: documentKey }),
-      requestSaveTemplate: setSaveTemplateId,
+      requestSaveTemplate: isAppDocument({ kind: documentKind }) ? undefined : setSaveTemplateId,
+      appPage: appPageOf({ kind: documentKind, key: documentKey }),
       org,
       single,
       noun: kindInfo({ kind: documentKind, key: documentKey }).noun,
@@ -324,6 +330,7 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
   const phoneStacks = phoneStacksIn(elementContext({ kind: documentKind, key: documentKey, context: globalContext }))
 
   return (
+    <AppDesignContext value={isAppDocument({ kind: documentKind })}>
     <EditorUiContext value={ui}>
       {/* Its own provider: the editor renders outside the admin shell. */}
       <TooltipProvider delayDuration={300}>
@@ -347,6 +354,7 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
         </Later>
       </TooltipProvider>
     </EditorUiContext>
+    </AppDesignContext>
   )
 }
 
@@ -358,6 +366,8 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
   const id = ids.length === 1 ? ids[0]! : null
   const info = findNode(content, id)
   const label = info ? nodeLabel(info.node, registry) : ''
+  // U1: a part of an admin page, by its name; it can be put back.
+  const part = info ? appPartName(info.node) : null
   // B12: several items, one confirmation, one undo step.
   const many = ids.length > 1 ? selectedNodes(content, ids).filter((n) => n.kind !== 'column') : []
   if (ids.length > 1) {
@@ -380,7 +390,7 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
     <ConfirmDialog
       open={id !== null && info !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={globalRefOf(info?.node) ? t('builderEditor.delete.globalTitle') : t('builderEditor.delete.oneTitle', { label: label.toLowerCase() })}
+      title={globalRefOf(info?.node) ? t('builderEditor.delete.globalTitle') : part !== null ? t('appDesigns.delete.title', { part }) : t('builderEditor.delete.oneTitle', { label: label.toLowerCase() })}
       description={
         globalRefOf(info?.node)
           ? t('builderEditor.delete.globalBody')
@@ -388,7 +398,7 @@ function DeleteConfirm({ ids, onClose }: { ids: string[]; onClose: () => void })
             ? t('builderEditor.delete.sectionBody')
             : info?.kind === 'column'
               ? t('builderEditor.delete.columnBody')
-              : t('builderEditor.delete.elementBody')
+              : t(part !== null ? 'appDesigns.delete.body' : 'builderEditor.delete.elementBody')
       }
       confirmLabel={globalRefOf(info?.node) ? t('builderEditor.delete.remove') : t('builderEditor.delete.delete')}
       onConfirm={() => {
@@ -463,7 +473,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const select = useEditor((s) => s.select)
   const setHover = useEditor((s) => s.setHover)
   const editLocale = useEditor((s) => s.editLocale)
-  const { canvas, globals, single = false } = useEditorUi()
+  const { canvas, globals, single = false, appPage = null } = useEditorUi()
   const bangla = canvasContext.locales.includes('bn')
   // B10: Bangla on the canvas only while the store has it.
   const canvasLocale = bangla ? editLocale : EDITOR_LOCALE
@@ -493,6 +503,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const layoutSlug = layoutProduct?.slug ?? null
   // B8b: a popup is drawn in its layout over a dimmed sample page.
   const isPopup = documentInfo.kind === 'popup'
+  // U1: the design of an application (admin) page: its canvas is that page, and nothing of the store is around it.
+  const app = isAppDocument(documentInfo)
   const popupSettings = useMemo(() => (isPopup ? readPopupSettings(content.popup) : undefined), [isPopup, content.popup])
   const [activePending, setActivePending] = useState(false)
 
@@ -508,7 +520,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [focusMode, setFocusMode] = useState(false)
   // B9: the Global tab where global sections fit (not in popups or in a global itself); no templates inside a global.
   const showGlobalTab = !single && globalContextFor(context) !== null
-  const showTemplatesTab = !single
+  const showTemplatesTab = !single && !app
   const templates = useTemplateInserter()
   const [historyOpen, setHistoryOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
@@ -554,7 +566,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   /* ---------------------------------------------------------------- B16 presence & comments - */
   const currentUser = useCurrentUserQuery().data
   const meId = currentUser?.user.id ?? null
-  const canManage = useCan()('storefront.manage')
+  const canManage = useCan()(app ? 'app_design.manage' : 'storefront.manage')
   const presenceUi = usePresence({ store, autosave, org: currentUser?.organization?.id ?? '', canManage, canPublish })
   const readOnly = useEditor((s) => s.readOnly)
   const presence = presenceUi.presence
@@ -565,7 +577,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /* ---------------------------------------------------------------- B21 easy building ------- */
   // Easy mode (fewer controls), the guided tour and the one-line tips — remembered per person.
-  const ease = useEase({ userId: meId, editLocale, bangla })
+  const ease = useEase({ userId: meId, editLocale, bangla, tour: !app })
   const easy = ease.easy
   const setEasy = ease.setEasy
   const startTour = ease.startTour
@@ -575,7 +587,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const [phoneStart, setPhoneStart] = useState<boolean | null>(null)
   if (phoneStart === null && meId !== null) {
     // Laptop screens draw the desktop frame at about half size.
-    const phone = easy && isNarrowScreen()
+    const phone = easy && !app && isNarrowScreen()
     setPhoneStart(phone)
     if (phone && showTemplatesTab && tab === 'add') setTab('templates')
   }
@@ -586,7 +598,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }, [phoneStart, store])
 
   /* ---------------------------------------------------------------- site styles (B3) ------- */
-  const siteStyles = useSiteStyles()
+  const siteStyles = useSiteStyles(undefined, !app)
   const themeSettings = siteStyles.settings
   // G7: publish, publish later and send for approval (shared with the phone editor).
   const flow = usePublishFlow({ store, autosave, siteStyles, canPublish, noun: info.noun, timeZone })
@@ -711,7 +723,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const replaceNode = replaceId ? findNode(content, replaceId)?.node : undefined
   const replaceKind = replaceNode?.type !== 'image' ? 'background' : typeof replaceNode.props?.media_id === 'string' && replaceNode.props.media_id !== '' ? 'image' : 'choose'
   const [linkRequest, setLinkRequest] = useState<{ url: string | null } | null>(null)
-  const fontsQuery = useStoreFonts()
+  const fontsQuery = useStoreFonts(!app)
   const fonts = fontsQuery.data?.fonts
 
   /** A node of a drawn global section is edited in the global's own document. */
@@ -934,7 +946,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   // B24b: the countdowns' data (ended promotions), the store's Bangla and whether AI may translate the page.
   const aiOn = useAiSwitch()
   const checkBangla = bangla ? (canvasContext.bootstrap.store.default_locale === 'bn' ? 'main' : 'extra') : undefined
-  const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media, touch: smallTargets, data: preview.data, bangla: checkBangla, ai: aiOn && canManage })
+  const check = usePageCheck({ content: expanded.content, draft: content, documentId: documentInfo.id, document: { kind: documentInfo.kind, key: documentInfo.key }, theme: checkTheme, media: preview.media, touch: app ? null : smallTargets, data: preview.data, bangla: checkBangla, ai: aiOn && canManage && !app })
   const runServerCheck = check.runServer
   const [translateOpen, setTranslateOpen] = useState(false)
   const openCheck = useCallback(() => {
@@ -962,7 +974,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if (fix.kind === 'site-styles') return setStylesOpen(true)
       if (fix.kind === 'translate-page') return setTranslateOpen(true)
       // B14: a store page's missing main part, added as from the Add panel.
-      if (fix.kind === 'insert') return void commands.insert(fix.type)
+      if (fix.kind === 'insert') return void commands.insert(fix.type, undefined, undefined, fix.part)
       if (fix.kind === 'apply') {
         if (insideGlobal(fix.node_id)) return void toast.info(globalNote())
         if (state.apply((c) => applyPageCheckFix(c, fix), { select: fix.node_id })) {
@@ -1342,6 +1354,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /** B11: what compare needs (the draft as drawn now, the theme, element names). */
   const compareSupport: CompareSupport = {
+    src: canvasUrlOf(documentInfo),
     bootstrap: canvasContext.bootstrap,
     surroundings,
     emptyText: t('builderEditor.compare.empty', { noun: info.noun }),
@@ -1470,7 +1483,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     if (!item || !dropped) return
     // CB4: an own input among a checkout part's fields, the same on every device.
     if (dropped.kind === 'checkout-box') {
-      if (item.kind === 'new') void commands.insert(item.type, dropped, item.fieldKind).then((ok) => ok && hideAfterInsert())
+      if (item.kind === 'new') void commands.insert(item.type, dropped, item.fieldKind, item.part).then((ok) => ok && hideAfterInsert())
       else {
         commands.move(item.id, dropped)
         commands.reveal(item.id)
@@ -1490,14 +1503,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if (single) return
       // Templates are whole sections: they only go between sections.
       if (target.kind === 'new-section') void templateInserter.insert({ id: item.id, name: item.name }, target.index)
-    } else if (item.kind === 'new') void commands.insert(item.type, target, item.fieldKind).then((ok) => ok && hideAfterInsert())
+    } else if (item.kind === 'new') void commands.insert(item.type, target, item.fieldKind, item.part).then((ok) => ok && hideAfterInsert())
     else {
       commands.move(item.id, target, layers)
       commands.reveal(item.id)
     }
   }
 
-  const draggedLabel = dragged ? (dragged.kind === 'template' ? dragged.name : dragged.kind === 'new' ? (CHECKOUT_FIELD_KINDS.find((field) => field.kind === dragged.fieldKind)?.label ?? registry.types.find((t) => t.type === dragged.type)?.label ?? dragged.type) : (() => {
+  const draggedLabel = dragged ? (dragged.kind === 'template' ? dragged.name : dragged.kind === 'new' ? (partTiles(content, dragged.part ? appPage : null).find((part) => part.id === dragged.part)?.label ?? CHECKOUT_FIELD_KINDS.find((field) => field.kind === dragged.fieldKind)?.label ?? registry.types.find((t) => t.type === dragged.type)?.label ?? dragged.type) : (() => {
     const info = findNode(content, dragged.id)
     return info ? nodeLabel(info.node, registry) : ''
   })()) : ''
@@ -1543,21 +1556,21 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       preview: documentInfo.preview_url ? () => void openPreviewRef.current() : null,
       check: openCheck,
       history: () => setHistoryOpen(true),
-      styles: () => setStylesOpen(true),
+      styles: app ? null : () => setStylesOpen(true),
       shortcuts: () => setShortcutsOpen(true),
-      motion: openMotionThemes,
-      tour: startTour,
+      motion: app ? null : openMotionThemes,
+      tour: app ? null : startTour,
       easy: { on: easy, set: setEasy },
       resetTips,
     }),
-    [canPublish, canSubmit, runServerCheck, showPublish, showSubmit, store, documentInfo.preview_url, openCheck, readOnly, openMotionThemes, startTour, easy, setEasy, resetTips],
+    [canPublish, canSubmit, runServerCheck, showPublish, showSubmit, store, documentInfo.preview_url, openCheck, readOnly, openMotionThemes, startTour, easy, setEasy, resetTips, app],
   )
   const insightsShown = insights.open && !checkOpen
   const abShown = abAvailable && ab.open && !checkOpen && !insightsShown
   const commentsShown = comments.open && !checkOpen && !insightsShown && !abShown
-  const baseCommandItems = useCommandItems(commandOpen, commandActions, single ? null : templates)
+  const baseCommandItems = useCommandItems(commandOpen, commandActions, showTemplatesTab ? templates : null)
   // B21 "What next?": the canvas strip under the last section and Ctrl+K "Suggested next" (pages only).
-  const next = useNextSections(single ? null : templates, !readOnly)
+  const next = useNextSections(showTemplatesTab ? templates : null, !readOnly)
   const nextCommands = next.commandItems
   const commandItems = useMemo(() => (commandOpen && nextCommands.length > 0 ? [...nextCommands, ...baseCommandItems] : baseCommandItems), [commandOpen, nextCommands, baseCommandItems])
   const nextStrip = useCallback(
@@ -1729,7 +1742,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       railTabs.layers,
       ...(showTemplatesTab ? [railTabs.templates] : []),
       ...(showGlobalTab ? [railTabs.global] : []),
-      { id: 'styles', label: t('builderEditor.rail.styles'), icon: PaletteIcon, testId: 'styles-button', tour: 'styles', dialog: true },
+      ...(app ? [] : [{ id: 'styles' as const, label: t('builderEditor.rail.styles'), icon: PaletteIcon, testId: 'styles-button', tour: 'styles' as const, dialog: true }]),
     ],
     [
       {
@@ -1802,9 +1815,9 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   return (
     <OpenNodeMenuContext value={readOnly ? null : openNodeMenu}>
     <TemplateSampleContext value={templateSample}>
-    <MotionUiContext value={motionUi}>
+    <MotionUiContext value={app ? null : motionUi}>
     <EaseContext value={ease.ui}>
-    <LayoutUiContext value={layoutUi}>
+    <LayoutUiContext value={app ? null : layoutUi}>
     <DndContext sensors={readOnly ? NO_SENSORS : sensors} collisionDetection={collision} onDragStart={onDragStart} onDragMove={onDragMove} onDragOver={(e) => onDragMove(e as unknown as DragMoveEvent)} onDragEnd={onDragEnd} onDragCancel={resetDrag} autoScroll={{ layoutShiftCompensation: false }}>
       <div className="fixed inset-0 z-40 flex flex-col bg-background text-foreground" data-testid="store-builder-editor">
         <Toolbar
@@ -1849,14 +1862,14 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           bangla={bangla}
           onCommandBox={() => setCommandOpen(true)}
           onShortcuts={() => setShortcutsOpen(true)}
-          previewAs={!easy || previewContext !== null}
-          ease={{ easy, onEasy: setEasy, onTour: startTour, onResetTips: resetTips }}
+          previewAs={!app && (!easy || previewContext !== null)}
+          ease={{ easy, onEasy: setEasy, onTour: app ? undefined : startTour, onResetTips: resetTips }}
           sample={showSample}
           readOnly={readOnly}
           people={people}
-          onDownload={canManage && documentInfo.kind !== 'theme' ? () => void downloadCopy() : undefined}
-          onMotionThemes={openMotionThemes}
-          onPlayPage={playPage}
+          onDownload={canManage && !app && documentInfo.kind !== 'theme' ? () => void downloadCopy() : undefined}
+          onMotionThemes={app ? undefined : openMotionThemes}
+          onPlayPage={app ? undefined : playPage}
         />
         <PresenceBanner ui={presenceUi} />
         <div className="flex min-h-0 flex-1">
@@ -1866,6 +1879,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             {checkOpen && (
               <CheckPanel
                 check={check}
+                speed={!app}
                 labelOf={(id) => {
                   const info = findNode(expanded.content, id)
                   return info ? nodeName(info.node, registry, globals) : null
@@ -1981,6 +1995,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               />
             )}
             <CanvasFrame
+              src={canvasUrlOf(documentInfo)}
               surroundings={surroundings}
               chrome={chrome}
               onOpenPart={openPart}
@@ -2045,7 +2060,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               pageSample={templateSample.sample}
               pins={pinLayer}
               onCommentAt={comments.mode && commentsShown ? dropComment : null}
-              nextStrip={readOnly || single || isPopup ? null : nextStrip}
+              nextStrip={readOnly || single || isPopup || app ? null : nextStrip}
               onSmallTargets={setSmallTargets}
             />
             <Later when={timelineId !== null}>
@@ -2054,7 +2069,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             <Later when={layoutSectionId !== null}>
               <LayoutVariantsPanel sectionId={layoutSectionId} onClose={closeLayouts} />
             </Later>
-            <CanvasTips />
+            {!app && <CanvasTips />}
           </main>
           <InspectorDock folded={inspectorFolded} overlay={selection !== null || selectedIds.length > 0} hidden={focusMode} onFold={foldInspector}>
             {/* B9: a global section reference has its own panel; so does a global's document with nothing selected. */}
@@ -2274,7 +2289,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           open={historyOpen}
           onOpenChange={setHistoryOpen}
           liveVersionId={documentInfo.published?.version_id ?? null}
-          liveUrl={canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null}
+          liveUrl={adminPageUrl(documentInfo) ?? (canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null)}
           canRestore={!readOnly}
           canManage={!readOnly}
           activity

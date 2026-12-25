@@ -13,8 +13,8 @@ import { ancestors, canDropInto, findNode, type DropTarget } from './tree'
  * only ever dropped between sections. Coordinates are canvas-viewport CSS pixels.
  */
 
-/** B5: a template from the Templates tab drops like a section (between sections only). CB4 `fieldKind`: what a new own checkout input asks for. */
-export type Dragged = { kind: 'new'; type: string; fieldKind?: CheckoutFieldKind } | { kind: 'node'; id: string; type: string } | { kind: 'template'; id: string; type: 'section'; name: string }
+/** B5: a template from the Templates tab drops like a section (between sections only). CB4 `fieldKind`: what a new own checkout input asks for. U1 `part`: which part of the application page. */
+export type Dragged = { kind: 'new'; type: string; fieldKind?: CheckoutFieldKind; part?: string } | { kind: 'node'; id: string; type: string } | { kind: 'template'; id: string; type: 'section'; name: string }
 
 /** `line`: a horizontal line (before / after an element); `vline`: a vertical one (beside a column); `box`: into an empty column. */
 export type DropIndicator = { kind: 'line' | 'vline' | 'box'; rect: Rect }

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { translate } from '@/i18n/use-i18n'
 import type { Device } from '@/storefront/builder/types'
 import { DEVICE_WIDTHS } from './canvas-config'
+import { designKey } from './app-design-context'
 
 /*
  * B22c: the Mobile / Tablet preview inside a device. The three editing devices stay the
@@ -94,9 +95,9 @@ export function previewWidth(device: Device, p: PreviewPrefs): number {
   return DEVICE_WIDTHS.desktop
 }
 
-/** A width outside the device's breakpoint draws another design on the store: say so (null: none). */
-export function designNote(device: Device, width: number): string | null {
-  if (device === 'mobile' && width > PHONE_MAX) return translate('builderEditor.size.noteTablet', { width: String(width) })
-  if (device === 'tablet' && width > TABLET_MAX) return translate('builderEditor.size.noteComputer', { width: String(width) })
+/** A width outside the device's breakpoint draws another design: say so, in the words of a store or of an admin page (null: none). */
+export function designNote(device: Device, width: number, app = false): string | null {
+  if (device === 'mobile' && width > PHONE_MAX) return translate(designKey('builderEditor.size.noteTablet', app), { width: String(width) })
+  if (device === 'tablet' && width > TABLET_MAX) return translate(designKey('builderEditor.size.noteComputer', app), { width: String(width) })
   return null
 }

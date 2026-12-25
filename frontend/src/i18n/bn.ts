@@ -72,6 +72,7 @@ import { builderPanels } from './bn/builder-panels'
 import { builderChecks } from './bn/builder-checks'
 import { builderCatalogue } from './bn/builder-catalogue'
 import { builderForms } from './bn/builder-forms'
+import { appDesigns } from './bn/app-designs'
 
 /** The Bangla admin dictionary: every English key (type-checked per namespace and here). */
 export const bn: Translations<typeof en> = {
@@ -147,4 +148,5 @@ export const bn: Translations<typeof en> = {
   ...builderChecks,
   ...builderCatalogue,
   ...builderForms,
+  ...appDesigns,
 }

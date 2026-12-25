@@ -1,5 +1,6 @@
 import { EyeOffIcon } from 'lucide-react'
 import { useT } from '@/i18n/use-i18n'
+import { useDesignT } from './app-design-context'
 import type { Rect } from '@/storefront/builder/canvas/protocol'
 import type { Device } from '@/storefront/builder/types'
 
@@ -37,7 +38,7 @@ export function isHiddenOn(node: { visibility?: Partial<Record<Device, unknown>>
 
 /** The canvas tags, in the editor's overlay (canvas pixels × scale). `below`: nodes with a "Who sees this" badge in that corner. */
 export function DeviceHiddenBadges({ ids, device, rects, scale, hide, below }: { ids: readonly string[]; device: Device; rects: Record<string, Rect>; scale: number; hide?: string | null; below?: ReadonlySet<string> }) {
-  const t = useT()
+  const t = useDesignT()
   const label = t(LABEL_KEYS[device])
   return (
     <>

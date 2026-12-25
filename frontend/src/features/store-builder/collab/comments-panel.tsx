@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate, useT } from '@/i18n/use-i18n'
+import { useDesignT } from '../app-design-context'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import { formatStoreTime } from '../publishing/schedule-time'
@@ -326,7 +327,7 @@ function Thread({ thread, number, active, documentId, label, timeZone, onActivat
 
 export function CommentsPanel({ ui, documentId, labelOf, onShowNode, selection, timeZone, flush, onClose }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const t = useT()
+  const t = useDesignT()
   const [deleting, setDeleting] = useState<BuilderComment | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   // The heading gets the focus when the panel opens (not when it opens on a thread or a new comment).

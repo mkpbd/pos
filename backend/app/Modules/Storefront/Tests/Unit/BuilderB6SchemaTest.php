@@ -158,6 +158,10 @@ class BuilderB6SchemaTest extends TestCase
                 'notice' => ['page', 'cms', 'zone', 'popup', 'template', 'product'],
                 default => ['page', 'cms', 'zone', 'template', 'product'],
             };
+            // U1: these also in the designs of application pages.
+            if (in_array($type, ['accordion', 'tabs', 'icon_box', 'icon_list', 'notice'], true)) {
+                $expected[] = 'app';
+            }
             $this->assertEqualsCanonicalizing($expected, ElementRegistry::allowedIn($type), $type);
             $this->assertSame(in_array($type, ['category_card', 'product_spotlight', 'shop_the_look'], true), $byType[$type]['has_data'], $type);
         }

@@ -42,6 +42,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Device } from '@/storefront/builder/types'
+import { adminPageUrl, isAppDocument, PAGE_DESIGNS_PATH } from './app-document'
 import { problemCount } from './autosave'
 import { DEVICE_WIDTHS } from './canvas-config'
 import { PHONE_WIDTHS, previewWidth, setPreviewPrefs, TABLET_WIDTHS, turnedWidth, usePreviewPrefs } from './preview-size'
@@ -241,7 +242,7 @@ type ToolbarProps = {
   /** B18 (editor A): "▶ Play page" plays every entrance on the canvas, top to bottom; absent = no Preview motion / Play page. */
   onPlayPage?: () => void
   /** B21: ⋯ "Easy mode — fewer controls", "Take the tour" and "Reset tips"; absent = not offered. */
-  ease?: { easy: boolean; onEasy: (on: boolean) => void; onTour: () => void; onResetTips: () => void }
+  ease?: { easy: boolean; onEasy: (on: boolean) => void; onTour?: () => void; onResetTips: () => void }
 }
 
 /**
@@ -306,13 +307,13 @@ function LocaleToggle() {
 }
 
 /** B23b: one "View" menu for how the canvas is shown — Preview as, the sample and Motion (B24a: Edit in is a toolbar chip). */
-function ViewMenu({ bangla, previewAs, sample, onMotionThemes, onPlayPage }: { bangla: boolean; previewAs: boolean; sample: boolean; onMotionThemes?: () => void; onPlayPage?: () => void }) {
+function ViewMenu({ bangla, previewAs, sample, always, onMotionThemes, onPlayPage }: { bangla: boolean; previewAs: boolean; sample: boolean; /** U1: an admin page has the dark preview only. */ always: boolean; onMotionThemes?: () => void; onPlayPage?: () => void }) {
   const t = useT()
   const shopper = useEditor((s) => s.previewAs) !== null
   const motionOn = useEditor((s) => s.previewMotion)
   const motion = Boolean(onMotionThemes || onPlayPage)
   const darkOn = usePreviewPrefs().dark === true
-  if (!previewAs && !sample && !motion) return null
+  if (!previewAs && !sample && !motion && !always) return null
   // The canvas differs from the live page while a shopper preview, moving parts or the dark preview are on.
   const on = (previewAs && shopper) || motionOn || darkOn
   return (
@@ -337,7 +338,7 @@ function ViewMenu({ bangla, previewAs, sample, onMotionThemes, onPlayPage }: { b
         {motion && <MotionControls onThemes={onMotionThemes} onPlayPage={onPlayPage} />}
         {/* D1: the store's dark colours on the canvas (remembered in this browser; not saved). */}
         <label className="flex h-8 items-center justify-between gap-2 text-sm">
-          {t('storeTheme.darkMode.previewCanvas')}
+          {t(always ? 'appDesigns.dark' : 'storeTheme.darkMode.previewCanvas')}
           <Switch checked={darkOn} onCheckedChange={(dark) => setPreviewPrefs({ dark })} data-testid="preview-dark-toggle" />
         </label>
       </PopoverContent>
@@ -434,14 +435,19 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
   const undo = useEditor((s) => s.undo)
   const redo = useEditor((s) => s.redo)
   const isPopup = document.kind === 'popup'
+  // U1: an application page's design: back to the list of admin pages, and the page itself instead of a store preview.
+  const livePage = adminPageUrl(document)
+  const app = isAppDocument(document)
+  const path = document.path ?? livePage
+  const publishHint = t(app ? 'appDesigns.publishHint' : 'builderEditor.publish.hint')
   const previewPrefs = usePreviewPrefs()
 
   return (
     <header aria-label={t('builderEditor.toolbar.label')} className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-2">
       <div className="flex min-w-0 flex-1 basis-0 items-center gap-1">
-        <Hint label={t('builderEditor.back.hint')}>
+        <Hint label={t(app ? 'appDesigns.back' : 'builderEditor.back.hint')}>
           <Button variant="ghost" size="icon" asChild>
-            <Link to="/storefront/pages" aria-label={t('builderEditor.back.label')}>
+            <Link to={app ? PAGE_DESIGNS_PATH : '/storefront/pages'} aria-label={t(app ? 'appDesigns.back' : 'builderEditor.back.label')}>
               <ArrowLeftIcon />
             </Link>
           </Button>
@@ -450,7 +456,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
           <TitleField title={document.title} canEdit={!readOnly} onRename={onRename} />
           <div className="flex min-w-0 items-center gap-1.5">
             <SaveStatus onShowProblem={onShowProblem} />
-            {document.path && <span className="hidden truncate text-xs text-muted-foreground min-[1600px]:inline">· {document.path}</span>}
+            {path && <span className="hidden truncate text-xs text-muted-foreground min-[1600px]:inline">· {path}</span>}
           </div>
         </div>
       </div>
@@ -468,7 +474,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
         {device !== 'desktop' && <PreviewSizeMenu device={device} />}
         <ZoomReadout />
         {bangla && <LocaleToggle />}
-        <ViewMenu bangla={bangla} previewAs={previewAs} sample={sample} onMotionThemes={onMotionThemes} onPlayPage={onPlayPage} />
+        <ViewMenu bangla={bangla} previewAs={previewAs} sample={sample} always={app} onMotionThemes={onMotionThemes} onPlayPage={onPlayPage} />
       </div>
 
       <div className="flex flex-1 basis-0 items-center justify-end gap-1">
@@ -491,11 +497,23 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
           </Button>
         </Hint>
         {status}
-        <Hint label={document.preview_url ? (isPopup ? t('builderEditor.preview.popupHint') : t('builderEditor.cmd.previewHint')) : t('builderEditor.preview.noAddress')}>
-          <ReasonButton type="button" variant="outline" reason={document.preview_url ? null : t('builderEditor.preview.noAddress')} onClick={onPreview} aria-label={isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.preview.draft')}>
-            <ExternalLinkIcon /> <span className="max-[1439px]:sr-only">{isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.cmd.preview')}</span>
-          </ReasonButton>
-        </Hint>
+        {app ? (
+          livePage && (
+            <Hint label={t('appDesigns.openHint')}>
+              <Button variant="outline" asChild>
+                <a href={livePage} target="_blank" rel="noopener">
+                  <ExternalLinkIcon /> <span className="max-[1439px]:sr-only">{t('appDesigns.open')}</span>
+                </a>
+              </Button>
+            </Hint>
+          )
+        ) : (
+          <Hint label={document.preview_url ? (isPopup ? t('builderEditor.preview.popupHint') : t('builderEditor.cmd.previewHint')) : t('builderEditor.preview.noAddress')}>
+            <ReasonButton type="button" variant="outline" reason={document.preview_url ? null : t('builderEditor.preview.noAddress')} onClick={onPreview} aria-label={isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.preview.draft')}>
+              <ExternalLinkIcon /> <span className="max-[1439px]:sr-only">{isPopup ? t('builderEditor.preview.onStore') : t('builderEditor.cmd.preview')}</span>
+            </ReasonButton>
+          </Hint>
+        )}
         {PHONE_PREVIEW_KINDS.has(document.kind) && <PhonePreviewButton documentId={document.id} enabled={!!document.preview_url} />}
         {!canPublish && canSubmit ? (
           <Hint label={readOnly ? t('builderEditor.readOnly') : t('builderEditor.cmd.submitHint')}>
@@ -504,7 +522,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
             </Button>
           </Hint>
         ) : (
-          <Hint label={readOnly ? t('builderEditor.readOnly') : canPublish ? t('builderEditor.publish.hint') : t('builderEditor.publish.noPermission')}>
+          <Hint label={readOnly ? t('builderEditor.readOnly') : canPublish ? publishHint : t('builderEditor.publish.noPermission')}>
             <ReasonButton type="button" reason={readOnly ? t('builderEditor.readOnly') : canPublish ? null : t('builderEditor.publish.noPermission')} onClick={onPublish} data-tour="publish">
               <RocketIcon /> {t('builderEditor.cmd.publish')}
             </ReasonButton>
@@ -536,9 +554,11 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
                 <DropdownMenuCheckboxItem checked={ease.easy} onCheckedChange={(checked) => ease.onEasy(checked === true)} data-testid="easy-mode-toggle">
                   <WandSparklesIcon /> {t('builderEditor.easyMode')}
                 </DropdownMenuCheckboxItem>
-                <DropdownMenuItem onSelect={ease.onTour} data-testid="take-tour">
-                  <CompassIcon /> {t('builderEditor.cmd.tour')}
-                </DropdownMenuItem>
+                {ease.onTour && (
+                  <DropdownMenuItem onSelect={ease.onTour} data-testid="take-tour">
+                    <CompassIcon /> {t('builderEditor.cmd.tour')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={ease.onResetTips} data-testid="reset-tips">
                   <LightbulbIcon /> {t('builderEditor.cmd.resetTips')}
                 </DropdownMenuItem>

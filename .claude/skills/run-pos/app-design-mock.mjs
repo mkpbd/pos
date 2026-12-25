@@ -1,0 +1,126 @@
+// Mocked backend for the page builder on the admin's own pages (U1; pilot: Customers). The person
+// signed in may design and publish admin pages and has no right to the online store, so any call
+// the server would refuse them is answered 403 and logged in `backend.refused`.
+// The starting design is built from the server's own list of pages (app-pages.json) the way
+// AppPages::starter does; `app-elements.json` is ElementRegistry::metadata() for the context `app`.
+import { readFileSync } from 'node:fs'
+
+const PAGES = JSON.parse(readFileSync(new URL('../../../backend/app/Modules/Storefront/Domain/Builder/app-pages.json', import.meta.url), 'utf8'))
+const ELEMENTS = JSON.parse(readFileSync(new URL('./app-elements.json', import.meta.url), 'utf8'))
+
+export const APP_DOC_ID = '01a1c9d9-0000-7000-8000-0000000000d1'
+const PAGE = 'customers.list'
+
+const envelope = (data, meta = {}) => ({ success: true, data, meta: { request_id: 'run', ...meta } })
+const refusal = (status, code, message) => ({ status, json: { success: false, error: { code, message, details: {} }, meta: { request_id: 'run' } } })
+const VIS = { desktop: true, tablet: true, mobile: true }
+
+const GROUPS = [
+  { id: 'g-1', name: 'Traders', description: 'Buys in bulk', discount_percent: '5.00', price_level: 'wholesale', customers_count: 4 },
+  { id: 'g-2', name: 'Members', description: null, discount_percent: '0.00', price_level: 'retail', customers_count: 8 },
+]
+const NAMES = ['Rina Akter', 'Kamrul Islam', 'Shirin Sultana', 'Abdul Karim', 'Nusrat Jahan', 'Tanvir Ahmed', 'Farzana Yasmin', 'Rafiq Uddin', 'Sadia Rahman', 'Jashim Mia', 'Mitu Das', 'Habib Khan']
+const CUSTOMERS = NAMES.map((name, i) => ({ id: `c-${i + 1}`, code: `CUS-${String(i + 1).padStart(5, '0')}`, name, phone: i % 4 === 3 ? null : `0171100${String(1000 + i)}`, email: null, group: i % 3 === 2 ? null : { id: GROUPS[i % 2].id, name: GROUPS[i % 2].name, discount_percent: GROUPS[i % 2].discount_percent }, credit_limit: i % 2 ? '0.00' : '5000.00', opening_balance: '0.00', is_active: true, archived_at: null }))
+
+function starter() {
+  const elements = Object.entries(PAGES[PAGE].parts).map(([id, part]) => ({
+    id: `p-${id}`, type: 'app_part',
+    props: { part: `${PAGE}:${id}`, fields: part.fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) },
+    style: part.gap > 0 ? { base: { spacing: { margin: { bottom: `${part.gap}px` } } } } : {}, visibility: VIS, hidden: false, schedule: null, translations: {},
+  }))
+  return { schema_version: 1, sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, style: {}, visibility: VIS, hidden: false, schedule: null, translations: {}, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements }] }] }
+}
+
+// The render payload in one language: translated words put in place, hidden nodes left out.
+function render(content, lang) {
+  const put = (props, key, value) => {
+    const path = key.split('.')
+    const last = path.pop()
+    const at = path.reduce((o, k) => (Array.isArray(o) ? o.find((x) => x.id === k) : o?.[k]), props)
+    if (at && value) at[last] = value
+  }
+  const node = ({ translations, ...rest }) => {
+    const out = structuredClone(rest)
+    for (const [key, value] of Object.entries(translations?.[lang] ?? {})) if (out.props) put(out.props, key, value)
+    if (out.columns) out.columns = out.columns.map((c) => ({ ...c, elements: c.elements.filter((e) => !e.hidden).map(node) }))
+    return out
+  }
+  return { document: { id: APP_DOC_ID, key: `app:${PAGE}`, title: 'Customers', version: 1, source: 'published' }, sections: content.sections.filter((s) => !s.hidden).map(node), device_order: null, media: {}, data: {} }
+}
+
+export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [] } = {}) {
+  const b = { content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale }
+  const me = () => ({
+    user: { id: 'u-1', name: 'Nadia Karim', email: 'nadia@berry.test', phone: null, is_platform_admin: false, last_login_at: null, locale: b.locale },
+    organization: { id: 'o-1', name: 'Green Basket', slug: 'green-basket', base_currency: 'BDT', timezone: 'Asia/Dhaka', tax_mode: 'exclusive', status: 'active', ai_enabled: false },
+    roles: [{ id: 'r-1', name: 'Organization Admin', system_key: 'organization_admin' }],
+    permissions: ['app_design.manage', 'app_design.publish', 'customers.view', 'customers.create', 'customers.manage', 'dashboard.view', 'sales.view', ...permissions],
+    branches: [{ id: 'b-1', code: 'MAIN', name: 'Main Branch', is_active: true }],
+    ai_enabled: false,
+    app_designs: b.live ? { [PAGE]: b.liveVersion } : {},
+  })
+  const published = () => (b.live ? { version_id: `v-${b.liveVersion}`, number: b.liveVersion, published_at: '2026-12-25T08:00:00+00:00' } : null)
+  const summary = () => ({ id: APP_DOC_ID, kind: 'app', key: `app:${PAGE}`, title: 'Customers', schema_version: 1, draft_revision: b.revision, has_unpublished_changes: JSON.stringify(b.content) !== JSON.stringify(b.live), draft_updated_at: '2026-12-25T08:00:00+00:00', published: published(), path: '/customers', preview_url: null, context: null })
+  const detail = () => ({ ...summary(), content: b.content, global: null })
+  const DOC = `/storefront/builder/documents/${APP_DOC_ID}`
+  const answers = {
+    'GET /auth/me': () => envelope(me()),
+    'GET /notifications/unread-count': () => envelope({ count: 0 }),
+    'GET /customer-groups': () => envelope(GROUPS),
+    'GET /sales/customer-balances': () => envelope(Object.fromEntries(CUSTOMERS.map((c, i) => [c.id, i % 5 === 0 ? '1250.00' : '0.00']))),
+    'GET /customers': (q) => {
+      const found = CUSTOMERS.filter((c) => c.name.toLowerCase().includes((q.get('search') ?? '').toLowerCase()))
+      const current = Number(q.get('page') ?? 1)
+      return envelope(found.slice((current - 1) * 8, current * 8), { pagination: { current_page: current, per_page: 8, total: found.length, last_page: Math.max(1, Math.ceil(found.length / 8)) } })
+    },
+    'GET /app-designs': () => envelope([{ page: PAGE, title: 'Customers', route: '/customers', document: b.content ? summary() : null }]),
+    [`GET /app-designs/${PAGE}`]: (q) => (b.broken ? refusal(500, 'SERVER_ERROR', 'Something went wrong.') : b.live ? envelope(render(b.live, q.get('lang') ?? b.locale)) : refusal(404, 'NO_APP_DESIGN', 'This page has no published design.')),
+    'GET /storefront/builder/elements': () => envelope({ types: ELEMENTS, limits: {}, enums: {} }),
+    'POST /storefront/builder/resolve': () => envelope({ data: {}, media: {}, errors: {} }),
+    'POST /storefront/builder/documents': (_q, body) => {
+      b.created.push(body)
+      b.content = starter()
+      return envelope(detail())
+    },
+    [`GET ${DOC}`]: () => envelope(detail()),
+    [`PUT ${DOC}/draft`]: (_q, body) => {
+      b.revision += 1
+      b.content = body.content
+      return envelope(detail())
+    },
+    [`POST ${DOC}/publish`]: () => {
+      b.live = structuredClone(b.content)
+      b.liveVersion += 1
+      return envelope(detail())
+    },
+    [`POST ${DOC}/unpublish`]: () => {
+      b.live = null
+      return envelope(detail())
+    },
+    [`POST ${DOC}/check`]: () => envelope({ issues: [], counts: { error: 0, warning: 0, tip: 0 }, checked_at: '2026-12-25T08:00:00+00:00' }),
+    'GET /loyalty/settings': () => envelope({ enabled: false }),
+    [`DELETE ${DOC}/presence`]: () => envelope(null),
+    [`POST ${DOC}/presence`]: () => envelope({ editors: [], lock: null, you: { can_edit: true } }),
+    [`GET ${DOC}/comments`]: () => envelope([]),
+    [`GET ${DOC}/versions`]: () => envelope(b.live ? [{ id: `v-${b.liveVersion}`, kind: 'version', number: b.liveVersion, name: null, note: null, via: 'manual', published_at: '2026-12-25T08:00:00+00:00', created_by: { id: 'u-1', name: 'Nadia Karim' }, created_at: '2026-12-25T08:00:00+00:00' }] : []),
+  }
+  await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204, headers: { 'Set-Cookie': 'XSRF-TOKEN=run; Path=/' } }))
+  await page.route('**/api/v1/**', (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const path = url.pathname.replace('/api/v1', '')
+    const name = `${request.method()} ${path}`
+    if (request.method() !== 'GET') b.writes.push(name)
+    const answer = answers[name]
+    if (!answer) {
+      b.refused.push(name)
+      return route.fulfill(refusal(403, 'FORBIDDEN', 'You do not have permission to do this.'))
+    }
+    const body = answer(url.searchParams, request.postDataJSON())
+    return route.fulfill(body.status ? body : { json: body })
+  })
+  return b
+}
+
+/** Part ids of the saved draft in page order, extra elements by their type. */
+export const draftOrder = (b) => b.content.sections.flatMap((s) => s.columns.flatMap((c) => c.elements)).map((e) => (e.type === 'app_part' ? e.props.part.split(':')[1] : e.type))

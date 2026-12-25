@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n/use-i18n'
+import { useDesignT } from './app-design-context'
 import { PublishWhenFields } from './publishing/publish-when'
 import { usePublishWhen, type PublishLater } from './publishing/use-publish-when'
 import { ServerCheckNote } from './check-panel'
@@ -105,7 +106,7 @@ export function LinkPrompt({ request, onAnswer }: { request: { url: string | nul
 
 /** B10: the page check in the publish dialog: "N errors, M warnings", the errors highlighted; it never blocks publishing. */
 function PublishCheck({ check, onShowAll }: { check: PageCheck; onShowAll?: () => void }) {
-  const t = useT()
+  const t = useDesignT()
   const { counts, issues, server } = check
   const errors = issues.filter((i) => i.severity === 'error')
   const mistakes = issues.filter((i) => i.severity !== 'error' && i.publish)
@@ -210,7 +211,7 @@ function AlsoPublish({ items, chosen, onToggle, status, scheduling, noun }: { it
  * `onPublish` / `later.onSchedule` (published first, now — also when the page is planned for later).
  */
 export function PublishDialog({ open, onOpenChange, pending, error, onPublish, popup = false, usedOn = null, check, onShowCheck, later, also }: { open: boolean; onOpenChange: (open: boolean) => void; pending: boolean; error: string | null; onPublish: (note: string | null, options?: { cancelSchedule?: boolean }, also?: string[]) => void; popup?: boolean; /** B9: a global section — how many pages show it. */ usedOn?: number | null; /** B10: the page check (summary above the note). */ check?: PageCheck; /** B10: opens the Check page panel. */ onShowCheck?: () => void; /** B11: offer "Publish later". */ later?: PublishLater; /** B24b: dependencies with unpublished changes and how their publish went. */ also?: { items: PublishDependency[]; status: Record<string, DependencyStatus> } }) {
-  const t = useT()
+  const t = useDesignT()
   const [note, setNote] = useState('')
   const when = usePublishWhen(open, later)
   const noun = usedOn !== null ? t('builderEditor.noun.globalSection') : popup ? t('builderEditor.noun.popup') : t('builderEditor.noun.page')

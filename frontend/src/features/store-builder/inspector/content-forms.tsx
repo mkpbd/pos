@@ -22,6 +22,7 @@ import { usePhoneStacks } from '../phone-stacks'
 import { SectionShapeControl } from './b6-style'
 import { TextEffectForm } from './b18-text-effect-form'
 import { textEffectBanglaFields } from './b18-text-effect'
+import { useAppDesign } from '../app-design-context'
 import { FieldError, ImageChooser, LinkField, NodeBangla, type Errors } from './fields'
 import { FormGroup, FormGroups } from './inspector-group'
 import { COLUMN_PRESETS, currentPreset } from './tree-lookup'
@@ -56,6 +57,7 @@ const LEVELS: { value: number; label: AdminMessageKey }[] = [
 
 export function HeadingForm({ node, onChange, errors, bangla }: FormProps<HeadingElement>) {
   const t = useT()
+  const app = useAppDesign()
   const p = node.props
   return (
     <FormGroups>
@@ -73,9 +75,11 @@ export function HeadingForm({ node, onChange, errors, bangla }: FormProps<Headin
       <FormGroup part="link" errors={errors} errorKeys={['link']}>
         <LinkField key={node.id} label={t('builderInspector.form.link')} value={p.link?.url ?? null} onChange={(url) => setProps(node, onChange, { link: url === null ? null : { url } }, 'link')} error={errors.link} hint={t('builderInspector.form.headingLinkHint')} />
       </FormGroup>
-      <FormGroup part="effects" errors={errors} errorKeys={['text_effect']}>
-        <TextEffectForm node={node} onChange={onChange} errors={errors} />
-      </FormGroup>
+      {!app && (
+        <FormGroup part="effects" errors={errors} errorKeys={['text_effect']}>
+          <TextEffectForm node={node} onChange={onChange} errors={errors} />
+        </FormGroup>
+      )}
       {bangla && (
         <NodeBangla
           fields={[{ name: 'text', label: t('builderInspector.form.headingText'), base: p.text, max: TEXT_LIMITS.heading }, ...textEffectBanglaFields(p.text_effect)]}
@@ -90,6 +94,7 @@ export function HeadingForm({ node, onChange, errors, bangla }: FormProps<Headin
 
 export function TextForm({ node, onChange, errors, bangla }: FormProps<TextElement>) {
   const t = useT()
+  const app = useAppDesign()
   const id = `text-${node.id}`
   return (
     <FormGroups>
@@ -100,9 +105,11 @@ export function TextForm({ node, onChange, errors, bangla }: FormProps<TextEleme
         <FieldError message={errors.html} />
       </div>
       </FormGroup>
-      <FormGroup part="effects" errors={errors} errorKeys={['text_effect']}>
-        <TextEffectForm node={node} onChange={onChange} errors={errors} />
-      </FormGroup>
+      {!app && (
+        <FormGroup part="effects" errors={errors} errorKeys={['text_effect']}>
+          <TextEffectForm node={node} onChange={onChange} errors={errors} />
+        </FormGroup>
+      )}
       {bangla && (
         <NodeBangla
           fields={[{ name: 'html', label: t('builderInspector.form.text'), base: node.props.html, kind: 'rich' }, ...textEffectBanglaFields(node.props.text_effect)]}
@@ -418,6 +425,8 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
   otherSticky?: boolean
 }) {
   const t = useT()
+  // U1: an admin page has no page width of its own and no shapes at its sections' edges.
+  const app = useAppDesign()
   const layout = LAYOUTS.find((l) => l.value === node.props.layout)
   const sticky = node.props.sticky === true
   // B6: sticky and the shapes are written only when set; turning them off removes the key.
@@ -431,12 +440,14 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
   return (
     <FormGroups>
       <FormGroup part="content" errors={errors} errorKeys={['layout', 'columns', 'sticky']}>
-      <FormField label={t('builderInspector.size.width')} error={errors.layout} hint={layout ? t(layout.hint) : undefined}>
-        <Select value={node.props.layout} onValueChange={(v) => setProps(node, onChange, { layout: v as Section['props']['layout'] })}>
-          <SelectTrigger className="w-full" aria-label={t('builderInspector.size.width')}><SelectValue /></SelectTrigger>
-          <SelectContent>{LAYOUTS.map((l) => <SelectItem key={l.value} value={l.value}>{t(l.label)}</SelectItem>)}</SelectContent>
-        </Select>
-      </FormField>
+      {!app && (
+        <FormField label={t('builderInspector.size.width')} error={errors.layout} hint={layout ? t(layout.hint) : undefined}>
+          <Select value={node.props.layout} onValueChange={(v) => setProps(node, onChange, { layout: v as Section['props']['layout'] })}>
+            <SelectTrigger className="w-full" aria-label={t('builderInspector.size.width')}><SelectValue /></SelectTrigger>
+            <SelectContent>{LAYOUTS.map((l) => <SelectItem key={l.value} value={l.value}>{t(l.label)}</SelectItem>)}</SelectContent>
+          </Select>
+        </FormField>
+      )}
       <ColumnPresetPicker nodeId={node.id} columns={node.columns} onCommand={onCommand} />
       <FieldError message={errors.columns} />
       {canStick && (
@@ -452,10 +463,12 @@ export function SectionForm({ node, onChange, errors, onCommand, theme, context 
         </div>
       )}
       </FormGroup>
-      <FormGroup part="effects" errors={errors} errorKeys={['shape_top', 'shape_bottom']}>
-        <SectionShapeControl edge="top" value={node.props.shape_top ?? null} error={errors.shape_top} themeColors={theme?.colors} palette={theme?.palette} onChange={(shape, coalesce) => setOptional('shape_top', shape, coalesce)} />
-        <SectionShapeControl edge="bottom" value={node.props.shape_bottom ?? null} error={errors.shape_bottom} themeColors={theme?.colors} palette={theme?.palette} onChange={(shape, coalesce) => setOptional('shape_bottom', shape, coalesce)} />
-      </FormGroup>
+      {!app && (
+        <FormGroup part="effects" errors={errors} errorKeys={['shape_top', 'shape_bottom']}>
+          <SectionShapeControl edge="top" value={node.props.shape_top ?? null} error={errors.shape_top} themeColors={theme?.colors} palette={theme?.palette} onChange={(shape, coalesce) => setOptional('shape_top', shape, coalesce)} />
+          <SectionShapeControl edge="bottom" value={node.props.shape_bottom ?? null} error={errors.shape_bottom} themeColors={theme?.colors} palette={theme?.palette} onChange={(shape, coalesce) => setOptional('shape_bottom', shape, coalesce)} />
+        </FormGroup>
+      )}
     </FormGroups>
   )
 }

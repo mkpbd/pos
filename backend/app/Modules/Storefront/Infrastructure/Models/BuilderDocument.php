@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Infrastructure\Models;
 
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\ChangesStorefrontContent;
+use App\Modules\Storefront\Domain\Builder\AppPages;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -81,6 +82,16 @@ class BuilderDocument extends Model
 
     /** B22b: `product_layout@<category|product>:<uuid>` (lower-case uuid). */
     public const TARGETED_LAYOUT_PATTERN = '/^product_layout@(category|product):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/';
+
+    /**
+     * U1: the design of an application (admin) page, `app:<page>` (AppPages). Not one of
+     * BUILDER_KINDS: it is no part of the store, so nothing that lists, copies, exports or
+     * publishes the store's documents touches it, and it has permissions of its own
+     * (BuilderAccess). Only routes marked `app_designs` find it.
+     */
+    public const KIND_APP = 'app';
+
+    public const APP_PREFIX = AppPages::PREFIX;
 
     /** The kinds of the builder documents API (everything but the theme draft). */
     public const BUILDER_KINDS = [self::KIND_PAGE, self::KIND_HEADER, self::KIND_FOOTER, self::KIND_ZONE, self::KIND_POPUP, self::KIND_GLOBAL, self::KIND_PRODUCT_LAYOUT];
@@ -284,14 +295,17 @@ class BuilderDocument extends Model
     /**
      * Route binding (`{document}` of the builder API) finds builder documents only (pages,
      * B4: header, footer, zones): the theme draft has its own endpoints (`/storefront/theme/draft`,
-     * …) and content format.
+     * …) and content format. U1: designs of application pages only on routes that say they take
+     * them (`Route::group(['app_designs' => true], …)`); every other route answers 404.
      *
      * @param  Builder<static>|Relation<static, *, *>  $query
      * @return Builder<static>|Relation<static, *, *>
      */
     public function resolveRouteBindingQuery($query, $value, $field = null)
     {
-        return parent::resolveRouteBindingQuery($query, $value, $field)->whereIn('kind', self::BUILDER_KINDS);
+        $kinds = request()->route()?->getAction('app_designs') === true ? [...self::BUILDER_KINDS, self::KIND_APP] : self::BUILDER_KINDS;
+
+        return parent::resolveRouteBindingQuery($query, $value, $field)->whereIn('kind', $kinds);
     }
 
     /**
@@ -354,6 +368,23 @@ class BuilderDocument extends Model
     }
 
     /**
+     * U1: the design of an application page.
+     */
+    public function isApp(): bool
+    {
+        return $this->kind === self::KIND_APP;
+    }
+
+    /**
+     * U1: the page id (`customers.list`) of an application page's design; null for other documents,
+     * and for a page that is not in the application any more.
+     */
+    public function appPage(): ?string
+    {
+        return $this->isApp() ? AppPages::idOf($this->key) : null;
+    }
+
+    /**
      * B9: the validation context of the document's content — a global's own context, else the
      * context of its key (BuilderDocumentSchema::contextOf).
      */
@@ -407,6 +438,10 @@ class BuilderDocument extends Model
 
     protected function affectsStorefront(): bool
     {
+        if ($this->isApp()) {
+            // U1: shoppers never see it.
+            return false;
+        }
         if (! $this->exists) {
             // Deleted: only a published document was on the storefront.
             return $this->published_version_id !== null;

@@ -4,6 +4,7 @@
  * (`sections.0.columns.1.elements.2.props.config.limit`).
  */
 
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import { B4_TYPES, B6_TYPES, B8A_TYPES, P2A_TYPES } from './validate'
 import type { BuilderNode, Problem } from './types'
@@ -81,6 +82,6 @@ export function isInlineProblem(node: BuilderNode, problem: Problem, bangla: boo
     return key === 'banner_ids' || key === 'item_ids' || key.startsWith('config.')
   }
   // B4 elements show every prop's problem next to its field.
-  if (B4_TYPES.has(node.type) || B6_TYPES.has(node.type) || B8A_TYPES.has(node.type) || P2A_TYPES.has(node.type) || B14_TYPES.has(node.type) || CHECKOUT_TYPES.has(node.type) || ORDER_TYPES.has(node.type)) return key !== '' && key !== 'id' && key !== 'type'
+  if (B4_TYPES.has(node.type) || B6_TYPES.has(node.type) || B8A_TYPES.has(node.type) || P2A_TYPES.has(node.type) || B14_TYPES.has(node.type) || CHECKOUT_TYPES.has(node.type) || ORDER_TYPES.has(node.type) || node.type === APP_PART_TYPE) return key !== '' && key !== 'id' && key !== 'type'
   return (BASIC_FIELDS[node.type] ?? []).includes(key)
 }

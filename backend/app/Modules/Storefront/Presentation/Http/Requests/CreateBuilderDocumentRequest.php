@@ -3,7 +3,9 @@
 namespace App\Modules\Storefront\Presentation\Http\Requests;
 
 use App\Modules\OnlineCatalog\Application\Contracts\StorefrontCatalog;
+use App\Modules\Storefront\Application\Builder\BuilderAccess;
 use App\Modules\Storefront\Application\Builder\Templates\BuilderTemplateLibrary;
+use App\Modules\Storefront\Domain\Builder\AppPages;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,10 +33,23 @@ use Illuminate\Validation\Validator;
  * optional `product_id` (one of the store's products) the campaign page is made for.
  * B14: page keys `template:<shop|category|brand|search|blog_post|order|not_found|cart|checkout>` (store page
  * templates), with `from` blank or `starter` (the template's built-in starter design).
+ * U1: `app` — `app:<page>` (AppPages), `from` blank or `starter` (the page as it is today); needs
+ * app_design.manage and the page's own permission, the store's documents storefront.manage.
  */
 class CreateBuilderDocumentRequest extends FormRequest
 {
     private const PAGE_KEY = '/^(home|landing:[a-z0-9-]{2,60}|cms:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|template:(shop|category|brand|search|blog_post|order|not_found|cart|checkout))$/';
+
+    public function authorize(): bool
+    {
+        $user = $this->user();
+        if ($this->input('kind') !== BuilderDocument::KIND_APP) {
+            return $user->can('storefront.manage');
+        }
+        $key = $this->input('key');
+
+        return BuilderAccess::allowsPage($user, is_string($key) ? AppPages::idOf($key) : null);
+    }
 
     protected function prepareForValidation(): void
     {
@@ -64,6 +79,15 @@ class CreateBuilderDocumentRequest extends FormRequest
                 'kind' => ['required', Rule::in(BuilderDocument::BUILDER_KINDS)],
                 'title' => ['required', 'string', 'max:160'],
                 'template' => ['sometimes', 'nullable', 'string', Rule::in($this->popupTemplates())],
+            ];
+        }
+
+        if ($this->input('kind') === BuilderDocument::KIND_APP) {
+            return [
+                'kind' => ['required'],
+                'key' => ['required', 'string', Rule::in(array_map(fn (string $page) => AppPages::PREFIX.$page, array_keys(AppPages::all())))],
+                'title' => ['required', 'string', 'max:160'],
+                'from' => ['sometimes', 'nullable', Rule::in(['blank', 'starter'])],
             ];
         }
 
@@ -100,13 +124,14 @@ class CreateBuilderDocumentRequest extends FormRequest
     {
         return [
             'key.not_in' => 'The address "home" is reserved for the home page.',
+            'key.in' => 'The application has no such page to design.',
         ];
     }
 
     public function after(): array
     {
         return [function (Validator $validator) {
-            if ($validator->errors()->isNotEmpty() || in_array($this->input('kind'), [BuilderDocument::KIND_POPUP, BuilderDocument::KIND_GLOBAL], true)) {
+            if ($validator->errors()->isNotEmpty() || in_array($this->input('kind'), [BuilderDocument::KIND_POPUP, BuilderDocument::KIND_GLOBAL, BuilderDocument::KIND_APP], true)) {
                 return;
             }
             $kind = $this->input('kind');

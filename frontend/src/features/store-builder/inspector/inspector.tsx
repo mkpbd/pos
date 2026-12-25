@@ -25,12 +25,17 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import type { AdminTranslate } from '@/i18n/types'
+import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { elementMeta, isWrappedSectionType, PRODUCT_ELEMENT_TYPES } from '@/storefront/builder/registry'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { ButtonElement, DividerElement, Element, HeadingElement, ImageElement, InnerRowElement, Section, SpacerElement, TextElement, WrappedElement } from '@/storefront/builder/types'
+import { appPageOf, isAppDocument } from '../app-document'
+import { appPartName } from '../app-parts-edit'
 import { elementName } from '../builder-text'
 import { documentTemplate, elementContext, kindInfo } from '../document-kind'
 import { AdvancedTab } from './advanced-tab'
+import { AppDesignContext, designKey } from '../app-design-context'
+import { AppPartForm } from './app-part-form'
 import { focusFieldSoon } from './check-focus'
 import { AiWriterBar } from './ai-writer'
 import type { B4FormProps } from './b4-forms'
@@ -87,7 +92,7 @@ const isAdvancedKey = (key: string) => ADVANCED_KEYS.has(key) || key === 'audien
 function nodeLabel(t: AdminTranslate, node: BuilderNode, registry: InspectorProps['registry']): string {
   if (node.type === 'section') return t('builderInspector.node.section')
   if (node.type === 'column') return t('builderInspector.node.column')
-  return registry.types?.find((m) => m.type === node.type)?.label ?? elementName(node.type)
+  return appPartName(node) ?? registry.types?.find((m) => m.type === node.type)?.label ?? elementName(node.type)
 }
 
 function NodeIcon({ type }: { type: string }) {
@@ -137,6 +142,7 @@ function ContentForm({ node, onChange, onCommand, errors, bangla, content, b4, d
   if (B14_TYPES.has(node.type)) return <B14Form key={node.id} node={node as Element} {...common} context={b4.context} template={b4.template} onSplit={() => onCommand({ type: 'split-parts', nodeId: node.id })} />
   if (CHECKOUT_TYPES.has(node.type)) return <CheckoutPartForm key={node.id} node={node as Element} {...common} context={b4.context} content={content} onCommand={onCommand} />
   if (ORDER_TYPES.has(node.type)) return <OrderPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
+  if (node.type === APP_PART_TYPE) return <AppPartForm key={node.id} node={node as Element} {...common} context={b4.context} />
   if (B17_TYPES.has(node.type)) return <B17Form key={node.id} node={node as Element} {...common} context={b4.context} enums={b4.enums} />
   if (B19_TYPES.has(node.type)) return <B19Form key={node.id} node={node as Element} {...common} context={b4.context} limits={b4.limits} />
   if (PRODUCT_TYPES.has(node.type)) return <ProductForm key={node.id} node={node as Element} {...common} context={b4.context} />
@@ -190,6 +196,8 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
   const template = documentTemplate({ kind, key: document.key })
   const heading = t(kind === 'header' ? 'builderInspector.page.header' : kind === 'footer' ? 'builderInspector.page.footer' : kind === 'zone' ? 'builderInspector.page.area' : kind === 'product_layout' ? 'builderInspector.page.productPage' : template ? 'builderInspector.page.storePage' : 'builderInspector.page.page')
   const cms = (document.key ?? '').startsWith('cms:')
+  const app = isAppDocument({ kind })
+  const path = app ? `/admin${appPageOf({ kind, key: document.key ?? '' })?.route ?? ''}` : document.path
   return (
     <>
     <PanelHeader title={heading} actions={<EasyModeSwitch />} />
@@ -198,11 +206,11 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{t('builderInspector.page.title')}</dt>
         <dd className="min-w-0 break-words">{document.title}</dd>
-        {document.path ? (
+        {path ? (
           <>
             <dt className="text-muted-foreground">{t('builderInspector.page.address')}</dt>
             <dd className="flex min-w-0 flex-col items-start gap-1">
-              <span className="font-mono break-all">{document.path}</span>
+              <span className="font-mono break-all">{path}</span>
               {/* B16: a campaign page's address can change; old links forward to the new one. */}
               {(document.key ?? '').startsWith('landing:') && (
                 <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => onCommand({ type: 'change-address' })}>
@@ -236,7 +244,8 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
           </>
         )}
       </dl>
-      <p className="text-sm text-muted-foreground">{t('builderInspector.page.autosave')}</p>
+      <p className="text-sm text-muted-foreground">{t(designKey('builderInspector.page.autosave', app))}</p>
+      {app && <p className="text-sm text-muted-foreground">{t('appDesigns.page.note')}</p>}
       {cms && (
         <p className="text-sm text-muted-foreground">
           {t('builderInspector.page.cmsBefore')}{' '}
@@ -276,18 +285,20 @@ function PageSettings({ document, content, locales, onCommand, errors, theme }: 
           />
         </div>
       )}
-      <div className="flex flex-col gap-2 rounded-lg border p-3">
-        <h3 className="text-sm font-semibold">{t('builderInspector.page.siteStyles')}</h3>
-        <p className="text-sm text-muted-foreground">
-          {(kind === 'zone' && (document.key ?? '').startsWith('zone:product.')) || kind === 'product_layout'
-            ? t('builderInspector.page.siteStylesProduct')
-            : t('builderInspector.page.siteStylesText')}{' '}
-          {t('builderInspector.page.siteStylesLive')}
-        </p>
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onCommand({ type: 'open-site-styles' })}>
-          <PaletteIcon data-icon="inline-start" /> {t('builderInspector.page.siteStyles')}
-        </Button>
-      </div>
+      {!app && (
+        <div className="flex flex-col gap-2 rounded-lg border p-3">
+          <h3 className="text-sm font-semibold">{t('builderInspector.page.siteStyles')}</h3>
+          <p className="text-sm text-muted-foreground">
+            {(kind === 'zone' && (document.key ?? '').startsWith('zone:product.')) || kind === 'product_layout'
+              ? t('builderInspector.page.siteStylesProduct')
+              : t('builderInspector.page.siteStylesText')}{' '}
+            {t('builderInspector.page.siteStylesLive')}
+          </p>
+          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onCommand({ type: 'open-site-styles' })}>
+            <PaletteIcon data-icon="inline-start" /> {t('builderInspector.page.siteStyles')}
+          </Button>
+        </div>
+      )}
     </div>
     </>
   )
@@ -307,10 +318,10 @@ const PANEL = "flex min-h-0 flex-col overflow-y-auto [&_p[id$='-message']]:text-
  */
 export function Inspector(props: InspectorProps) {
   return (
-    <>
+    <AppDesignContext value={isAppDocument({ kind: props.document.kind ?? 'page' })}>
       <ElementSetupHost canCustomHtml={props.canCustomHtml} documentId={props.document.id} />
       <InspectorPanel {...props} />
-    </>
+    </AppDesignContext>
   )
 }
 
@@ -424,8 +435,9 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
   const parent = node.type === 'section' || node.type === 'column' ? null : findParent(content, node.id)
   const otherProblems = serverProblems.filter((p) => !isInlineProblem(node, p, bangla))
   // The Content tab's Effects group: the card hover (B18) and the slow zoom (B19), not in Easy mode.
-  const cardHover = (!easy || !!errors.card_hover) && CARD_HOVER_ELEMENTS.has(node.type)
-  const kenBurns = (!easy || !!errors.ken_burns || !!errors.ken_burns_direction) && KEN_BURNS_TYPES.has(node.type)
+  const app = isAppDocument({ kind: document.kind ?? 'page' })
+  const cardHover = !app && (!easy || !!errors.card_hover) && CARD_HOVER_ELEMENTS.has(node.type)
+  const kenBurns = !app && (!easy || !!errors.ken_burns || !!errors.ken_burns_direction) && KEN_BURNS_TYPES.has(node.type)
 
   return (
     <aside ref={panel} aria-label={t('builderInspector.panel')} className={PANEL}>
@@ -483,7 +495,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
         </TabsList>
         <TabsContent value="content" className="pt-3">
           <ReadOnlyFields readOnly={readOnly}>
-          <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel(t, { type } as BuilderNode, registry)} />
+          {!app && <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel(t, { type } as BuilderNode, registry)} />}
           <LocaleContentForm
             node={node}
             onChange={onChange}

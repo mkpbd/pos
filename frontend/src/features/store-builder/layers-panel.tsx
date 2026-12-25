@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { AdminTranslate } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
+import { useDesignT } from './app-design-context'
 import { cn } from '@/lib/utils'
 import { DEVICE_ORDER_ROOT, ownDeviceOrder } from '@/storefront/builder/device-order'
 import type { Device, DeviceOrder, OrderDevice } from '@/storefront/builder/types'
@@ -72,7 +73,7 @@ function OrderBadge({ device, order, containerId }: { device: Device; order: Dev
   // On the computer: a hint that tablets or phones show it differently.
   const devices: OrderDevice[] = isOrderDevice(device) ? [device] : (['tablet', 'mobile'] as const).filter((d) => ownDeviceOrder(order, d, containerId) !== null)
   const own = devices.filter((d) => ownDeviceOrder(order, d, containerId) !== null)
-  const t = useT()
+  const t = useDesignT()
   if (own.length === 0) return null
   const which = own.length === 2 ? 'both' : own[0]!
   const text = t(`builderEditor.layers.badge.${which}`)
@@ -148,7 +149,7 @@ const INDENT = 12
 const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, info, onToggle, found = false }: LayerItemProps) {
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
-  const t = useT()
+  const t = useDesignT()
   const { node, kind } = row
   const label = row.kind === 'column' ? columnLabel(t, row) : nodeLabel(node, registry)
   const summary = nodeSummary(node, registry, globals)
@@ -242,7 +243,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ElementIcon type={node.type} className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className={cn('shrink-0', kind === 'section' && 'font-medium', hidden && 'line-through')}>{label}</span>
+          <span className={cn(summary ? 'shrink-0' : 'min-w-0 truncate', kind === 'section' && 'font-medium', hidden && 'line-through')}>{label}</span>
           {kind !== 'column' && <LayerAudienceBadge node={node as { id: string; audience?: Audience | null }} />}
           {kind !== 'column' && <DeviceHiddenMark node={node as { visibility?: Partial<Record<Device, unknown>> | null }} device={device} />}
           {summary && <span className="min-w-0 truncate text-xs text-muted-foreground">{summary}</span>}
@@ -380,7 +381,7 @@ function columnLabel(t: AdminTranslate, row: LayerRow): string {
 
 /** B12: the "Order on phones" note above the list in Tablet / Mobile view. */
 function OrderBanner({ device, order, onReset }: { device: OrderDevice; order: DeviceOrder | undefined; onReset: () => void }) {
-  const t = useT()
+  const t = useDesignT()
   const heading = t(`builderEditor.layers.heading.${device}`)
   const Icon = device === 'mobile' ? SmartphoneIcon : TabletIcon
   const own = ownDeviceOrder(order, device, DEVICE_ORDER_ROOT) !== null

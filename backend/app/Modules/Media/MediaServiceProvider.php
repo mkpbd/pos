@@ -28,7 +28,7 @@ class MediaServiceProvider extends ModuleServiceProvider
         // AC0: the editors that embed the picture picker (content pages, store builder, web catalog)
         // may browse the library; uploading, editing and deleting pictures stay with media.manage.
         Gate::define('media.read', fn (Authorizable $user) => $user->can('media.manage') || $user->can('cms.manage')
-            || $user->can('storefront.manage') || $user->can('online_catalog.manage'));
+            || $user->can('storefront.manage') || $user->can('online_catalog.manage') || $user->can('app_design.manage'));
 
         if ($this->app->runningInConsole()) {
             $this->commands([OptimizeMediaCommand::class]);

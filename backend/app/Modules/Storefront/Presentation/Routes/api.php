@@ -2,6 +2,7 @@
 
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use App\Modules\Storefront\Domain\ThemePresets;
+use App\Modules\Storefront\Presentation\Http\Controllers\AppDesignController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BannerController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderAiController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderCollaborationController;
@@ -129,18 +130,65 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('forms')->group(function (
 
 // B1: the visual store builder — documents with draft / publish / versions.
 Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->group(function () {
+    // U1: what the designs of application pages (kind `app`) have in common with the store's documents.
+    // Only here does `{document}` find them (BuilderDocument::resolveRouteBindingQuery; 404 anywhere
+    // else), and the permission depends on the document's kind (BuilderAccess).
+    Route::group(['app_designs' => true], function () {
+        Route::middleware('can:builder.view,document')->group(function () {
+            Route::get('elements', [BuilderDocumentController::class, 'elements']);
+            Route::get('documents/{document}', [BuilderDocumentController::class, 'show'])->whereUuid('document');
+            Route::get('documents/{document}/versions', [BuilderDocumentController::class, 'versions'])->whereUuid('document');
+            Route::get('documents/{document}/render', [BuilderDocumentController::class, 'render'])->whereUuid('document');
+            // B11: a version's / checkpoint's render and the change list between two snapshots.
+            Route::get('documents/{document}/versions/{version}/render', [BuilderPublishingController::class, 'renderVersion'])
+                ->whereUuid(['document', 'version'])->scopeBindings();
+            Route::get('documents/{document}/compare', [BuilderPublishingController::class, 'compare'])->whereUuid('document');
+            // B16: presence (heartbeats; the edit lock), comments pinned on the page, the activity log.
+            Route::post('documents/{document}/presence', [BuilderCollaborationController::class, 'heartbeat'])->whereUuid('document');
+            Route::delete('documents/{document}/presence', [BuilderCollaborationController::class, 'leave'])->whereUuid('document');
+            Route::get('documents/{document}/comments', [BuilderCollaborationController::class, 'comments'])->whereUuid('document');
+            Route::post('documents/{document}/comments', [BuilderCollaborationController::class, 'storeComment'])->whereUuid('document');
+            Route::patch('documents/{document}/comments/{comment}', [BuilderCollaborationController::class, 'updateComment'])->whereUuid(['document', 'comment']);
+            Route::post('documents/{document}/comments/{comment}/resolve', [BuilderCollaborationController::class, 'resolveComment'])->whereUuid(['document', 'comment']);
+            Route::post('documents/{document}/comments/{comment}/reopen', [BuilderCollaborationController::class, 'reopenComment'])->whereUuid(['document', 'comment']);
+            Route::delete('documents/{document}/comments/{comment}', [BuilderCollaborationController::class, 'destroyComment'])->whereUuid(['document', 'comment']);
+            Route::get('mentionable', [BuilderCollaborationController::class, 'mentionable']);
+            Route::get('documents/{document}/activity', [BuilderCollaborationController::class, 'activity'])->whereUuid('document');
+        });
+
+        Route::middleware('can:builder.manage,document')->group(function () {
+            Route::post('documents', [BuilderDocumentController::class, 'store']);
+            Route::patch('documents/{document}', [BuilderDocumentController::class, 'rename'])->whereUuid('document');
+            // B2: canvas data for unsaved elements and media (validated per element).
+            Route::post('resolve', [BuilderDocumentController::class, 'resolve']);
+            Route::put('documents/{document}/draft', [BuilderDocumentController::class, 'saveDraft'])->whereUuid('document');
+            // B10: page check before publish (nothing is saved).
+            Route::post('documents/{document}/check', [BuilderDocumentController::class, 'check'])->whereUuid('document');
+            Route::post('documents/{document}/publish', [BuilderDocumentController::class, 'publish'])->whereUuid('document')->middleware('can:builder.publish,document');
+            Route::post('documents/{document}/discard', [BuilderDocumentController::class, 'discard'])->whereUuid('document');
+            // B14: "Use the standard page" — a store page design off the store (draft kept). U1: "Reset to original".
+            Route::post('documents/{document}/unpublish', [BuilderDocumentController::class, 'unpublish'])->whereUuid('document')->middleware('can:builder.publish,document');
+            // B16: the edit lock — take over (storefront.publish while the lease is live), ask to edit.
+            Route::post('documents/{document}/lock/take-over', [BuilderCollaborationController::class, 'takeOver'])->whereUuid('document');
+            Route::post('documents/{document}/lock/request', [BuilderCollaborationController::class, 'requestEdit'])->whereUuid('document');
+            Route::post('documents/{document}/versions/{version}/restore', [BuilderDocumentController::class, 'restore'])
+                ->whereUuid(['document', 'version'])->scopeBindings();
+            Route::delete('documents/{document}', [BuilderDocumentController::class, 'destroy'])->whereUuid('document');
+            // B11: publish later (storefront.publish), draft checkpoints and version names, reviews.
+            Route::post('documents/{document}/schedule', [BuilderPublishingController::class, 'schedule'])->whereUuid('document')->middleware(['can:builder.publish,document', EnsureBuilderEditLock::class]);
+            Route::delete('documents/{document}/schedule', [BuilderPublishingController::class, 'cancelSchedule'])->whereUuid('document')->middleware(['can:builder.publish,document', EnsureBuilderEditLock::class]);
+            Route::post('documents/{document}/checkpoints', [BuilderPublishingController::class, 'checkpoint'])->whereUuid('document')->middleware(EnsureBuilderEditLock::class);
+            Route::patch('documents/{document}/versions/{version}', [BuilderPublishingController::class, 'renameVersion'])
+                ->whereUuid(['document', 'version'])->scopeBindings();
+            Route::delete('documents/{document}/versions/{version}', [BuilderPublishingController::class, 'deleteVersion'])
+                ->whereUuid(['document', 'version'])->scopeBindings();
+        });
+    });
+
     Route::middleware('can:storefront.view')->group(function () {
-        Route::get('elements', [BuilderDocumentController::class, 'elements']);
         Route::get('documents', [BuilderDocumentController::class, 'index']);
         // B9: global sections with where they are used.
         Route::get('globals', [BuilderDocumentController::class, 'globals']);
-        Route::get('documents/{document}', [BuilderDocumentController::class, 'show'])->whereUuid('document');
-        Route::get('documents/{document}/versions', [BuilderDocumentController::class, 'versions'])->whereUuid('document');
-        Route::get('documents/{document}/render', [BuilderDocumentController::class, 'render'])->whereUuid('document');
-        // B11: a version's / checkpoint's render and the change list between two snapshots.
-        Route::get('documents/{document}/versions/{version}/render', [BuilderPublishingController::class, 'renderVersion'])
-            ->whereUuid(['document', 'version'])->scopeBindings();
-        Route::get('documents/{document}/compare', [BuilderPublishingController::class, 'compare'])->whereUuid('document');
         // B2: the editor canvas — the store bootstrap of the staff member's own organization.
         Route::get('canvas-context', [BuilderDocumentController::class, 'canvasContext']);
         // B14: the page context a store page template is designed with (orders masked).
@@ -151,40 +199,18 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
         Route::get('preview-product/{part}', [BuilderProductLayoutController::class, 'previewWidgets'])->whereIn('part', ['related', 'recently-viewed', 'reviews']);
         // B5: built-in and own templates (no content).
         Route::get('templates', [BuilderTemplateController::class, 'index']);
-        // B16: presence (heartbeats; the edit lock), comments pinned on the page, the activity log.
-        Route::post('documents/{document}/presence', [BuilderCollaborationController::class, 'heartbeat'])->whereUuid('document');
-        Route::delete('documents/{document}/presence', [BuilderCollaborationController::class, 'leave'])->whereUuid('document');
-        Route::get('documents/{document}/comments', [BuilderCollaborationController::class, 'comments'])->whereUuid('document');
-        Route::post('documents/{document}/comments', [BuilderCollaborationController::class, 'storeComment'])->whereUuid('document');
-        Route::patch('documents/{document}/comments/{comment}', [BuilderCollaborationController::class, 'updateComment'])->whereUuid(['document', 'comment']);
-        Route::post('documents/{document}/comments/{comment}/resolve', [BuilderCollaborationController::class, 'resolveComment'])->whereUuid(['document', 'comment']);
-        Route::post('documents/{document}/comments/{comment}/reopen', [BuilderCollaborationController::class, 'reopenComment'])->whereUuid(['document', 'comment']);
-        Route::delete('documents/{document}/comments/{comment}', [BuilderCollaborationController::class, 'destroyComment'])->whereUuid(['document', 'comment']);
-        Route::get('mentionable', [BuilderCollaborationController::class, 'mentionable']);
-        Route::get('documents/{document}/activity', [BuilderCollaborationController::class, 'activity'])->whereUuid('document');
     });
 
     Route::middleware('can:storefront.manage')->group(function () {
-        Route::post('documents', [BuilderDocumentController::class, 'store']);
         // PB1: a new campaign page from another page's draft (never published).
         Route::post('documents/{document}/duplicate', [BuilderDocumentController::class, 'duplicate'])->whereUuid('document');
         // B22b: the product page layout from today's product page (draft only).
         Route::post('product-layouts/start', [BuilderProductLayoutController::class, 'start']);
-        Route::patch('documents/{document}', [BuilderDocumentController::class, 'rename'])->whereUuid('document');
-        // B2: canvas data for unsaved elements and media (validated per element).
-        Route::post('resolve', [BuilderDocumentController::class, 'resolve']);
-        Route::put('documents/{document}/draft', [BuilderDocumentController::class, 'saveDraft'])->whereUuid('document');
         // B12: one section into the drafts of several documents (never published).
         Route::post('sections/copy', [BuilderDocumentController::class, 'copySection']);
-        // B10: page check before publish (nothing is saved).
-        Route::post('documents/{document}/check', [BuilderDocumentController::class, 'check'])->whereUuid('document');
         // B22c: "Preview on your phone" — share links of the draft (24 h, at most 5 live), stop them all.
         Route::post('documents/{document}/preview-link', [BuilderPreviewLinkController::class, 'store'])->whereUuid('document')->middleware('throttle:builder-templates');
         Route::delete('documents/{document}/preview-links', [BuilderPreviewLinkController::class, 'destroy'])->whereUuid('document');
-        Route::post('documents/{document}/publish', [BuilderDocumentController::class, 'publish'])->whereUuid('document')->middleware('can:storefront.publish');
-        Route::post('documents/{document}/discard', [BuilderDocumentController::class, 'discard'])->whereUuid('document');
-        // B14: "Use the standard page" — a store page design off the store (draft kept).
-        Route::post('documents/{document}/unpublish', [BuilderDocumentController::class, 'unpublish'])->whereUuid('document')->middleware('can:storefront.publish');
         // B13: A/B tests — start, stop, keep a version (the draft; storefront.publish).
         Route::middleware(['can:storefront.publish', EnsureBuilderEditLock::class])->group(function () {
             foreach (['start', 'stop', 'keep'] as $action) {
@@ -192,20 +218,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
                     ->whereUuid('document')->where('experiment', '[a-z][a-z0-9_-]{1,31}');
             }
         });
-        // B16: the edit lock — take over (storefront.publish while the lease is live), ask to edit.
-        Route::post('documents/{document}/lock/take-over', [BuilderCollaborationController::class, 'takeOver'])->whereUuid('document');
-        Route::post('documents/{document}/lock/request', [BuilderCollaborationController::class, 'requestEdit'])->whereUuid('document');
-        Route::post('documents/{document}/versions/{version}/restore', [BuilderDocumentController::class, 'restore'])
-            ->whereUuid(['document', 'version'])->scopeBindings();
-        Route::delete('documents/{document}', [BuilderDocumentController::class, 'destroy'])->whereUuid('document');
-        // B11: publish later (storefront.publish), draft checkpoints and version names, reviews.
-        Route::post('documents/{document}/schedule', [BuilderPublishingController::class, 'schedule'])->whereUuid('document')->middleware(['can:storefront.publish', EnsureBuilderEditLock::class]);
-        Route::delete('documents/{document}/schedule', [BuilderPublishingController::class, 'cancelSchedule'])->whereUuid('document')->middleware(['can:storefront.publish', EnsureBuilderEditLock::class]);
-        Route::post('documents/{document}/checkpoints', [BuilderPublishingController::class, 'checkpoint'])->whereUuid('document')->middleware(EnsureBuilderEditLock::class);
-        Route::patch('documents/{document}/versions/{version}', [BuilderPublishingController::class, 'renameVersion'])
-            ->whereUuid(['document', 'version'])->scopeBindings();
-        Route::delete('documents/{document}/versions/{version}', [BuilderPublishingController::class, 'deleteVersion'])
-            ->whereUuid(['document', 'version'])->scopeBindings();
+        // B11: reviews.
         Route::post('documents/{document}/reviews', [BuilderPublishingController::class, 'submitReview'])->whereUuid('document')->middleware(EnsureBuilderEditLock::class);
         Route::get('reviews', [BuilderReviewController::class, 'index']);
         Route::get('reviews/{review}', [BuilderReviewController::class, 'show'])->whereUuid('review');
@@ -234,6 +247,12 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
         // B9: the AI writer (through the AI module's gate and budget; nothing is saved).
         Route::post('ai/write', BuilderAiController::class)->middleware('throttle:builder-ai');
     });
+});
+
+// U1: designs of the application's own pages — the designer's list, and what a page is drawn with.
+Route::middleware(['auth:sanctum', 'tenant'])->prefix('app-designs')->group(function () {
+    Route::get('/', [AppDesignController::class, 'index'])->middleware('can:app_design.manage');
+    Route::get('{page}', [AppDesignController::class, 'show'])->where('page', '[a-z0-9._-]{2,80}');
 });
 
 // B16: where an old address went (the storefront's 404 page asks; public, HTTP-cached).

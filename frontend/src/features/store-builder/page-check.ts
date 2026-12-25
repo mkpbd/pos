@@ -4,13 +4,14 @@ import type { Breakpoint, BuilderContent, Column, DocumentContext, Element } fro
 import { safeUrl } from '@/storefront/builder/validate'
 import { hasSeo, readSeo } from './inspector/seo-panel-model'
 import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
-import { ct } from './builder-text'
+import { ct, ctFor } from './builder-text'
 import { translatedRecord } from './catalogue'
 import { runSpeedCheck, type CheckFonts } from './page-check-speed'
 import { runMotionCheck } from './page-check-motion'
 import { runScrollCheck } from './page-check-scroll'
 import { runGraphicsCheck } from './page-check-graphics'
 import { runProductLayoutCheck } from './page-check-product'
+import { runAppPageCheck, showsPageTitle } from './page-check-app'
 import { checkBangla, checkContentElement } from './page-check-content'
 import { resolveStyleValue } from './inspector/style-model'
 import { isSafeTemplate, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
@@ -63,7 +64,7 @@ export type PageCheckFix =
   /** Select `node_id` (null: the page settings, e.g. `seo.title`) and focus `field` (a form key; null: just select). */
   | { kind: 'focus'; label: string; node_id: string | null; tab: PageCheckTab; field: string | null }
   /** B14: add an element of `type` (a store page's missing main part) as the Add panel would. */
-  | { kind: 'insert'; label: string; type: string }
+  | { kind: 'insert'; label: string; type: string; /** U1: the part of an application page (`type` app_part). */ part?: string }
   | { kind: 'apply'; label: string; node_id: string; action: PageCheckAction }
   | { kind: 'site-styles'; label: string }
   /** B24b: translate the page's texts without Bangla with AI, section by section (one undo step). */
@@ -452,14 +453,14 @@ function checkPictures(element: StyledNode, place: Place, input: PageCheckInput,
   }
 }
 
-function checkLinks(element: StyledNode, place: Place, out: Collector): void {
+function checkLinks(element: StyledNode, place: Place, out: Collector, app: boolean): void {
   for (const link of links(element)) {
     if (link.textField && link.text !== null && link.text.trim() === '') {
       out.add(
         {
           code: link.what === 'button' ? 'button_no_text' : 'link_no_text',
           severity: link.what === 'button' ? 'error' : 'warning',
-          message: ct(link.what === 'button' ? 'issue.buttonNoText' : 'issue.linkNoText', { name: label(element.type) }),
+          message: ctFor(app, link.what === 'button' ? 'issue.buttonNoText' : 'issue.linkNoText', { name: label(element.type) }),
           node_id: element.id,
           field: link.textField,
           fix: focus(ct(link.what === 'button' ? 'fix.addButtonText' : 'fix.addLabel'), element.id, link.textField),
@@ -474,7 +475,7 @@ function checkLinks(element: StyledNode, place: Place, out: Collector): void {
         {
           code: empty ? 'link_empty' : 'link_invalid',
           severity: 'error',
-          message: ct(empty ? 'issue.linkEmpty' : 'issue.linkInvalid', { what: whatWord(link.what), name: label(element.type), url: link.url }),
+          message: ctFor(app, empty ? 'issue.linkEmpty' : 'issue.linkInvalid', { what: whatWord(link.what), name: label(element.type), url: link.url }),
           node_id: element.id,
           field: link.field,
           fix: focus(ct('fix.chooseWhere'), element.id, link.field),
@@ -552,7 +553,7 @@ function checkHeadings(headings: HeadingRef[], context: DocumentContext, out: Co
   if (page) checkMainHeading(headings, context, out)
   else {
     for (const h of headings.filter((h) => h.level === 1)) {
-      out.add({ code: 'extra_h1', severity: 'warning', message: ct('issue.extraH1Part'), node_id: h.node.id, field: h.field, fix: levelFix(h, 2, ct('fix.makeLevel', { level: '2' })) }, h.place)
+      out.add({ code: 'extra_h1', severity: 'warning', message: ct(context === 'app' ? 'issue.extraH1App' : 'issue.extraH1Part'), node_id: h.node.id, field: h.field, fix: levelFix(h, 2, ct('fix.makeLevel', { level: '2' })) }, h.place)
     }
   }
   let previous = 1
@@ -707,7 +708,7 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
       checkContentElement(element, place, input, out)
       headings.push(...headingsOf(element, place))
       checkPictures(element, place, input, out)
-      checkLinks(element, place, out)
+      checkLinks(element, place, out, context === 'app')
       checkContrast(element, place, input.theme, out)
       checkPhoneText(element, place, out)
     }
@@ -750,10 +751,11 @@ export function runPageCheck(input: PageCheckInput): PageCheckIssue[] {
     }
   }
 
-  checkHeadings(headings, context, out)
+  // U1: an admin page's own title is its main heading; a design without it may have one of its own.
+  if (context !== 'app' || showsPageTitle(input)) checkHeadings(headings, context, out)
   checkStorePage(input, out)
   checkBangla(input, out)
-  return sortIssues([...out.issues, ...runProductLayoutCheck(input), ...runSpeedCheck(input).issues, ...runMotionCheck(input), ...runScrollCheck(input), ...runGraphicsCheck(input)], nodeOrder(input.content))
+  return sortIssues([...out.issues, ...runProductLayoutCheck(input), ...runAppPageCheck(input), ...(context === 'app' ? [] : runSpeedCheck(input).issues), ...runMotionCheck(input), ...runScrollCheck(input), ...runGraphicsCheck(input)], nodeOrder(input.content))
 }
 
 /**

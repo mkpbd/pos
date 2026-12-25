@@ -5,6 +5,7 @@ import type { StorefrontBootstrap } from '@/storefront/types'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
 import type { FontSource } from '@/storefront/fonts'
 import { useT } from '@/i18n/use-i18n'
+import { useAppDesign, useDesignT } from './app-design-context'
 import { cn } from '@/lib/utils'
 import { CANVAS_URL, DEVICE_WIDTHS } from './canvas-config'
 import { designNote, previewWidth, usePreviewPrefs } from './preview-size'
@@ -87,6 +88,8 @@ export type SelectGesture = { toggle: boolean; range: boolean }
 export type NodeUpload = { progress: number | null; name: string }
 
 export type CanvasFrameProps = {
+  /** U1: the page the canvas runs on (default: the store's canvas). */
+  src?: string
   bootstrap: StorefrontBootstrap
   locale: string
   sections: RenderSection[]
@@ -182,8 +185,8 @@ const BEZEL = 10
 const STATUS_BAR = 24
 
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, deviceHidden, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
-  const t = useT()
+  const { src = CANVAS_URL, bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, deviceHidden, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
+  const t = useDesignT()
   const picked = usePickedItem(selection)
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -232,7 +235,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
   // Room above the frame (a gap, the bezel, the status bar) and below it (the bezel, a gap).
   const inset = framed ? { top: 16 + bezel + statusBar, bottom: bezel + 16 } : { top: 0, bottom: 0 }
   const frameHeight = scale > 0 ? Math.max(200, (area.h - inset.top - inset.bottom) / scale) : area.h
-  const note = designNote(device, width)
+  const note = designNote(device, width, useAppDesign())
   useEffect(() => {
     if (area.w > 0) setCanvasZoom(scale)
   }, [area.w, scale])
@@ -535,7 +538,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
         )}
         <iframe
           ref={frameRef}
-          src={CANVAS_URL}
+          src={src}
           title={t('builderEditor.canvas.title')}
           data-testid="builder-canvas"
           className="absolute top-0 left-0 border-0 bg-white shadow-sm"

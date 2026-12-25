@@ -438,6 +438,13 @@ export const errors = {
   'errors.TEMPLATE_SCOPE_MISMATCH': 'A whole-page template replaces a page, and a section template replaces a section.',
   'errors.TEMPLATE_CORE_MISSING': 'This store page needs its main part. Add it (and show it) before publishing.',
   'errors.TEMPLATE_CORE_CONDITIONAL': 'The main part of this store page must show to every shopper, at all times and on every device. Remove its schedule, audience or device switches before publishing.',
+  // U1: designs of the admin's own pages.
+  'errors.APP_DESIGNS_OFF': 'Page designs are switched off on this server.',
+  'errors.APP_PAGE_GONE': 'The application has no such page any more, so its design cannot be published.',
+  'errors.APP_PART_CONDITIONAL': 'A part this page needs must show at all times and on every device. Remove its schedule or device switches before publishing.',
+  'errors.APP_PART_HIDDEN': 'A part this page needs is hidden. Show it before publishing.',
+  'errors.APP_PART_MISSING': 'A part this page needs is not in the design. Add it before publishing.',
+  'errors.NO_APP_DESIGN': 'This page has no published design.',
   'errors.ZONE_TARGET_NOT_FOUND': 'This category or product does not exist. Choose one of yours.',
   'errors.ZONE_VERSION_LIMIT': 'Your store already has {limit} area and product page versions for categories and products. Delete one you no longer need first.',
 } as const satisfies Messages

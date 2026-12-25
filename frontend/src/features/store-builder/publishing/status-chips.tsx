@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { useT } from '@/i18n/use-i18n'
+import { useDesignT } from '../app-design-context'
 import { failureText, type DocumentReview, type DocumentSchedule } from '../publishing-api'
 import { formatStoreTime, storeTimeLabel } from './schedule-time'
 
@@ -31,7 +32,7 @@ export function ScheduleChip({ schedule, timeZone, canChange, onCancel, onResche
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const t = useT()
+  const t = useDesignT()
   if (!schedule || (schedule.status !== 'pending' && schedule.status !== 'failed')) return null
   const failed = schedule.status === 'failed'
   const when = formatStoreTime(schedule.publish_at, timeZone)

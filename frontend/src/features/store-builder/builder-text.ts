@@ -3,6 +3,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { currentI18n } from '@/i18n/use-i18n'
 import type { MessageVars } from '@/lib/i18n/types'
 import { elementMeta } from '@/storefront/builder/registry'
+import { designKey } from './app-design-context'
 
 /*
  * BN3c (FB2): the page builder's words from the admin dictionary (namespace `builderChecks`), read
@@ -15,6 +16,11 @@ type BuilderChecksKey = AdminMessageKey extends infer K ? (K extends `builderChe
 /** `builderChecks.<key>` in the admin's language right now. */
 export function ct(key: BuilderChecksKey, vars?: MessageVars): string {
   return currentI18n().t(`builderChecks.${key}` as AdminMessageKey, vars)
+}
+
+/** U1: the same, as an admin page says it (`app`: no shop, no shoppers; see ./app-design-context.ts). */
+export function ctFor(app: boolean, key: BuilderChecksKey, vars?: MessageVars): string {
+  return currentI18n().t(designKey(`builderChecks.${key}` as AdminMessageKey, app), vars)
 }
 
 /** Whether `builderChecks.<key>` exists (keys built from ids: element types, template ids, …). */

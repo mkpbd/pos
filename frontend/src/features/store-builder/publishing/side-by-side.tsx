@@ -31,6 +31,8 @@ export type Side =
 export type ChangesState = { status: 'loading' } | { status: 'error'; error: unknown; retry?: () => void } | { status: 'ready'; result: CompareResult }
 
 type Props = {
+  /** U1: the page both canvases run on (default: the store's canvas). */
+  src?: string
   bootstrap: StorefrontBootstrap
   surroundings?: CanvasSurroundings
   emptyText?: string
@@ -146,7 +148,7 @@ export function ChangeList({ changes, typeLabel, lookup, shown, onShow }: { chan
   )
 }
 
-export function SideBySide({ bootstrap, surroundings = 'page', emptyText, theme, left, right, changes, typeLabel }: Props) {
+export function SideBySide({ src, bootstrap, surroundings = 'page', emptyText, theme, left, right, changes, typeLabel }: Props) {
   const [device, setDevice] = useState<Device>('desktop')
   const [together, setTogether] = useState(true)
   const [shown, setShown] = useState<{ id: string; title: string } | null>(null)
@@ -159,6 +161,7 @@ export function SideBySide({ bootstrap, surroundings = 'page', emptyText, theme,
 
   const canvas = (which: 'left' | 'right', label: string) => (payload: RenderPayload) => (
     <ReadOnlyCanvas
+      src={src}
       label={label}
       bootstrap={bootstrap}
       payload={payload}

@@ -13,13 +13,15 @@ use App\Modules\Storefront\Presentation\Http\Support\BuilderCommentPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
  * B16: working together in the store builder — presence and the edit lock (one editor at a time
  * per document; heartbeats, no websockets), comments pinned on the page and the page's activity
  * log. Reading, presence and comments need storefront.view; taking or asking for the lock
- * storefront.manage (taking it from someone whose lease is live: storefront.publish).
+ * storefront.manage (taking it from someone whose lease is live: storefront.publish). U1: for the
+ * design of an application page the app_design permissions instead (BuilderAccess).
  */
 class BuilderCollaborationController
 {
@@ -38,7 +40,7 @@ class BuilderCollaborationController
     {
         $editing = (bool) $request->validate(['editing' => ['required', 'boolean']])['editing'];
 
-        return $this->noStore(ApiResponse::success($presence->heartbeat($document, $editing, (bool) $request->user()?->can('storefront.manage'))));
+        return $this->noStore(ApiResponse::success($presence->heartbeat($document, $editing, (bool) $request->user()?->can('builder.manage', $document))));
     }
 
     /**
@@ -63,7 +65,7 @@ class BuilderCollaborationController
      */
     public function takeOver(Request $request, BuilderDocument $document, BuilderPresence $presence): JsonResponse
     {
-        return $this->noStore(ApiResponse::success($presence->takeOver($document, (bool) $request->user()?->can('storefront.publish'))));
+        return $this->noStore(ApiResponse::success($presence->takeOver($document, $this->mayPublish($request, $document))));
     }
 
     /**
@@ -90,7 +92,7 @@ class BuilderCollaborationController
         $status = $request->validate(['status' => ['sometimes', Rule::in(BuilderComments::STATUSES)]])['status'] ?? 'open';
 
         return ApiResponse::success(
-            BuilderCommentPresenter::threads($comments->threads($document, $status), $document, $this->viewer($request), $this->mayPublish($request)),
+            BuilderCommentPresenter::threads($comments->threads($document, $status), $document, $this->viewer($request), $this->mayPublish($request, $document)),
             meta: ['counts' => $comments->counts($document)],
         );
     }
@@ -119,7 +121,7 @@ class BuilderCollaborationController
         ], ['body.regex' => 'Write a comment.']);
         $comment = $comments->post($document, $data);
 
-        return ApiResponse::created(BuilderCommentPresenter::one($comment, $document, $this->viewer($request), $this->mayPublish($request)));
+        return ApiResponse::created(BuilderCommentPresenter::one($comment, $document, $this->viewer($request), $this->mayPublish($request, $document)));
     }
 
     /**
@@ -134,7 +136,7 @@ class BuilderCollaborationController
             'body' => ['required', 'string', 'max:'.BuilderComment::BODY_MAX, 'regex:/\S/u'],
         ], ['body.regex' => 'Write a comment.'])['body'];
 
-        return ApiResponse::success(BuilderCommentPresenter::one($comments->edit($document, $comment, $body), $document, $this->viewer($request), $this->mayPublish($request)));
+        return ApiResponse::success(BuilderCommentPresenter::one($comments->edit($document, $comment, $body), $document, $this->viewer($request), $this->mayPublish($request, $document)));
     }
 
     /**
@@ -144,7 +146,7 @@ class BuilderCollaborationController
      */
     public function resolveComment(Request $request, BuilderDocument $document, BuilderComment $comment, BuilderComments $comments): JsonResponse
     {
-        return ApiResponse::success(BuilderCommentPresenter::one($comments->resolve($document, $comment, true), $document, $this->viewer($request), $this->mayPublish($request)));
+        return ApiResponse::success(BuilderCommentPresenter::one($comments->resolve($document, $comment, true), $document, $this->viewer($request), $this->mayPublish($request, $document)));
     }
 
     /**
@@ -154,7 +156,7 @@ class BuilderCollaborationController
      */
     public function reopenComment(Request $request, BuilderDocument $document, BuilderComment $comment, BuilderComments $comments): JsonResponse
     {
-        return ApiResponse::success(BuilderCommentPresenter::one($comments->resolve($document, $comment, false), $document, $this->viewer($request), $this->mayPublish($request)));
+        return ApiResponse::success(BuilderCommentPresenter::one($comments->resolve($document, $comment, false), $document, $this->viewer($request), $this->mayPublish($request, $document)));
     }
 
     /**
@@ -165,7 +167,7 @@ class BuilderCollaborationController
      */
     public function destroyComment(Request $request, BuilderDocument $document, BuilderComment $comment, BuilderComments $comments): JsonResponse
     {
-        $comments->delete($document, $comment, $this->mayPublish($request));
+        $comments->delete($document, $comment, $this->mayPublish($request, $document));
 
         return ApiResponse::noContent();
     }
@@ -174,13 +176,15 @@ class BuilderCollaborationController
      * People to mention
      *
      * `q` (part of a name). Active staff of the organization who can view the store builder,
-     * `[{id, name}]` by name, at most 20.
+     * `[{id, name}]` by name, at most 20. U1: `for=app` — who can design application pages.
      */
     public function mentionable(Request $request, BuilderComments $comments, TenantContext $tenant): JsonResponse
     {
-        $query = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:80']])['q'] ?? null;
+        $data = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:80'], 'for' => ['sometimes', Rule::in(['store', 'app'])]]);
+        $permission = ($data['for'] ?? 'store') === 'app' ? 'app_design.manage' : 'storefront.view';
+        Gate::authorize($permission);
 
-        return ApiResponse::success($comments->mentionable($tenant->requireOrganization(), $query));
+        return ApiResponse::success($comments->mentionable($tenant->requireOrganization(), $data['q'] ?? null, $permission));
     }
 
     /**
@@ -218,9 +222,9 @@ class BuilderCollaborationController
         return $id === null ? null : (string) $id;
     }
 
-    private function mayPublish(Request $request): bool
+    private function mayPublish(Request $request, BuilderDocument $document): bool
     {
-        return (bool) $request->user()?->can('storefront.publish');
+        return (bool) $request->user()?->can('builder.publish', $document);
     }
 
     private function noStore(JsonResponse $response): JsonResponse

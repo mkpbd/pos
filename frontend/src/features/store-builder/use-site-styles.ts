@@ -44,9 +44,10 @@ function fieldErrors(error: ApiError): Record<string, string> {
   return Object.fromEntries(Object.entries(error.fieldErrors).map(([key, messages]) => [key.replace(/^settings\./, ''), messages[0] ?? translate('builderEditor.ss.invalidValue')]))
 }
 
-export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY): SiteStyles {
+/** U1 `enabled` false: a document without the store's theme (nothing is loaded; the settings stay null). */
+export function useSiteStyles(delay = SITE_STYLES_SAVE_DELAY, enabled = true): SiteStyles {
   const queryClient = useQueryClient()
-  const query = useThemeDraftQuery()
+  const query = useThemeDraftQuery(enabled)
   const save = useSaveThemeDraftMutation()
   const { publish: publishMutation, schedule: scheduleMutation, cancel: cancelMutation } = useThemePublishing()
   const [local, setLocal] = useState<ThemeSettings | null>(null)

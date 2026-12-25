@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { errorMessage } from '@/i18n/api-errors'
 import { translate } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
+import { refreshAppDesigns } from '@/features/app-designs/api'
 import { builderAdminKeys, publishDocument } from '../api'
 import { problemCount, problemsByNode, type Autosave } from '../autosave'
 import { globalKeys, useGlobalsQuery } from '../global-api'
@@ -75,6 +76,8 @@ export function usePublishFlow({ store, autosave, siteStyles, canPublish, noun, 
   const refreshList = () => {
     void queryClient.invalidateQueries({ queryKey: builderAdminKeys.documents })
     void queryClient.invalidateQueries({ queryKey: globalKeys.list })
+    // U1: which admin pages have a design is part of who is signed in (auth/me).
+    if (kind === 'app') refreshAppDesigns(queryClient)
   }
 
   /** Saves the latest changes first; null when saved, else why not (for the dialog). */

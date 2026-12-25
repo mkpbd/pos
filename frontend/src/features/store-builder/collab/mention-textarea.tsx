@@ -1,8 +1,9 @@
-import { useDeferredValue, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useDeferredValue, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
+import { EditorStoreContext } from '../store'
 import { COMMENT_MAX, collabKeys, fetchMentionable, type Person } from './collab-api'
 import { avatarColor, initials, insertMention, mentionQuery } from './collab-model'
 
@@ -33,9 +34,10 @@ export function MentionTextarea({ value, onChange, onPick, onSubmit, onCancel, l
   const [at, setAt] = useState<{ start: number; query: string } | null>(null)
   const [active, setActive] = useState(0)
   const deferred = useDeferredValue(at?.query ?? null)
+  const app = useContext(EditorStoreContext)?.getState().document.kind === 'app'
   const people = useQuery({
-    queryKey: collabKeys.mentionable(deferred ?? ''),
-    queryFn: ({ signal }) => fetchMentionable(deferred ?? '', signal),
+    queryKey: collabKeys.mentionable(deferred ?? '', app),
+    queryFn: ({ signal }) => fetchMentionable(deferred ?? '', signal, app),
     enabled: deferred !== null,
     staleTime: 60_000,
     retry: false,

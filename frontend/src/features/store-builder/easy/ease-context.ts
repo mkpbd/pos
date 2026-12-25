@@ -46,7 +46,8 @@ export function easeLang(editLocale: string, bangla: boolean, adminLocale: strin
 /** How long after opening the editor the tour starts by itself on a first visit (the toolbar and panels are drawn first). */
 export const TOUR_DELAY = 600
 
-export function useEase({ userId, editLocale, bangla }: { userId: string | null; editLocale: string; bangla: boolean }) {
+/** U1 `tour: false`: no guided tour (its words are about a store). */
+export function useEase({ userId, editLocale, bangla, tour = true }: { userId: string | null; editLocale: string; bangla: boolean; tour?: boolean }) {
   const [state, setState] = useState(() => ({ user: userId, ...initialEase(userId ?? '') }))
   if (state.user !== userId) setState({ user: userId, ...initialEase(userId ?? '') })
   const record = state.record
@@ -72,7 +73,7 @@ export function useEase({ userId, editLocale, bangla }: { userId: string | null;
 
   // A first visit: the tour starts by itself once — but never over someone who has already started
   // working (clicked, typed) or opened a dialog; it is offered again next time (More menu / Ctrl+K any time).
-  const autoTour = userId !== null && !record.tourSeen
+  const autoTour = tour && userId !== null && !record.tourSeen
   useEffect(() => {
     if (!autoTour) return
     let busy = false

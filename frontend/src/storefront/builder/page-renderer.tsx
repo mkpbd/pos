@@ -22,6 +22,7 @@ import { ProductElementContent } from './elements/product'
 import { boxedFields } from './templates/checkout-parts'
 import { CheckoutPartContent } from './elements/checkout'
 import { OrderPartContent } from './elements/order'
+import { AppPartContent } from './app/app-part'
 import { isProductElementType } from './elements/product-types'
 import { isB14Type } from './elements/b14-types'
 import { isB17Type } from './elements/b17-types'
@@ -259,6 +260,9 @@ function ElementContent({ element }: { element: RenderElement }): ReactNode {
       return <FormElement element={element} />
     case 'order_form':
       return <OrderFormElement element={element} />
+    // U1: a block of an application page (its design only).
+    case 'app_part':
+      return <AppPartContent element={element} />
     default:
       if (isB4Type(element.type)) return <B4ElementContent element={element} />
       if (isB6Type(element.type)) return <B6ElementContent element={element} />

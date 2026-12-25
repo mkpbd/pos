@@ -22,6 +22,8 @@ export type ReadOnlyCanvasHandle = {
 }
 
 type Props = {
+  /** U1: the page the canvas runs on (default: the store's canvas). */
+  src?: string
   /** The accessible name, e.g. "Live version". */
   label: string
   bootstrap: StorefrontBootstrap
@@ -51,7 +53,7 @@ function steps(dy: number): number[] {
   return out
 }
 
-export function ReadOnlyCanvas({ label, bootstrap, payload, device, surroundings = 'page', emptyText, highlight = null, theme, fonts, onScroll, handleRef, locale = 'en' }: Props) {
+export function ReadOnlyCanvas({ src = CANVAS_URL, label, bootstrap, payload, device, surroundings = 'page', emptyText, highlight = null, theme, fonts, onScroll, handleRef, locale = 'en' }: Props) {
   const t = useT()
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -148,7 +150,7 @@ export function ReadOnlyCanvas({ label, bootstrap, payload, device, surroundings
       <div className="relative mx-auto h-full" style={{ width: width * scale }}>
         <iframe
           ref={frameRef}
-          src={CANVAS_URL}
+          src={src}
           title={t('builderPanels.compare.frame', { label })}
           inert
           tabIndex={-1}

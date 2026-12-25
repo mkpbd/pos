@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { LanguagesIcon, LogOutIcon, UserCogIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,11 +16,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useLogoutMutation } from '@/features/auth/api'
 import { ClockMenuItems } from '@/features/hr/components/clock'
-import { useAuth } from '@/features/auth/use-auth'
+import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useLocaleMutation } from '@/features/profile/api'
 import { useI18n } from '@/i18n/use-i18n'
 import { errorMessage } from '@/i18n/api-errors'
 import { parseLocale } from '@/lib/i18n/locales'
+
+// U1: loaded only for those who may design pages, when they open the menu.
+const DesignThisPage = lazy(() => import('@/features/app-designs/design-this-page'))
 
 function initials(name: string): string {
   return name
@@ -33,6 +36,7 @@ function initials(name: string): string {
 
 export function UserMenu() {
   const me = useAuth()
+  const can = useCan()
   const navigate = useNavigate()
   const logout = useLogoutMutation()
   const { t, locale } = useI18n()
@@ -78,6 +82,11 @@ export function UserMenu() {
           <DropdownMenuRadioItem value="bn">{t('shell.language.bn')}</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        {me.app_designs && can('app_design.manage') && (
+          <Suspense fallback={null}>
+            <DesignThisPage />
+          </Suspense>
+        )}
         <DropdownMenuItem onSelect={() => navigate('/profile')}>
           <UserCogIcon /> {t('shell.user.profile')}
         </DropdownMenuItem>

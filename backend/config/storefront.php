@@ -17,6 +17,12 @@ return [
     'shell_path' => env('STOREFRONT_SHELL_PATH', base_path('../frontend/dist/storefront.html')),
 
     /*
+    | U1: designs of the application's own (admin) pages made with the page builder. Off: every
+    | page is drawn as it comes, whatever is published, and nobody can design one.
+    */
+    'app_designs' => filter_var(env('APP_DESIGNS_ENABLED', true), FILTER_VALIDATE_BOOL),
+
+    /*
     | Product URLs per sitemap file (E12; the protocol allows 50 000, kept small for fast fetches).
     */
     'sitemap_products_per_file' => 5000,

@@ -4,6 +4,8 @@
  * text, …) open a setup dialog first.
  */
 
+import { appDesigns as bnAppDesigns } from '@/i18n/bn/app-designs'
+import { appDesigns as enAppDesigns } from '@/i18n/en/app-designs'
 import { elementMeta, isWrappedSectionType, type ElementMeta } from '@/storefront/builder/registry'
 import type { Column, DocumentContext, Element, InnerRowElement, WrappedElement } from '@/storefront/builder/types'
 import { b19StartingProps } from './b19-model'
@@ -66,6 +68,8 @@ function contextProps(type: string, context: DocumentContext | undefined): Recor
   if (type === 'menu' && context === 'footer') return { layout: 'vertical', show_children: 'list' }
   // B14: on a store page the list shows the page's own products; on a normal page all products to start with.
   if (type === 'product_listing') return { scope: context === 'template' ? 'current' : 'all' }
+  // U1: an admin page's button leads to an admin page.
+  if (type === 'button' && context === 'app') return { label: enAppDesigns['appDesigns.start.button'], link: { url: '/dashboard' } }
   return {}
 }
 
@@ -74,7 +78,7 @@ export function buildElement(type: string, registry: ElementsMetadata, existingI
   const meta = metaOf(type, registry)
   if (!meta || type === 'section' || type === 'column') return null
   const taken = new Set(existingIds)
-  const bangla = locale === 'bn' ? banglaStartingTexts(meta) : {}
+  const bangla = locale === 'bn' ? { ...banglaStartingTexts(meta), ...(type === 'button' && context === 'app' ? { label: bnAppDesigns['appDesigns.start.button'] } : {}) } : {}
   const node = {
     id: newId('e', taken),
     type: meta.type,
