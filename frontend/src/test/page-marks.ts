@@ -250,6 +250,8 @@ export function marksOf(file: string, component: string, window: string | null =
         break
       }
       case 'Dialog': case 'Sheet': {
+        // One opened from inside the window that is read (a picker of pictures) is another window: not its header, not its inputs.
+        if (!attributes.has('window') && at.window) return
         if (!attributes.has('window')) break
         return window !== null && textOf(attributes.get('window'), at) === window ? content({ ...at, part: null, row: null, sized: false, window: true }) : undefined
       }
@@ -287,7 +289,9 @@ export function marksOf(file: string, component: string, window: string | null =
     const found = /^[A-Z]/.test(name) ? componentOf(name, at.source) : null
     if (found && !/[\\/]components[\\/]ui[\\/]/.test(found.source.file) && !at.within.includes(found.node)) {
       const scope = inside(found.node, found.source, given)
-      return drawAll(returnsOf(found.node.body as Node), { ...within(at), ...scope, within: [...at.within, found.node] })
+      // A component that marks itself (`X.itemProp = 'name'`) stands in the row as the input it draws.
+      const place = marksItself(name, found.source.file) ? at : within(at)
+      return drawAll(returnsOf(found.node.body as Node), { ...place, ...scope, within: [...at.within, found.node] })
     }
     for (const one of given.values()) drawGiven(one, within(at))
   }
@@ -299,6 +303,15 @@ export function marksOf(file: string, component: string, window: string | null =
 }
 
 /** A help text that is the same whenever it shows: `t('…')`, or none. */
+const selfMarked = new Map<string, boolean>()
+
+/** Whether a component says which of its properties is its id for a design, as `PageItem` and `FormField` do. */
+function marksItself(name: string, file: string): boolean {
+  const key = `${file}#${name}`
+  if (!selfMarked.has(key)) selfMarked.set(key, new RegExp(`^${name}\\.itemProp = '`, 'm').test(readFileSync(file, 'utf8')))
+  return selfMarked.get(key)!
+}
+
 function isStanding(node: Node | null | undefined): boolean {
   if (!node) return true
   switch (node.type) {

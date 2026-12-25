@@ -4,6 +4,16 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: windows of a category and a brand on the store (U5b, group 1b)
+
+#### Added
+- **Two more windows can have a design of their own:** what the store shows of a category, and of a brand (*Online store → Catalogue*, the pencil in a row). Their inputs, the pictures, *Write with AI*, the description and the Bangla block are items that can be moved, hidden and styled; inputs and pictures can get other words.
+
+#### Notes
+- *Visible on the store* and the button that saves cannot be left out: the server asks for the first.
+- A window without a published design looks and works as before; one with a design sends the same data. No database change and no new permission. English and Bangla.
+- Not part of this step: the windows of coupons, label pickers, bulk edit of products and the AI writer. Report: `docs/page-builder/universal/12-u5b-windows-group-1b.md`.
+
 ### Page builder: windows of HR (U5b, second group)
 
 #### Added

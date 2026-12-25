@@ -106,7 +106,7 @@ The admin without a design was not measured against a build from before this ste
 | Stock adjustment, receive payment, store credit | Stock and money: with the protected pages in U8 |
 | The rest of Customers | After the work on the Customers list (CU1) has landed |
 
-These are group 1b. Then group 2 (HR) as in the [pilot's plan](09-u5b-windows.md), section 8.
+These are group 1b. The first line is done: see the [report of group 1b](12-u5b-windows-group-1b.md). Then group 2 (HR) as in the [pilot's plan](09-u5b-windows.md), section 8.
 
 ## 8. Update on a server
 

@@ -58,15 +58,15 @@ function render({ id, page, content }, lang) {
 
 export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [], target = 'customers.list', also = [], answers: more = {} } = {}) {
   const others = {}
-  const b = { id: APP_DOC_ID, page: target, content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale, others }
+  const b = { id: APP_DOC_ID, page: target, content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale, others, ai: false }
   const designs = () => [b, ...Object.values(others)]
   const me = () => ({
     user: { id: 'u-1', name: 'Nadia Karim', email: 'nadia@berry.test', phone: null, is_platform_admin: false, last_login_at: null, locale: b.locale },
-    organization: { id: 'o-1', name: 'Green Basket', slug: 'green-basket', base_currency: 'BDT', timezone: 'Asia/Dhaka', tax_mode: 'exclusive', status: 'active', ai_enabled: false },
+    organization: { id: 'o-1', name: 'Green Basket', slug: 'green-basket', base_currency: 'BDT', timezone: 'Asia/Dhaka', tax_mode: 'exclusive', status: 'active', ai_enabled: b.ai },
     roles: [{ id: 'r-1', name: 'Organization Admin', system_key: 'organization_admin' }],
     permissions: ['app_design.manage', 'app_design.publish', 'customers.view', 'customers.create', 'customers.manage', 'dashboard.view', 'sales.view', ...permissions],
     branches: [{ id: 'b-1', code: 'MAIN', name: 'Main Branch', is_active: true }],
-    ai_enabled: false,
+    ai_enabled: b.ai,
     app_designs: Object.fromEntries(designs().filter((d) => d.live).map((d) => [d.page, d.liveVersion])),
   })
   const published = (d) => (d.live ? { version_id: `v-${d.liveVersion}`, number: d.liveVersion, published_at: '2026-12-25T08:00:00+00:00' } : null)

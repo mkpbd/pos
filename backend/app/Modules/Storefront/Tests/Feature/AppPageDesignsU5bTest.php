@@ -212,6 +212,38 @@ class AppPageDesignsU5bTest extends TestCase
         }
     }
 
+    /** The windows for what the store shows of one category or brand: a record that is there already is saved. */
+    public function test_the_windows_of_the_web_categories_and_brands_are_designed_and_keep_what_the_server_asks_for(): void
+    {
+        $windows = [
+            'window.storefront.category' => ['storefront.categories', 'categories', ['image_media_id', 'banner_media_id', 'description_html']],
+            'window.storefront.brand' => ['storefront.brands', 'brands', ['logo_media_id', 'description']],
+        ];
+        foreach ($windows as $window => [$page, $path, $own]) {
+            $definition = AppPages::find($window);
+            $this->assertNotNull($definition, $window);
+            $this->assertSame(AppPages::find($page)['route'], $definition['route'], $window);
+            $this->assertSame(AppPages::find($page)['permissions'], $definition['permissions'], $window);
+
+            $id = $this->start($window);
+            $elements = $this->content($id)['sections'][0]['columns'][0]['elements'];
+            $this->assertSame([$window.':header', $window.':form', $window.':footer'], array_map(fn (array $e) => $e['props']['part'], $elements), $window);
+            $fields = array_column($elements[1]['props']['fields'], 'id');
+            $this->assertSame(['is_visible', 'slug', ...array_slice($own, 0, -1), 'ai_writer', ...array_slice($own, -1), 'seo_title', 'seo_description', 'translations'], $fields, $window);
+            $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
+
+            // Sent empty, the server asks only for what the window cannot leave out.
+            $needed = array_column(array_filter($definition['parts']['form']['fields'], fn (array $field) => $field['required']), 'id');
+            $record = $this->postJson("/api/v1/{$path}", ['name' => 'Juices'])->assertCreated()->json('data.id');
+            $asked = array_keys($this->putJson("/api/v1/online-catalog/{$path}/{$record}", [])->assertStatus(422)->json('error.details'));
+            $this->assertNotSame([], $asked, $window);
+            foreach ($asked as $name) {
+                $this->assertContains(explode('.', (string) $name, 2)[0], $needed, "{$window}: \"{$name}\" can be left out");
+            }
+        }
+        $this->assertEquals(['window.storefront.category' => 1, 'window.storefront.brand' => 1], $this->getJson('/api/v1/auth/me')->assertOk()->json('data.app_designs'));
+    }
+
     public function test_the_permission_of_the_page_it_is_opened_from_decides(): void
     {
         $id = $this->start(self::WINDOW);

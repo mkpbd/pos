@@ -11037,6 +11037,66 @@
       }
     }
   },
+  "window.storefront.category": {
+    "title": "Category on the store",
+    "route": "/storefront/categories",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "is_visible", "label": "Visible on the store", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "slug", "label": "Web address", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "image_media_id", "label": "Image", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "banner_media_id", "label": "Banner", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "ai_writer", "label": "Write with AI", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "description_html", "label": "Description", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "seo_title", "label": "SEO title", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "seo_description", "label": "Meta description", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "translations", "label": "Bangla texts", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "storefront.brands": {
     "title": "Brands",
     "route": "/storefront/brands",
@@ -11091,6 +11151,65 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.storefront.brand": {
+    "title": "Brand on the store",
+    "route": "/storefront/brands",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "is_visible", "label": "Visible on the store", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "slug", "label": "Web address", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "logo_media_id", "label": "Logo", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "ai_writer", "label": "Write with AI", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "seo_title", "label": "SEO title", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "seo_description", "label": "Meta description", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "translations", "label": "Bangla texts", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },

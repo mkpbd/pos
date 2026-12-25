@@ -4,7 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ExternalLinkIcon, Loader2Icon, PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
-import { PageItem, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -56,37 +57,66 @@ type Row = { id: string; name: string; is_active: boolean; listing: WebCategoryR
 /** Shared fields of both listing forms. */
 type CommonValues = { is_visible: boolean; slug: string; seo_title: string; seo_description: string }
 
-function CommonFields<T extends CommonValues>({ form, base, fallbackSlug, children }: { form: UseFormReturn<T>; base: string; fallbackSlug: string; children: ReactNode }) {
-  // Narrowed views of the generic form for the shared fields (same names in both schemas).
-  const t = useT()
-  const f = form as unknown as UseFormReturn<CommonValues>
-  const { errors } = f.formState
-  const [slug, seoTitle, seoDescription] = useWatch({ control: f.control, name: ['slug', 'seo_title', 'seo_description'] })
+/**
+ * The inputs both listing forms have, each a piece of its own so that a design of the window can
+ * give it another place (U5b): `id` and `name` say which input of the form it is, as on a
+ * `PageItem` and a `FormField`.
+ */
+type Common = { form: UseFormReturn<CommonValues> }
 
+/** Narrowed view of either form for the shared inputs (same names in both schemas). */
+const common = <T extends CommonValues>(form: UseFormReturn<T>) => form as unknown as UseFormReturn<CommonValues>
+
+function VisibleField({ form }: Common & { id: 'is_visible' }) {
+  const t = useT()
   return (
-    <>
-      <Controller control={f.control} name="is_visible" render={({ field }) => (
+    <PageItem id="is_visible">
+      {(words, help) => (
         <div className="flex items-center justify-between gap-3 rounded-md border p-3">
           <div>
-            <Label htmlFor="listing-visible">{t('onlineCatalog.web.visibleLabel')}</Label>
-            <p className="text-xs text-muted-foreground">{t('onlineCatalog.web.visibleHint')}</p>
+            <Label htmlFor="listing-visible">{words(t('onlineCatalog.web.visibleLabel'))}</Label>
+            <p className="text-xs text-muted-foreground">{help(t('onlineCatalog.web.visibleHint'))}</p>
           </div>
-          <Switch id="listing-visible" checked={field.value} onCheckedChange={field.onChange} />
+          <Controller control={form.control} name="is_visible" render={({ field }) => <Switch id="listing-visible" checked={field.value} onCheckedChange={field.onChange} />} />
         </div>
-      )} />
-      <FormField label={t('onlineCatalog.listing.webAddress')} error={errors.slug?.message} hint={rich(t('onlineCatalog.web.addressHint'), { path: <span className="font-mono break-all">{base}/{slug || fallbackSlug || t('onlineCatalog.listing.yourAddress')}</span> })}>
-        <Input maxLength={120} spellCheck={false} autoCapitalize="none" {...f.register('slug', { setValueAs: (v: string) => v.trim().toLowerCase() })} />
-      </FormField>
-      {children}
-      <FormField label={t('onlineCatalog.listing.seoTitle')} error={errors.seo_title?.message} hint={counter(seoTitle, SEO_TITLE_MAX)}>
-        <Input maxLength={SEO_TITLE_MAX} {...f.register('seo_title')} />
-      </FormField>
-      <FormField label={t('onlineCatalog.listing.metaDescription')} error={errors.seo_description?.message} hint={counter(seoDescription, SEO_DESCRIPTION_MAX)}>
-        <Textarea rows={2} maxLength={SEO_DESCRIPTION_MAX} {...f.register('seo_description')} />
-      </FormField>
-    </>
+      )}
+    </PageItem>
   )
 }
+VisibleField.itemProp = 'id'
+
+function SlugField({ form, base, fallbackSlug }: Common & { name: 'slug'; base: string; fallbackSlug: string }) {
+  const t = useT()
+  const slug = useWatch({ control: form.control, name: 'slug' })
+  return (
+    <FormField name="slug" label={t('onlineCatalog.listing.webAddress')} error={form.formState.errors.slug?.message} hint={rich(t('onlineCatalog.web.addressHint'), { path: <span className="font-mono break-all">{base}/{slug || fallbackSlug || t('onlineCatalog.listing.yourAddress')}</span> })}>
+      <Input maxLength={120} spellCheck={false} autoCapitalize="none" {...form.register('slug', { setValueAs: (v: string) => v.trim().toLowerCase() })} />
+    </FormField>
+  )
+}
+SlugField.itemProp = 'name'
+
+function SeoTitleField({ form }: Common & { name: 'seo_title' }) {
+  const t = useT()
+  const seoTitle = useWatch({ control: form.control, name: 'seo_title' })
+  return (
+    <FormField name="seo_title" label={t('onlineCatalog.listing.seoTitle')} error={form.formState.errors.seo_title?.message} hint={counter(seoTitle, SEO_TITLE_MAX)}>
+      <Input maxLength={SEO_TITLE_MAX} {...form.register('seo_title')} />
+    </FormField>
+  )
+}
+SeoTitleField.itemProp = 'name'
+
+function SeoDescriptionField({ form }: Common & { name: 'seo_description' }) {
+  const t = useT()
+  const seoDescription = useWatch({ control: form.control, name: 'seo_description' })
+  return (
+    <FormField name="seo_description" label={t('onlineCatalog.listing.metaDescription')} error={form.formState.errors.seo_description?.message} hint={counter(seoDescription, SEO_DESCRIPTION_MAX)}>
+      <Textarea rows={2} maxLength={SEO_DESCRIPTION_MAX} {...form.register('seo_description')} />
+    </FormField>
+  )
+}
+SeoDescriptionField.itemProp = 'name'
 
 function DialogShell({ title, description, formId, pending, onClose, children }: { title: string; description: string; formId: string; pending: boolean; onClose: () => void; children: ReactNode }) {
   const t = useT()
@@ -98,11 +128,13 @@ function DialogShell({ title, description, formId, pending, onClose, children }:
       </DialogHeader>
       {children}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>{t('onlineCatalog.cancel')}</Button>
-        <Button type="submit" form={formId} disabled={pending}>
-          {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('onlineCatalog.web.saveListing')}
-        </Button>
+        <PageItem id="cancel">{(words) => <Button type="button" variant="outline" onClick={onClose}>{words(t('onlineCatalog.cancel'))}</Button>}</PageItem>
+        <PageItem id="submit">
+          <Button type="submit" form={formId} disabled={pending}>
+            {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+            {t('onlineCatalog.web.saveListing')}
+          </Button>
+        </PageItem>
       </DialogFooter>
     </>
   )
@@ -147,43 +179,63 @@ function CategoryForm({ data, onClose }: { data: CategoryListingResponse; onClos
 
   return (
     <DialogShell title={t('onlineCatalog.web.listingTitle', { name: data.category.name })} description={t('onlineCatalog.web.categoryPage')} formId="category-listing-form" pending={save.isPending} onClose={onClose}>
-      <form id="category-listing-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <CommonFields form={form} base="/category" fallbackSlug={data.listing.slug}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>{t('onlineCatalog.web.image')}</Label>
-              <Controller control={form.control} name="image_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('onlineCatalog.web.categoryImage')} />} />
-              {errors.image_media_id?.message && <p className="text-sm text-destructive">{errors.image_media_id.message}</p>}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{t('onlineCatalog.web.banner')}</Label>
-              <Controller control={form.control} name="banner_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('onlineCatalog.web.categoryBanner')} />} />
-              {errors.banner_media_id?.message && <p className="text-sm text-destructive">{errors.banner_media_id.message}</p>}
-            </div>
-          </div>
-          <ListingAiWriter subject="category" id={data.category.id} form={form} targets={categoryAiTargets()} onApplied={(langs) => langs.includes('bn') && setBnKey((k) => k + 1)} />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="category-description">{t('onlineCatalog.web.description')}</Label>
-            <Controller control={form.control} name="description_html" render={({ field }) => (
-              <RichTextEditor id="category-description" label={t('onlineCatalog.web.categoryDescription')} value={field.value} onChange={field.onChange} invalid={!!errors.description_html} />
+      <PagePart id="form">
+        <PageFields as="form" id="category-listing-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <VisibleField id="is_visible" form={common(form)} />
+          <SlugField name="slug" form={common(form)} base="/category" fallbackSlug={data.listing.slug} />
+          <PageFields className="grid gap-4 sm:grid-cols-2">
+            <PageItem id="image_media_id">
+              {(words) => (
+                <div className="flex flex-col gap-1.5">
+                  <Label>{words(t('onlineCatalog.web.image'))}</Label>
+                  <Controller control={form.control} name="image_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('onlineCatalog.web.categoryImage')} />} />
+                  {errors.image_media_id?.message && <p className="text-sm text-destructive">{errors.image_media_id.message}</p>}
+                </div>
+              )}
+            </PageItem>
+            <PageItem id="banner_media_id">
+              {(words) => (
+                <div className="flex flex-col gap-1.5">
+                  <Label>{words(t('onlineCatalog.web.banner'))}</Label>
+                  <Controller control={form.control} name="banner_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('onlineCatalog.web.categoryBanner')} />} />
+                  {errors.banner_media_id?.message && <p className="text-sm text-destructive">{errors.banner_media_id.message}</p>}
+                </div>
+              )}
+            </PageItem>
+          </PageFields>
+          <PageItem id="ai_writer">
+            <ListingAiWriter subject="category" id={data.category.id} form={form} targets={categoryAiTargets()} onApplied={(langs) => langs.includes('bn') && setBnKey((k) => k + 1)} />
+          </PageItem>
+          <PageItem id="description_html">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="category-description">{words(t('onlineCatalog.web.description'))}</Label>
+                <Controller control={form.control} name="description_html" render={({ field }) => (
+                  <RichTextEditor id="category-description" label={t('onlineCatalog.web.categoryDescription')} value={field.value} onChange={field.onChange} invalid={!!errors.description_html} />
+                )} />
+                {errors.description_html?.message && <p className="text-sm text-destructive">{errors.description_html.message}</p>}
+              </div>
+            )}
+          </PageItem>
+          <SeoTitleField name="seo_title" form={common(form)} />
+          <SeoDescriptionField name="seo_description" form={common(form)} />
+          <PageItem id="translations">
+            <Controller key={bnKey} control={form.control} name="translations.bn" render={({ field }) => (
+              <BanglaTranslations
+                fields={[
+                  { name: 'name', label: t('onlineCatalog.web.categoryName'), base: data.category.name, max: TERM_NAME_MAX },
+                  { name: 'description_html', label: t('onlineCatalog.web.description'), base: descriptionHtml, kind: 'rich' },
+                  { name: 'seo_title', label: t('onlineCatalog.listing.seoTitle'), base: seoTitle, max: SEO_TITLE_MAX },
+                  { name: 'seo_description', label: t('onlineCatalog.listing.metaDescription'), base: seoDescription, kind: 'textarea', max: SEO_DESCRIPTION_MAX },
+                ]}
+                value={field.value}
+                onChange={field.onChange}
+                errors={rhfBnErrors(errors.translations)}
+              />
             )} />
-            {errors.description_html?.message && <p className="text-sm text-destructive">{errors.description_html.message}</p>}
-          </div>
-        </CommonFields>
-        <Controller key={bnKey} control={form.control} name="translations.bn" render={({ field }) => (
-          <BanglaTranslations
-            fields={[
-              { name: 'name', label: t('onlineCatalog.web.categoryName'), base: data.category.name, max: TERM_NAME_MAX },
-              { name: 'description_html', label: t('onlineCatalog.web.description'), base: descriptionHtml, kind: 'rich' },
-              { name: 'seo_title', label: t('onlineCatalog.listing.seoTitle'), base: seoTitle, max: SEO_TITLE_MAX },
-              { name: 'seo_description', label: t('onlineCatalog.listing.metaDescription'), base: seoDescription, kind: 'textarea', max: SEO_DESCRIPTION_MAX },
-            ]}
-            value={field.value}
-            onChange={field.onChange}
-            errors={rhfBnErrors(errors.translations)}
-          />
-        )} />
-      </form>
+          </PageItem>
+        </PageFields>
+      </PagePart>
     </DialogShell>
   )
 }
@@ -213,32 +265,44 @@ function BrandForm({ data, onClose }: { data: BrandListingResponse; onClose: () 
 
   return (
     <DialogShell title={t('onlineCatalog.web.listingTitle', { name: data.brand.name })} description={t('onlineCatalog.web.brandPage')} formId="brand-listing-form" pending={save.isPending} onClose={onClose}>
-      <form id="brand-listing-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <CommonFields form={form} base="/brand" fallbackSlug={data.listing.slug}>
-          <div className="flex flex-col gap-1.5">
-            <Label>{t('onlineCatalog.web.logo')}</Label>
-            <Controller control={form.control} name="logo_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('onlineCatalog.web.brandLogo')} />} />
-            {errors.logo_media_id?.message && <p className="text-sm text-destructive">{errors.logo_media_id.message}</p>}
-          </div>
-          <ListingAiWriter subject="brand" id={data.brand.id} form={form} targets={brandAiTargets()} onApplied={(langs) => langs.includes('bn') && setBnKey((k) => k + 1)} />
-          <FormField label={t('onlineCatalog.web.description')} error={errors.description?.message} hint={counter(description, BRAND_DESCRIPTION_MAX)}>
+      <PagePart id="form">
+        <PageFields as="form" id="brand-listing-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <VisibleField id="is_visible" form={common(form)} />
+          <SlugField name="slug" form={common(form)} base="/brand" fallbackSlug={data.listing.slug} />
+          <PageItem id="logo_media_id">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label>{words(t('onlineCatalog.web.logo'))}</Label>
+                <Controller control={form.control} name="logo_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('onlineCatalog.web.brandLogo')} />} />
+                {errors.logo_media_id?.message && <p className="text-sm text-destructive">{errors.logo_media_id.message}</p>}
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="ai_writer">
+            <ListingAiWriter subject="brand" id={data.brand.id} form={form} targets={brandAiTargets()} onApplied={(langs) => langs.includes('bn') && setBnKey((k) => k + 1)} />
+          </PageItem>
+          <FormField name="description" label={t('onlineCatalog.web.description')} error={errors.description?.message} hint={counter(description, BRAND_DESCRIPTION_MAX)}>
             <Textarea rows={3} maxLength={BRAND_DESCRIPTION_MAX} {...form.register('description')} />
           </FormField>
-        </CommonFields>
-        <Controller key={bnKey} control={form.control} name="translations.bn" render={({ field }) => (
-          <BanglaTranslations
-            fields={[
-              { name: 'name', label: t('onlineCatalog.web.brandName'), base: data.brand.name, max: TERM_NAME_MAX },
-              { name: 'description', label: t('onlineCatalog.web.description'), base: description, kind: 'textarea', rows: 3, max: BRAND_DESCRIPTION_MAX },
-              { name: 'seo_title', label: t('onlineCatalog.listing.seoTitle'), base: seoTitle, max: SEO_TITLE_MAX },
-              { name: 'seo_description', label: t('onlineCatalog.listing.metaDescription'), base: seoDescription, kind: 'textarea', max: SEO_DESCRIPTION_MAX },
-            ]}
-            value={field.value}
-            onChange={field.onChange}
-            errors={rhfBnErrors(errors.translations)}
-          />
-        )} />
-      </form>
+          <SeoTitleField name="seo_title" form={common(form)} />
+          <SeoDescriptionField name="seo_description" form={common(form)} />
+          <PageItem id="translations">
+            <Controller key={bnKey} control={form.control} name="translations.bn" render={({ field }) => (
+              <BanglaTranslations
+                fields={[
+                  { name: 'name', label: t('onlineCatalog.web.brandName'), base: data.brand.name, max: TERM_NAME_MAX },
+                  { name: 'description', label: t('onlineCatalog.web.description'), base: description, kind: 'textarea', rows: 3, max: BRAND_DESCRIPTION_MAX },
+                  { name: 'seo_title', label: t('onlineCatalog.listing.seoTitle'), base: seoTitle, max: SEO_TITLE_MAX },
+                  { name: 'seo_description', label: t('onlineCatalog.listing.metaDescription'), base: seoDescription, kind: 'textarea', max: SEO_DESCRIPTION_MAX },
+                ]}
+                value={field.value}
+                onChange={field.onChange}
+                errors={rhfBnErrors(errors.translations)}
+              />
+            )} />
+          </PageItem>
+        </PageFields>
+      </PagePart>
     </DialogShell>
   )
 }
@@ -252,7 +316,7 @@ function LoadedDialog<T>({ query, children }: { query: { isPending: boolean; err
 function CategoryDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const query = useCategoryListingQuery(id)
   return (
-    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog window="window.storefront.category" open={id !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         {id !== null && <LoadedDialog query={query}>{(data) => <CategoryForm key={data.category.id} data={data} onClose={onClose} />}</LoadedDialog>}
       </DialogContent>
@@ -263,7 +327,7 @@ function CategoryDialog({ id, onClose }: { id: string | null; onClose: () => voi
 function BrandDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const query = useBrandListingQuery(id)
   return (
-    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog window="window.storefront.brand" open={id !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         {id !== null && <LoadedDialog query={query}>{(data) => <BrandForm key={data.brand.id} data={data} onClose={onClose} />}</LoadedDialog>}
       </DialogContent>
@@ -342,7 +406,7 @@ export function WebCategoriesPage() {
           </CardContent>
         </Card>
       </PagePart>
-      <CategoryDialog id={editing} onClose={() => setEditing(null)} />
+      <CategoryDialog id={editing ?? (isOpenForDesign('window.storefront.category') ? (rows.data?.[0]?.id ?? null) : null)} onClose={() => setEditing(null)} />
     </div>
   )
 }
@@ -376,7 +440,7 @@ export function WebBrandsPage() {
           </CardContent>
         </Card>
       </PagePart>
-      <BrandDialog id={editing} onClose={() => setEditing(null)} />
+      <BrandDialog id={editing ?? (isOpenForDesign('window.storefront.brand') ? (rows.data?.[0]?.id ?? null) : null)} onClose={() => setEditing(null)} />
     </div>
   )
 }
