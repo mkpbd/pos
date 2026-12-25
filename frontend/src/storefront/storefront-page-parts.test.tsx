@@ -129,6 +129,21 @@ describe('a blog post page made of parts', () => {
   })
 })
 
+describe('the whole post and message in the store', () => {
+  it('carry no editor marks: those are the canvas’s only', async () => {
+    openPost([elementNode('blog_post_body', 'e_post')], blogPostDetail('mango-smoothie', { related: [blogPostRow('orange-juice')] }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mango Smoothie' })).toBeInTheDocument()
+    expect(await screen.findByText(/Start with ripe mangoes/)).toBeInTheDocument()
+    expect(document.querySelector('[data-builder-item]')).toBeNull()
+  })
+
+  it('the same for the message', async () => {
+    openUnknown([elementNode('not_found_message', 'e_nf')])
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+    expect(document.querySelector('[data-builder-item]')).toBeNull()
+  })
+})
+
 describe('a “page not found” page made of parts', () => {
   it('draws the heading, the search box and the buttons with the design’s own words', async () => {
     openUnknown([

@@ -292,7 +292,7 @@ export function BlogPostBodyElement({ element }: { element: El<'blog_post_body'>
   return (
     <div data-b={element.id} className="b-blog-post" data-testid="builder-blog-post">
       <Suspense fallback={<PartLoading id={`${element.id}-loading`} />}>
-        <BlogPostView post={post} preview={canvas || runtime?.post?.preview === true} show={show} />
+        <BlogPostView post={post} preview={canvas || runtime?.post?.preview === true} show={show} marked={canvas} />
       </Suspense>
     </div>
   )
@@ -413,22 +413,25 @@ export function CheckoutBodyElement({ element }: { element: El<'checkout_body'> 
 /** "Page not found": the heading, a short text, a search box and the way back to the shop and home. */
 export function NotFoundMessageElement({ element }: { element: El<'not_found_message'> }) {
   const { t, digits } = useLocale()
+  // PP2 `data-builder-item`: what a click on the store builder's canvas names (nothing on the store).
+  const canvas = useIsCanvas()
+  const item = (type: string) => (canvas ? { 'data-builder-item': type } : {})
   const p = element.props ?? {}
   const L = B14_TEXT_LIMITS.not_found_message
   const heading = str(p.heading).slice(0, L.heading).trim() || t('content.notFound.title')
   const text = str(p.text).slice(0, L.text).trim()
   return (
     <section data-b={element.id} className="b-not-found flex flex-col items-center gap-4 py-12 text-center" data-testid="builder-not-found">
-      <p aria-hidden className="font-heading text-7xl font-extrabold text-sf-accent">{digits('404')}</p>
-      <h1 className="sf-heading-case text-3xl font-bold">{heading}</h1>
-      {text && <p className="mx-auto max-w-md whitespace-pre-line">{text}</p>}
+      <p aria-hidden className="font-heading text-7xl font-extrabold text-sf-accent" {...item('not_found_text')}>{digits('404')}</p>
+      <h1 className="sf-heading-case text-3xl font-bold" {...item('not_found_text')}>{heading}</h1>
+      {text && <p className="mx-auto max-w-md whitespace-pre-line" {...item('not_found_text')}>{text}</p>}
       {bool(p.show_search, true) && (
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md" {...item('not_found_search')}>
           <HeaderSearch />
         </div>
       )}
       {bool(p.show_links, true) && (
-        <nav aria-label={t('content.notFound.links')} className="flex flex-wrap justify-center gap-3">
+        <nav aria-label={t('content.notFound.links')} className="flex flex-wrap justify-center gap-3" {...item('not_found_links')}>
           <Link to="/shop" className={PRIMARY_BUTTON}>
             {t('content.notFound.shop')}
           </Link>

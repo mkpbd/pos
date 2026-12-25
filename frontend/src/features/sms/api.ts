@@ -203,7 +203,7 @@ export function useSendTestSmsMutation() {
 }
 
 export type SmsStatus = 'queued' | 'sent' | 'failed' | 'skipped'
-export type SmsPurpose = TemplateEvent | 'otp' | 'test'
+export type SmsPurpose = TemplateEvent | 'otp' | 'test' | 'customer_message'
 
 export type SmsMessage = {
   id: string
@@ -252,6 +252,7 @@ export const PURPOSE_LABELS: Record<SmsPurpose, string> = {
   birthday_points: 'Birthday points',
   layaway_due: 'Layaway due',
   order_ready: 'Order ready for pickup',
+  customer_message: 'Message to customers',
   test: 'Test message',
 }
 

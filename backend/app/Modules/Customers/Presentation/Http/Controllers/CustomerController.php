@@ -5,16 +5,18 @@ namespace App\Modules\Customers\Presentation\Http\Controllers;
 use App\Modules\Customers\Application\Actions\ArchiveCustomer;
 use App\Modules\Customers\Application\Actions\SaveCustomer;
 use App\Modules\Customers\Application\Actions\SendDueReminder;
+use App\Modules\Customers\Application\Queries\CustomerList;
 use App\Modules\Customers\Infrastructure\Models\Customer;
 use App\Modules\Customers\Presentation\Http\Exports\CustomersExport;
 use App\Modules\Customers\Presentation\Http\Requests\SaveCustomerRequest;
 use App\Modules\Customers\Presentation\Http\Resources\CustomerResource;
+use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
+use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Infrastructure\Http\Exports\ListExporter;
 use App\Modules\Shared\Infrastructure\Http\Exports\RowSource;
 use App\Modules\Shared\Infrastructure\Http\Queries\ListQuery;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -25,15 +27,43 @@ class CustomerController
     /**
      * List customers
      *
-     * `search` matches code, name, phone and e-mail. Filters: `customer_group_id`, `is_active`, `archived=1`.
+     * `search` matches code, name, phone and e-mail. Filters: `customer_group_id`, `is_active`,
+     * `archived=1`, CU1: `ids[]` (≤ 500: the selected rows, for export), `joined_from` /
+     * `joined_to` (Y-m-d, the organization's days), `online_account` (1 / 0), `tier` (a loyalty
+     * tier, by its `min_points`) and, with `sales.view`, `due=1` (owes something) and `inactive_days` (30, 60, 90 or
+     * 180: nothing bought since, counting from joining when never). `sort`: `name` (default),
+     * `code`, `created_at` and, with `sales.view`, `due`, `total_spent`, `orders_count`,
+     * `last_purchase_at` (`-` = descending; never-bought customers last). Rows carry
+     * `has_online_account` and, with `sales.view`, `figures: {due, total_spent, orders_count,
+     * last_purchase_at}` (due = opening balance + dues from sales; spent and orders = shop +
+     * online). A money filter or sort without `sales.view` → 403.
      */
-    public function index(Request $request, ListExporter $exports): Response
+    public function index(Request $request, ListExporter $exports, CustomerList $list, OrganizationDirectory $organizations, TenantContext $tenant): Response
     {
-        $request->validate([
+        $filters = $request->validate([
             'customer_group_id' => ['sometimes', 'uuid'],
             'is_active' => ['sometimes', 'boolean'],
             'archived' => ['sometimes', 'boolean'],
+            'ids' => ['sometimes', 'array', 'max:500'],
+            'ids.*' => ['uuid'],
+            'joined_from' => ['sometimes', 'date_format:Y-m-d'],
+            'joined_to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:joined_from'],
+            'online_account' => ['sometimes', 'boolean'],
+            'tier' => ['sometimes', 'integer', 'min:0'],
+            'due' => ['sometimes', 'boolean'],
+            'inactive_days' => ['sometimes', 'integer', 'in:30,60,90,180'],
         ]);
+        foreach (['is_active', 'archived', 'online_account', 'due'] as $flag) {
+            if (array_key_exists($flag, $filters)) {
+                $filters[$flag] = $request->boolean($flag);
+            }
+        }
+        $sort = (string) $request->query('sort', 'name');
+        $figureSort = in_array(ltrim($sort, '-'), CustomerList::FIGURE_SORTS, true);
+        if (($figureSort || ($filters['due'] ?? false) || isset($filters['inactive_days'])) && $request->user()?->can('sales.view') !== true) {
+            throw new AuthorizationException;
+        }
+        $filters['timezone'] = $organizations->summary($tenant->requireOrganization())['timezone'] ?? config('app.timezone');
 
         $search = $request->query('search');
         if (is_string($search) && preg_match('/^\+?[0-9 ()\-]+$/', $search)) {
@@ -41,13 +71,15 @@ class CustomerController
             $request->query->set('search', preg_replace('/[\s()\-]/', '', $search));
         }
 
-        $query = Customer::query()
-            ->with('group')
-            ->when($request->boolean('archived'), fn (Builder $q) => $q->onlyTrashed())
-            ->when($request->query('customer_group_id'), fn (Builder $q, string $id) => $q->where('customer_group_id', $id))
-            ->when($request->has('is_active'), fn (Builder $q) => $q->where('is_active', $request->boolean('is_active')));
-
-        ListQuery::apply($query, $request, sortable: ['code', 'name', 'created_at'], searchable: ['code', 'name', 'phone', 'email'], defaultSort: 'name');
+        $query = $list->withFigures($filters);
+        if ($figureSort) {
+            $request->query->set('sort', 'name');
+            ListQuery::apply($query, $request, sortable: ['name'], searchable: ['code', 'name', 'phone', 'email'], defaultSort: 'name');
+            CustomerList::sortByFigure($query->reorder(), $sort);
+        } else {
+            ListQuery::apply($query, $request, sortable: ['code', 'name', 'created_at'], searchable: ['code', 'name', 'phone', 'email'], defaultSort: 'name');
+            $query->orderBy('customers.id');
+        }
         if ($format = ListExporter::requested($request)) {
             return $exports->download($request, $format, CustomersExport::class, RowSource::fromQuery($query, function (Collection $customers) {
                 $balances = CustomerResource::storeCreditBalances($customers);
@@ -60,7 +92,7 @@ class CustomerController
         $page = $query->paginate(ListQuery::perPage($request));
         $balances = CustomerResource::storeCreditBalances($page->items());
 
-        return ApiResponse::paginated($page, fn (Customer $c) => (new CustomerResource($c))->withStoreCredit($balances[$c->id] ?? null));
+        return ApiResponse::paginated($page, fn (Customer $c) => (new CustomerResource($c))->withStoreCredit($balances[$c->id] ?? null)->withFigures());
     }
 
     public function store(SaveCustomerRequest $request, SaveCustomer $save): JsonResponse

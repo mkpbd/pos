@@ -14,7 +14,7 @@ import { Inspector, type BuilderNode, type ElementsMetadata } from './inspector'
 import { buildElement } from './inspector/create-element'
 import { preloadInspectorForms } from './inspector/lazy-forms'
 import { validateNode } from './inspector/validate'
-import { openPageParts, splitPageWhole } from './page-parts-edit'
+import { naturalPartTarget, openPageParts, splitPageWhole } from './page-parts-edit'
 import { runPageCheck } from './page-check'
 import { coreInsertRefusal, elementsOfType, hiddenMainNodes } from './store-page-core'
 import { findNode } from './tree'
@@ -55,7 +55,8 @@ describe('taking the blog post apart', () => {
     const { content: after } = splitPageWhole(content(body), 'e_post')
     expect(typesOf(after)).toEqual(['post_header', 'post_content', 'post_navigation'])
     expect(get(after, 'post_header').props).toMatchObject({ show_category: false, show_meta: false, show_title: true, show_breadcrumbs: true })
-    expect(get(after, 'post_content').style).toEqual({ base: { padding: { top: 24 } } })
+    // The post's own look stays on its text, with the room the post kept above it.
+    expect(get(after, 'post_content').style).toEqual({ base: { padding: { top: 24 }, spacing: { padding: { top: '16px' } } } })
     // The room the whole post kept around its blocks is now each part's own spacing.
     expect(get(after, 'post_header').style).toEqual({ base: { spacing: { padding: { top: '40px' } } } })
     expect(get(after, 'post_navigation').style).toEqual({ base: { spacing: { padding: { top: '24px', bottom: '48px' } } } })
@@ -74,6 +75,28 @@ describe('taking the blog post apart', () => {
     expect(openPageParts(content(node('post_content')), 'blog_post', null)).toBeNull()
     expect(openPageParts(whole, 'not_found', null)).toBeNull()
     expect(openPageParts(whole, null, null)).toBeNull()
+  })
+})
+
+describe('a look that sets its own padding', () => {
+  it('keeps it: the room the whole kept is not put over it', () => {
+    const own = { base: { spacing: { padding: { top: '8px' } } }, mobile: { spacing: { padding: { top: '4px' } } } }
+    const { content: after } = splitPageWhole(content(node('blog_post_body', {}, 'e_post', { style: own })), 'e_post')
+    expect(get(after, 'post_content').style).toEqual(own)
+  })
+})
+
+describe('where a missing part goes back', () => {
+  it('after the nearest part before it on the standard page, else before the nearest one after it', () => {
+    const page = content(node('heading', {}, 'e_head'), node('post_header'), node('post_share'), node('post_related'))
+    expect(naturalPartTarget(page, 'post_content')).toEqual({ kind: 'column', columnId: 'c_sec001', index: 2 })
+    expect(naturalPartTarget(page, 'post_navigation')).toEqual({ kind: 'column', columnId: 'c_sec001', index: 3 })
+    expect(naturalPartTarget(content(node('heading', {}, 'e_head'), node('post_share')), 'post_content')).toEqual({ kind: 'column', columnId: 'c_sec001', index: 1 })
+    expect(naturalPartTarget(content(node('not_found_links')), 'not_found_text')).toEqual({ kind: 'column', columnId: 'c_sec001', index: 0 })
+    // No part to go by, or no part of these pages: the usual place.
+    expect(naturalPartTarget(content(node('heading', {}, 'e_head')), 'post_content')).toBeNull()
+    expect(naturalPartTarget(page, 'heading')).toBeNull()
+    expect(naturalPartTarget(page, 'not_found_text')).toBeNull()
   })
 })
 

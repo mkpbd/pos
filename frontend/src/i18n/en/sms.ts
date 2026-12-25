@@ -158,6 +158,7 @@ export const sms = {
   'sms.purpose.birthday_points': 'Birthday points',
   'sms.purpose.layaway_due': 'Layaway due',
   'sms.purpose.order_ready': 'Order ready for pickup',
+  'sms.purpose.customer_message': 'Message to customers',
   'sms.purpose.test': 'Test message',
   'sms.status.queued': 'Queued',
   'sms.status.sent': 'Sent',

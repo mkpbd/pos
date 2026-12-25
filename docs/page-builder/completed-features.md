@@ -1,5 +1,11 @@
 # Page builder — completed in this effort
 
+## PP2 — Blog post and "page not found" parts, finishing touches (2026-12-26)
+
+- A second click on a block of the whole post or message opens it into parts at that block (`data-builder-item` marks on the canvas only; `OPENS_INTO_PARTS` in `editor.tsx`).
+- **Add it** in Check page puts a missing part back in the standard page's order (`naturalPartTarget` in `page-parts-edit.ts`).
+- The room the whole kept is added to the main part's own look as well (`withRoom`); own padding wins.
+
 ## PP1 — The blog post page and the "page not found" page, part by part (2026-12-25)
 
 - A blog post design can hold six parts instead of the one post: title and details, cover picture, post text, share buttons, category and next posts, related posts. A "page not found" design can hold three instead of the one message: heading and message, search, buttons to the shop and home. Each can be moved, styled, deleted and added again; "Edit each part separately" opens the whole into them, keeping its own words and their Bangla.

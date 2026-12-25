@@ -38,6 +38,18 @@ export type Customer = {
   store_credit_balance?: string
   /** R1: wa.me click-to-chat link with the due reminder text; detail only, null without a phone or a balance owed. */
   whatsapp_reminder_url?: string | null
+  /** CU1: list rows only — whether the customer signed up on the online store. */
+  has_online_account?: boolean
+  /** CU1: list rows only, and only for users with sales.view. Money as NUMERIC strings. */
+  figures?: CustomerFigures
+}
+
+/** CU1: what the customer owes, spent and bought, shop and online together (server-computed). */
+export type CustomerFigures = {
+  due: string
+  total_spent: string
+  orders_count: number
+  last_purchase_at: string | null
 }
 
 export type OnlineAccountStatus = 'active' | 'disabled'
@@ -72,11 +84,44 @@ const customerKeys = {
   detail: (id: string | undefined) => ['customers', 'detail', id] as const,
 }
 
-export type CustomerListParams = { page: number; search?: string; customer_group_id?: string; archived?: boolean }
+/** CU1: sorts of GET /customers; due / total_spent / orders_count / last_purchase_at need sales.view. */
+export const CUSTOMER_SORTS = ['name', '-created_at', 'created_at', '-due', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at'] as const
+export type CustomerSort = (typeof CUSTOMER_SORTS)[number]
+export const MONEY_SORTS: readonly CustomerSort[] = ['-due', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at']
+export const INACTIVE_DAYS = ['30', '60', '90', '180'] as const
+
+export type CustomerListParams = {
+  page: number
+  per_page?: number
+  search?: string
+  customer_group_id?: string
+  archived?: boolean
+  sort?: CustomerSort
+  /** CU1: only customers who owe money (sales.view). */
+  due?: boolean
+  /** CU1: no purchase for this many days (sales.view). */
+  inactive_days?: (typeof INACTIVE_DAYS)[number]
+  /** CU1: true = has an online store account, false = has none. */
+  online_account?: boolean
+  tier_id?: string
+  joined_from?: string
+  joined_to?: string
+  /** CU1: only these customers (export of the selected rows). */
+  ids?: string[]
+}
 
 /** Query string of GET /customers — shared by the list and its export. */
 export function customerListQuery(params: Omit<CustomerListParams, 'page'> & { page?: number }) {
-  return { ...params, archived: params.archived ? 1 : undefined }
+  const { archived, due, online_account, ids, ...rest } = params
+
+  return {
+    ...rest,
+    archived: archived ? 1 : undefined,
+    due: due ? 1 : undefined,
+    online_account: online_account === undefined ? undefined : online_account ? 1 : 0,
+    // The API client sends flat values; Laravel reads ids[0]=…&ids[1]=… as a list.
+    ...Object.fromEntries((ids ?? []).map((id, i) => [`ids[${i}]`, id])),
+  }
 }
 
 export function useCustomersQuery(params: CustomerListParams) {
@@ -136,6 +181,28 @@ export function useArchiveCustomerMutation() {
     mutationFn: ({ id, restore }: { id: string; restore?: boolean }) =>
       (restore ? api.post<Customer>(`/customers/${id}/restore`) : api.delete(`/customers/${id}`)).then(() => undefined),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
+  })
+}
+
+/** CU1: put the selected customers in a group, or take them out of theirs (null). */
+export function useAssignCustomerGroupMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: { customer_ids: string[]; customer_group_id: string | null }) =>
+      api.post<{ changed: number }>('/customers/bulk/group', input).then((r) => r.data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: customerKeys.all })
+      void queryClient.invalidateQueries({ queryKey: customerKeys.groups })
+    },
+  })
+}
+
+/** CU1: text the selected customers ({name} becomes each one's name). */
+export function useSendCustomerMessagesMutation() {
+  return useMutation({
+    mutationFn: ({ input, idempotencyKey }: { input: { customer_ids: string[]; message: string }; idempotencyKey: string }) =>
+      api.post<{ queued: number; skipped: number }>('/customers/bulk/message', input, { idempotencyKey }).then((r) => r.data),
   })
 }
 

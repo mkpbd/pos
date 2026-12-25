@@ -4,6 +4,7 @@ namespace App\Modules\Orders;
 
 use App\Modules\Cart\Domain\CartOwner;
 use App\Modules\Cart\Presentation\Http\Support\CartCookie;
+use App\Modules\Customers\Application\Contracts\CustomerListFigures;
 use App\Modules\Customers\Application\Contracts\CustomerWebOrders;
 use App\Modules\Marketing\Application\Contracts\AttributedOrders;
 use App\Modules\Marketing\Application\Contracts\ConversionOrders;
@@ -39,6 +40,7 @@ use App\Modules\Orders\Infrastructure\Notifications\SendOrderPlacedNotifications
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderReturnNotifications;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderSms;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderStatusEmails;
+use App\Modules\Orders\Infrastructure\OrderCustomerListFigures;
 use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -69,6 +71,8 @@ class OrdersServiceProvider extends ModuleServiceProvider
         $this->app->bind(PurchaseVerifier::class, EloquentPurchaseVerifier::class);
         // E10b: web orders and returns on the admin customer card.
         $this->app->bind(CustomerWebOrders::class, EloquentCustomerWebOrders::class);
+        // CU1: shop / online / account / loyalty figures of the customer list.
+        $this->app->tag([OrderCustomerListFigures::class], CustomerListFigures::TAG);
         // Replaced by the Reviews module when it is installed.
         $this->app->bindIf(OrderLineReviews::class, NoOrderLineReviews::class);
         // LOY2: replaced by the Loyalty module (points on delivered web orders).

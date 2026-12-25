@@ -116,6 +116,7 @@ import { hiddenOnDevice } from './device-hidden'
 import { PanelHeader } from './panel-header'
 import { isOrderDevice } from './device-order-edit'
 import { findNode, setColumnPreset, setNode, type DropTarget } from './tree'
+import { naturalPartTarget } from './page-parts-edit'
 import { useTemplateInserter, type TemplateInserter } from './templates/use-insert-template'
 import { insertSections } from './templates/model'
 import { TemplatePreviewBar } from './templates/preview-bar'
@@ -145,7 +146,7 @@ import { OpenNodeMenuContext, type MenuPoint } from './node-menu-context'
  * opens with the toolbar, Add / Layers, the canvas and the inspector only.
  */
 /** CB4, OP1: elements a second click opens into their own parts. */
-const OPENS_INTO_PARTS: ReadonlySet<string> = new Set(['checkout_body', 'order_summary', 'cart_body'])
+const OPENS_INTO_PARTS: ReadonlySet<string> = new Set(['checkout_body', 'order_summary', 'cart_body', 'blog_post_body', 'not_found_message'])
 const panelLoading = <LoadingBlock className="m-4 h-64" />
 const PublishDialog = onDemand(() => import('./dialogs').then((m) => m.PublishDialog))
 const LinkPrompt = onDemand(() => import('./dialogs').then((m) => m.LinkPrompt))
@@ -1008,7 +1009,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       if (fix.kind === 'site-styles') return setStylesOpen(true)
       if (fix.kind === 'translate-page') return setTranslateOpen(true)
       // B14: a store page's missing main part, added as from the Add panel.
-      if (fix.kind === 'insert') return void commands.insert(fix.type, undefined, undefined, fix.part)
+      // PP2: a missing part of the blog post or "page not found" page goes where it stands on the standard page.
+      if (fix.kind === 'insert') return void commands.insert(fix.type, naturalPartTarget(state.content, fix.type) ?? undefined, undefined, fix.part)
       if (fix.kind === 'apply') {
         if (insideGlobal(fix.node_id)) return void toast.info(globalNote())
         if (state.apply((c) => applyPageCheckFix(c, fix), { select: fix.node_id })) {

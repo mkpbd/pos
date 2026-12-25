@@ -155,6 +155,7 @@ export const sms: Translations<typeof en> = {
   'sms.purpose.birthday_points': 'জন্মদিনের পয়েন্ট',
   'sms.purpose.layaway_due': 'লে-অ্যাওয়ে বাকি',
   'sms.purpose.order_ready': 'অর্ডার সংগ্রহের জন্য প্রস্তুত',
+  'sms.purpose.customer_message': 'কাস্টমারদের বার্তা',
   'sms.purpose.test': 'টেস্ট বার্তা',
   'sms.status.queued': 'অপেক্ষমাণ',
   'sms.status.sent': 'পাঠানো হয়েছে',

@@ -15,6 +15,7 @@ import { rich } from '../i18n/rich'
 import type { BlogCategory, BlogPostDetail, Breadcrumb } from '../types'
 import { useStorefront } from '../api'
 import { postContext, storeContext } from '../builder/templates/context'
+import type { PostPartType } from '../builder/templates/page-parts'
 import type { StorePageRuntime } from '../builder/templates/runtime'
 import { useTemplateEnabled } from '../builder/templates/enabled'
 import { StoreTemplateView } from '../builder/templates/template-view'
@@ -208,17 +209,20 @@ const SHOW_ALL: BlogPostShow = { cover: true, meta: true, share: true, related: 
  * The standard post page: title band, cover, body, share bar, category, previous / next and
  * related posts. B14: also the store builder's blog post element (`show` switches parts off).
  */
-export function BlogPostView({ post, preview, show = SHOW_ALL }: { post: BlogPostDetail; preview: boolean; show?: BlogPostShow }) {
+export function BlogPostView({ post, preview, show = SHOW_ALL, marked = false }: { post: BlogPostDetail; preview: boolean; show?: BlogPostShow; /** PP2: the editor canvas — a click on a block names its part. */ marked?: boolean }) {
   const { t } = useLocale()
   const crumbs: Breadcrumb[] = [{ name: t('blog.home'), url: '/' }, { name: t('blog.title'), url: '/blog' }]
   if (post.category) crumbs.push({ name: post.category.name, url: blogCategoryUrl(post.category.slug) })
   crumbs.push({ name: post.title, url: null })
   const related = post.related.slice(0, 3)
+  // PP2 `data-builder-item`: what a click on the store builder's canvas names (nothing on the store).
+  const item = (type: PostPartType) => (marked ? { 'data-builder-item': type } : {})
+  const piece = (type: PostPartType, node: ReactNode) => (marked && node ? <div className="contents" data-builder-item={type}>{node}</div> : node)
 
   return (
     <div>
       <article className="mx-auto max-w-3xl px-4 py-10">
-        <header className="flex flex-col gap-4">
+        <header className="flex flex-col gap-4" {...item('post_header')}>
           <Breadcrumbs items={crumbs} />
           {show.meta && post.category && (
             <div>
@@ -228,16 +232,14 @@ export function BlogPostView({ post, preview, show = SHOW_ALL }: { post: BlogPos
           <h1 className="text-3xl leading-tight font-extrabold lg:text-5xl">{post.title}</h1>
           {show.meta && <PostMeta post={post} />}
         </header>
-        {show.cover && post.cover && (
-          <MediaImage media={post.cover} alt="" priority sizes="(min-width: 768px) 768px, 100vw" className="mt-8 aspect-[16/9] w-full rounded-sf-card object-cover" />
-        )}
-        <RichText html={post.body_html} className="mt-8" />
+        {piece('post_cover', show.cover && post.cover && <MediaImage media={post.cover} alt="" priority sizes="(min-width: 768px) 768px, 100vw" className="mt-8 aspect-[16/9] w-full rounded-sf-card object-cover" />)}
+        {piece('post_content', <RichText html={post.body_html} className="mt-8" />)}
         {/* P2b: not on a staff preview of a draft or scheduled post. */}
         {!preview && show.share && (
           <ShareBar target={{ url: blogPostUrl(post.slug), title: post.title, image: post.cover?.url ?? null }} label={t('social.share.post')} className="mt-10" />
         )}
         {post.category && (
-          <p className="mt-10 border-t pt-6 text-sm">
+          <p className="mt-10 border-t pt-6 text-sm" {...item('post_navigation')}>
             {rich(t('blog.filedUnder'), {
               category: (
                 <Link to={blogCategoryUrl(post.category.slug)} className="font-semibold text-sf-link hover:underline">
@@ -248,14 +250,14 @@ export function BlogPostView({ post, preview, show = SHOW_ALL }: { post: BlogPos
           </p>
         )}
         {(post.prev || post.next) && (
-          <nav aria-label={t('blog.morePosts')} className="mt-8 grid gap-4 sm:grid-cols-2">
+          <nav aria-label={t('blog.morePosts')} className="mt-8 grid gap-4 sm:grid-cols-2" {...item('post_navigation')}>
             {post.prev && <AdjacentLink post={post.prev} direction="prev" />}
             {post.next && <AdjacentLink post={post.next} direction="next" />}
           </nav>
         )}
       </article>
       {show.related && related.length > 0 && (
-        <section aria-labelledby="related-posts" className="bg-sf-surface/60">
+        <section aria-labelledby="related-posts" className="bg-sf-surface/60" {...item('post_related')}>
           <div className="mx-auto max-w-sf px-4 py-12">
             <h2 id="related-posts" className="mb-8 text-center text-3xl font-extrabold">{t('blog.related')}</h2>
             <BlogGrid posts={related} headingLevel={3} centered />

@@ -3,6 +3,7 @@
 namespace App\Modules\Sales;
 
 use App\Modules\Customers\Application\Contracts\CustomerDues;
+use App\Modules\Customers\Application\Contracts\CustomerListFigures;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Sales\Application\Contracts\SaleBaskets;
 use App\Modules\Sales\Application\Contracts\StaffSales;
@@ -14,6 +15,7 @@ use App\Modules\Sales\Infrastructure\EloquentStaffSales;
 use App\Modules\Sales\Infrastructure\Models\ReturnReason;
 use App\Modules\Sales\Infrastructure\Models\Sale;
 use App\Modules\Sales\Infrastructure\Models\SaleReturn;
+use App\Modules\Sales\Infrastructure\SalesCustomerListFigures;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -40,6 +42,8 @@ class SalesServiceProvider extends ModuleServiceProvider
         $this->app->scoped(IssuedCreditNotes::class);
         // R1: customers' dues for due reminders (the contract is declared by Customers).
         $this->app->bind(CustomerDues::class, CustomerCredit::class);
+        // CU1: shop / online / account / loyalty figures of the customer list.
+        $this->app->tag([SalesCustomerListFigures::class], CustomerListFigures::TAG);
     }
 
     public function boot(): void

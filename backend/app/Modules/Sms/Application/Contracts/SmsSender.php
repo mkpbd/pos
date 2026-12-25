@@ -30,6 +30,9 @@ interface SmsSender
     /** LAY1: a layaway's balance is due soon / overdue (template event and `sms_messages.purpose`). */
     public const LAYAWAY_DUE = 'layaway_due';
 
+    /** CU1: a message of the staff's own to selected customers (`sms_messages.purpose`; no template). */
+    public const CUSTOMER_MESSAGE = 'customer_message';
+
     /** SMS is switched on and the gateway is configured (driver `log`, or `http` with a URL). */
     public function ready(string $orgId): bool;
 

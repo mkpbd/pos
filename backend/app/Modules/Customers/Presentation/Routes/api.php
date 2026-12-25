@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Customers\Presentation\Http\Controllers\CustomerBulkController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerGroupController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerWebActivityController;
@@ -12,6 +13,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::delete('customer-groups/{customerGroup}', [CustomerGroupController::class, 'destroy'])->middleware('can:customers.manage');
 
     Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customers.view');
+    // CU1: the customers selected on the list.
+    Route::post('customers/bulk/group', [CustomerBulkController::class, 'group'])->middleware('can:customers.manage');
+    Route::post('customers/bulk/message', [CustomerBulkController::class, 'message'])->middleware(['can:customers.manage', 'throttle:10,1', 'idempotent']);
     Route::post('customers', [CustomerController::class, 'store'])->middleware('can:customers.create');
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->middleware('can:customers.view');
     Route::get('customers/{customer}/web-activity', CustomerWebActivityController::class)->middleware('can:customers.view');

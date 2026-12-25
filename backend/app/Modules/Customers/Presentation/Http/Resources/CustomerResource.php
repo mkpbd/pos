@@ -6,6 +6,8 @@ use App\Modules\Customers\Application\Contracts\CustomerOnlineAccounts;
 use App\Modules\Customers\Application\Contracts\CustomerStoreCredit;
 use App\Modules\Customers\Application\Services\DueReminders;
 use App\Modules\Customers\Infrastructure\Models\Customer;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +21,8 @@ class CustomerResource extends JsonResource
     private ?string $storeCredit = null;
 
     private bool $storeCreditLoaded = false;
+
+    private bool $withFigures = false;
 
     /**
      * Include `online_account` (null without one): single-customer responses only.
@@ -38,6 +42,17 @@ class CustomerResource extends JsonResource
     {
         $this->storeCredit = $balance;
         $this->storeCreditLoaded = true;
+
+        return $this;
+    }
+
+    /**
+     * CU1: `figures` — due, total spent, orders and last purchase — from the list's figure
+     * columns (CustomerList::withFigures). Only for users with `sales.view`.
+     */
+    public function withFigures(): static
+    {
+        $this->withFigures = true;
 
         return $this;
     }
@@ -91,6 +106,24 @@ class CustomerResource extends JsonResource
             ] : []),
             // POS1b: null for users without `store_credit.view`.
             'store_credit_balance' => $this->storeCreditBalance($request),
+            // CU1: list rows of users with `sales.view`; has_online_account for everyone.
+            ...($this->withFigures ? $this->figures($request) : []),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function figures(Request $request): array
+    {
+        $last = $this->resource->getAttribute('last_purchase_at');
+
+        return [
+            'has_online_account' => (bool) $this->resource->getAttribute('has_online_account'),
+            ...($request->user()?->can('sales.view') === true ? ['figures' => [
+                'due' => Decimal::round((string) ($this->resource->getAttribute('due') ?? '0'), 2),
+                'total_spent' => Decimal::round((string) ($this->resource->getAttribute('total_spent') ?? '0'), 2),
+                'orders_count' => (int) $this->resource->getAttribute('orders_count'),
+                'last_purchase_at' => $last === null ? null : CarbonImmutable::parse($last)->toIso8601String(),
+            ]] : []),
         ];
     }
 

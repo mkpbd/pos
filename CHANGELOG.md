@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: blog post and "page not found" parts, finishing touches (PP2)
+
+#### Changed
+- **Second click opens the parts**: on the canvas, a second click on a block of the whole blog post or of the whole "page not found" message opens it into its parts at that block, like the cart, the checkout and the order page.
+- **Check page → Add it** puts a missing part of these two pages back where it stands on the standard page (the post text after the cover, before the share buttons), not after whatever was selected.
+
+#### Fixed
+- Opening a post or message that has a look of its own (a background, a border) into parts left its main part without the room above it. The room is now added to that look too; a look that sets its own padding keeps it.
+
 ### Web orders: delete any order for good (WD1)
 
 #### Changed

@@ -1,9 +1,9 @@
 import { elementMeta } from '@/storefront/builder/registry'
-import { isPagePartType, pagePartTemplate, type PagePartType } from '@/storefront/builder/templates/page-parts'
+import { isPagePartType, isPostPartType, NOT_FOUND_PART_TYPES, pagePartTemplate, POST_PART_TYPES, type PagePartType } from '@/storefront/builder/templates/page-parts'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { BuilderContent, Column, Element } from '@/storefront/builder/types'
 import { elementOfType } from './checkout-fields-edit'
-import { collectIds, findNode, newId, setNode } from './tree'
+import { collectIds, findNode, newId, setNode, type DropTarget } from './tree'
 
 /*
  * PP1 (pure): the blog post page's one post, and the "page not found" page's one message, taken
@@ -35,7 +35,17 @@ const ROOM_ABOVE: Record<PagePartType, number> = {
 /** Below the last part of the page. */
 const ROOM_BELOW = 48
 const isEmpty = (value: unknown) => typeof value !== 'object' || value === null || Object.keys(value).length === 0
-const room = (type: PagePartType, last: boolean) => ({ base: { spacing: { padding: { top: `${ROOM_ABOVE[type]}px`, ...(last ? { bottom: `${ROOM_BELOW}px` } : {}) } } } })
+const isObj = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** A part's look with that room: a look that sets its own padding keeps it. */
+function withRoom(style: unknown, type: PagePartType, last: boolean): unknown {
+  const padding = { top: `${ROOM_ABOVE[type]}px`, ...(last ? { bottom: `${ROOM_BELOW}px` } : {}) }
+  const own = isObj(style) ? style : {}
+  const base = isObj(own.base) ? own.base : {}
+  const spacing = isObj(base.spacing) ? base.spacing : {}
+  if (!isEmpty(spacing.padding)) return style
+  return { ...own, base: { ...base, spacing: { ...spacing, padding } } }
+}
 
 /** The own words of the message that go to its heading part, with their Bangla. */
 const MESSAGE_WORDS = ['heading', 'text'] as const
@@ -94,8 +104,8 @@ export function splitPageWhole(content: BuilderContent, id: string, include: Pag
     main = part('not_found_text', words, { style: body.style ?? {}, translations })
     parts = [main, ...(wanted('not_found_search', p.show_search !== false) ? [part('not_found_search')] : []), ...(wanted('not_found_links', p.show_links !== false) ? [part('not_found_links')] : [])]
   }
-  // The whole's own look stays on the main part as it was; every other part gets the room the whole kept.
-  const spaced = parts.map((element, index) => (isEmpty(element.style) ? ({ ...element, style: room(element.type as PagePartType, index === parts.length - 1) } as Element) : element))
+  // The whole's own look stays on the main part; every part gets the room the whole kept (its own padding wins).
+  const spaced = parts.map((element, index) => ({ ...element, style: withRoom(element.style, element.type as PagePartType, index === parts.length - 1) }) as Element)
   return { content: setNode(content, { ...column, elements: column.elements.flatMap((element) => (element.id === id ? spaced : [element])) }), id: main.id }
 }
 
@@ -108,4 +118,29 @@ export function openPageParts(content: BuilderContent, template: StoreTemplateKe
   const split = body && splitPageWhole(content, body.id, wanted)
   if (!split?.id) return null
   return { content: split.content, id: (wanted && elementOfType(split.content, wanted)?.id) || split.id }
+}
+
+/**
+ * Where a part missing from a page made of parts belongs (the page check's "Add it"): after the
+ * nearest part that comes before it in the standard page, else before the nearest one after it
+ * (null: no part to go by — the usual place).
+ */
+export function naturalPartTarget(content: BuilderContent, type: string): DropTarget | null {
+  if (!isPagePartType(type)) return null
+  const order: readonly PagePartType[] = isPostPartType(type) ? POST_PART_TYPES : NOT_FOUND_PART_TYPES
+  const at = order.indexOf(type)
+  const placeOf = (other: PagePartType) => {
+    const element = elementOfType(content, other)
+    const info = element ? findNode(content, element.id) : null
+    return info?.kind === 'element' && info.parentId ? { columnId: info.parentId, index: info.index } : null
+  }
+  for (const before of order.slice(0, at).reverse()) {
+    const place = placeOf(before)
+    if (place) return { kind: 'column', columnId: place.columnId, index: place.index + 1 }
+  }
+  for (const after of order.slice(at + 1)) {
+    const place = placeOf(after)
+    if (place) return { kind: 'column', columnId: place.columnId, index: place.index }
+  }
+  return null
 }
