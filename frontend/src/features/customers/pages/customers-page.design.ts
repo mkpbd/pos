@@ -5,7 +5,7 @@ export const customersListPage = definePage({
   id: 'customers.list',
   title: 'customers.title',
   route: '/customers',
-  permission: 'customers.view',
+  group: 'nav.customers',
   parts: {
     header: {
       label: 'appDesigns.part.header',

@@ -6,6 +6,8 @@ export const appDesigns = {
   'appDesigns.part.tabs': 'Tabs',
   'appDesigns.part.filters': 'Search and filters',
   'appDesigns.part.pagination': 'Page numbers',
+  // U2: a page designed as a whole.
+  'appDesigns.part.page': 'The page itself',
   'appDesigns.field.title': 'Title',
   'appDesigns.field.description': 'Description',
   'appDesigns.field.export': 'Export button',
@@ -17,6 +19,7 @@ export const appDesigns = {
   'appDesigns.customers.groups': 'Customer groups',
   'appDesigns.canvas.failed': 'This page could not be shown here.',
   'appDesigns.canvas.nothingNow': '{part}: nothing to show right now.',
+  'appDesigns.canvas.needsRecord': 'This page shows one record at a time. Open one in the admin and choose “Design this page” in the account menu: it then shows here.',
   // The Add panel's own group.
   'appDesigns.add.parts': 'Parts of this page',
   'appDesigns.add.find': 'Show {label} on the page',
@@ -60,6 +63,15 @@ export const appDesigns = {
   'appDesigns.list.loading': 'Loading the pages',
   'appDesigns.list.empty': 'No page to design',
   'appDesigns.list.emptyHint': 'Pages you may open yourself, and that can be designed, are listed here.',
+  // U2: about 170 pages, so they are searched and stand in groups.
+  'appDesigns.list.search': 'Find a page',
+  'appDesigns.list.designedOnly': 'Only pages with a design',
+  'appDesigns.list.count': { one: '{count} page', other: '{count} pages' },
+  'appDesigns.list.noMatch': 'No page found',
+  'appDesigns.list.noMatchHint': 'Try another word, or show all pages.',
+  'appDesigns.list.needsRecord': 'Shows one record at a time: open one and choose “Design this page” in the account menu.',
+  'appDesigns.list.find': 'Find a record',
+  'appDesigns.list.findAria': 'Find a record for the page {name}',
   'appDesigns.list.original': 'Shows the original page.',
   'appDesigns.list.design': 'Design',
   'appDesigns.list.designAria': 'Design the page {name}',

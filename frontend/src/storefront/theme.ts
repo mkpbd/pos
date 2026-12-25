@@ -182,8 +182,3 @@ export function applyCssVars(element: HTMLElement, vars: Record<string, string>)
     for (const name of Object.keys(vars)) element.style.removeProperty(name)
   }
 }
-
-/** Site-relative paths stay in the SPA; absolute URLs are external links. */
-export function isInternalLink(url: string): boolean {
-  return url.startsWith('/') && !url.startsWith('//')
-}

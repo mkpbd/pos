@@ -62,7 +62,7 @@ Compared with a build of the commit before (gzip, files loaded at the start):
 | Customers with a design, on top of that | – | 232.8 KB, once, then from the browser's cache |
 | Store page | 495.8 KB | 498.0 KB |
 
-The 232.8 KB is the store's page renderer with all its elements, although an admin page can use only 14 of them. Without a published design nobody loads it. It should be split before many pages have a design; the best moment is step U2.
+The 232.8 KB is the store's page renderer with all its elements, although an admin page can use only 14 of them. Without a published design nobody loads it. It should be split before many pages have a design; the best moment is step U2. **Done in [U2](05-u2-all-pages.md): now 45.5 KB.**
 
 ## 6. Not possible on admin pages yet
 

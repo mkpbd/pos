@@ -24,7 +24,8 @@ import {
   type CheckoutPartBox,
   type CheckoutPartField,
 } from '@/storefront/builder/templates/checkout-parts'
-import { B8B_LIMITS, checkoutPartPropProblems, type PropProblem } from '@/storefront/builder/validate'
+import { checkoutPartPropProblems, type PropProblem } from '@/storefront/builder/prop-problems'
+import { B8B_LIMITS } from '@/storefront/builder/validate'
 import type { BuilderContent } from '@/storefront/builder/types'
 import { elementName } from '../builder-text'
 import { elementOfType } from '../checkout-fields-edit'

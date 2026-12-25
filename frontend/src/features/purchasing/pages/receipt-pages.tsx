@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { emptyLine, packValues, withAcceptedQuantity, type LineValue } from '@/components/common/line-values'
 import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
 import { PdfButton } from '@/components/common/pdf-button'
 import { SerialsDialog } from '@/components/common/serials-dialog'
@@ -816,7 +817,7 @@ export function NewReturnPage() {
       <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.return.back')}><Link to="/purchasing/returns"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('purchasing.return.newDirect')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{t('purchasing.return.newDirect')}</PageTitle></h1>
       </div>
       {/* UX-PU-05 */}
       <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>

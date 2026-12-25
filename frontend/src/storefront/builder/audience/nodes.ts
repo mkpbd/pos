@@ -1,4 +1,4 @@
-import { NODE_ID } from '../registry'
+import { NODE_ID } from '../node-types'
 import type { RenderColumn, RenderPageSection } from '../types'
 import { evaluateAudience, readAudience } from './evaluate'
 import type { AudienceCampaigns, AudienceContext, AudienceRuleKind } from './types'

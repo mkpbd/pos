@@ -4,15 +4,13 @@ import { itemAt, scrollPreviewPath } from './canvas/scroll-preview'
 import { registerPageProgress, registerScroll, resetScrollEngine } from './scroll'
 import { scrollCss, scrollDeclarations } from './scroll-css'
 import { documentProgress, galleryMode, nextActiveStep, pinnedScrollTarget, rangeProgress, scrollEffectVars, storyLayout } from './scroll-model'
+import { b19PropProblems, elementPropProblems, scrollProgressProblems } from './prop-problems'
 import {
   B19_ENUMS,
-  b19PropProblems,
-  elementPropProblems,
   normalizeKenBurns,
   normalizeScroll,
   normalizeScrollProgress,
   normalizeStyle,
-  scrollProgressProblems,
   sectionBackgroundScroll,
 } from './validate'
 

@@ -1,12 +1,14 @@
 import { customersListPage } from '@/features/customers/pages/customers-page.design'
 import type { AppPageDefinition } from './define-page'
+import { FRAME_PAGES } from './frames'
 
 /**
- * U1: the application pages that can be designed. A page is added here in the same change that
- * draws it through `AppPage`; `manifest.test.ts` then asks for a new app-pages.json.
+ * U1: the application pages that can be designed: those that hand over their parts (each added
+ * here in the same change that draws it through `AppPage`) and, U2, all others as a whole.
+ * `manifest.test.ts` asks for a new app-pages.json when something changes.
  */
-export const APP_PAGES: readonly AppPageDefinition[] = [customersListPage]
+export const APP_PAGES: readonly AppPageDefinition[] = [customersListPage, ...FRAME_PAGES]
 
-export function appPage(id: string | null | undefined): AppPageDefinition | undefined {
-  return APP_PAGES.find((page) => page.id === id)
-}
+const byId = new Map(APP_PAGES.map((page) => [page.id, page]))
+
+export const appPage = (id: string | null | undefined): AppPageDefinition | undefined => (id ? byId.get(id) : undefined)

@@ -9,6 +9,7 @@ import { FormField } from '@/components/common/form-field'
 import { emptyLine } from '@/components/common/line-values'
 import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -214,7 +215,7 @@ export function NewAdjustmentPage() {
     <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('inventory.adjustments.back')}><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.adjustments.newTitle')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{t('inventory.adjustments.newTitle')}</PageTitle></h1>
       </div>
       <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>

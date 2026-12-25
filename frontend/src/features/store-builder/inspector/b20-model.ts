@@ -22,7 +22,8 @@ import type {
   IllustrationPlay,
   IllustrationSize,
 } from '@/storefront/builder/types'
-import { B20_DEFAULTS, B20_ENUMS, B20_LIMITS, B20_TEXT_LIMITS, type PropProblem } from '@/storefront/builder/validate'
+import type { PropProblem } from '@/storefront/builder/prop-problems'
+import { B20_DEFAULTS, B20_ENUMS, B20_LIMITS, B20_TEXT_LIMITS } from '@/storefront/builder/validate'
 import { contrastRatio } from '@/features/storefront/contrast'
 import type { AdminMessageKey } from '@/i18n/types'
 import { translate } from '@/i18n/use-i18n'

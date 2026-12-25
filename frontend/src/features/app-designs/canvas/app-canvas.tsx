@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryRouter, matchRoutes, Outlet, RouterProvider, type RouteObject } from 'react-router'
+import { createMemoryRouter, matchPath, matchRoutes, Outlet, RouterProvider, type RouteObject } from 'react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { setAdminLocale } from '@/i18n/runtime'
@@ -10,6 +10,9 @@ import { CanvasApp, type CanvasFrameView } from '@/storefront/builder/canvas/can
 import { AppCanvasCtx } from '../app-page'
 import { AppDesignRoot } from '../app-design-root'
 import type { AppPageDefinition } from '../define-page'
+import { isFramePage } from '../frames'
+import FramedPage from '../framed-page'
+import { needsRecord } from '../record-address'
 
 /*
  * U1: the editor's canvas for an application page: the page itself with the designer's own data,
@@ -55,23 +58,36 @@ function PageFailed() {
   )
 }
 
+/** U2: in the place of a page of one record while none is chosen; what the design adds around it can be edited. */
+function NoRecord() {
+  const t = useT()
+  return <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">{t('appDesigns.canvas.needsRecord')}</p>
+}
+
+const NO_RECORD = '/-'
+
 /** The admin's own route of the page, alone in a router that never leaves it. */
 export function canvasRoutes(routes: RouteObject[], page: AppPageDefinition): RouteObject[] {
   const { lazy, element, Component } = matchRoutes(routes, page.route)?.at(-1)?.route ?? {}
+  const own = [
+    { path: page.route, lazy, element, Component, errorElement: <PageFailed /> } as RouteObject,
+    { path: NO_RECORD, element: <NoRecord /> },
+  ]
   return [
     {
       element: <Session page={page.id} />,
-      children: [
-        { path: page.route, lazy, element, Component, errorElement: <PageFailed /> } as RouteObject,
-        { path: '*', element: <PageFailed /> },
-      ],
+      children: [...(isFramePage(page) ? [{ element: <FramedPage id={page.id} />, children: own }] : own), { path: '*', element: <PageFailed /> }],
     },
   ]
 }
 
-export function AppCanvas({ routes, page }: { routes: RouteObject[]; page: AppPageDefinition }) {
+/** `at`: the address the page is shown at (a page of one record has none without it). */
+export function AppCanvas({ routes, page, at = null }: { routes: RouteObject[]; page: AppPageDefinition; at?: string | null }) {
   const [queryClient] = useState(createQueryClient)
-  const [router] = useState(() => createMemoryRouter(canvasRoutes(routes, page), { initialEntries: [page.route] }))
+  const [router] = useState(() => {
+    const address = at !== null && matchPath(page.route, at) ? at : needsRecord(page) ? NO_RECORD : page.route.replace(/\/:.*$/, '')
+    return createMemoryRouter(canvasRoutes(routes, page), { initialEntries: [address] })
+  })
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

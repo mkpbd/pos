@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageTitle } from '@/components/common/page-head'
 import { ErrorState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -205,7 +206,7 @@ export function VoucherForm({ voucher }: { voucher?: LandedCostVoucher }) {
       <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('landedCost.back')}><Link to="/purchasing/landed-costs"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{voucher ? t('landedCost.form.edit', { number: voucher.number }) : t('landedCost.form.new')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{voucher ? t('landedCost.form.edit', { number: voucher.number }) : t('landedCost.form.new')}</PageTitle></h1>
         {voucher && <Badge variant="outline">{t('landedCost.status.draft')}</Badge>}
         {voucher && (
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirm('delete')}>

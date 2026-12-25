@@ -12,7 +12,8 @@
 
 import { translate } from '@/i18n/use-i18n'
 import { documentContext } from '@/storefront/builder/registry'
-import { B19_DEFAULTS, B19_ENUMS, B19_LIMITS, b19PropProblems, SCROLL_PROGRESS_CONTEXTS } from '@/storefront/builder/validate'
+import { b19PropProblems } from '@/storefront/builder/prop-problems'
+import { B19_DEFAULTS, B19_ENUMS, B19_LIMITS, SCROLL_PROGRESS_CONTEXTS } from '@/storefront/builder/validate'
 import type { BackgroundScroll, KenBurns, KenBurnsDirection, ScrollEffect, ScrollIntensity, ScrollProgress, ScrollRange, ScrollStyle } from '@/storefront/builder/types'
 import { translatedLabels } from './b18-motion'
 

@@ -2592,7 +2592,7 @@ All under `/api/v1`, `auth:sanctum` + tenant. Nothing here saves or publishes on
 - `GET /storefront/assistant/summary?from=&to=` (store-local dates, default last 30 days) → `{from, to, conversations, messages, handed_off, handed_off_share (0–1), unavailable, limit, budget, top_tools: [{name, count}] ≤ 5}`.
 - Usage feature `store_assistant` (one row per AI turn, no user). `storefront:prune-assistant` (daily) removes conversations 30 days after their last message. **Upgrade:** `php artisan migrate` (assistant settings columns, `assistant_conversations`, `assistant_messages`).
 
-### Page designs of the admin (U1)
+### Page designs of the admin (U1, U2)
 
 The page builder also designs pages of the admin itself. Such a design is a builder document of kind `app` with the key `app:<page>` (`app:customers.list`), saved, versioned and published through the builder endpoints below. It holds layout, words and pictures only: what the page shows still comes from the page's own permission-checked requests.
 
@@ -2603,8 +2603,9 @@ The page builder also designs pages of the admin itself. Such a design is a buil
 | GET `/auth/me` | — | Adds `app_designs`: `{<page>: <published version>}` (`{}` when none, `null` when switched off), so a page without a design makes no extra request |
 
 - **Create:** `POST /storefront/builder/documents {kind: "app", key: "app:<page>", title, from: "starter"}`. The draft starts as the page is today. Only `starter` and `blank` are allowed.
-- **Permissions** follow the kind of the document: `app_design.manage` (read and edit) and `app_design.publish` (publish, schedule, reset), plus the permission of the page itself (`customers.view` for Customers). The `storefront.*` permissions do not open these documents, and `app_design.*` does not open the store's. A document of kind `app` answers 404 on every endpoint that is not made for it: templates, globals, reviews, A/B tests, preview links, export and import, duplicate.
+- **Permissions** follow the kind of the document: `app_design.manage` (read and edit) and `app_design.publish` (publish, schedule, reset), plus what the page's own route asks for (`customers.view` for Customers). Where a route asks for several permissions the design needs them too (`sales.view` and `returns.create` for the return of a sale); where any one of a few will do, one is enough. Pages open to everyone who is signed in ask for nothing more. The `storefront.*` permissions do not open these documents, and `app_design.*` does not open the store's. A document of kind `app` answers 404 on every endpoint that is not made for it: templates, globals, reviews, A/B tests, preview links, export and import, duplicate.
 - **Reset to original:** `POST /storefront/builder/documents/{id}/unpublish`. The draft and the versions stay.
+- **Pages (U2):** 170 page ids. Customers has six parts; every other page has one, `<page>:page`, the page itself, with the fields `title` and `description` where their words can change. Words sent for a title or description made of live data are dropped. The ids and parts are in `app-pages.json` of the Storefront module.
 - **Element `app_part`:** `{part: "<page>:<part>", fields: [{id, label ✱ ≤ 200, hidden, width: 40–1200|null}]}`. Translations use the keys `fields.<id>.label`. Other elements allowed: heading, text, image, button, icon, divider, spacer, inner_row, icon_box, icon_list, notice, accordion, tabs. A link that starts with `/` is a page of the admin (`/customers` opens `/admin/customers`).
 - **Checks when publishing** (`422`, also in `POST …/check`): `APP_PART_MISSING`, `APP_PART_HIDDEN`, `APP_PART_CONDITIONAL` for a part the page needs, and `APP_PART_DUPLICATE`. `APP_PAGE_GONE` when the page is no longer in the application, `APP_NOT_ALLOWED` for an element these pages cannot hold.
 

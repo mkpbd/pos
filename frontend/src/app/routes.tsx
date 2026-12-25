@@ -15,6 +15,8 @@ import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password-page'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
 import { ResetPasswordPage } from '@/features/auth/pages/reset-password-page'
+import { DesignFrame } from '@/features/app-designs/design-frame'
+import { frameId } from '@/features/app-designs/frame-id'
 
 type PageModule = Record<string, unknown>
 
@@ -32,7 +34,17 @@ function page(load: () => Promise<PageModule>, exportName: string): Pick<RouteOb
   }
 }
 
+/** U2: a page of the shell; the page builder can design it (features/app-designs/frames.ts lists it too). */
+function framed(path: string, lazyPage: Pick<RouteObject, 'lazy'>): RouteObject {
+  return { element: <DesignFrame page={frameId(path)} />, children: [{ path, ...lazyPage }] }
+}
+
 function guarded(permission: string | string[], path: string, lazyPage: Pick<RouteObject, 'lazy'>): RouteObject {
+  return { element: <RequirePermission permission={permission} />, children: [framed(path, lazyPage)] }
+}
+
+/** The same for a page no design is for: print sheets and the page builder itself. */
+function plain(permission: string | string[], path: string, lazyPage: Pick<RouteObject, 'lazy'>): RouteObject {
   return { element: <RequirePermission permission={permission} />, children: [{ path, ...lazyPage }] }
 }
 
@@ -281,13 +293,13 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'two-factor/setup', ...pages.twoFactorSetup },
           // Print sheets: own minimal layout, no admin chrome (E10a).
-          guarded('web_orders.view', 'web-orders/print', pages.webOrdersPrint),
+          plain('web_orders.view', 'web-orders/print', pages.webOrdersPrint),
           // WR1: the return slip, same minimal layout.
-          guarded('web_orders.view', 'web-returns/:returnId/print', pages.webReturnPrint),
+          plain('web_orders.view', 'web-returns/:returnId/print', pages.webReturnPrint),
           // CR1: a remittance as an A4 statement, same minimal layout.
-          guarded('web_orders.remit', 'cod-remittances/:remittanceId/print', pages.codRemittancePrint),
+          plain('web_orders.remit', 'cod-remittances/:remittanceId/print', pages.codRemittancePrint),
           // Store builder editor (B2): full screen, outside the admin shell; U1: also for the designs of admin pages.
-          guarded(['storefront.manage', 'app_design.manage'], 'storefront/builder/:documentId', pages.storeBuilderEditor),
+          plain(['storefront.manage', 'app_design.manage'], 'storefront/builder/:documentId', pages.storeBuilderEditor),
           {
             element: <AppLayout />,
             children: [
@@ -360,11 +372,11 @@ export const routes: RouteObject[] = [
               guarded('payroll.view', 'hr/advances', pages.hrAdvances),
               guarded('payroll.view', 'hr/commission', pages.hrCommission),
               // HR2 / AC0: the caller's own payslips — the API needs only a linked employee, so no permission here.
-              { path: 'hr/payslips', ...pages.hrMyPayslips },
+              framed('hr/payslips', pages.hrMyPayslips),
               guarded('attendance.view', 'hr/roster', pages.hrRoster),
               guarded(['hr.view', 'attendance.view'], 'hr/shifts', pages.hrShifts),
               // HR3a: own roster — the API needs only a linked employee, like payslips.
-              { path: 'hr/my-roster', ...pages.hrMyRoster },
+              framed('hr/my-roster', pages.hrMyRoster),
               guarded('accounting.view', 'accounting', pages.chartOfAccounts),
               guarded('accounting.view', 'accounting/journals', pages.journals),
               guarded('accounting.manage', 'accounting/journals/new', pages.newJournal),
@@ -496,12 +508,12 @@ export const routes: RouteObject[] = [
               guarded('sms.view', 'settings/sms', pages.sms),
               guarded('webhooks.manage', 'settings/webhooks', pages.webhooks),
               guarded('pos.terminals.manage', 'settings/tills', pages.tills),
-              guarded('app_design.manage', 'page-designs', pages.pageDesigns),
+              plain('app_design.manage', 'page-designs', pages.pageDesigns),
               guarded('audit.view', 'audit-log', pages.auditLog),
               guarded('audit.view', 'audit-log/sign-ins', pages.signIns),
               { element: <RequirePlatformAdmin />, children: [{ path: 'platform/organizations', ...pages.platformOrganizations }] },
-              { path: 'profile', ...pages.profile },
-              { path: 'system-status', ...pages.systemStatus },
+              framed('profile', pages.profile),
+              framed('system-status', pages.systemStatus),
               {
                 element: <RequirePlatformAdmin />,
                 children: [

@@ -14,7 +14,7 @@
 
 import { relativeLuminance } from '../color'
 import { DARK_COLOR_VARS } from '../dark-palette'
-import { NODE_ID } from './registry'
+import { NODE_ID } from './node-types'
 import type { Background, Breakpoint, Gradient, HoverStyle, Motion, MotionEasing, ResponsiveStyle, ScrollRange, Shadow, Style } from './types'
 import { B9_DEFAULTS, B9_LIMITS, normalizeColor, normalizeGradient, normalizeStyle, normalizeWidth, oneOf } from './validate'
 import { scrollCss, type ScrollCombo, type ScrollRule } from './scroll-css'

@@ -10,6 +10,7 @@ import { FormField } from '@/components/common/form-field'
 import { emptyLine, packValues, type LineValue } from '@/components/common/line-values'
 import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
 import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -572,7 +573,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
       <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.order.back')}><Link to="/purchasing/orders"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{order ? t('purchasing.order.edit', { number: order.number }) : t('purchasing.order.new')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{order ? t('purchasing.order.edit', { number: order.number }) : t('purchasing.order.new')}</PageTitle></h1>
         {order && <Badge variant="outline">{poStatusLabel('draft')}</Badge>}
         {order && isPreApproved(order) && <Badge variant="success" title={preApprovalTitle(order)}>{t('purchasing.order.preApproved')}</Badge>}
         {order && (

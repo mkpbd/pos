@@ -81,6 +81,59 @@ describe('the "Page designs" screen (U1)', () => {
   })
 })
 
+describe('the list of all pages (U2)', () => {
+  const PAGES = [
+    entry(summary(true)),
+    { page: 'sales', title: 'Sales', route: '/sales', document: null },
+    { page: 'sales.sale', title: 'One sale', route: '/sales/:saleId', document: null },
+    { page: 'suppliers', title: 'Suppliers', route: '/suppliers', document: null },
+    { page: 'gone.page', title: 'Gone', route: '/gone', document: null },
+  ]
+  const list = () => setup('/page-designs', { more: { 'GET /app-designs': ok(PAGES) } })
+  const shown = () => screen.queryAllByTestId(/^page-design-/).map((row) => row.dataset.testid!.replace('page-design-', ''))
+  beforeEach(() => window.localStorage.clear())
+
+  it('groups them by the part of the admin, and leaves out what this version does not know', async () => {
+    list()
+    const sales = await screen.findByRole('region', { name: 'Sales' })
+    expect(within(sales).getAllByTestId(/^page-design-/)).toHaveLength(2)
+    expect(shown()).toHaveLength(4)
+    expect(screen.getByRole('status')).toHaveTextContent('4')
+  })
+
+  it('finds a page by its name or address, or only those with a design', async () => {
+    const { user } = list()
+    const search = await screen.findByRole('searchbox')
+    await user.type(search, 'supp')
+    await waitFor(() => expect(shown()).toEqual(['suppliers']))
+    await user.clear(search)
+    await user.type(search, '/sales')
+    await waitFor(() => expect(shown()).toEqual(['sales', 'sales.sale']))
+    await user.type(search, 'zzz')
+    await waitFor(() => expect(shown()).toEqual([]))
+    expect(screen.getByRole('status')).toHaveTextContent('0')
+    await user.clear(search)
+    await user.click(screen.getByRole('checkbox'))
+    await waitFor(() => expect(shown()).toEqual(['customers.list']))
+  })
+
+  it('sends one to a record first for a page of one record', async () => {
+    list()
+    const row = await screen.findByTestId('page-design-sales.sale')
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/sales')
+    expect(within(row).queryByRole('button', { name: /Design/ })).not.toBeInTheDocument()
+  })
+
+  it('opens and designs it with the record that was designed last', async () => {
+    window.localStorage.setItem('pos.page-designs.records', JSON.stringify({ [makeCurrentUser().organization!.id]: { 'sales.sale': '/sales/s-1' } }))
+    const { user, bodies } = list()
+    const row = await screen.findByTestId('page-design-sales.sale')
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/sales/s-1')
+    await user.click(within(row).getByRole('button', { name: /Design/ }))
+    await waitFor(() => expect(bodies).toEqual([{ kind: 'app', key: 'app:sales.sale', title: 'One sale', from: 'starter' }]))
+  })
+})
+
 describe('"Design this page" (U1)', () => {
   const openMenu = async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole('button', { name: 'Account menu' }))
 
@@ -89,6 +142,15 @@ describe('"Design this page" (U1)', () => {
     await openMenu(user)
     await user.click(await screen.findByRole('menuitem', { name: 'Design this page' }))
     await waitFor(() => expect(address()).toBe('/storefront/builder/doc-1'))
+  })
+
+  it('remembers the record of a page of one record (U2)', async () => {
+    window.localStorage.clear()
+    const { user, bodies } = setup('/suppliers/s-1', { permissions: ['app_design.manage', 'suppliers.view'], more: { 'GET /app-designs': ok([{ page: 'suppliers.supplier', title: 'One supplier', route: '/suppliers/:supplierId', document: null }]) } })
+    await openMenu(user)
+    await user.click(await screen.findByRole('menuitem', { name: 'Design this page' }))
+    await waitFor(() => expect(bodies).toEqual([{ kind: 'app', key: 'app:suppliers.supplier', title: 'One supplier', from: 'starter' }]))
+    expect(window.localStorage.getItem('pos.page-designs.records')).toContain('"suppliers.supplier":"/suppliers/s-1"')
   })
 
   it.each<[string, string, Options]>([

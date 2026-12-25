@@ -1,4 +1,4 @@
-import { useLocale } from '../../i18n/locale'
+import { useLocale } from '../../i18n/locale-context'
 import { usePage } from '../render-context'
 import { useStorePage } from '../templates/runtime'
 import type { SampleNames } from '../templates/sample'

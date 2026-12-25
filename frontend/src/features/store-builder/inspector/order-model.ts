@@ -6,7 +6,7 @@
 
 import { translate } from '@/i18n/use-i18n'
 import { isStandardOrderField, ORDER_PART_TEXT, ORDER_PART_TYPES, type OrderAlign, type OrderFieldId, type OrderPartField, type OrderPartType } from '@/storefront/builder/templates/order-parts'
-import { orderPartPropProblems, type PropProblem } from '@/storefront/builder/validate'
+import { orderPartPropProblems, type PropProblem } from '@/storefront/builder/prop-problems'
 import { withLabels } from './b18-motion'
 
 export const ORDER_TYPES: ReadonlySet<string> = new Set(ORDER_PART_TYPES)

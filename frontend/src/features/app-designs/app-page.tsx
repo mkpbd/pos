@@ -1,13 +1,12 @@
 import { Component, createContext, lazy, Suspense, use, type ErrorInfo, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
 import { LoadingState } from '@/components/common/state-views'
-import { useAuth } from '@/features/auth/use-auth'
 import { useI18n } from '@/i18n/use-i18n'
 import { AppPartsCtx } from '@/storefront/builder/app/app-parts'
 import type { BuilderPage, RenderElement } from '@/storefront/builder/types'
 import { useAppDesignQuery } from './api'
 import type { AppPageDefinition, FieldId, PartId } from './define-page'
 import { designedView, partOf, STANDARD_VIEW, type PartView } from './part-view'
+import { usePublishedVersion } from './published-version'
 
 /*
  * U1: an application page that can be designed with the page builder. The page keeps its data,
@@ -42,8 +41,7 @@ type Props<P extends AppPageDefinition> = {
 export function AppPage<P extends AppPageDefinition>({ page, parts, frame = (content) => content, children }: Props<P>) {
   const { t } = useI18n()
   const canvas = use(AppCanvasCtx)
-  const version = useAuth().app_designs?.[page.id]
-  const [params] = useSearchParams()
+  const version = usePublishedVersion(page.id)
 
   const draw = (onCanvas: boolean) => (element: RenderElement) => {
     const props = element.props as { part?: unknown; fields?: unknown }
@@ -57,7 +55,7 @@ export function AppPage<P extends AppPageDefinition>({ page, parts, frame = (con
   if (canvas?.page === page.id) return <AppPartsCtx value={draw(true)}>{frame(canvas.content)}</AppPartsCtx>
 
   const original = children((id) => parts[id](STANDARD_VIEW as PartView<never>))
-  if (version === undefined || params.get('original') === '1') return original
+  if (version === undefined) return original
 
   return (
     <PublishedDesign page={page} version={version} original={original}>
@@ -87,15 +85,24 @@ function PublishedDesign({ page, version, original, children }: { page: AppPageD
   if (!data) return <LoadingState rows={5} />
 
   return (
-    <DesignBoundary key={`${version}:${locale}`} page={page.id} fallback={original}>
+    <DesignBoundary design={data} page={page.id} fallback={original}>
       <Suspense fallback={<LoadingState rows={5} />}>{children(<DesignedPage design={data} locale={locale} />)}</Suspense>
     </DesignBoundary>
   )
 }
 
-/** A design that cannot be drawn never takes the page down with it. */
-class DesignBoundary extends Component<{ page: string; fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false }
+type BoundaryProps = { page: string; design: BuilderPage; fallback: ReactNode; children: ReactNode }
+
+/**
+ * A design that cannot be drawn never takes the page down with it. The one of another language
+ * gets its own try; the page keeps its place then, with everything typed in it.
+ */
+class DesignBoundary extends Component<BoundaryProps, { failed: boolean; design: BuilderPage }> {
+  override state = { failed: false, design: this.props.design }
+
+  static getDerivedStateFromProps({ design }: BoundaryProps, state: { design: BuilderPage }) {
+    return state.design === design ? null : { failed: false, design }
+  }
 
   static getDerivedStateFromError() {
     return { failed: true }

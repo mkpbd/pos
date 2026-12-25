@@ -6,7 +6,7 @@ import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import { elementMeta, isAllowedIn, isTranslatableKey } from './builder/registry'
 import { documentOf, elementNode, payloadOf } from './builder/test-payload'
 import type { BuilderPage, OrderFormData } from './builder/types'
-import { elementPropProblems, orderFormPropProblems } from './builder/validate'
+import { elementPropProblems, orderFormPropProblems } from './builder/prop-problems'
 import { ATTRIBUTION_KEY, CLICK_IDS_KEY, captureTouch, orderAttribution, readAttribution, readClickIds, touchFromUrl } from './landing/attribution'
 import { entryPathOf, landingSlugOf } from './landing/entry-path'
 import {

@@ -12,11 +12,10 @@ import { documentOf, elementNode, payloadOf } from './builder/test-payload'
 import { attachTextEffect, buildOverlay, graphemes, setSegmenterForTests, splitWords } from './builder/text-effects'
 import { stripTextEffects, textEffectRunsLong } from './builder/text-effect'
 import type { BuilderPage, Element, Section, SectionShape } from './builder/types'
+import { b18PropProblems, elementPropProblems } from './builder/prop-problems'
 import {
   B18_ENUMS,
   B18_LIMITS,
-  b18PropProblems,
-  elementPropProblems,
   normalizeCardHover,
   normalizeMotion,
   normalizeMotionTheme,

@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { JumpNav } from '@/components/common/jump-nav'
+import { PageTitle } from '@/components/common/page-head'
 import { jumpTo } from '@/lib/folds'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -566,7 +567,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
           <Button asChild variant="ghost" size="icon" aria-label={t('products.editor.back')}>
             <Link to={listPath}><ArrowLeftIcon /></Link>
           </Button>
-          <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight sm:text-2xl" title={product?.name}>{product ? product.name : t('products.new')}</h1>
+          <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight sm:text-2xl" title={product?.name}><PageTitle>{product ? product.name : t('products.new')}</PageTitle></h1>
           {product && <Badge variant={product.is_active ? 'success' : 'outline'} className="max-sm:hidden">{t(product.is_active ? 'products.status.active' : 'products.status.inactive')}</Badge>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {product && can('products.view') && (

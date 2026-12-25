@@ -11,7 +11,7 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
  * `builder.manage` and `builder.publish` (`can:builder.view,document`), decided by its kind:
  *
  * - the store's documents: storefront.view / storefront.manage / storefront.publish, as always;
- * - designs of application pages: app_design.manage / app_design.publish and the permission of the
+ * - designs of application pages: app_design.manage / app_design.publish and the permissions of the
  *   page itself — nobody designs a page they may not open. The store's permissions don't open
  *   them, and theirs don't open the store's.
  *
@@ -58,11 +58,18 @@ final class BuilderAccess
         return (bool) config('storefront.app_designs', true);
     }
 
-    /** A page that left the application has no permission of its own any more: its design can be deleted. */
+    /**
+     * As the page's route asks: every group of permissions, any one of a group. A page that left
+     * the application asks for none any more: its design can be deleted.
+     */
     private static function mayOpen(Authorizable $user, ?string $page): bool
     {
-        $permission = AppPages::find($page)['permission'] ?? null;
+        foreach (AppPages::find($page)['permissions'] ?? [] as $group) {
+            if (! array_any($group, fn (string $permission) => $user->can($permission))) {
+                return false;
+            }
+        }
 
-        return $permission === null || $user->can($permission);
+        return true;
     }
 }

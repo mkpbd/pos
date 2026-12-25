@@ -8,6 +8,7 @@ import { parallaxOffset } from './builder/section-layer-utils'
 import { renderSeo, withPageSeo } from './builder/seo-meta'
 import { documentOf, elementNode, payloadOf, samplePage } from './builder/test-payload'
 import type { BuilderDocument, BuilderMedia, BuilderPage, Element, RenderSection, Section } from './builder/types'
+import { seoProblems } from './builder/prop-problems'
 import {
   B9_LIMITS,
   globalFitsContext,
@@ -17,7 +18,6 @@ import {
   normalizeMotion,
   normalizeSeo,
   normalizeStyle,
-  seoProblems,
 } from './builder/validate'
 import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, TABLET_UP_QUERY } from './components/use-media-query'
 import { storefrontRoutes } from './routes'

@@ -4,6 +4,27 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: every admin page can be designed as a whole (U2)
+
+#### Added
+- **170 admin pages** can now be designed: Customers in all its parts, and 169 more as a whole. For these: title and description in own words (English and Bangla), maximum width, spacing, background and border per device, and text, pictures, buttons, notices and more above and below the page. What is inside the page stays as it is.
+- **Design this page** in the account menu is there on all of them. For a page of one record, such as one sale, the canvas shows the record that was open; the design is for every sale.
+- **Page designs** has a search, groups and "Only pages with a design".
+- Titles made of data, such as an invoice number, stay. The page itself and its title cannot be deleted or hidden.
+
+#### Changed
+- Designing a page needs the same permissions as opening it, also where a page asks for several.
+- A page keeps the design it was opened with. One that goes live meanwhile shows the next time, so nothing typed is lost; a language change no longer clears a form on a designed page.
+- The page renderer is split: a page with a design loads 45 KB more instead of 233 KB, and store pages load 7 KB less.
+
+#### Fixed
+- The builder's canvas can no longer write to the browser storage that the real pages use, such as the cart and the lock of a till open in another tab.
+- Long amounts on a designed page no longer break into several lines on a phone.
+
+#### Notes
+- Not included: print pages, the page builder and *Page designs*, signing in to the till, the platform administrator's pages.
+- No database change and no new permission. English and Bangla.
+
 ### Page builder on the admin's own pages, pilot: Customers (U1)
 
 #### Added

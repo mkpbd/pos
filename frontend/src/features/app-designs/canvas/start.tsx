@@ -10,9 +10,10 @@ export function startAppCanvas(root: HTMLElement, routes: RouteObject[], id: str
   makeReadOnly()
   const page = appPage(id)
   if (!page) return
+  const at = new URLSearchParams(window.location.search).get('at')
   createRoot(root).render(
     <StrictMode>
-      <AppCanvas routes={routes} page={page} />
+      <AppCanvas routes={routes} page={page} at={at} />
     </StrictMode>,
   )
 }

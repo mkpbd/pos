@@ -1,6 +1,6 @@
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
-import { isInternalLink } from '../theme'
+import { isInternalLink } from '../internal-link'
 
 type MenuLinkProps = Omit<ComponentProps<'a'>, 'href' | 'target' | 'rel'> & {
   url: string

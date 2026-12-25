@@ -1,7 +1,9 @@
+import { builderNotice } from './builder-notice'
 import type { Messages } from '../types'
 
 /** Home, content, newsletter and not-found pages, and the homepage sections. */
 export const content = {
+  ...builderNotice,
   'content.loading': 'Loading',
   'content.loadError': 'This page could not be loaded',
   'content.home.preview': 'Homepage preview — sections visitors do not see are marked.',
@@ -37,10 +39,6 @@ export const content = {
   'content.builder.discount.copied': 'Code {code} copied',
   'content.builder.discount.copyManual': 'Copying did not work. The code {code} is selected — copy it with Ctrl+C.',
   'content.builder.menu': 'Menu',
-  'content.builder.notice.info': 'Information',
-  'content.builder.notice.success': 'Good news',
-  'content.builder.notice.warning': 'Please note',
-  'content.builder.notice.promo': 'Offer',
   'content.builder.motion.pause': 'Pause {label}',
   'content.builder.motion.play': 'Play {label}',
   'content.builder.marquee.label': 'Scrolling text',

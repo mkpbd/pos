@@ -1,6 +1,6 @@
 import { cleanArms, reportedArmsOf } from '../builder/audience/experiments'
 import type { ExperimentArms } from '../builder/audience/types'
-import { NODE_ID } from '../builder/registry'
+import { NODE_ID } from '../builder/node-types'
 import type { Device } from '../builder/types'
 import { trackingRefused } from './privacy'
 import type { BuilderAttribution, WithBuilderAttribution } from './types'

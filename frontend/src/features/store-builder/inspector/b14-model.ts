@@ -7,7 +7,8 @@
 
 import { fieldsFor, type CheckoutCardRadius, type CheckoutInputStyle, type CheckoutLabelStyle, type CheckoutOptionStyle, type CheckoutSectionStyle, type DynamicTextField, type DynamicTextFormat, type DynamicTextTag, type ProductListingFilters, type ProductListingScope, type StoreTemplateKey, type SummaryPosition } from '@/storefront/builder/templates/types'
 import type { SortKey } from '@/storefront/types'
-import { B14_LIMITS, B14_TEXT_LIMITS, b14PropProblems, dynamicFieldAllowed, type PropProblem } from '@/storefront/builder/validate'
+import { b14PropProblems, dynamicFieldAllowed, type PropProblem } from '@/storefront/builder/prop-problems'
+import { B14_LIMITS, B14_TEXT_LIMITS } from '@/storefront/builder/validate'
 import { translate } from '@/i18n/use-i18n'
 import { translatedLabels, withLabels } from './b18-motion'
 

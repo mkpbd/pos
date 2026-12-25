@@ -235,7 +235,7 @@ class AppPageDesignsU1Test extends TestCase
         // Nor does the design permission without the page's own.
         $this->actingAsUser($this->staff(['app_design.manage', 'app_design.publish']));
         $this->getJson(self::DOCS."/{$id}")->assertForbidden();
-        $this->getJson(self::DESIGNS)->assertOk()->assertJsonPath('data', []);
+        $this->assertNotContains(self::PAGE, array_column($this->getJson(self::DESIGNS)->assertOk()->json('data'), 'page'));
 
         // A designer: drafts, not publishing — and nothing of the store.
         $this->actingAsUser($this->staff(['app_design.manage', 'customers.view']));

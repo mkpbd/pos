@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangleIcon, ArrowLeftIcon, Loader2Icon, Trash2Icon, UserIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageTitle } from '@/components/common/page-head'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { Badge } from '@/components/ui/badge'
@@ -231,7 +232,7 @@ export function OrderEntryForm({ mode, initial, order }: Props) {
       <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={isEdit ? t('webOrders.entry.backToOrder') : t('webOrders.detail.back')}><Link to={backTo} state={location.state}><ArrowLeftIcon /></Link></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">{isEdit && order ? rich(t('webOrders.entry.changeOrderNumber'), { number: <span className="font-mono">{order.number}</span> }) : t('webOrders.board.newOrder')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight"><PageTitle>{isEdit && order ? rich(t('webOrders.entry.changeOrderNumber'), { number: <span className="font-mono">{order.number}</span> }) : t('webOrders.board.newOrder')}</PageTitle></h1>
       </div>
       <p className="-mt-4 text-sm text-muted-foreground">
         {isEdit ? t('webOrders.entry.introEdit') : t('webOrders.entry.introCreate')}

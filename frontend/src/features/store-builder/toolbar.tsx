@@ -42,7 +42,7 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { Device } from '@/storefront/builder/types'
-import { adminPageUrl, isAppDocument, PAGE_DESIGNS_PATH } from './app-document'
+import { isAppDocument, PAGE_DESIGNS_PATH } from './app-document'
 import { problemCount } from './autosave'
 import { DEVICE_WIDTHS } from './canvas-config'
 import { PHONE_WIDTHS, previewWidth, setPreviewPrefs, TABLET_WIDTHS, turnedWidth, usePreviewPrefs } from './preview-size'
@@ -210,6 +210,8 @@ function TitleField({ title, canEdit, onRename }: { title: string; canEdit: bool
 
 type ToolbarProps = {
   canPublish: boolean
+  /** U1: the live admin page an application page's design is for (editor's adminPageUrl). */
+  livePage?: string | null
   /** B11: may edit but not publish — "Submit for review" instead of Publish. */
   canSubmit?: boolean
   onSubmitReview?: () => void
@@ -425,7 +427,7 @@ const PHONE_PREVIEW_KINDS: ReadonlySet<string> = new Set(['page', 'header', 'foo
  * the actions (undo / redo, chips, Preview, phone QR, Publish, ⋯). Fits 1280 px; below 1440 px some
  * labels collapse to icons (their tooltips say what they do).
  */
-export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status, onRename, onPreview, onPublish, onDiscard, onHistory, onShowProblem, bangla = false, onCommandBox, onShortcuts, previewAs = true, sample = false, readOnly = false, people, onDownload, onMotionThemes, onPlayPage, ease }: ToolbarProps) {
+export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status, onRename, onPreview, onPublish, onDiscard, onHistory, onShowProblem, bangla = false, onCommandBox, onShortcuts, previewAs = true, sample = false, readOnly = false, people, onDownload, onMotionThemes, onPlayPage, ease, livePage = null }: ToolbarProps) {
   const t = useT()
   const document = useEditor((s) => s.document)
   const device = useEditor((s) => s.device)
@@ -435,8 +437,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
   const undo = useEditor((s) => s.undo)
   const redo = useEditor((s) => s.redo)
   const isPopup = document.kind === 'popup'
-  // U1: an application page's design: back to the list of admin pages, and the page itself instead of a store preview.
-  const livePage = adminPageUrl(document)
+  // U1: an application page's design: back to the list of admin pages, and the page itself (`livePage`) instead of a store preview.
   const app = isAppDocument(document)
   const path = document.path ?? livePage
   const publishHint = t(app ? 'appDesigns.publishHint' : 'builderEditor.publish.hint')

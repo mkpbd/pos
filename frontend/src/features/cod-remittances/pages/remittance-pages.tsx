@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -462,7 +463,7 @@ export function NewCodRemittancePage() {
       }} />}
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('cod.new.title')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight"><PageTitle>{t('cod.new.title')}</PageTitle></h1>
       </div>
 
       <Card>

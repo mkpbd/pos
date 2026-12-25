@@ -16,7 +16,7 @@ import { readListingData, readPageContext, readSampleListing } from './builder/t
 import { fieldsFor, TEMPLATE_CORE_ELEMENT, templateKeyOf, type StorePageContext } from './builder/templates/types'
 import { documentOf, elementNode, payloadOf } from './builder/test-payload'
 import type { BuilderPage, Element } from './builder/types'
-import { b14PropProblems, dynamicFieldAllowed, elementPropProblems } from './builder/validate'
+import { b14PropProblems, dynamicFieldAllowed, elementPropProblems } from './builder/prop-problems'
 import { storefrontRoutes } from './routes'
 import { blogPostDetail, bootstrapFixture, facetsFixture, listingBody, orderFixture, productCard, resetLocale, tEn } from './test-fixtures'
 import type { StoreCategory, StorefrontBootstrap } from './types'

@@ -6,7 +6,8 @@
  */
 
 import type { OrnamentProps, PaymentWallet, TrustBadgeItem } from '@/storefront/builder/types'
-import { B17_ENUMS, B17_LIMITS, B17_TEXT_LIMITS, type PropProblem } from '@/storefront/builder/validate'
+import type { PropProblem } from '@/storefront/builder/prop-problems'
+import { B17_ENUMS, B17_LIMITS, B17_TEXT_LIMITS } from '@/storefront/builder/validate'
 import { translate } from '@/i18n/use-i18n'
 import { translatedLabels, withLabels } from './b18-motion'
 

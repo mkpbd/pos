@@ -1,5 +1,6 @@
 import { appCanvasUrl } from '@/features/app-designs/canvas/address'
 import type { AppPageDefinition } from '@/features/app-designs/define-page'
+import { needsRecord, pageAddress } from '@/features/app-designs/record-address'
 import { appPage } from '@/features/app-designs/registry'
 import { CANVAS_URL } from './canvas-config'
 import type { CanvasContext } from './api'
@@ -19,17 +20,25 @@ export const isAppDocument = (doc: Pick<Doc, 'kind'>) => doc.kind === 'app'
 /** The application page a document designs; null for the store's documents and a page this version does not have. */
 export const appPageOf = (doc: Doc): AppPageDefinition | null => (isAppDocument(doc) && doc.key.startsWith(APP_KEY) ? (appPage(doc.key.slice(APP_KEY.length)) ?? null) : null)
 
-/** The live admin page a document designs (`/admin/customers`); null for the store's documents. */
-export function adminPageUrl(doc: Doc): string | null {
+/**
+ * The live admin page a document designs (`/admin/customers`; U2: a page of one record with the
+ * one remembered on this computer); null for the store's documents and without a record.
+ */
+export function adminPageUrl(doc: Doc, organization: string): string | null {
   const page = appPageOf(doc)
-  return page ? `/admin${page.route}` : null
+  const address = page ? pageAddress(page, organization) : null
+  return address === null ? null : `/admin${address}`
 }
 
 /** The list of admin pages and their designs, where the editor goes back to. */
 export const PAGE_DESIGNS_PATH = '/page-designs'
 
 /** Where the document's canvas runs: the admin page itself, else the store's canvas. */
-export const canvasUrlOf = (doc: Doc) => (isAppDocument(doc) ? appCanvasUrl(doc.key.slice(APP_KEY.length)) : CANVAS_URL)
+export function canvasUrlOf(doc: Doc, organization: string): string {
+  if (!isAppDocument(doc)) return CANVAS_URL
+  const page = appPageOf(doc)
+  return appCanvasUrl(doc.key.slice(APP_KEY.length), page && needsRecord(page) ? pageAddress(page, organization) : null)
+}
 
 /**
  * What the canvas context of the store is for an application page: the admin in its two languages,

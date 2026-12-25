@@ -40,8 +40,8 @@
 :where(.app-design) .b-layered { position: relative; isolation: isolate; }
 :where(.app-design) .b-layered > .b-container, :where(.app-design) .b-layered > .b-row { position: relative; z-index: 1; }
 
-/* A part of the page: as wide as its column; one with nothing to show right now (the other tab's) takes no room. */
-:where(.app-design) .b-app-part { min-width: 0; width: 100%; }
+/* A part of the page: as wide as its column, its words breaking as the page has it; one with nothing to show right now (the other tab's) takes no room. */
+:where(.app-design) .b-app-part { min-width: 0; width: 100%; overflow-wrap: normal; }
 :where(.app-design) .b-app-part:not(:has(> :not([hidden]))) { display: none; }
 
 /* Text written in the builder's editor. */

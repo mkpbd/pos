@@ -8,8 +8,11 @@
 import { CHECKOUT_PART_TYPES, isCheckoutPartType, standardPartFields, type CheckoutPartType } from './templates/checkout-parts'
 import { isOrderPartType, ORDER_PART_TEXT_LIMITS, ORDER_PART_TYPES, standardOrderFields, type OrderPartType } from './templates/order-parts'
 import { APP_PART_TYPE } from './app/app-parts'
+import { isWrappedSectionType, NODE_ID, WRAPPED_SECTION_TYPES } from './node-types'
 import type { DocumentContext, ElementType, FormField, FormFieldKind, ProductPageElement, WrappedSectionType } from './types'
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
+
+export { isWrappedSectionType, NODE_ID, WRAPPED_SECTION_TYPES }
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
 export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order' | 'app'
@@ -31,22 +34,6 @@ export type ElementMeta = {
 }
 
 type BaseMeta = Omit<ElementMeta, 'allowed_in'>
-
-export const WRAPPED_SECTION_TYPES = [
-  'hero_slider',
-  'banner_grid',
-  'rich_text',
-  'features_strip',
-  'testimonials',
-  'newsletter',
-  'product_carousel',
-  'product_grid',
-  'product_tabs',
-  'category_strip',
-  'brand_strip',
-  'hot_deals',
-  'blog_posts',
-] as const satisfies readonly WrappedSectionType[]
 
 /** The homepage section config defaults (backend SectionType::defaults). */
 const SECTION_CONFIG_DEFAULTS: Record<WrappedSectionType, Record<string, unknown>> = {
@@ -1054,10 +1041,6 @@ export function elementMeta(type: string): ElementMeta | undefined {
   return BY_TYPE.get(type)
 }
 
-export function isWrappedSectionType(type: string): type is WrappedSectionType {
-  return (WRAPPED_SECTION_TYPES as readonly string[]).includes(type)
-}
-
 /**
  * A registry translatable pattern against a stored translation key: `items.*.title` matches
  * `items.item-1.title`, `labels.*` matches `labels.0`, a plain name only itself.
@@ -1081,6 +1064,3 @@ export const BUILDER_LIMITS = {
   columnsPerRow: 6,
   elementsPerColumn: 40,
 } as const
-
-/** `^[a-z][a-z0-9_-]{1,31}$`: safe inside a `[data-b="…"]` selector. */
-export const NODE_ID = /^[a-z][a-z0-9_-]{1,31}$/

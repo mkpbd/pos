@@ -1,6 +1,6 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { relativeLuminance } from '@/storefront/color'
-import { NODE_ID } from '@/storefront/builder/registry'
+import { NODE_ID } from '@/storefront/builder/node-types'
 
 /*
  * U1: a block the designer painted in a light colour of its own (a hex, not a colour of the theme)

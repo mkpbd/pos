@@ -14,31 +14,24 @@ import { isOrderPartType, ORDER_PART_TEXT_LIMITS } from '@/storefront/builder/te
 import type { Column, DocumentContext, Element, Section, WrappedElement, WrappedSectionType } from '@/storefront/builder/types'
 import { ICON_NAMES } from '@/storefront/builder/icons'
 import { B8A_TYPES as B8A_TYPE_LIST } from '@/storefront/builder/elements/b8a-types'
+import { b18PropProblems, b17PropProblems, b19PropProblems, b20PropProblems, b8bPropProblems, b6PropProblems, b8aPropProblems, orderFormPropProblems, type PropProblem } from '@/storefront/builder/prop-problems'
 import {
   B14_TEXT_LIMITS,
   B18_ENUMS,
   B18_LIMITS,
-  b18PropProblems,
   B4_ENUMS,
   B17_TEXT_LIMITS,
-  b17PropProblems,
   B19_TEXT_LIMITS,
-  b19PropProblems,
   B20_TEXT_LIMITS,
-  b20PropProblems,
   B6_LIMITS,
   B6_TEXT_LIMITS,
   B8A_LIMITS,
   B8A_TEXT_LIMITS,
   B8B_LIMITS,
   B8B_TEXT_LIMITS,
-  b8bPropProblems,
-  b6PropProblems,
-  b8aPropProblems,
   ENUMS,
   ORDER_FORM_LIMITS,
   ORDER_FORM_TEXT_LIMITS,
-  orderFormPropProblems,
   isUuid,
   normalizeColor,
   normalizeSectionShape,
@@ -46,7 +39,6 @@ import {
   parseVideoUrl,
   plainTextOf,
   safeUrl,
-  type PropProblem,
 } from '@/storefront/builder/validate'
 import type { AdminMessageKey } from '@/i18n/types'
 import { translate } from '@/i18n/use-i18n'

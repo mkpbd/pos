@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import type { RenderElement } from '../types'
 import { isB6Type, type B6Type } from './b6-types'
-import { AccordionElement, CounterElement, IconBoxElement, IconListElement, NoticeElement, QuoteElement, StepsElement, TabsElement, TrustBadgesElement } from './b6-content'
+import { CounterElement, QuoteElement, StepsElement, TrustBadgesElement } from './b6-content'
 import { GalleryElement, ImageCarouselElement, LogoCarouselElement, MapElement, MarqueeElement } from './b6-media'
 import { CategoryCardElement, ProductSpotlightElement, RecentlyViewedElement, ShopTheLookElement } from './b6-shop'
 import { ChartElement } from './chart'
+import { AccordionElement, IconBoxElement, IconListElement, NoticeElement, TabsElement } from './common'
 
 /*
  * Renderers of the B6 elements (contract §1). Each draws its root with `data-b={id}`; the chart

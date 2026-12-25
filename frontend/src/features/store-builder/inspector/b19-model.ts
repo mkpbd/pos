@@ -11,7 +11,8 @@
 import { translate } from '@/i18n/use-i18n'
 import { withLabels } from './b18-motion'
 import type { HorizontalGalleryItem, HorizontalGalleryProps, ScrollStoryStep } from '@/storefront/builder/types'
-import { B19_LIMITS, B19_TEXT_LIMITS, type PropProblem } from '@/storefront/builder/validate'
+import type { PropProblem } from '@/storefront/builder/prop-problems'
+import { B19_LIMITS, B19_TEXT_LIMITS } from '@/storefront/builder/validate'
 import type { Translations } from './bangla'
 
 export const B19_TYPES: ReadonlySet<string> = new Set(['scroll_story', 'horizontal_gallery'])

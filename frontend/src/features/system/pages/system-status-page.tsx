@@ -1,4 +1,5 @@
 import { CheckCircle2Icon, RotateCwIcon, XCircleIcon } from 'lucide-react'
+import { PageTitle } from '@/components/common/page-head'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ function BackendHealth() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('system.title')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{t('system.title')}</PageTitle></h1>
         <p className="text-sm text-muted-foreground">{t('system.backend.description')}</p>
       </div>
 

@@ -13,7 +13,7 @@ const testPage = definePage({
   id: 'test.page',
   title: 'customers.title',
   route: '/test',
-  permission: 'customers.view',
+  group: 'nav.customers',
   parts: {
     list: { label: 'appDesigns.part.filters', class: 'functional', required: true, was: ['old_list'], fields: { a: { label: 'customers.title', required: true }, b: { label: 'customers.title', was: ['bee'], width: true }, c: { label: 'customers.title', words: false } } },
     extra: { label: 'appDesigns.part.tabs', class: 'functional' },

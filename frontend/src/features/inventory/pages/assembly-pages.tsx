@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -323,7 +324,7 @@ export function NewAssemblyPage() {
     <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('inventory.assemblies.back')}><Link to="/inventory/assemblies"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.assemblies.new')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{t('inventory.assemblies.new')}</PageTitle></h1>
       </div>
 
       <Card>

@@ -3,7 +3,8 @@ import type { RenderElement } from '../types'
 import { isB4Type, type B4Type } from './b4-types'
 import { ContactFormElement, FaqListElement } from './content'
 import { CountdownElement, CtaElement, DiscountElement, NewsletterFormElement, PromoCardElement } from './marketing'
-import { CustomHtmlElement, IconElement, VideoElement } from './media'
+import { IconElement } from './common'
+import { CustomHtmlElement, VideoElement } from './media'
 import {
   AccountLinkElement,
   AnnouncementElement,

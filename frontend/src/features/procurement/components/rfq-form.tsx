@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageTitle } from '@/components/common/page-head'
 import { StoreSelect } from '@/components/common/store-select'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { Badge } from '@/components/ui/badge'
@@ -191,7 +192,7 @@ export function RfqForm({ rfq }: { rfq?: Rfq }) {
     <form onSubmit={form.handleSubmit((v) => persist(v, false))} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('procurement.rfqs.back')}><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{rfq ? t('procurement.form.editTitle', { number: rfq.number }) : t('procurement.rfqForm.newTitle')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{rfq ? t('procurement.form.editTitle', { number: rfq.number }) : t('procurement.rfqForm.newTitle')}</PageTitle></h1>
         {rfq && <Badge variant="outline">{t('procurement.rfqStatus.draft')}</Badge>}
         {rfq && (
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirm('cancel')}>

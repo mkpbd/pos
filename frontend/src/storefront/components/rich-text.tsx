@@ -1,7 +1,7 @@
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import { useNavigate } from 'react-router'
 import { cn } from '@/lib/utils'
-import { isInternalLink } from '../theme'
+import { isInternalLink } from '../internal-link'
 
 /**
  * HTML written in the admin's rich text editor. The server sanitized it on save (ADR-009),

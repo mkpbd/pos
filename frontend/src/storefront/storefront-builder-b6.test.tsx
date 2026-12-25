@@ -10,10 +10,9 @@ import { elementMeta, isAllowedIn, isTranslatableKey } from './builder/registry'
 import { SHAPE_PATHS } from './builder/section-layer-utils'
 import { documentOf, elementNode, payloadOf } from './builder/test-payload'
 import type { BuilderData, BuilderDocument, BuilderMedia, BuilderPage, Element, Section } from './builder/types'
+import { b6PropProblems, chartProblems } from './builder/prop-problems'
 import {
-  b6PropProblems,
   backgroundVideoEmbedUrl,
-  chartProblems,
   normalizeBackgroundVideo,
   normalizeMotion,
   normalizeSectionShape,

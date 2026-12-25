@@ -36,6 +36,9 @@ final class AppPageDesigns implements AppDesigns
             ->get(['id', 'key', 'published_version_id'])
             ->mapWithKeys(fn (BuilderDocument $document) => [substr($document->key, strlen(AppPages::PREFIX)) => (int) $document->publishedVersion?->number])
             ->all();
+        if ($versions === []) {
+            return [];
+        }
         ksort($versions);
 
         // A page that left the application has no design to show.

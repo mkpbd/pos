@@ -1,14 +1,16 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { RouteObject } from 'react-router'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useParams, type RouteObject } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
+import { PageHeader } from '@/components/common/page-header'
 import { resetAdminLocale } from '@/i18n/runtime'
 import { envelope, type ParentMessage } from '@/storefront/builder/canvas/protocol'
 import type { RenderPageSection } from '@/storefront/builder/types'
 import { catalogManager } from '@/test/fixtures'
 import { mockApi, ok } from '@/test/utils'
-import { appPage } from '../registry'
-import { AppCanvas } from './app-canvas'
+import type { AppPageDefinition } from '../define-page'
+import { APP_PAGES, appPage } from '../registry'
+import { AppCanvas, canvasRoutes } from './app-canvas'
 
 /* U1: the page builder's canvas draws the real Customers page with the draft the editor sends. */
 
@@ -38,7 +40,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function mount(of: RouteObject[] = routes) {
+function mount({ of = routes, page = PAGE, at, answers = {} }: { of?: RouteObject[]; page?: AppPageDefinition; at?: string; answers?: Parameters<typeof mockApi>[0] } = {}) {
   const posted: { type: string; [key: string]: unknown }[] = []
   vi.spyOn(window, 'postMessage').mockImplementation((data: unknown) => {
     posted.push(data as { type: string })
@@ -48,8 +50,9 @@ function mount(of: RouteObject[] = routes) {
     'GET /customers': ok([CUSTOMER], { pagination: { current_page: 1, per_page: 25, total: 1, last_page: 1 } }),
     'GET /customer-groups': ok([]),
     'GET /sales/customer-balances': ok({}),
+    ...answers,
   })
-  render(<AppCanvas routes={of} page={PAGE} />)
+  render(<AppCanvas routes={of} page={page} at={at} />)
   const send = (data: ParentMessage) => act(() => void window.dispatchEvent(new MessageEvent('message', { data: envelope(data), origin: window.location.origin, source: window })))
   const draw = async (drawn: RenderPageSection[], more: Partial<Extract<ParentMessage, { type: 'render' }>> = {}) => {
     await waitFor(() => expect(posted.some((m) => m.type === 'ready')).toBe(true))
@@ -130,8 +133,55 @@ describe('canvas of an application page (U1)', () => {
     const Broken = () => {
       throw new Error('boom')
     }
-    const { draw } = mount([{ path: PAGE.route, element: <Broken /> }])
+    const { draw } = mount({ of: [{ path: PAGE.route, element: <Broken /> }] })
     await draw(DRAFT)
     expect(await screen.findByRole('alert')).toHaveTextContent('This page could not be shown here.')
+  })
+})
+
+describe('canvas of a page designed as a whole (U2)', () => {
+  const One = () => (
+    <div>
+      <PageHeader title="Suppliers" description="Who you buy from" />
+      <p>Record {useParams().supplierId ?? 'none'}</p>
+    </div>
+  )
+  const page = (id: string, ...fields: object[]) => sections([el('e_text', 'text', { html: '<p>Pay on Thursdays.</p>' }), el('e_page', 'app_part', { part: `${id}:page`, fields })])
+
+  it('draws the page with the words of the draft, and selects its title', async () => {
+    const { posted, draw } = mount({ of: [{ path: '/suppliers', element: <One /> }], page: appPage('suppliers')! })
+    await draw(page('suppliers', field('title', { label: 'Vendors' }), field('description', { hidden: true })))
+    fireEvent.click(await screen.findByRole('heading', { name: 'Vendors' }))
+    expect(screen.queryByText('Who you buy from')).not.toBeInTheDocument()
+    await waitFor(() => expect(posted.find((m) => m.type === 'click')).toMatchObject({ id: 'e_page' }))
+    await draw(page('suppliers', field('title'), field('description')))
+    expect(await screen.findByRole('heading', { name: 'Suppliers' })).toBeInTheDocument()
+    expect(screen.getByText('Who you buy from')).toBeInTheDocument()
+  })
+
+  it('shows the record that was chosen; without one, only what is around the page', async () => {
+    const one = { of: [{ path: '/suppliers/:supplierId', element: <One /> }], page: appPage('suppliers.supplier')! }
+    const { draw } = mount({ ...one, at: '/suppliers/s-9' })
+    await draw(page('suppliers.supplier'))
+    expect(await screen.findByText('Record s-9')).toBeInTheDocument()
+    cleanup()
+
+    for (const at of [undefined, '/sales/s-9', 'https://evil.test/']) {
+      const again = mount({ ...one, at })
+      await again.draw(page('suppliers.supplier'))
+      expect(await screen.findByText(/one record/)).toBeInTheDocument()
+      expect(screen.getByText('Pay on Thursdays.')).toBeInTheDocument()
+      expect(screen.queryByText(/^Record/)).not.toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it('finds the page of the application for every entry', () => {
+    for (const { route, id } of APP_PAGES) {
+      const own = canvasRoutes(routes, appPage(id)!)[0]!.children!
+      const drawn = (own[0]!.children ?? own)[0]!
+      expect(drawn.path, id).toBe(route)
+      expect(drawn.lazy ?? drawn.element ?? drawn.Component, id).toBeTruthy()
+    }
   })
 })

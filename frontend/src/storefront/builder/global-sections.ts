@@ -1,4 +1,4 @@
-import { NODE_ID } from './registry'
+import { NODE_ID } from './node-types'
 import type { RenderGlobalInfo } from './types'
 import { isUuid } from './validate'
 

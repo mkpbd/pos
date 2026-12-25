@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useLocale } from '../i18n/locale'
+import { useLocale } from '../i18n/locale-context'
 import { MARK_LABELS, usePage, type MarkState } from './render-context'
 import type { RenderElement } from './types'
 

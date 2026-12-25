@@ -3,8 +3,10 @@ import type { AdminMessageKey } from '@/i18n/types'
 /*
  * U1: what the page builder knows of an application (admin) page: its blocks ("parts") and what
  * each of them shows ("fields": columns, inputs, buttons, tabs). One definition file sits beside
- * each page; ./registry.ts lists them, and the server checks designs against the same list
- * (backend app-pages.json, written from the registry — see ./manifest.ts).
+ * each page that hands over its parts; ./frames.ts has the others, whose title, description and
+ * surroundings alone can be designed (U2). ./registry.ts lists them all, and the server checks
+ * designs against the same list (backend app-pages.json, written from the registry — see
+ * ./manifest.ts).
  *
  * A design stores only ids and looks. Data, permissions, actions and rules stay in the page.
  */
@@ -14,7 +16,7 @@ export type AppFieldDefinition = {
   label: AdminMessageKey
   /** The page cannot do without it: never hidden. */
   required?: true
-  /** `false`: it has no words of its own to change (an icon, a menu). */
+  /** `false`: it has no words of its own to change (an icon, a menu, a text made of live data). */
   words?: false
   /** A column whose width can be set. */
   width?: true
@@ -36,14 +38,17 @@ export type AppPartDefinition = {
   fields?: Readonly<Record<string, AppFieldDefinition>>
 }
 
+/** A page's name in the list of page designs: one the admin has already, or its own in both languages. */
+export type PageName = AdminMessageKey | { readonly en: string; readonly bn: string }
+
 export type AppPageDefinition = {
   /** `<module>.<page>`; the document key is `app:<id>`. */
   id: string
-  title: AdminMessageKey
-  /** The page's address in the admin. */
+  title: PageName
+  /** The part of the admin it stands under in the list of page designs. */
+  group: AdminMessageKey
+  /** The page's address in the admin. Who may open it (and so design it) is what its route asks for (app/routes.tsx). */
   route: string
-  /** Who may open the page (and so design it). */
-  permission: string
   /** In the order they stand on the page. */
   parts: Readonly<Record<string, AppPartDefinition>>
 }

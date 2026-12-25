@@ -1,5 +1,8 @@
+import type { ReactElement } from 'react'
+import { matchRoutes, type RouteObject } from 'react-router'
 import { en } from '@/i18n/en'
 import type { AdminMessageKey } from '@/i18n/types'
+import { RequirePermission } from '@/features/auth/components/route-guards'
 import type { AppPageDefinition } from './define-page'
 
 const words = (key: AdminMessageKey) => {
@@ -8,17 +11,27 @@ const words = (key: AdminMessageKey) => {
 }
 
 /**
+ * Who may open a page, as its route says (app/routes.tsx): every group must hold, any permission
+ * of a group will do. None: everyone who is signed in.
+ */
+export function permissionsOf(routes: RouteObject[], page: AppPageDefinition): string[][] {
+  return (matchRoutes(routes, page.route) ?? [])
+    .map(({ route }) => route.element as ReactElement<{ permission: string | string[] }> | null | undefined)
+    .flatMap((element) => (element?.type === RequirePermission ? [[element.props.permission].flat()] : []))
+}
+
+/**
  * The definitions as the server reads them (backend Domain/Builder/app-pages.json), names in
  * English. Written by `UPDATE_APP_PAGES=1 npx vitest run src/features/app-designs/manifest.test.ts`.
  */
-export function appPagesManifest(pages: readonly AppPageDefinition[]) {
+export function appPagesManifest(pages: readonly AppPageDefinition[], routes: RouteObject[]) {
   return Object.fromEntries(
     pages.map((page) => [
       page.id,
       {
-        title: words(page.title),
+        title: typeof page.title === 'string' ? words(page.title) : page.title.en,
         route: page.route,
-        permission: page.permission,
+        permissions: permissionsOf(routes, page),
         parts: Object.fromEntries(
           Object.entries(page.parts).map(([id, part]) => [
             id,
@@ -42,4 +55,10 @@ export function appPagesManifest(pages: readonly AppPageDefinition[]) {
       },
     ]),
   )
+}
+
+/** The file's text: a field on one line, so the list of about 170 pages stays readable. */
+export function writeManifest(manifest: ReturnType<typeof appPagesManifest>): string {
+  const text = JSON.stringify(manifest, null, 2).replaceAll(/\{\n\s+"id"[^{}]*\}/g, (field) => field.replaceAll(/\n\s*/g, ' '))
+  return `${text}\n`
 }

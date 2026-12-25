@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlayIcon } from 'lucide-react'
-import { MenuLink } from '../../components/menu-link'
 import { RichText } from '../../components/rich-text'
 import { useLocale } from '../../i18n/locale'
 import { sanitizeHtml } from '../canvas/sanitize'
-import { colorCss } from '../compile-styles'
-import { BuilderIcon, isIconName } from '../icons'
 import { DraftPlaceholder } from '../preview-mark'
-import { B4_ENUMS, B4_LIMITS, boundedInt, oneOf, safeLink, videoEmbedUrl } from '../validate'
+import { B4_ENUMS, B4_LIMITS, oneOf, videoEmbedUrl } from '../validate'
 import { str, type El } from './shared'
 
 const VIDEO_RATIOS = { '16:9': '16 / 9', '4:3': '4 / 3', '1:1': '1 / 1', '9:16': '9 / 16' } as const
@@ -62,30 +59,6 @@ export function VideoElement({ element }: { element: El<'video'> }) {
         </button>
       )}
     </div>
-  )
-}
-
-/** An icon of the store set; with a label it is announced (and names its link), without one it is decorative. */
-export function IconElement({ element }: { element: El<'icon'> }) {
-  const p = element.props ?? {}
-  if (!isIconName(p.name)) return <DraftPlaceholder element={element} />
-  const size = boundedInt(p.size, B4_LIMITS.iconSize.min, B4_LIMITS.iconSize.max, 32)
-  const color = colorCss(p.color)
-  const label = str(p.label).trim()
-  const url = safeLink(p.link)
-  const icon = <BuilderIcon name={p.name} size={size} aria-hidden={label ? undefined : true} role={label && !url ? 'img' : undefined} aria-label={label && !url ? label : undefined} />
-
-  return (
-    <span data-b={element.id} className="b-icon inline-flex leading-none" style={color ? { color } : undefined}>
-      {url ? (
-        <MenuLink url={url} aria-label={label || p.name} className="inline-flex transition-opacity hover:opacity-80">
-          {/* The link carries the name; the drawing itself stays silent. */}
-          <BuilderIcon name={p.name} size={size} />
-        </MenuLink>
-      ) : (
-        icon
-      )}
-    </span>
   )
 }
 

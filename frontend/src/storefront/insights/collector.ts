@@ -1,4 +1,4 @@
-import { NODE_ID } from '../builder/registry'
+import { NODE_ID } from '../builder/node-types'
 import type { Device } from '../builder/types'
 import type { ExperimentArms } from '../builder/audience/types'
 import { MAX_EVENTS_PER_BEACON, type InsightEvent, type InsightsBeacon, type ScrollStep } from './types'

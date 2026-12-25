@@ -1,4 +1,5 @@
-// Mocked backend for the page builder on the admin's own pages (U1; pilot: Customers). The person
+// Mocked backend for the page builder on the admin's own pages (U1; Customers unless `target` names
+// another page of app-pages.json, U2; `also`: pages the list shows besides it; `answers`: their data). The person
 // signed in may design and publish admin pages and has no right to the online store, so any call
 // the server would refuse them is answered 403 and logged in `backend.refused`.
 // The starting design is built from the server's own list of pages (app-pages.json) the way
@@ -9,7 +10,6 @@ const PAGES = JSON.parse(readFileSync(new URL('../../../backend/app/Modules/Stor
 const ELEMENTS = JSON.parse(readFileSync(new URL('./app-elements.json', import.meta.url), 'utf8'))
 
 export const APP_DOC_ID = '01a1c9d9-0000-7000-8000-0000000000d1'
-const PAGE = 'customers.list'
 
 const envelope = (data, meta = {}) => ({ success: true, data, meta: { request_id: 'run', ...meta } })
 const refusal = (status, code, message) => ({ status, json: { success: false, error: { code, message, details: {} }, meta: { request_id: 'run' } } })
@@ -22,17 +22,17 @@ const GROUPS = [
 const NAMES = ['Rina Akter', 'Kamrul Islam', 'Shirin Sultana', 'Abdul Karim', 'Nusrat Jahan', 'Tanvir Ahmed', 'Farzana Yasmin', 'Rafiq Uddin', 'Sadia Rahman', 'Jashim Mia', 'Mitu Das', 'Habib Khan']
 const CUSTOMERS = NAMES.map((name, i) => ({ id: `c-${i + 1}`, code: `CUS-${String(i + 1).padStart(5, '0')}`, name, phone: i % 4 === 3 ? null : `0171100${String(1000 + i)}`, email: null, group: i % 3 === 2 ? null : { id: GROUPS[i % 2].id, name: GROUPS[i % 2].name, discount_percent: GROUPS[i % 2].discount_percent }, credit_limit: i % 2 ? '0.00' : '5000.00', opening_balance: '0.00', is_active: true, archived_at: null }))
 
-function starter() {
-  const elements = Object.entries(PAGES[PAGE].parts).map(([id, part]) => ({
+function starter(target) {
+  const elements = Object.entries(PAGES[target].parts).map(([id, part]) => ({
     id: `p-${id}`, type: 'app_part',
-    props: { part: `${PAGE}:${id}`, fields: part.fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) },
+    props: { part: `${target}:${id}`, fields: part.fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) },
     style: part.gap > 0 ? { base: { spacing: { margin: { bottom: `${part.gap}px` } } } } : {}, visibility: VIS, hidden: false, schedule: null, translations: {},
   }))
   return { schema_version: 1, sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, style: {}, visibility: VIS, hidden: false, schedule: null, translations: {}, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements }] }] }
 }
 
 // The render payload in one language: translated words put in place, hidden nodes left out.
-function render(content, lang) {
+function render(content, lang, target) {
   const put = (props, key, value) => {
     const path = key.split('.')
     const last = path.pop()
@@ -45,10 +45,10 @@ function render(content, lang) {
     if (out.columns) out.columns = out.columns.map((c) => ({ ...c, elements: c.elements.filter((e) => !e.hidden).map(node) }))
     return out
   }
-  return { document: { id: APP_DOC_ID, key: `app:${PAGE}`, title: 'Customers', version: 1, source: 'published' }, sections: content.sections.filter((s) => !s.hidden).map(node), device_order: null, media: {}, data: {} }
+  return { document: { id: APP_DOC_ID, key: `app:${target}`, title: PAGES[target].title, version: 1, source: 'published' }, sections: content.sections.filter((s) => !s.hidden).map(node), device_order: null, media: {}, data: {} }
 }
 
-export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [] } = {}) {
+export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [], target = 'customers.list', also = [], answers: more = {} } = {}) {
   const b = { content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale }
   const me = () => ({
     user: { id: 'u-1', name: 'Nadia Karim', email: 'nadia@berry.test', phone: null, is_platform_admin: false, last_login_at: null, locale: b.locale },
@@ -57,10 +57,10 @@ export async function mockAppDesigns(page, { locale = 'en', content = null, perm
     permissions: ['app_design.manage', 'app_design.publish', 'customers.view', 'customers.create', 'customers.manage', 'dashboard.view', 'sales.view', ...permissions],
     branches: [{ id: 'b-1', code: 'MAIN', name: 'Main Branch', is_active: true }],
     ai_enabled: false,
-    app_designs: b.live ? { [PAGE]: b.liveVersion } : {},
+    app_designs: b.live ? { [target]: b.liveVersion } : {},
   })
   const published = () => (b.live ? { version_id: `v-${b.liveVersion}`, number: b.liveVersion, published_at: '2026-12-25T08:00:00+00:00' } : null)
-  const summary = () => ({ id: APP_DOC_ID, kind: 'app', key: `app:${PAGE}`, title: 'Customers', schema_version: 1, draft_revision: b.revision, has_unpublished_changes: JSON.stringify(b.content) !== JSON.stringify(b.live), draft_updated_at: '2026-12-25T08:00:00+00:00', published: published(), path: '/customers', preview_url: null, context: null })
+  const summary = () => ({ id: APP_DOC_ID, kind: 'app', key: `app:${target}`, title: PAGES[target].title, schema_version: 1, draft_revision: b.revision, has_unpublished_changes: JSON.stringify(b.content) !== JSON.stringify(b.live), draft_updated_at: '2026-12-25T08:00:00+00:00', published: published(), path: null, preview_url: null, context: null })
   const detail = () => ({ ...summary(), content: b.content, global: null })
   const DOC = `/storefront/builder/documents/${APP_DOC_ID}`
   const answers = {
@@ -73,13 +73,13 @@ export async function mockAppDesigns(page, { locale = 'en', content = null, perm
       const current = Number(q.get('page') ?? 1)
       return envelope(found.slice((current - 1) * 8, current * 8), { pagination: { current_page: current, per_page: 8, total: found.length, last_page: Math.max(1, Math.ceil(found.length / 8)) } })
     },
-    'GET /app-designs': () => envelope([{ page: PAGE, title: 'Customers', route: '/customers', document: b.content ? summary() : null }]),
-    [`GET /app-designs/${PAGE}`]: (q) => (b.broken ? refusal(500, 'SERVER_ERROR', 'Something went wrong.') : b.live ? envelope(render(b.live, q.get('lang') ?? b.locale)) : refusal(404, 'NO_APP_DESIGN', 'This page has no published design.')),
+    'GET /app-designs': () => envelope([target, ...also].map((id) => ({ page: id, title: PAGES[id].title, route: PAGES[id].route, document: id === target && b.content ? summary() : null }))),
+    [`GET /app-designs/${target}`]: (q) => (b.broken ? refusal(500, 'SERVER_ERROR', 'Something went wrong.') : b.live ? envelope(render(b.live, q.get('lang') ?? b.locale, target)) : refusal(404, 'NO_APP_DESIGN', 'This page has no published design.')),
     'GET /storefront/builder/elements': () => envelope({ types: ELEMENTS, limits: {}, enums: {} }),
     'POST /storefront/builder/resolve': () => envelope({ data: {}, media: {}, errors: {} }),
     'POST /storefront/builder/documents': (_q, body) => {
       b.created.push(body)
-      b.content = starter()
+      b.content = starter(target)
       return envelope(detail())
     },
     [`GET ${DOC}`]: () => envelope(detail()),
@@ -104,6 +104,7 @@ export async function mockAppDesigns(page, { locale = 'en', content = null, perm
     [`GET ${DOC}/comments`]: () => envelope([]),
     [`GET ${DOC}/versions`]: () => envelope(b.live ? [{ id: `v-${b.liveVersion}`, kind: 'version', number: b.liveVersion, name: null, note: null, via: 'manual', published_at: '2026-12-25T08:00:00+00:00', created_by: { id: 'u-1', name: 'Nadia Karim' }, created_at: '2026-12-25T08:00:00+00:00' }] : []),
   }
+  Object.assign(answers, more)
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204, headers: { 'Set-Cookie': 'XSRF-TOKEN=run; Path=/' } }))
   await page.route('**/api/v1/**', (route) => {
     const request = route.request()

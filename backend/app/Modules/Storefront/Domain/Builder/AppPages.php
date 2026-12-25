@@ -8,9 +8,11 @@ namespace App\Modules\Storefront\Domain\Builder;
  * `app-pages.json` is written from the page definitions of the admin app
  * (`frontend/src/features/app-designs/registry.ts`; a test on each side fails when it is out of
  * date), so a design is checked here against the list the page itself uses. A page:
- * `{title, route, permission, parts: {<part>: {label, class, required, gap, was, fields:
- * [{id, required, words, width, was}]}}}` in display order. `was`: earlier ids, so a saved design
- * keeps working after a part or a field got another name in the code.
+ * `{title, route, permissions, parts: {<part>: {label, class, required, gap, was, fields:
+ * [{id, required, words, width, was}]}}}` in display order. `permissions`: what its route asks for —
+ * every group must hold, any permission of a group will do; none: everyone who is signed in.
+ * `was`: earlier ids, so a saved design keeps working after a part or a field got another name in
+ * the code. Most pages (U2) are designed as a whole: their one part `page` is the page itself.
  */
 final class AppPages
 {

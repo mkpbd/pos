@@ -2,7 +2,8 @@
  * U1: the page builder's canvas draws the real application page, signed in as the designer, in a
  * window (iframe) of its own. Nothing there may change anything: every request that is not a read
  * is refused before it leaves the browser, whichever code sends it (the API client, uploads,
- * downloads that post, beacons, plain forms), and code can start no download, print or new window.
+ * downloads that post, beacons, plain forms), code can start no download, print or new window, and
+ * what the browser keeps for the real pages (the till's cart and lock, U2) is read but never written.
  * Clicks and keys never reach the page either (storefront/builder/canvas); this is the second lock.
  *
  * It holds for the whole life of the window and cannot be taken off; the editor's own window is
@@ -39,4 +40,9 @@ export function makeReadOnly(target: Window & typeof globalThis = window): void 
   target.HTMLElement.prototype.click = () => {}
   target.open = () => null
   target.print = () => {}
+
+  const storage = target.Storage.prototype
+  storage.setItem = () => {}
+  storage.removeItem = () => {}
+  storage.clear = () => {}
 }

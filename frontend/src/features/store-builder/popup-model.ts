@@ -1,6 +1,7 @@
 import { AppWindowIcon, Maximize2Icon, PanelBottomIcon, PanelTopIcon, PictureInPicture2Icon, type LucideIcon } from 'lucide-react'
 import type { PopupLayout, PopupSettings } from '@/storefront/builder/types'
-import { B8B_LIMITS, B8B_TEXT_LIMITS, isPopupBlockedPathname, normalizePopupSettings, popupSettingsProblems } from '@/storefront/builder/validate'
+import { popupSettingsProblems } from '@/storefront/builder/prop-problems'
+import { B8B_LIMITS, B8B_TEXT_LIMITS, isPopupBlockedPathname, normalizePopupSettings } from '@/storefront/builder/validate'
 import { translate } from '@/i18n/use-i18n'
 import type { PopupStatus, PopupSummary } from './api'
 

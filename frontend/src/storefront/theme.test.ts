@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchBootstrap, isDraftPreviewUrl, readInlineBootstrap } from './api'
 import { bootstrapFixture } from './test-fixtures'
-import { applyCssVars, applyDataAttributes, DEFAULT_LAYOUT, isInternalLink, resolveLayout, themeDataAttributes, themeToCssVars } from './theme'
+import { applyCssVars, applyDataAttributes, DEFAULT_LAYOUT, resolveLayout, themeDataAttributes, themeToCssVars } from './theme'
+import { isInternalLink } from './internal-link'
 import { headingStepPx, resolveTypeScale, TYPE_DEFAULTS, typeSamples } from './type-scale'
 
 describe('themeToCssVars', () => {

@@ -123,8 +123,10 @@ export default async ({ page, canvas, shot, expect, mod }) => {
 - `app-design-mock.mjs` is a fake backend for the page builder on the admin's own pages (U1), signed in
   as someone without any right to the online store; what the server would refuse is answered 403 and
   listed in `backend.refused`. `scenarios/app-design-customers.mjs` walks the Customers pilot from
-  "Design this page" to "Reset to original" (24 steps, about 30 s). Run it with `builder-smoke.mjs`
-  before each page builder commit; the two can run at the same time.
+  "Design this page" to "Reset to original" (24 steps, about 30 s). `scenarios/app-design-pages.mjs`
+  (U2, 11 steps) does it for a page designed as a whole and one of a single record, with the options
+  `target`, `also` and `answers` of the mock. Run both with `builder-smoke.mjs` before each page
+  builder commit; the three can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
   covers them. Most specs carry their own `mock…(page)` helper.
 - Keep one-off scenarios outside the repo, for example in the session scratchpad, and import

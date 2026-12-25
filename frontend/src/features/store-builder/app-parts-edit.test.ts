@@ -1,3 +1,5 @@
+import { rememberRecord } from '@/features/app-designs/record-address'
+import { appPage } from '@/features/app-designs/registry'
 import { customersListPage } from '@/features/customers/pages/customers-page.design'
 import { bn } from '@/i18n/bn'
 import { en } from '@/i18n/en'
@@ -80,11 +82,22 @@ describe('the parts of an admin page (U1)', () => {
   it('knows the page, its address and its canvas from the document', () => {
     const doc = { kind: 'app', key: 'app:customers.list' }
     expect(appPageOf(doc)).toBe(page)
-    expect(adminPageUrl(doc)).toBe('/admin/customers')
-    expect(canvasUrlOf(doc)).toContain('customers.list')
+    expect(adminPageUrl(doc, 'org-1')).toBe('/admin/customers')
+    expect(canvasUrlOf(doc, 'org-1')).toBe('/admin/app-canvas/customers.list')
     expect(appPageOf({ kind: 'app', key: 'app:gone.page' })).toBeNull()
     expect(appPageOf({ kind: 'page', key: 'home' })).toBeNull()
-    expect(canvasUrlOf({ kind: 'page', key: 'home' })).not.toContain('customers')
+    expect(canvasUrlOf({ kind: 'page', key: 'home' }, 'org-1')).not.toContain('customers')
+  })
+
+  it('shows a page of one record with the record of this organization (U2)', () => {
+    window.localStorage.clear()
+    const doc = { kind: 'app', key: 'app:sales.sale' }
+    expect(adminPageUrl(doc, 'org-1')).toBeNull()
+    expect(canvasUrlOf(doc, 'org-1')).toBe('/admin/app-canvas/sales.sale')
+    rememberRecord(appPage('sales.sale')!, 'org-1', '/sales/s-1')
+    expect(adminPageUrl(doc, 'org-1')).toBe('/admin/sales/s-1')
+    expect(canvasUrlOf(doc, 'org-1')).toBe('/admin/app-canvas/sales.sale?at=%2Fsales%2Fs-1')
+    expect(adminPageUrl(doc, 'org-2')).toBeNull()
   })
 })
 

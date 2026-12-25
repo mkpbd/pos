@@ -1,7 +1,9 @@
+import { builderNotice } from './builder-notice'
 import type { Translations } from '../types'
 import type { content as en } from '../en/content'
 
 export const content: Translations<typeof en> = {
+  ...builderNotice,
   'content.loading': 'লোড হচ্ছে',
   'content.loadError': 'পেজটি লোড করা যায়নি',
   'content.home.preview': 'হোমপেজ প্রিভিউ — যে অংশগুলো ভিজিটররা দেখেন না, সেগুলো চিহ্নিত করা আছে।',
@@ -37,10 +39,6 @@ export const content: Translations<typeof en> = {
   'content.builder.discount.copied': '{code} কোড কপি হয়েছে',
   'content.builder.discount.copyManual': 'কপি করা যায়নি। {code} কোডটি সিলেক্ট করা আছে — Ctrl+C দিয়ে কপি করুন।',
   'content.builder.menu': 'মেনু',
-  'content.builder.notice.info': 'তথ্য',
-  'content.builder.notice.success': 'সুখবর',
-  'content.builder.notice.warning': 'লক্ষ্য করুন',
-  'content.builder.notice.promo': 'অফার',
   'content.builder.motion.pause': '{label} থামান',
   'content.builder.motion.play': '{label} চালু করুন',
   'content.builder.marquee.label': 'চলমান লেখা',

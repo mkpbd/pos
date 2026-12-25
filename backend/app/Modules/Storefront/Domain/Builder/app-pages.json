@@ -2,7 +2,11 @@
   "customers.list": {
     "title": "Customers",
     "route": "/customers",
-    "permission": "customers.view",
+    "permissions": [
+      [
+        "customers.view"
+      ]
+    ],
     "parts": {
       "header": {
         "label": "Page title and buttons",
@@ -11,46 +15,11 @@
         "gap": 8,
         "was": [],
         "fields": [
-          {
-            "id": "title",
-            "label": "Title",
-            "required": true,
-            "words": true,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "description",
-            "label": "Description",
-            "required": false,
-            "words": true,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "export",
-            "label": "Export button",
-            "required": false,
-            "words": false,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "import",
-            "label": "Import button",
-            "required": false,
-            "words": true,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "create",
-            "label": "New customer button",
-            "required": false,
-            "words": true,
-            "width": false,
-            "was": []
-          }
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "export", "label": "Export button", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "import", "label": "Import button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "create", "label": "New customer button", "required": false, "words": true, "width": false, "was": [] }
         ]
       },
       "tabs": {
@@ -60,22 +29,8 @@
         "gap": 8,
         "was": [],
         "fields": [
-          {
-            "id": "customers",
-            "label": "Customers",
-            "required": true,
-            "words": true,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "groups",
-            "label": "Groups",
-            "required": false,
-            "words": true,
-            "width": false,
-            "was": []
-          }
+          { "id": "customers", "label": "Customers", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "groups", "label": "Groups", "required": false, "words": true, "width": false, "was": [] }
         ]
       },
       "filters": {
@@ -85,30 +40,9 @@
         "gap": 0,
         "was": [],
         "fields": [
-          {
-            "id": "search",
-            "label": "Search",
-            "required": false,
-            "words": true,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "group",
-            "label": "Customer group",
-            "required": false,
-            "words": false,
-            "width": false,
-            "was": []
-          },
-          {
-            "id": "archived",
-            "label": "Archived",
-            "required": false,
-            "words": true,
-            "width": false,
-            "was": []
-          }
+          { "id": "search", "label": "Search", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "group", "label": "Customer group", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "archived", "label": "Archived", "required": false, "words": true, "width": false, "was": [] }
         ]
       },
       "table": {
@@ -118,78 +52,15 @@
         "gap": 0,
         "was": [],
         "fields": [
-          {
-            "id": "customer",
-            "label": "Customer",
-            "required": true,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "phone",
-            "label": "Phone",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "group",
-            "label": "Group",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "credit_limit",
-            "label": "Credit limit",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "balance",
-            "label": "Balance owed",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "points",
-            "label": "Points",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "store_credit",
-            "label": "Store credit",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "status",
-            "label": "Status",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "actions",
-            "label": "Actions",
-            "required": true,
-            "words": false,
-            "width": true,
-            "was": []
-          }
+          { "id": "customer", "label": "Customer", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "phone", "label": "Phone", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "group", "label": "Group", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "credit_limit", "label": "Credit limit", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "balance", "label": "Balance owed", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "points", "label": "Points", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "store_credit", "label": "Store credit", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "status", "label": "Status", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] }
         ]
       },
       "pagination": {
@@ -207,46 +78,3661 @@
         "gap": 0,
         "was": [],
         "fields": [
-          {
-            "id": "name",
-            "label": "Name",
-            "required": true,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "discount",
-            "label": "Discount",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "price_level",
-            "label": "Price level",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "customers",
-            "label": "Customers",
-            "required": false,
-            "words": true,
-            "width": true,
-            "was": []
-          },
-          {
-            "id": "actions",
-            "label": "Actions",
-            "required": true,
-            "words": false,
-            "width": true,
-            "was": []
-          }
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "discount", "label": "Discount", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "price_level", "label": "Price level", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "customers", "label": "Customers", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] }
+        ]
+      }
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "route": "/dashboard",
+    "permissions": [
+      [
+        "dashboard.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "route": "/reports",
+    "permissions": [
+      [
+        "reports.view",
+        "reports.financial",
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "reports.report": {
+    "title": "One report",
+    "route": "/reports/:reportKey",
+    "permissions": [
+      [
+        "reports.view",
+        "reports.financial",
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "ai": {
+    "title": "AI Insights",
+    "route": "/ai",
+    "permissions": [
+      [
+        "ai.insights",
+        "ai.ask"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "pos": {
+    "title": "POS Terminal",
+    "route": "/pos",
+    "permissions": [
+      [
+        "pos.sell"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "sales": {
+    "title": "Sales",
+    "route": "/sales",
+    "permissions": [
+      [
+        "sales.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "sales.sale": {
+    "title": "One sale",
+    "route": "/sales/:saleId",
+    "permissions": [
+      [
+        "sales.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "sales.sale.return": {
+    "title": "Return of a sale",
+    "route": "/sales/:saleId/return",
+    "permissions": [
+      [
+        "sales.view"
+      ],
+      [
+        "returns.create"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "returns": {
+    "title": "Returns",
+    "route": "/returns",
+    "permissions": [
+      [
+        "returns.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "returns.return": {
+    "title": "One return",
+    "route": "/returns/:returnId",
+    "permissions": [
+      [
+        "returns.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "layaways": {
+    "title": "Layaways",
+    "route": "/layaways",
+    "permissions": [
+      [
+        "pos.sell",
+        "sales.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "gift-cards": {
+    "title": "Gift cards",
+    "route": "/gift-cards",
+    "permissions": [
+      [
+        "gift_cards.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "loyalty": {
+    "title": "Loyalty",
+    "route": "/loyalty",
+    "permissions": [
+      [
+        "loyalty.view",
+        "loyalty.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "promotions": {
+    "title": "Promotions",
+    "route": "/promotions",
+    "permissions": [
+      [
+        "promotions.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "promotions.new": {
+    "title": "New promotion",
+    "route": "/promotions/new",
+    "permissions": [
+      [
+        "promotions.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "promotions.promotion": {
+    "title": "One promotion",
+    "route": "/promotions/:promotionId",
+    "permissions": [
+      [
+        "promotions.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "cash-registers": {
+    "title": "Cash registers",
+    "route": "/cash-registers",
+    "permissions": [
+      [
+        "cash_registers.view",
+        "cash_registers.operate",
+        "cash_registers.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "cash-registers.sessions": {
+    "title": "Cash register sessions",
+    "route": "/cash-registers/sessions",
+    "permissions": [
+      [
+        "cash_registers.view",
+        "cash_registers.operate"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "cash-registers.sessions.session": {
+    "title": "One cash register session",
+    "route": "/cash-registers/sessions/:sessionId",
+    "permissions": [
+      [
+        "cash_registers.view",
+        "cash_registers.operate"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "web-orders": {
+    "title": "Web orders",
+    "route": "/web-orders",
+    "permissions": [
+      [
+        "web_orders.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "web-orders.new": {
+    "title": "New web order",
+    "route": "/web-orders/new",
+    "permissions": [
+      [
+        "web_orders.create"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "web-orders.order": {
+    "title": "One web order",
+    "route": "/web-orders/:orderId",
+    "permissions": [
+      [
+        "web_orders.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "web-orders.order.edit": {
+    "title": "Change a web order",
+    "route": "/web-orders/:orderId/edit",
+    "permissions": [
+      [
+        "web_orders.edit"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "web-orders.blocked-numbers": {
+    "title": "Blocked numbers",
+    "route": "/web-orders/blocked-numbers",
+    "permissions": [
+      [
+        "web_orders.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "web-returns": {
+    "title": "Web returns",
+    "route": "/web-returns",
+    "permissions": [
+      [
+        "web_orders.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "web-returns.return": {
+    "title": "One web return",
+    "route": "/web-returns/:returnId",
+    "permissions": [
+      [
+        "web_orders.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "cod-remittances": {
+    "title": "COD remittances",
+    "route": "/cod-remittances",
+    "permissions": [
+      [
+        "web_orders.remit"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "cod-remittances.new": {
+    "title": "New COD remittance",
+    "route": "/cod-remittances/new",
+    "permissions": [
+      [
+        "web_orders.remit"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "cod-remittances.remittance": {
+    "title": "One COD remittance",
+    "route": "/cod-remittances/:remittanceId",
+    "permissions": [
+      [
+        "web_orders.remit"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "products": {
+    "title": "Products",
+    "route": "/products",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "products.new": {
+    "title": "New product",
+    "route": "/products/new",
+    "permissions": [
+      [
+        "products.manage"
+      ],
+      [
+        "products.view_cost"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "products.product": {
+    "title": "One product",
+    "route": "/products/:productId",
+    "permissions": [
+      [
+        "products.manage"
+      ],
+      [
+        "products.view_cost"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "products.product.online-store": {
+    "title": "Online listing of a product",
+    "route": "/products/:productId/online-store",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "products.labels": {
+    "title": "Print labels",
+    "route": "/products/labels",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "catalog": {
+    "title": "Catalog",
+    "route": "/catalog",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "imports": {
+    "title": "Imports",
+    "route": "/imports",
+    "permissions": [
+      [
+        "products.manage",
+        "inventory.adjust",
+        "customers.manage",
+        "suppliers.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "imports.new": {
+    "title": "Import from a spreadsheet",
+    "route": "/imports/new",
+    "permissions": [
+      [
+        "products.manage",
+        "inventory.adjust",
+        "customers.manage",
+        "suppliers.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "imports.import": {
+    "title": "One import",
+    "route": "/imports/:importId",
+    "permissions": [
+      [
+        "products.manage",
+        "inventory.adjust",
+        "customers.manage",
+        "suppliers.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "inventory": {
+    "title": "Stock",
+    "route": "/inventory",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.movements": {
+    "title": "Movements",
+    "route": "/inventory/movements",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.valuation": {
+    "title": "Valuation",
+    "route": "/inventory/valuation",
+    "permissions": [
+      [
+        "inventory.view"
+      ],
+      [
+        "products.view_cost"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.serials": {
+    "title": "Serial numbers",
+    "route": "/inventory/serials",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.batches": {
+    "title": "Batches & expiry",
+    "route": "/inventory/batches",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.batches.batch": {
+    "title": "One batch",
+    "route": "/inventory/batches/:batchId",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "inventory.near-expiry": {
+    "title": "Near expiry",
+    "route": "/inventory/near-expiry",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.recalls": {
+    "title": "Recalls",
+    "route": "/inventory/recalls",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.adjustments": {
+    "title": "Stock adjustments",
+    "route": "/inventory/adjustments",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.adjustments.new": {
+    "title": "New stock adjustment",
+    "route": "/inventory/adjustments/new",
+    "permissions": [
+      [
+        "inventory.adjust"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.adjustments.adjustment": {
+    "title": "One stock adjustment",
+    "route": "/inventory/adjustments/:adjustmentId",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "inventory.transfers": {
+    "title": "Stock transfers",
+    "route": "/inventory/transfers",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.transfers.new": {
+    "title": "New stock transfer",
+    "route": "/inventory/transfers/new",
+    "permissions": [
+      [
+        "inventory.transfer"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.transfers.request": {
+    "title": "Request stock",
+    "route": "/inventory/transfers/request",
+    "permissions": [
+      [
+        "inventory.transfer"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.transfers.transfer": {
+    "title": "One stock transfer",
+    "route": "/inventory/transfers/:transferId",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "inventory.assemblies": {
+    "title": "Assemblies",
+    "route": "/inventory/assemblies",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.assemblies.new": {
+    "title": "New assembly",
+    "route": "/inventory/assemblies/new",
+    "permissions": [
+      [
+        "inventory.assemble"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.assemblies.assembly": {
+    "title": "One assembly",
+    "route": "/inventory/assemblies/:assemblyId",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "inventory.stocktakes": {
+    "title": "Stocktakes",
+    "route": "/inventory/stocktakes",
+    "permissions": [
+      [
+        "inventory.view",
+        "inventory.stocktake"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.stocktakes.stocktake": {
+    "title": "One stocktake",
+    "route": "/inventory/stocktakes/:stocktakeId",
+    "permissions": [
+      [
+        "inventory.view",
+        "inventory.stocktake"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "inventory.locations": {
+    "title": "Locations",
+    "route": "/inventory/locations",
+    "permissions": [
+      [
+        "inventory.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "inventory.settings": {
+    "title": "Inventory settings",
+    "route": "/inventory/settings",
+    "permissions": [
+      [
+        "inventory.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.orders": {
+    "title": "Purchase orders",
+    "route": "/purchasing/orders",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.orders.new": {
+    "title": "New purchase order",
+    "route": "/purchasing/orders/new",
+    "permissions": [
+      [
+        "purchases.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.orders.order": {
+    "title": "One purchase order",
+    "route": "/purchasing/orders/:orderId",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.requisitions": {
+    "title": "Requisitions",
+    "route": "/purchasing/requisitions",
+    "permissions": [
+      [
+        "purchases.view",
+        "purchases.request",
+        "purchases.approve",
+        "purchases.approve_high"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.requisitions.new": {
+    "title": "New purchase requisition",
+    "route": "/purchasing/requisitions/new",
+    "permissions": [
+      [
+        "purchases.request"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.requisitions.requisition": {
+    "title": "One requisition",
+    "route": "/purchasing/requisitions/:requisitionId",
+    "permissions": [
+      [
+        "purchases.view",
+        "purchases.request",
+        "purchases.approve",
+        "purchases.approve_high"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.approvals": {
+    "title": "Approvals",
+    "route": "/purchasing/approvals",
+    "permissions": [
+      [
+        "purchases.approve",
+        "purchases.approve_high",
+        "inventory.approve_write_off"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.rfqs": {
+    "title": "RFQs",
+    "route": "/purchasing/rfqs",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.rfqs.new": {
+    "title": "New request for quotation",
+    "route": "/purchasing/rfqs/new",
+    "permissions": [
+      [
+        "purchases.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.rfqs.rfq": {
+    "title": "One RFQ",
+    "route": "/purchasing/rfqs/:rfqId",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.reorder": {
+    "title": "Reorder",
+    "route": "/purchasing/reorder",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.demand-events": {
+    "title": "Demand events",
+    "route": "/purchasing/demand-events",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.expected-deliveries": {
+    "title": "Expected deliveries",
+    "route": "/purchasing/expected-deliveries",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.receipts": {
+    "title": "Receipts",
+    "route": "/purchasing/receipts",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.receipts.new": {
+    "title": "Receive goods",
+    "route": "/purchasing/receipts/new",
+    "permissions": [
+      [
+        "purchases.receive"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.receipts.receipt": {
+    "title": "One receipt",
+    "route": "/purchasing/receipts/:receiptId",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.returns": {
+    "title": "Returns to suppliers",
+    "route": "/purchasing/returns",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.returns.new": {
+    "title": "New return (without receipt)",
+    "route": "/purchasing/returns/new",
+    "permissions": [
+      [
+        "purchases.return"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.returns.return": {
+    "title": "One return to a supplier",
+    "route": "/purchasing/returns/:returnId",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.landed-costs": {
+    "title": "Landed costs",
+    "route": "/purchasing/landed-costs",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.landed-costs.new": {
+    "title": "New landed cost voucher",
+    "route": "/purchasing/landed-costs/new",
+    "permissions": [
+      [
+        "purchases.landed_cost"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.landed-costs.voucher": {
+    "title": "One landed cost voucher",
+    "route": "/purchasing/landed-costs/:voucherId",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "purchasing.bills": {
+    "title": "Bills to pay",
+    "route": "/purchasing/bills",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.payments": {
+    "title": "Supplier payments",
+    "route": "/purchasing/payments",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.supplier-refunds": {
+    "title": "Supplier refunds",
+    "route": "/purchasing/supplier-refunds",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.supplier-performance": {
+    "title": "Supplier performance",
+    "route": "/purchasing/supplier-performance",
+    "permissions": [
+      [
+        "purchases.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "purchasing.settings": {
+    "title": "Purchasing settings",
+    "route": "/purchasing/settings",
+    "permissions": [
+      [
+        "purchases.settings"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "route": "/suppliers",
+    "permissions": [
+      [
+        "suppliers.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "suppliers.supplier": {
+    "title": "One supplier",
+    "route": "/suppliers/:supplierId",
+    "permissions": [
+      [
+        "suppliers.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "payments": {
+    "title": "Payments ledger",
+    "route": "/payments",
+    "permissions": [
+      [
+        "payments.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "payments.customers": {
+    "title": "Customer payments",
+    "route": "/payments/customers",
+    "permissions": [
+      [
+        "payments.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "expenses": {
+    "title": "Expenses",
+    "route": "/expenses",
+    "permissions": [
+      [
+        "expenses.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting": {
+    "title": "Chart of accounts",
+    "route": "/accounting",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.journals": {
+    "title": "Journals",
+    "route": "/accounting/journals",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.journals.new": {
+    "title": "New journal",
+    "route": "/accounting/journals/new",
+    "permissions": [
+      [
+        "accounting.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.journals.journal": {
+    "title": "One journal",
+    "route": "/accounting/journals/:journalId",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.ledger": {
+    "title": "Account ledger",
+    "route": "/accounting/ledger",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.statements": {
+    "title": "Financial reports",
+    "route": "/accounting/statements",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.reconciliations": {
+    "title": "Bank reconciliations",
+    "route": "/accounting/reconciliations",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.reconciliations.reconciliation": {
+    "title": "One bank reconciliation",
+    "route": "/accounting/reconciliations/:reconciliationId",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.opening-balances": {
+    "title": "Opening balances",
+    "route": "/accounting/opening-balances",
+    "permissions": [
+      [
+        "accounting.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.mapping": {
+    "title": "Account mapping",
+    "route": "/accounting/mapping",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "accounting.settings": {
+    "title": "Accounting settings",
+    "route": "/accounting/settings",
+    "permissions": [
+      [
+        "accounting.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.employees": {
+    "title": "Employees",
+    "route": "/hr/employees",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.employees.employee": {
+    "title": "One employee",
+    "route": "/hr/employees/:employeeId",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.attendance": {
+    "title": "Attendance",
+    "route": "/hr/attendance",
+    "permissions": [
+      [
+        "attendance.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.attendance.summary": {
+    "title": "Attendance: month summary",
+    "route": "/hr/attendance/summary",
+    "permissions": [
+      [
+        "attendance.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.attendance.late": {
+    "title": "Late & absence",
+    "route": "/hr/attendance/late",
+    "permissions": [
+      [
+        "attendance.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.roster": {
+    "title": "Duty roster",
+    "route": "/hr/roster",
+    "permissions": [
+      [
+        "attendance.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.shifts": {
+    "title": "Shifts",
+    "route": "/hr/shifts",
+    "permissions": [
+      [
+        "hr.view",
+        "attendance.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.leave": {
+    "title": "My leave",
+    "route": "/hr/leave",
+    "permissions": [
+      [
+        "leave.request"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.leave.requests": {
+    "title": "Leave requests",
+    "route": "/hr/leave/requests",
+    "permissions": [
+      [
+        "leave.approve",
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.holidays": {
+    "title": "Holidays",
+    "route": "/hr/holidays",
+    "permissions": [
+      [
+        "hr.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.payroll": {
+    "title": "Payroll",
+    "route": "/hr/payroll",
+    "permissions": [
+      [
+        "payroll.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.payroll.run": {
+    "title": "One payroll run",
+    "route": "/hr/payroll/:runId",
+    "permissions": [
+      [
+        "payroll.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.advances": {
+    "title": "Advances",
+    "route": "/hr/advances",
+    "permissions": [
+      [
+        "payroll.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.commission": {
+    "title": "Commission",
+    "route": "/hr/commission",
+    "permissions": [
+      [
+        "payroll.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.payslips": {
+    "title": "My payslips",
+    "route": "/hr/payslips",
+    "permissions": [],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.my-roster": {
+    "title": "My roster",
+    "route": "/hr/my-roster",
+    "permissions": [],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "hr.settings": {
+    "title": "HR settings",
+    "route": "/hr/settings",
+    "permissions": [
+      [
+        "hr.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.campaigns": {
+    "title": "Campaigns",
+    "route": "/marketing/campaigns",
+    "permissions": [
+      [
+        "marketing.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.campaigns.campaign": {
+    "title": "One campaign",
+    "route": "/marketing/campaigns/:campaignId",
+    "permissions": [
+      [
+        "marketing.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "marketing.short-links": {
+    "title": "Short links",
+    "route": "/marketing/short-links",
+    "permissions": [
+      [
+        "marketing.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.social": {
+    "title": "Social posts",
+    "route": "/marketing/social",
+    "permissions": [
+      [
+        "social.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.feeds": {
+    "title": "Product feeds",
+    "route": "/marketing/feeds",
+    "permissions": [
+      [
+        "social.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.tracking": {
+    "title": "Tracking & pixels",
+    "route": "/marketing/tracking",
+    "permissions": [
+      [
+        "marketing.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.newsletter": {
+    "title": "Newsletter campaigns",
+    "route": "/marketing/newsletter",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "marketing.newsletter.campaign": {
+    "title": "One newsletter campaign",
+    "route": "/marketing/newsletter/:campaignId",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "route": "/reviews",
+    "permissions": [
+      [
+        "reviews.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "reviews.questions": {
+    "title": "Product questions",
+    "route": "/reviews/questions",
+    "permissions": [
+      [
+        "reviews.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront": {
+    "title": "Settings & domains",
+    "route": "/storefront",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.theme": {
+    "title": "Theme",
+    "route": "/storefront/theme",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.menus": {
+    "title": "Menus",
+    "route": "/storefront/menus",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.homepage": {
+    "title": "Homepage",
+    "route": "/storefront/homepage",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.pages": {
+    "title": "Page builder",
+    "route": "/storefront/pages",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.banners": {
+    "title": "Banners",
+    "route": "/storefront/banners",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.festivals": {
+    "title": "Festivals",
+    "route": "/storefront/festivals",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.categories": {
+    "title": "Categories",
+    "route": "/storefront/categories",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.brands": {
+    "title": "Brands",
+    "route": "/storefront/brands",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.size-guides": {
+    "title": "Size guides",
+    "route": "/storefront/size-guides",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.shipping": {
+    "title": "Zones & methods",
+    "route": "/storefront/shipping",
+    "permissions": [
+      [
+        "shipping.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.shipping.couriers": {
+    "title": "Couriers",
+    "route": "/storefront/shipping/couriers",
+    "permissions": [
+      [
+        "shipping.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.shipping.pickup-points": {
+    "title": "Pickup points",
+    "route": "/storefront/shipping/pickup-points",
+    "permissions": [
+      [
+        "shipping.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.payments": {
+    "title": "Payment methods",
+    "route": "/storefront/payments",
+    "permissions": [
+      [
+        "payment_gateways.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.redirects": {
+    "title": "Redirects",
+    "route": "/storefront/redirects",
+    "permissions": [
+      [
+        "storefront.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.ai": {
+    "title": "AI help",
+    "route": "/storefront/ai",
+    "permissions": [
+      [
+        "online_catalog.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "storefront.assistant": {
+    "title": "Assistant",
+    "route": "/storefront/assistant",
+    "permissions": [
+      [
+        "storefront.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "media": {
+    "title": "Media library",
+    "route": "/media",
+    "permissions": [
+      [
+        "media.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.pages": {
+    "title": "Pages",
+    "route": "/content/pages",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.pages.new": {
+    "title": "New page",
+    "route": "/content/pages/new",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.pages.page": {
+    "title": "One page",
+    "route": "/content/pages/:pageId",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.blog": {
+    "title": "Blog",
+    "route": "/content/blog",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.blog.new": {
+    "title": "New blog post",
+    "route": "/content/blog/new",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.blog.post": {
+    "title": "One blog post",
+    "route": "/content/blog/:postId",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.faq": {
+    "title": "FAQ",
+    "route": "/content/faq",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.messages": {
+    "title": "Messages",
+    "route": "/content/messages",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.forms.submission": {
+    "title": "Form submissions",
+    "route": "/content/forms/:submissionId?",
+    "permissions": [
+      [
+        "forms.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "content.newsletter": {
+    "title": "Newsletter subscribers",
+    "route": "/content/newsletter",
+    "permissions": [
+      [
+        "cms.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "organization": {
+    "title": "Organization",
+    "route": "/organization",
+    "permissions": [
+      [
+        "organization.view",
+        "ai.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "branches": {
+    "title": "Branches",
+    "route": "/branches",
+    "permissions": [
+      [
+        "branches.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "users": {
+    "title": "Users",
+    "route": "/users",
+    "permissions": [
+      [
+        "users.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "roles": {
+    "title": "Roles & permissions",
+    "route": "/roles",
+    "permissions": [
+      [
+        "roles.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "settings.sms": {
+    "title": "SMS",
+    "route": "/settings/sms",
+    "permissions": [
+      [
+        "sms.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "settings.webhooks": {
+    "title": "Webhooks",
+    "route": "/settings/webhooks",
+    "permissions": [
+      [
+        "webhooks.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "settings.tills": {
+    "title": "Tills",
+    "route": "/settings/tills",
+    "permissions": [
+      [
+        "pos.terminals.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "audit-log": {
+    "title": "Audit log",
+    "route": "/audit-log",
+    "permissions": [
+      [
+        "audit.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "audit-log.sign-ins": {
+    "title": "Sign-ins",
+    "route": "/audit-log/sign-ins",
+    "permissions": [
+      [
+        "audit.view"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "profile": {
+    "title": "Profile & security",
+    "route": "/profile",
+    "permissions": [],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "system-status": {
+    "title": "System status",
+    "route": "/system-status",
+    "permissions": [],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
         ]
       }
     }

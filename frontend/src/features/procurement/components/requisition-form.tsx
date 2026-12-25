@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageTitle } from '@/components/common/page-head'
 import { StoreSelect } from '@/components/common/store-select'
 import type { VariantOption } from '@/components/common/variant-options'
 import { VariantPicker } from '@/components/common/variant-picker'
@@ -198,7 +199,7 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
     <form onSubmit={submit(false)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="icon" aria-label={t('procurement.requisitions.back')}><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{requisition ? t('procurement.form.editTitle', { number: requisition.number }) : t('procurement.reqForm.newTitle')}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{requisition ? t('procurement.form.editTitle', { number: requisition.number }) : t('procurement.reqForm.newTitle')}</PageTitle></h1>
         {requisition && <Badge variant="outline">{t('procurement.requisitionStatus.draft')}</Badge>}
         {requisition && mayCancelRequisition(requisition, me, can) && (
           <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirmCancel(true)}>

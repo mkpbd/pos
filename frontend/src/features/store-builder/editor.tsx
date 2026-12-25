@@ -552,7 +552,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     overlaysOpen.current = commandOpen || shortcutsOpen
   }, [commandOpen, shortcutsOpen])
   // B11: approval and the store's timezone (planned publishes are chosen in it).
-  const timeZone = useCurrentUserQuery().data?.organization?.timezone
+  const organization = useCurrentUserQuery().data?.organization
+  const timeZone = organization?.timezone
+  const org = organization?.id ?? ''
+  // U2: read once, so a record remembered in another tab doesn't reload the canvas while someone edits.
+  const livePage = adminPageUrl(documentInfo, org)
+  const canvasSrc = useMemo(() => canvasUrlOf({ kind: documentInfo.kind, key: documentInfo.key }, org), [documentInfo.kind, documentInfo.key, org])
   // B15: Insights for builder pages (home, campaign and content pages).
   const canViewInsights = useCan()('storefront.view')
   const insights = useInsights({ documentId: documentInfo.id, available: documentInfo.kind === 'page' && template === null && canViewInsights, timeZone })
@@ -1354,7 +1359,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /** B11: what compare needs (the draft as drawn now, the theme, element names). */
   const compareSupport: CompareSupport = {
-    src: canvasUrlOf(documentInfo),
+    src: canvasSrc,
     bootstrap: canvasContext.bootstrap,
     surroundings,
     emptyText: t('builderEditor.compare.empty', { noun: info.noun }),
@@ -1822,6 +1827,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       <div className="fixed inset-0 z-40 flex flex-col bg-background text-foreground" data-testid="store-builder-editor">
         <Toolbar
           canPublish={canPublish}
+          livePage={livePage}
           canSubmit={canSubmit}
           onSubmitReview={() => {
             showSubmit()
@@ -1995,7 +2001,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               />
             )}
             <CanvasFrame
-              src={canvasUrlOf(documentInfo)}
+              src={canvasSrc}
               surroundings={surroundings}
               chrome={chrome}
               onOpenPart={openPart}
@@ -2289,7 +2295,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
           open={historyOpen}
           onOpenChange={setHistoryOpen}
           liveVersionId={documentInfo.published?.version_id ?? null}
-          liveUrl={adminPageUrl(documentInfo) ?? (canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null)}
+          liveUrl={isAppDocument(documentInfo) ? livePage : canvasContext.store_url && livePath(documentInfo, layoutSlug) ? `${canvasContext.store_url}${livePath(documentInfo, layoutSlug)}` : null}
           canRestore={!readOnly}
           canManage={!readOnly}
           activity
