@@ -47,6 +47,7 @@ export const newProductParts: PageParts = {
       purchase_price: needed('products.grid.col.purchase_price'),
       profit_percent: 'products.price.percent',
       selling_price: needed('products.grid.col.selling_price'),
+      compare_at_price: 'products.grid.col.compare_at_price',
       wholesale_price: 'products.grid.col.wholesale_price',
       profit: wordless('appDesigns.products.profit', { help: undefined }),
       sku: { label: 'products.grid.col.sku', help: undefined },

@@ -86,7 +86,7 @@ class ChangeOrdersInBulk
      */
     public function delete(array $orderIds, string $actorId, ?array $branchIds = null): array
     {
-        return $this->each($orderIds, $branchIds, fn (Order $order) => $this->delete->delete($order, $actorId));
+        return $this->each($orderIds, $branchIds, fn (Order $order) => $this->delete->deleteClean($order, $actorId));
     }
 
     /**

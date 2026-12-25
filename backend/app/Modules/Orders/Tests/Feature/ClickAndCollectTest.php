@@ -148,7 +148,7 @@ class ClickAndCollectTest extends TestCase
         // Staff: ready (not ship) → collected; labels and history follow.
         $staff = $this->getJson("/api/v1/web-orders/{$order->id}")->assertOk()->json('data');
         $this->assertSame(['pickup', 'Uttara shop'], [$staff['fulfilment'], $staff['pickup_point']['name']]);
-        $this->act($order->id, 'process')->assertOk()->assertJsonPath('data.allowed_actions', ['ready', 'cancel', 'back_to_pending', 'edit']);
+        $this->act($order->id, 'process')->assertOk()->assertJsonPath('data.allowed_actions', ['ready', 'cancel', 'back_to_pending', 'delete', 'edit']);
         $this->act($order->id, 'ship', ['courier_id' => (string) Str::uuid()])->assertStatus(422)->assertJsonPath('error.code', 'PICKUP_ORDER');
         // WO4: nor delivered without a courier.
         $this->act($order->id, 'deliver-direct')->assertStatus(422)->assertJsonPath('error.code', 'PICKUP_ORDER');

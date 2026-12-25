@@ -38,13 +38,14 @@ final class CodRemittanceRule implements PostingRule
         if ($remittance === null) {
             return null;
         }
-        $orders = DB::table('cod_remittance_lines as l')->join('orders as o', 'o.id', '=', 'l.order_id')
-            ->where('l.remittance_id', $remittance->id)->orderBy('o.id')
-            ->get(['o.branch_id', 'o.customer_id', 'o.number', 'l.amount']);
+        // WD1: a deleted order's line stays (number and amount) without its branch or customer.
+        $orders = DB::table('cod_remittance_lines as l')->leftJoin('orders as o', 'o.id', '=', 'l.order_id')
+            ->where('l.remittance_id', $remittance->id)->orderBy('l.order_id')->orderBy('l.order_number')
+            ->get(['o.branch_id', 'o.customer_id', 'l.order_number as number', 'l.amount']);
         if ($orders->isEmpty()) {
             return null;
         }
-        $branchId = $orders->first()->branch_id;
+        $branchId = $orders->firstWhere('branch_id', '!==', null)?->branch_id;
 
         $lines = [];
         if (! Decimal::isZero((string) $remittance->net_amount)) {
@@ -54,7 +55,7 @@ final class CodRemittanceRule implements PostingRule
             $lines[] = JournalLineDraft::debit(SystemAccount::COURIER_CHARGES, (string) $remittance->fee_amount, $branchId, 'Courier fee');
         }
         foreach ($orders as $order) {
-            $lines[] = JournalLineDraft::credit(SystemAccount::RECEIVABLES, (string) $order->amount, $order->branch_id, "Web order {$order->number}", $order->customer_id !== null ? 'customer' : null, $order->customer_id);
+            $lines[] = JournalLineDraft::credit(SystemAccount::RECEIVABLES, (string) $order->amount, $order->branch_id ?? $branchId, "Web order {$order->number}", $order->customer_id !== null ? 'customer' : null, $order->customer_id);
         }
 
         return new JournalDraft($this->support->day($remittance->received_at), "COD remittance {$remittance->number}", $branchId, $remittance->number, $lines);

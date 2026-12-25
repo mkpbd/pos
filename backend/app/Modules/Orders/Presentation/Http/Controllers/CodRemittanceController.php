@@ -192,22 +192,23 @@ class CodRemittanceController
         $couriers = $this->couriers->summaries([$remittance->courier_id]);
         $names = $this->users->names($remittance->organization_id, array_values(array_filter([$remittance->created_by])));
         $lines = CodRemittanceLine::query()->where('remittance_id', $remittance->id)->with('order')->get()
-            ->sortBy(fn (CodRemittanceLine $l) => $l->order->number)->values();
+            ->sortBy(fn (CodRemittanceLine $l) => $l->order_number)->values();
         // CR1: each order's tracking number.
-        $tracking = Shipment::query()->whereIn('order_id', $lines->pluck('order_id')->all())->pluck('tracking_number', 'order_id');
+        $tracking = Shipment::query()->whereIn('order_id', $lines->pluck('order_id')->filter()->all())->pluck('tracking_number', 'order_id');
         $expense = $remittance->expense_id === null ? null : ['id' => $remittance->expense_id, 'number' => $remittance->expense_number];
 
         return $this->row($remittance, $couriers, $names) + [
             'note' => $remittance->note,
             'expense' => $expense,
             'lines' => $lines->map(fn (CodRemittanceLine $l) => [
+                // WD1: a deleted order keeps its number on the line; the rest is gone.
                 'order_id' => $l->order_id,
-                'number' => $l->order->number,
-                'placed_at' => $l->order->placed_at->toIso8601String(),
-                'delivered_at' => $l->order->delivered_at?->toIso8601String(),
-                'contact_name' => $l->order->contact_name,
-                'contact_phone' => $l->order->contact_phone,
-                'tracking_number' => $tracking[$l->order_id] ?? null,
+                'number' => $l->order_number,
+                'placed_at' => $l->order?->placed_at->toIso8601String(),
+                'delivered_at' => $l->order?->delivered_at?->toIso8601String(),
+                'contact_name' => $l->order?->contact_name,
+                'contact_phone' => $l->order?->contact_phone,
+                'tracking_number' => $l->order_id === null ? null : ($tracking[$l->order_id] ?? null),
                 'amount' => (string) $l->amount,
             ])->all(),
         ];

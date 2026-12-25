@@ -5,6 +5,7 @@ namespace App\Modules\Products\Presentation\Http\Controllers;
 use App\Modules\Catalog\Application\Contracts\CatalogDirectory;
 use App\Modules\Products\Application\Actions\ArchiveProduct;
 use App\Modules\Products\Application\Actions\BulkUpdateProducts;
+use App\Modules\Products\Application\Actions\CreateProduct;
 use App\Modules\Products\Application\Actions\DeleteProductPermanently;
 use App\Modules\Products\Application\Actions\FindSellableVariant;
 use App\Modules\Products\Application\Actions\GenerateBarcodes;
@@ -107,9 +108,16 @@ class ProductController
         return ApiResponse::paginated($page, $present);
     }
 
-    public function store(SaveProductRequest $request, SaveProduct $save): JsonResponse
+    /**
+     * Create a product
+     *
+     * RP1: `variants.*.compare_at_price` (the online store's regular price, above the selling
+     * price) is saved with it for users with `online_catalog.manage`, and ignored otherwise.
+     */
+    public function store(SaveProductRequest $request, CreateProduct $create): JsonResponse
     {
-        $product = $save(null, ProductData::fromArray($request->validated()));
+        $data = $request->validated();
+        $product = $create(ProductData::fromArray($data), $data['variants'] ?? [], (bool) $request->user()?->can('online_catalog.manage'));
 
         return ApiResponse::created($this->present($request, $product));
     }

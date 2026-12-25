@@ -59,6 +59,8 @@ class SaveProductRequest extends FormRequest
             'variants.*.wholesale_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999999999'],
             'variants.*.reorder_level' => ['nullable', 'decimal:0,3', 'min:0', 'max:999999999999999'],
             'variants.*.is_active' => ['boolean'],
+            // RP1: the online store's regular price (compare-at), new products only; saved for users who manage the online catalog.
+            'variants.*.compare_at_price' => ['sometimes', 'nullable', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             // BD2a: delivery weight in grams (null = not set); left out = kept.
             'variants.*.weight_grams' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
             ...self::packAndPriceRules(),

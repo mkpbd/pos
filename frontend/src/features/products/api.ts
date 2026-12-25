@@ -108,6 +108,8 @@ export type ProductInput = {
     purchase_price: string
     selling_price: string
     wholesale_price: string | null
+    /** RP1, new products: the online store's regular price (compare-at); saved with online_catalog.manage. */
+    compare_at_price?: string | null
     reorder_level: string
     /** ST2c: a pack barcode is sent as `{barcode, units, pack_name}`. */
     barcodes: (string | VariantPack)[]

@@ -86,7 +86,7 @@ export const permissions = {
   'permissions.marketing.manage': 'Create and change marketing campaigns, short links and the ad pixels (tracking code needs storefront.custom_html too)',
   'permissions.marketing.view': 'View marketing campaigns, short links and campaign statistics',
   'permissions.media.manage': 'Upload images, edit them, set their alt text and focal point, and delete unused ones',
-  'permissions.online_catalog.manage': 'Publish products online and edit web listings, compare-at prices, related products, size guides, product videos and badges',
+  'permissions.online_catalog.manage': 'Publish products online and edit web listings, regular prices, related products, size guides, product videos and badges',
   'permissions.online_catalog.view': 'View the web listings of products, categories and brands',
   'permissions.organization.update': 'Edit organization profile, tax mode and receipt settings',
   'permissions.organization.view': 'View organization profile and settings',

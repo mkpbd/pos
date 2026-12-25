@@ -7,7 +7,6 @@ use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\OnlinePayments\Application\Contracts\CheckoutPaymentMethods;
 use App\Modules\Orders\Application\Actions\CancelOrder;
 use App\Modules\Orders\Application\Actions\CancelOwnOrder;
-use App\Modules\Orders\Application\Actions\DeleteOrderPermanently;
 use App\Modules\Orders\Application\Contracts\OrderCampaigns;
 use App\Modules\Orders\Application\Contracts\OrderLineReviews;
 use App\Modules\Orders\Application\Queries\PhoneDeliveryReport;
@@ -705,8 +704,8 @@ class OrderPresenter
                 || ($canRefund && CancelOrder::cancellableWithRefund($order)),
             // WO1: a confirmed / processing order back to awaiting confirmation.
             'back_to_pending' => $order->status->canGoBackToPending(),
-            // WO1: a clean cancelled order deleted for good (the full check runs before the delete).
-            'delete' => $order->status === OrderStatus::Cancelled && DeleteOrderPermanently::rules($order) === null,
+            // WD1: any order can be deleted for good (the check says what goes and what stays).
+            'delete' => true,
         ]));
     }
 

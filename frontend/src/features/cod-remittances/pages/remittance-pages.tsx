@@ -855,8 +855,14 @@ export function CodRemittancePage() {
             </TableHeader>
             <TableBody>
               {r.lines.map((l) => (
-                <TableRow key={l.order_id}>
-                  <TableCell column="order"><Link to={`/web-orders/${l.order_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{lineNumber(l)}</Link></TableCell>
+                <TableRow key={l.order_id ?? `deleted-${lineNumber(l)}`}>
+                  <TableCell column="order">
+                    {l.order_id ? (
+                      <Link to={`/web-orders/${l.order_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{lineNumber(l)}</Link>
+                    ) : (
+                      <span className="font-mono text-sm">{lineNumber(l)} <span className="font-sans text-xs text-muted-foreground">({t('cod.detail.orderDeleted')})</span></span>
+                    )}
+                  </TableCell>
                   <TableCell column="tracking" className="hidden font-mono text-xs lg:table-cell">{l.tracking_number ?? '—'}</TableCell>
                   <TableCell column="customer" className="hidden text-sm sm:table-cell">
                     {l.contact_name ?? '—'}

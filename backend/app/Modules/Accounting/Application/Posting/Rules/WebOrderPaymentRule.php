@@ -54,6 +54,9 @@ final class WebOrderPaymentRule implements PostingRule
             ->where('p.source_type', 'online_order')->where('p.direction', 'in')
             ->where(fn (Builder $q) => $q->where('p.method', '<>', 'cash_on_delivery')
                 ->orWhereNotExists(fn (Builder $r) => $r->selectRaw('1')->from('cod_remittance_lines as rl')
-                    ->where('rl.organization_id', $organizationId)->whereColumn('rl.order_id', 'p.source_id')));
+                    ->where('rl.organization_id', $organizationId)
+                    // WD1: a deleted order's line keeps only its number.
+                    ->where(fn (Builder $m) => $m->whereColumn('rl.order_id', 'p.source_id')
+                        ->orWhere(fn (Builder $n) => $n->whereNull('rl.order_id')->whereColumn('rl.order_number', 'p.source_number')))));
     }
 }

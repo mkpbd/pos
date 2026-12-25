@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { decimalPattern, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
+import { compareDecimal, decimalPattern, isZeroDecimal, MONEY_PATTERN, trimDecimal } from '@/lib/money'
 import type { Product, ProductInput } from '@/features/products/api'
 import { MAX_SPECIFICATIONS } from '@/features/online-catalog/listing-form'
 import { MAX_OPTION_VALUES, MAX_OPTIONS, MAX_VARIANTS, skuFor, splitValues, weightGrams } from '@/features/products/variant-grid'
@@ -17,6 +17,8 @@ const variantSchema = z.object({
   purchase_price: money,
   selling_price: money,
   wholesale_price: optionalMoney,
+  /** RP1: the online store's regular price (compare-at), above the selling price ("" = none). */
+  compare_at_price: optionalMoney,
   reorder_level: z.union([z.string().trim().regex(decimalPattern(3), say('products.validation.decimals3')), z.literal('')]),
   /** Barcodes separated by commas, spaces or new lines. */
   barcodes: z.string(),
@@ -80,6 +82,12 @@ export const productFormSchema = z
       if (values.length === 0) ctx.addIssue({ code: 'custom', path: ['options', i, 'values'], message: translate('products.validation.optionValues') })
       else if (values.length > MAX_OPTION_VALUES) ctx.addIssue({ code: 'custom', path: ['options', i, 'values'], message: translate('products.validation.maxValues', { max: MAX_OPTION_VALUES }) })
     })
+    form.variants.forEach((v, i) => {
+      const regular = v.compare_at_price.trim()
+      if (regular && MONEY_PATTERN.test(regular) && MONEY_PATTERN.test(v.selling_price.trim()) && compareDecimal(regular, v.selling_price.trim()) <= 0) {
+        ctx.addIssue({ code: 'custom', path: ['variants', i, 'compare_at_price'], message: translate('products.validation.compareAt') })
+      }
+    })
     const count = variantCount(form.options)
     if (count > MAX_VARIANTS) ctx.addIssue({ code: 'custom', path: ['options'], message: translate('products.validation.tooManyVariants', { count: String(count), max: MAX_VARIANTS }) })
     // One barcode belongs to one variant: with options they are added per variant afterwards.
@@ -141,7 +149,7 @@ export function splitList(value: string, separators = /[,\n]+/): string[] {
 }
 
 export function emptyVariant(optionValues: Record<string, string> = {}): VariantFormValues {
-  return { sku: '', name: '', option_values: optionValues, purchase_price: '', selling_price: '', wholesale_price: '', reorder_level: '', barcodes: '', weight_grams: '', is_active: true }
+  return { sku: '', name: '', option_values: optionValues, purchase_price: '', selling_price: '', wholesale_price: '', compare_at_price: '', reorder_level: '', barcodes: '', weight_grams: '', is_active: true }
 }
 
 const NEW_ONLY = { options: [] as ProductFormValues['options'], opening_stock: '', stock_store_id: '', generate_barcode: false, specifications: [] as ProductFormValues['specifications'] }
@@ -159,6 +167,7 @@ export function copyFormValues(source: Product): ProductFormValues {
       purchase_price: variant.purchase_price ?? '',
       selling_price: variant.selling_price,
       wholesale_price: variant.wholesale_price ?? '',
+      compare_at_price: variant.compare_at_price ?? '',
       reorder_level: isZeroDecimal(variant.reorder_level) ? '' : trimDecimal(variant.reorder_level),
       weight_grams: variant.weight_grams ? String(variant.weight_grams) : '',
     }],
@@ -235,6 +244,7 @@ export function toProductInput(form: ProductFormValues, current?: Product, copyO
         purchase_price: v.purchase_price ?? '0',
         selling_price: v.selling_price,
         wholesale_price: v.wholesale_price,
+        compare_at_price: v.compare_at_price ?? null,
         reorder_level: v.reorder_level,
         barcodes: [],
         weight_grams: v.weight_grams ?? null,
@@ -257,6 +267,7 @@ export function toProductInput(form: ProductFormValues, current?: Product, copyO
         purchase_price: row.purchase_price,
         selling_price: row.selling_price,
         wholesale_price: row.wholesale_price || null,
+        compare_at_price: row.compare_at_price.trim() || null,
         reorder_level: row.reorder_level || '0',
         barcodes: [],
         weight_grams: row.weight_grams.trim() ? Number(row.weight_grams.trim()) : null,
@@ -275,6 +286,7 @@ export function toProductInput(form: ProductFormValues, current?: Product, copyO
       purchase_price: v.purchase_price,
       selling_price: v.selling_price,
       wholesale_price: v.wholesale_price || null,
+      compare_at_price: v.compare_at_price.trim() || null,
       reorder_level: v.reorder_level || '0',
       barcodes: splitList(v.barcodes, /[\s,]+/),
       weight_grams: v.weight_grams.trim() ? Number(v.weight_grams.trim()) : null,

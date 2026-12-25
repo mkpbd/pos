@@ -42,7 +42,7 @@ export function courierName(row: Pick<CodRemittanceRow, 'courier' | 'courier_nam
 }
 
 export function lineNumber(line: CodRemittanceLine): string {
-  return line.order_number ?? line.number ?? line.order_id
+  return line.order_number ?? line.number ?? line.order_id ?? ''
 }
 
 /** Gross of the selected orders (their totals). */

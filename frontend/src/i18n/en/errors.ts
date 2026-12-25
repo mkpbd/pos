@@ -269,7 +269,7 @@ export const errors = {
   'errors.FESTIVAL_TEMPLATE_MISSING': 'The built-in design for this occasion is missing. Please update the app.',
   'errors.DOCUMENT_EMPTY': 'Add at least one section before publishing this page.',
   // BN3b (FA3): online listings, shipping zones, AI help.
-  'errors.COMPARE_AT_NOT_ABOVE_PRICE': 'The compare-at price must be higher than the selling price ({selling_price}).',
+  'errors.COMPARE_AT_NOT_ABOVE_PRICE': 'The regular price must be higher than the selling price ({selling_price}).',
   'errors.DISTRICT_IN_OTHER_ZONE': 'A district can be in one delivery zone only. Some districts already belong to another zone.',
   'errors.BATCH_TOO_LARGE': 'Choose at most {limit} at a time.',
   'errors.BATCH_RUNNING': 'AI drafts are already being written for your store. Wait until they are done or cancel them.',

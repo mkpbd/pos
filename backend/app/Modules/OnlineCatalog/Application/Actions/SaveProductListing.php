@@ -180,7 +180,7 @@ class SaveProductListing
             if (isset($row['compare_at_price']) && Decimal::compare((string) $row['compare_at_price'], $variant['price']) <= 0) {
                 throw new BusinessRuleViolation(
                     'COMPARE_AT_NOT_ABOVE_PRICE',
-                    "The compare-at price of {$variant['sku']} must be higher than its selling price ({$variant['price']}).",
+                    "The regular price of {$variant['sku']} must be higher than its selling price ({$variant['price']}).",
                     ['variant_id' => $variant['id'], 'selling_price' => $variant['price']],
                 );
             }

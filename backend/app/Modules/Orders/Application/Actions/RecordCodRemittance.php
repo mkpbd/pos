@@ -138,6 +138,7 @@ class RecordCodRemittance
                     'organization_id' => $organizationId,
                     'remittance_id' => $remittance->id,
                     'order_id' => $order->id,
+                    'order_number' => $order->number,
                     'amount' => self::collected($order, $currency)->amount(),
                 ]);
                 $this->workflow->recordCodPaymentLocked($order, $number, $actorId);

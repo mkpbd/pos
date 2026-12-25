@@ -210,7 +210,7 @@ class CodAdvanceTest extends TestCase
         $this->assertSame(['confirmed', 'partially_paid', 'Partly paid', '60.00', null], [$order['status'], $order['payment_status'], $order['payment_status_label'], $order['paid_total'], $order['payment_due']]);
         $this->assertSame('Advance delivery charge received (bKash TrxID ADV12345)', $order['history'][1]['note']);
         // Paid in part: no edits, no "record COD payment" yet, cancelling needs a refund.
-        $this->assertSame(['process', 'cancel', 'back_to_pending'], $order['allowed_actions']);
+        $this->assertSame(['process', 'cancel', 'back_to_pending', 'delete'], $order['allowed_actions']);
         $this->assertSame('60.00', $order['cancel_refund_amount']);
 
         $this->act($id, 'process')->assertOk();

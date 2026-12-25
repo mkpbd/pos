@@ -20,7 +20,7 @@ describe('product form', () => {
     expect(input.max_discount_percent).toBeNull()
     expect(input.variants?.[0]).toEqual({
       sku: null, name: null, option_values: {}, purchase_price: '10', selling_price: '15',
-      wholesale_price: null, reorder_level: '0', barcodes: ['96385074', '4006381333931'], weight_grams: null, is_active: true,
+      wholesale_price: null, compare_at_price: null, reorder_level: '0', barcodes: ['96385074', '4006381333931'], weight_grams: null, is_active: true,
     })
   })
 

@@ -99,7 +99,7 @@ export function CodRemittancePrintPage() {
               </thead>
               <tbody>
                 {r.lines.map((l) => (
-                  <tr key={l.order_id} className="border-b border-neutral-200 align-top">
+                  <tr key={l.order_id ?? `deleted-${lineNumber(l)}`} className="border-b border-neutral-200 align-top">
                     <td className="py-1 pr-2 font-mono">{lineNumber(l)}</td>
                     <td className="py-1 pr-2 font-mono text-xs">{l.tracking_number ?? ''}</td>
                     <td className="py-1 pr-2">{l.contact_name ?? ''}{l.contact_phone && <span className="text-neutral-600"> · {l.contact_phone}</span>}</td>

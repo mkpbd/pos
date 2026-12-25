@@ -96,7 +96,7 @@ class SaveVariantGrid
         if ($withWebData) {
             foreach ($rows as $i => $row) {
                 if (isset($row['compare_at_price']) && Decimal::compare((string) $row['compare_at_price'], (string) $row['selling_price']) <= 0) {
-                    $errors["variants.{$i}.compare_at_price"] = ['The compare-at price must be higher than the selling price.'];
+                    $errors["variants.{$i}.compare_at_price"] = ['The regular price must be higher than the selling price.'];
                 }
             }
         }

@@ -135,6 +135,8 @@ export const cod: Translations<typeof en> = {
   'cod.confirm.description': 'অর্ডারগুলো পরিশোধিত হবে এবং ফি খরচ হিসেবে উঠবে। জমা এডিট বা মুছে ফেলা যায় না।',
   'cod.confirm.received': 'প্রাপ্ত টাকা',
   'cod.detail.tracking': 'ট্র্যাকিং',
+  // WD1: অর্ডারটি স্থায়ীভাবে মোছা হয়েছে; নম্বর ও টাকা রেমিট্যান্সে থাকে।
+  'cod.detail.orderDeleted': 'অর্ডার মোছা হয়েছে',
   'cod.detail.total': 'মোট',
   'cod.detail.csv': 'CSV ডাউনলোড',
   'cod.print.button': 'স্টেটমেন্ট প্রিন্ট',

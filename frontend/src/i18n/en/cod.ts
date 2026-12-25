@@ -135,6 +135,8 @@ export const cod = {
   'cod.confirm.description': 'The orders become paid and the fee is booked as an expense. A remittance cannot be edited or deleted.',
   'cod.confirm.received': 'Amount received',
   'cod.detail.tracking': 'Tracking',
+  // WD1: the order was deleted for good; its number and amount stay on the remittance.
+  'cod.detail.orderDeleted': 'order deleted',
   'cod.detail.total': 'Total',
   'cod.detail.csv': 'Download CSV',
   'cod.print.button': 'Print statement',

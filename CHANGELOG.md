@@ -4,6 +4,29 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Web orders: delete any order for good (WD1)
+
+#### Changed
+- **Delete permanently** is offered on every web order now — open, shipped, delivered, paid, returned or on a COD remittance — in the row menu, the quick view and the order page (staff who can manage web orders). A clean cancelled order still goes after one confirmation. Any other order first shows what is deleted (the order, its items, address, notes, status history, parcel, returns, coupon use) and what is kept (payments and refunds, its COD remittance line, loyalty points, reviews, stock movements), and is deleted only once its number is typed.
+- **Stock**: an order that still holds stock can put it back (**Put the items back in stock**). It is ticked by default, except for shipped or delivered orders. Stock already put back by a return is not counted again. Coupon and promotion uses go back, as on a cancel.
+- A COD remittance keeps a deleted order's number and amount. Its page shows the number marked "order deleted", without a link. The accounts post it as before.
+- The bulk **Delete permanently** still takes clean cancelled orders only.
+
+#### Notes
+- **Database migration** `2027_02_01_100000_allow_deleting_any_web_order`: adds `cod_remittance_lines.order_number` (filled from the orders, then NOT NULL); makes `cod_remittance_lines.order_id` and `reviews.order_line_id` nullable; lets the append-only triggers on order history, returns, loyalty points and promotion uses remove or unlink rows during a permanent delete only. Run `php artisan migrate`.
+- Payments, refunds, stock movements and the audit log are never deleted. Each delete is audited as `web_order.deleted` with a snapshot of the order.
+
+### Products: regular price on the product form (RP1)
+
+#### Added
+- **Regular price** next to the selling price when a product is created, for simple products and for each option row. It shows for staff who can manage the online catalog. The store shows it crossed out next to the selling price; it must be higher than the selling price.
+
+#### Changed
+- "Compare-at price" is now called **Regular price** (Bangla: নিয়মিত দাম) across the admin: the variant grid, the online catalog, the bulk price change, permissions and error messages.
+
+#### Notes
+- No database change. `POST /products` takes `variants[].compare_at_price` and saves it to the web listing. Existing products set it in the variant grid as before.
+
 ### Page builder: the blog post page and the "page not found" page, part by part (PP1)
 
 #### Added

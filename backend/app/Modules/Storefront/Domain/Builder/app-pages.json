@@ -2634,6 +2634,7 @@
           { "id": "purchase_price", "label": "Cost price", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
           { "id": "profit_percent", "label": "Profit %", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
           { "id": "selling_price", "label": "Selling price", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "compare_at_price", "label": "Regular price", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
           { "id": "wholesale_price", "label": "Wholesale price", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
           { "id": "profit", "label": "Profit per unit", "required": false, "words": false, "width": false, "span": true, "was": [] },
           { "id": "sku", "label": "SKU", "required": false, "words": true, "width": false, "span": true, "was": [] },

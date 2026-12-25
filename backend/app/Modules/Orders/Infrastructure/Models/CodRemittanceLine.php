@@ -15,12 +15,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $id
  * @property string $remittance_id
- * @property string $order_id
+ * @property string|null $order_id null once the order was deleted (WD1)
+ * @property string $order_number
  * @property string $amount
  * @property-read Order $order
  */
 #[Table('cod_remittance_lines', timestamps: false)]
-#[Fillable(['organization_id', 'remittance_id', 'order_id', 'amount'])]
+#[Fillable(['organization_id', 'remittance_id', 'order_id', 'order_number', 'amount'])]
 class CodRemittanceLine extends Model
 {
     use AppendOnly, BelongsToOrganization, HasUuids;

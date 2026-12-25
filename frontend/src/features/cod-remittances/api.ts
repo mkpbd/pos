@@ -26,7 +26,8 @@ export type CodRemittanceRow = {
 }
 
 export type CodRemittanceLine = {
-  order_id: string
+  /** WD1: null once the order was deleted for good; `number` and `amount` stay. */
+  order_id: string | null
   number?: string
   order_number?: string
   placed_at?: string

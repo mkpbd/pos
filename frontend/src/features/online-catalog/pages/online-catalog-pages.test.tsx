@@ -69,7 +69,7 @@ describe('product editor → online store', () => {
     expect(within(section).getByText('/product/mango-juice')).toBeInTheDocument()
 
     await user.click(within(section).getByRole('switch', { name: 'Featured' }))
-    const compare = within(section).getByLabelText('Compare-at price for 1L · MJ-1L')
+    const compare = within(section).getByLabelText('Regular price for 1L · MJ-1L')
     await user.type(compare, '130')
     await user.click(within(section).getByRole('button', { name: 'Add specification' }))
     await user.type(within(section).getByLabelText('Specification 2 label'), 'Origin')
@@ -112,7 +112,7 @@ describe('product editor → online store', () => {
     renderRoutes(routes, '/products/p-1')
 
     const section = await screen.findByRole('form', { name: 'Online listing' })
-    const first = within(section).getByLabelText('Compare-at price for 1L · MJ-1L')
+    const first = within(section).getByLabelText('Regular price for 1L · MJ-1L')
     await user.type(first, '100')
     await user.click(within(section).getByRole('button', { name: 'Save online listing' }))
     expect(await within(section).findByText('Must be higher than the selling price.')).toBeInTheDocument()
@@ -122,7 +122,7 @@ describe('product editor → online store', () => {
     await user.type(first, '125.50')
     await user.click(within(section).getByRole('button', { name: 'Save online listing' }))
     expect(await within(section).findByText('Must be above 150.00.')).toBeInTheDocument()
-    expect(within(section).getByLabelText('Compare-at price for 2L · MJ-2L')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(section).getByLabelText('Regular price for 2L · MJ-2L')).toHaveAttribute('aria-invalid', 'true')
     expect(within(section).getByText('This address is already used.')).toBeInTheDocument()
   })
 

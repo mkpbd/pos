@@ -82,7 +82,7 @@ export const permissions: Translations<typeof en> = {
   'permissions.marketing.manage': 'মার্কেটিং ক্যাম্পেইন, শর্ট লিংক ও বিজ্ঞাপনের পিক্সেল তৈরি ও বদলানো (ট্র্যাকিং কোডের জন্য storefront.custom_html-ও লাগে)',
   'permissions.marketing.view': 'মার্কেটিং ক্যাম্পেইন, শর্ট লিংক ও ক্যাম্পেইনের পরিসংখ্যান দেখা',
   'permissions.media.manage': 'ছবি আপলোড ও সম্পাদনা, বিকল্প লেখা (alt) ও ফোকাস পয়েন্ট ঠিক করা, অব্যবহৃত ছবি মুছে ফেলা',
-  'permissions.online_catalog.manage': 'পণ্য অনলাইনে প্রকাশ, অনলাইন তালিকা, আগের দাম, সম্পর্কিত পণ্য, সাইজ গাইড, পণ্যের ভিডিও ও ব্যাজ সম্পাদনা',
+  'permissions.online_catalog.manage': 'পণ্য অনলাইনে প্রকাশ, অনলাইন তালিকা, নিয়মিত দাম, সম্পর্কিত পণ্য, সাইজ গাইড, পণ্যের ভিডিও ও ব্যাজ সম্পাদনা',
   'permissions.online_catalog.view': 'পণ্য, ক্যাটাগরি ও ব্র্যান্ডের অনলাইন তালিকা দেখা',
   'permissions.organization.update': 'প্রতিষ্ঠানের প্রোফাইল, ভ্যাটের ধরন ও রসিদের সেটিংস সম্পাদনা',
   'permissions.organization.view': 'প্রতিষ্ঠানের প্রোফাইল ও সেটিংস দেখা',

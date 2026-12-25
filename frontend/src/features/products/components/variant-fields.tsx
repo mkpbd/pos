@@ -3,7 +3,7 @@ import { useWatch, type Control, type FieldErrors, type UseFormRegister, type Us
 import { FormField } from '@/components/common/form-field'
 import { PageFields, PageItem } from '@/components/common/page-part'
 import { Input } from '@/components/ui/input'
-import { useAuth } from '@/features/auth/use-auth'
+import { useAuth, useCan } from '@/features/auth/use-auth'
 import { ExistingProductHint } from '@/features/products/components/existing-product-hint'
 import { hasBarcode, hasSku, useExistingMatches } from '@/features/products/existing-products'
 import { splitList, type ProductFormValues } from '@/features/products/product-form'
@@ -69,6 +69,7 @@ function ProfitPercentInput({ index, control, setValue, ...field }: Pick<Props, 
 export function VariantFields({ index, register, control, setValue, errors }: Props) {
   const p = `variants.${index}` as const
   const { t } = useI18n()
+  const can = useCan()
   const [sku = '', barcodes = ''] = useWatch({ control, name: [`${p}.sku`, `${p}.barcodes`] })
   const takenSku = useExistingMatches(splitList(sku), hasSku)
   const takenBarcodes = useExistingMatches(splitList(barcodes, /[\s,]+/), hasBarcode)
@@ -95,6 +96,12 @@ export function VariantFields({ index, register, control, setValue, errors }: Pr
       <FormField name="selling_price" required label={t('products.grid.col.selling_price')} error={err(errors, index, 'selling_price')}>
         <Input inputMode="decimal" placeholder="0.00" {...register(`${p}.selling_price`)} />
       </FormField>
+      {/* RP1: the online store's regular price, shown crossed out next to the selling price. */}
+      {can('online_catalog.manage') && (
+        <FormField name="compare_at_price" label={t('products.grid.col.compare_at_price')} hint={t('products.price.regularHint')} error={err(errors, index, 'compare_at_price')}>
+          <Input inputMode="decimal" placeholder={t('products.variant.optional')} {...register(`${p}.compare_at_price`)} />
+        </FormField>
+      )}
       <FormField name="wholesale_price" label={t('products.grid.col.wholesale_price')} error={err(errors, index, 'wholesale_price')}>
         <Input inputMode="decimal" placeholder={t('products.variant.optional')} {...register(`${p}.wholesale_price`)} />
       </FormField>

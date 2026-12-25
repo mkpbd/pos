@@ -174,7 +174,7 @@ class FulfilmentTest extends TestCase
         $this->assertSame(['handed_over'], array_column($shipment['events'], 'status'));
         $this->assertSame('Picked up', $shipment['events'][0]['note']);
         $this->assertSame($this->tenant['admin']->id, $shipment['events'][0]['recorded_by']['id']);
-        $this->assertSame(['deliver', 'add_shipment_event', 'record_cod_payment'], $order['allowed_actions']);
+        $this->assertSame(['deliver', 'add_shipment_event', 'record_cod_payment', 'delete'], $order['allowed_actions']);
 
         $this->act($id, 'shipment/events', ['status' => 'handed_over'])->assertStatus(422)->assertJsonPath('error.code', 'VALIDATION_FAILED');
         $this->act($id, 'shipment/events', ['status' => 'in_transit', 'occurred_at' => now()->addHour()->toIso8601String()])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['occurred_at']]]);
@@ -189,7 +189,7 @@ class FulfilmentTest extends TestCase
         $this->assertSame(['handed_over', 'in_transit', 'in_transit', 'delivered'], array_column($done['shipment']['events'], 'status'));
         $this->assertSame('Signed by Rina', end($done['history'])['note']);
         $this->assertNotNull($done['delivered_at']);
-        $this->assertSame(['record_cod_payment'], $done['allowed_actions']);
+        $this->assertSame(['record_cod_payment', 'delete'], $done['allowed_actions']);
         $this->act($id, 'shipment/events', ['status' => 'returned'])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
         $this->act($id, 'deliver')->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
         $this->assertSame(4, ShipmentEvent::query()->withoutGlobalScopes()->count());
@@ -239,7 +239,7 @@ class FulfilmentTest extends TestCase
         $returned = $this->act($id, 'shipment/events', ['status' => 'returned', 'note' => 'Customer refused'])->assertOk()->json('data');
         $this->assertSame(['shipped', 'returned'], [$returned['status'], $returned['shipment']['status']]);
         $this->assertNotNull($returned['shipment']['returned_at']);
-        $this->assertSame(['cancel'], $returned['allowed_actions']);
+        $this->assertSame(['cancel', 'delete'], $returned['allowed_actions']);
         $this->act($id, 'deliver')->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
         $this->act($id, 'shipment/events', ['status' => 'delivered'])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_STATUS_TRANSITION');
         // A returned parcel collected no cash: no COD payment can be booked for it, so cancelling stays possible.
@@ -258,7 +258,7 @@ class FulfilmentTest extends TestCase
 
         $key = (string) Str::uuid();
         $cancelled = $this->act($id, 'cancel', ['reason' => 'Returned to sender'], $key)->assertOk()->json('data');
-        $this->assertSame(['cancelled', 'returned', []], [$cancelled['status'], $cancelled['shipment']['status'], $cancelled['allowed_actions']]);
+        $this->assertSame(['cancelled', 'returned', ['delete']], [$cancelled['status'], $cancelled['shipment']['status'], $cancelled['allowed_actions']]);
         $this->assertSame('shipped', end($cancelled['history'])['from_status']);
         $this->assertSame('5.000', $level());
         $this->act($id, 'cancel', ['reason' => 'Returned to sender'], $key)->assertOk()->assertHeader('Idempotent-Replayed', 'true');

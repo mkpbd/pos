@@ -34,7 +34,7 @@ describe('Online catalog in Bangla (BN3b)', () => {
     expect(within(card).getByText('চালু আছে')).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'দোকানে দেখুন' })).toHaveAttribute('href', '/product/mango-juice')
     expect(within(form).getByRole('switch', { name: 'বিশেষ পণ্য' })).not.toBeChecked()
-    expect(within(form).getByRole('columnheader', { name: 'আগের দাম' })).toBeInTheDocument()
+    expect(within(form).getByRole('columnheader', { name: 'নিয়মিত দাম' })).toBeInTheDocument()
     expect(within(form).getByRole('button', { name: 'AI দিয়ে লিখুন: বিবরণ' })).toBeInTheDocument()
     expect(within(form).getByText(/দামের পাশে ও পণ্যের কার্ডে দেখানো হয়। 6\/500/)).toBeInTheDocument()
     expect(englishLeftovers(screenText(screen.getByRole('main')))).toEqual([])

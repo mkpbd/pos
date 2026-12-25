@@ -25,10 +25,22 @@ import {
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useCan } from '@/features/auth/use-auth'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
@@ -40,6 +52,8 @@ import {
   webOrderKeys,
   type BulkReasonAction,
   type BulkResult,
+  type OrderPurgeCheck,
+  type OrderPurgeHistory,
   type WebOrderAction,
   type WebOrderRow,
 } from '@/features/web-orders/api'
@@ -49,6 +63,7 @@ import { errorMessage } from '@/i18n/api-errors'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
+import { isZeroDecimal } from '@/lib/money'
 
 type OrderRef = { id: string; number: string }
 
@@ -167,8 +182,10 @@ export function ChangeResultDialog({ action, results, onClose }: { action: BulkR
 }
 
 /**
- * WO1: "Delete permanently" asks the server first. A clean cancelled order (no money, parcel, return,
- * coupon, points or review) is deleted after one confirmation; any other is explained instead.
+ * WO1 / WD1: "Delete permanently" asks the server first. A clean cancelled order (no money, parcel,
+ * return, coupon, points or review) is deleted after one confirmation. Any other order — open,
+ * shipped, delivered, paid or on a COD remittance — shows what goes and what stays, offers to put
+ * the stock it still holds back, and is deleted only once its number is typed.
  * Keep it mounted (`order={null}` = closed): the confirm closes the dialog before the answer comes.
  */
 export function DeleteOrderDialog({ order, onClose, onDeleted }: { order: OrderRef | null; onClose: () => void; onDeleted: () => void }) {
@@ -180,9 +197,10 @@ export function DeleteOrderDialog({ order, onClose, onDeleted }: { order: OrderR
 
   // A failed check falls back to the plain question: the delete answers for itself.
   const reason = check.data && !check.data.deletable ? (check.data.reason ?? 'other') : null
+  const careful = check.data?.deletable === true && check.data.clean === false
 
-  const del = () =>
-    purge.mutate(order.id, {
+  const del = (options: { restock?: boolean; confirmNumber?: string } = {}) =>
+    purge.mutate({ id: order.id, ...options }, {
       onSuccess: () => {
         toast.success(t('webOrders.purge.done', { number: order.number }))
         onDeleted()
@@ -194,6 +212,9 @@ export function DeleteOrderDialog({ order, onClose, onDeleted }: { order: OrderR
       },
     })
 
+  if (careful && check.data) {
+    return <CarefulDeleteDialog key={order.id} order={order} check={check.data} pending={purge.isPending} onClose={onClose} onConfirm={del} />
+  }
   return (
     <ConfirmDialog
       open
@@ -203,8 +224,95 @@ export function DeleteOrderDialog({ order, onClose, onDeleted }: { order: OrderR
       confirmLabel={reason ? t('common.close') : t('webOrders.purge.confirm')}
       destructive={!reason}
       pending={check.isPending || purge.isPending}
-      onConfirm={reason ? onClose : del}
+      onConfirm={reason ? onClose : () => del()}
     />
+  )
+}
+
+/** WD1: an order with history — what goes, what stays, the stock and the typed number. */
+function CarefulDeleteDialog({ order, check, pending, onClose, onConfirm }: {
+  order: OrderRef
+  check: OrderPurgeCheck
+  pending: boolean
+  onClose: () => void
+  onConfirm: (options: { restock?: boolean; confirmNumber?: string }) => void
+}) {
+  const { t, money } = useI18n()
+  const [typed, setTyped] = useState('')
+  const [restock, setRestock] = useState(check.restock ?? false)
+  const history = check.history ?? []
+  const has = (h: OrderPurgeHistory) => history.includes(h)
+  const matches = typed.trim().toUpperCase() === order.number.toUpperCase()
+  const left = check.status === 'shipped' || check.status === 'delivered'
+  const paid = check.paid_total ?? '0'
+  const refunded = check.refunded_total ?? '0'
+
+  const goes = [
+    t('webOrders.purge.goes.order'),
+    has('shipment') && t('webOrders.purge.goes.shipment'),
+    has('returns') && t('webOrders.purge.goes.returns'),
+    has('promotions') && t('webOrders.purge.goes.promotions'),
+  ].filter((line): line is string => !!line)
+  const stays = [
+    has('money') && (isZeroDecimal(refunded)
+      ? t('webOrders.purge.stays.money', { paid: money(paid) })
+      : t('webOrders.purge.stays.moneyRefunded', { paid: money(paid), refunded: money(refunded) })),
+    has('remittance') && t('webOrders.purge.stays.remittance', { number: check.remittance ?? '' }),
+    has('loyalty') && t('webOrders.purge.stays.loyalty'),
+    has('reviews') && t('webOrders.purge.stays.reviews'),
+    t('webOrders.purge.stays.stock'),
+  ].filter((line): line is string => !!line)
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!matches || pending) return
+    onConfirm({ restock: check.holds_stock ? restock : false, confirmNumber: typed.trim() })
+  }
+
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && !pending && onClose()}>
+      <AlertDialogContent className="data-[size=default]:sm:max-w-md">
+        <form onSubmit={submit} className="grid gap-4">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('webOrders.purge.title', { number: order.number })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('webOrders.purge.carefulDescription')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="grid gap-3 text-sm">
+            <section aria-labelledby="purge-goes">
+              <h3 id="purge-goes" className="font-medium">{t('webOrders.purge.goesTitle')}</h3>
+              <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted-foreground" data-testid="purge-goes">
+                {goes.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </section>
+            <section aria-labelledby="purge-stays">
+              <h3 id="purge-stays" className="font-medium">{t('webOrders.purge.staysTitle')}</h3>
+              <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted-foreground" data-testid="purge-stays">
+                {stays.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </section>
+            {check.holds_stock && (
+              <div className="flex items-start gap-2">
+                <Checkbox id="purge-restock" checked={restock} onCheckedChange={(on) => setRestock(on === true)} aria-describedby="purge-restock-hint" className="mt-0.5" />
+                <div className="grid gap-0.5">
+                  <Label htmlFor="purge-restock">{t('webOrders.purge.restock')}</Label>
+                  <p id="purge-restock-hint" className="text-xs text-muted-foreground">{t(left ? 'webOrders.purge.restockLeft' : 'webOrders.purge.restockHeld')}</p>
+                </div>
+              </div>
+            )}
+            <div className="grid gap-1.5">
+              <Label htmlFor="purge-number">{t('webOrders.purge.typeNumber', { number: order.number })}</Label>
+              <Input id="purge-number" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} placeholder={order.number} className="font-mono" />
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>{t('common.cancel')}</AlertDialogCancel>
+            <Button type="submit" variant="destructive" disabled={!matches || pending}>
+              {pending && <Loader2Icon className="animate-spin" />} {t('webOrders.purge.confirm')}
+            </Button>
+          </AlertDialogFooter>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -245,7 +353,7 @@ type RowMenuProps = {
 /**
  * WO1/WO2: a list row's ⋯ menu: open or quick-view the order, every step the order page offers
  * (loaded with the order when the menu opens; the main steps not reached yet are greyed with the
- * reason), edit, print, and delete for good (cancelled orders). Each step opens the order page's
+ * reason), edit, print, and delete for good (WD1: any order). Each step opens the order page's
  * own dialog, so the same checks, refunds and safe retries apply; the list updates by itself.
  */
 export function OrderRowMenu({ row, listState, onQuickView }: RowMenuProps) {
@@ -304,7 +412,7 @@ export function OrderRowMenu({ row, listState, onQuickView }: RowMenuProps) {
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void navigate(printPath([row.id], 'packing_slip'))}><PrinterIcon /> {t('webOrders.menu.packingSlip')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void navigate(printPath([row.id], 'invoice'))}><PrinterIcon /> {t('webOrders.menu.invoice')}</DropdownMenuItem>
-          {row.status === 'cancelled' && can('web_orders.manage') && (
+          {can('web_orders.manage') && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><Trash2Icon /> {t('webOrders.purge.button')}</DropdownMenuItem>

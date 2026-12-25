@@ -189,7 +189,7 @@ export type WebOrder = OrderOrigin & {
   cancel_reason: string | null
   payments: WebOrderPayment[]
   /** Status actions plus `create_return` (E10b) when a return can be created; BD1b `edit` when it can still be changed; BD1c `confirm_payment_claim` while a transaction ID waits. */
-  /** WO1: `delete` = a clean cancelled order that can be deleted for good (the dialog asks the server again). */
+  /** WO1 / WD1: `delete` = the order can be deleted for good (the dialog asks the server what goes and what stays). */
   allowed_actions: (WebOrderAction | 'create_return' | 'edit' | 'confirm_payment_claim' | 'add_shipment_event' | 'sync_courier_status' | 'delete')[]
   /** BD1c: Send Money transaction IDs the customer sent (newest first). */
   payment_claims?: PaymentClaim[]
@@ -511,11 +511,29 @@ export function useQuickStepMutation() {
   })
 }
 
-/** WO1: what keeps a cancelled order from being deleted for good. */
+/** WO1: why some other record still keeps an order from being deleted (WD1: only `other` and FK leftovers). */
 export type OrderPurgeBlocker = 'not_cancelled' | 'money' | 'shipment' | 'remittance' | 'returns' | 'promotions' | 'loyalty' | 'reviews' | 'other'
-export type OrderPurgeCheck = { deletable: boolean; reason: OrderPurgeBlocker | null }
+/** WD1: what is behind an order besides its own rows. */
+export type OrderPurgeHistory = 'money' | 'shipment' | 'remittance' | 'returns' | 'promotions' | 'loyalty' | 'reviews'
+/**
+ * WD1: what a delete would do. `clean` = a cancelled order with nothing behind it (one plain
+ * confirmation); otherwise the number has to be typed. `holds_stock` / `restock` (the default:
+ * not for shipped or delivered orders), the money taken and refunded, and the COD remittance.
+ */
+export type OrderPurgeCheck = {
+  deletable: boolean
+  reason: OrderPurgeBlocker | null
+  clean?: boolean
+  status?: string
+  history?: OrderPurgeHistory[]
+  holds_stock?: boolean
+  restock?: boolean
+  paid_total?: string
+  refunded_total?: string
+  remittance?: string | null
+}
 
-/** WO1: asked when the delete dialog opens, so an order with history is explained before anyone confirms. */
+/** WO1: asked when the delete dialog opens, so what goes and what stays is shown before anyone confirms. */
 export function useOrderPurgeCheckQuery(id: string | null) {
   return useQuery({
     queryKey: ['web-orders', 'purge-check', id ?? ''],
@@ -526,11 +544,12 @@ export function useOrderPurgeCheckQuery(id: string | null) {
   })
 }
 
-/** WO1: deletes a clean cancelled order for good (409 ORDER_HAS_HISTORY otherwise). */
+/** WD1: deletes any order for good; one that is not clean needs `confirm_number` (422 otherwise). */
 export function useDeleteOrderPermanentlyMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/web-orders/${id}/permanent`),
+    mutationFn: ({ id, restock, confirmNumber }: { id: string; restock?: boolean; confirmNumber?: string }) =>
+      api.delete(`/web-orders/${id}/permanent`, restock === undefined && confirmNumber === undefined ? undefined : { body: { restock, confirm_number: confirmNumber } }),
     // The order's own page is left first (DeleteOrderDialog drops its cache after `onDeleted`).
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['web-orders', 'list'] }),
   })

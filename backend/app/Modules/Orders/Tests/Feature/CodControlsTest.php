@@ -153,7 +153,7 @@ class CodControlsTest extends TestCase
 
         $this->staff();
         $detail = $this->getJson("/api/v1/web-orders/{$held}")->assertOk()->json('data');
-        $this->assertSame(['confirm', 'cancel'], self::workflowActions($detail['allowed_actions']));
+        $this->assertSame(['confirm', 'cancel', 'delete'], self::workflowActions($detail['allowed_actions']));
         $this->assertSame([['pending_confirmation', 'Order placed — awaiting confirmation']], array_map(fn ($h) => [$h['status'], $h['note']], $detail['history']));
         $this->getJson('/api/v1/web-orders?status=pending_confirmation')->assertJsonPath('meta.pagination.total', 1)->assertJsonPath('meta.status_counts.pending_confirmation', 1);
 
@@ -164,7 +164,7 @@ class CodControlsTest extends TestCase
 
         $key = (string) Str::uuid();
         $confirmed = $this->act($held, 'confirm', ['note' => 'Spoke with Rina'], $key)->assertOk()->json('data');
-        $this->assertSame(['confirmed', ['process', 'cancel', 'back_to_pending']], [$confirmed['status'], self::workflowActions($confirmed['allowed_actions'])]);
+        $this->assertSame(['confirmed', ['process', 'cancel', 'back_to_pending', 'delete']], [$confirmed['status'], self::workflowActions($confirmed['allowed_actions'])]);
         $this->assertNotNull($confirmed['confirmed_at']);
         $this->assertSame(['pending_confirmation', 'confirmed', 'Spoke with Rina', $this->tenant['admin']->id], [
             $confirmed['history'][1]['from_status'], $confirmed['history'][1]['status'], $confirmed['history'][1]['note'], $confirmed['history'][1]['actor']['id'],

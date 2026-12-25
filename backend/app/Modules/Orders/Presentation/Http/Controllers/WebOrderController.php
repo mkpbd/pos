@@ -622,8 +622,8 @@ class WebOrderController
     /**
      * Delete for good (bulk)
      *
-     * WO4: `{order_ids: [uuid, …] (1–100)}`: each clean cancelled order is deleted on its own, as
-     * with the single delete; any other is kept (`ORDER_HAS_HISTORY`). Same answer as bulk
+     * WO4: `{order_ids: [uuid, …] (1–100)}`: each clean cancelled order is deleted on its own;
+     * any other is kept (`ORDER_HAS_HISTORY`) — one order at a time deletes those (WD1). Same answer as bulk
      * processing. Audited as `web_order.deleted` per order.
      */
     public function bulkDestroy(Request $request, ChangeOrdersInBulk $bulk): JsonResponse
@@ -632,28 +632,38 @@ class WebOrderController
     }
 
     /**
-     * Can it be deleted for good?
+     * What deleting it for good would do
      *
-     * WO1: `{deletable, reason}` asked before the delete is confirmed; `reason` (null when it can):
-     * not_cancelled, money, shipment, remittance, returns, promotions, loyalty, reviews or other.
+     * WD1: `{deletable, reason, clean, status, history, holds_stock, restock, paid_total,
+     * refunded_total, remittance}`, asked before the delete is confirmed. `deletable` is false
+     * only when another record still refuses the delete (`reason`: other). `clean` = a cancelled
+     * order with nothing behind it (no number to type). `history`: money, shipment, remittance,
+     * returns, promotions, loyalty, reviews. `holds_stock`: stock would go back; `restock`: the
+     * default (false once shipped or delivered). `remittance`: the REM number, or null.
      */
     public function forceDestroyCheck(Order $webOrder, DeleteOrderPermanently $delete): JsonResponse
     {
-        $reason = $delete->blocker($webOrder);
-
-        return ApiResponse::success(['deletable' => $reason === null, 'reason' => $reason]);
+        return ApiResponse::success($delete->check($webOrder));
     }
 
     /**
      * Delete for good
      *
-     * WO1: only a cancelled order with no money, parcel, remittance, return, coupon, points or
-     * review behind it (a test or fake order): 204. Otherwise 409 ORDER_HAS_HISTORY with
-     * `details.reason` and nothing changes. Audited as `web_order.deleted`.
+     * WD1: any order, `{restock?: bool, confirm_number?: string}`. An order that is not a clean
+     * cancelled one needs `confirm_number` = its number (422 otherwise). Its own rows go (lines,
+     * address, history, notes, parcel, returns); stock it still holds goes back when `restock`
+     * (default: unless shipped or delivered); coupon uses are given back; payments, stock
+     * movements, journals, COD remittance amounts, loyalty points and reviews stay. → 204.
+     * Audited as `web_order.deleted` with what it was.
      */
     public function forceDestroy(Request $request, Order $webOrder, DeleteOrderPermanently $delete): JsonResponse
     {
-        $delete->delete($webOrder, $this->actor($request));
+        /** @var array{restock?: bool|null, confirm_number?: string|null} $data */
+        $data = $request->validate([
+            'restock' => ['sometimes', 'nullable', 'boolean'],
+            'confirm_number' => ['sometimes', 'nullable', 'string', 'max:40'],
+        ]);
+        $delete->delete($webOrder, $this->actor($request), $data['restock'] ?? null, $data['confirm_number'] ?? null);
 
         return ApiResponse::noContent();
     }

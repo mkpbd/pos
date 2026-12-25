@@ -119,7 +119,7 @@ class PaidOrderCancellationTest extends TestCase
         $this->assertSame(['EARLY' => '0.000', 'LATE' => '4.000'], $this->pillLevels());
 
         $view = $this->getJson("/api/v1/web-orders/{$id}")->assertOk()->json('data');
-        $this->assertSame(['process', 'cancel', 'back_to_pending'], $view['allowed_actions']);
+        $this->assertSame(['process', 'cancel', 'back_to_pending', 'delete'], $view['allowed_actions']);
         $this->assertSame('360.00', $view['cancel_refund_amount']);
 
         $this->act($id, 'cancel', ['reason' => 'Out of stock'])->assertUnprocessable()
@@ -131,7 +131,7 @@ class PaidOrderCancellationTest extends TestCase
         $key = (string) Str::uuid();
         $body = ['reason' => 'Out of stock', 'refund' => ['method' => 'bank_transfer', 'reference' => 'RF-9']];
         $cancelled = $this->act($id, 'cancel', $body, $key)->assertOk()->json('data');
-        $this->assertSame(['cancelled', 'refunded', '360.00', '360.00', 'Out of stock', [], null], [
+        $this->assertSame(['cancelled', 'refunded', '360.00', '360.00', 'Out of stock', ['delete'], null], [
             $cancelled['status'], $cancelled['payment_status'], $cancelled['paid_total'], $cancelled['refunded_total'], $cancelled['cancel_reason'], $cancelled['allowed_actions'], $cancelled['cancel_refund_amount'],
         ]);
         $refund = collect($cancelled['payments'])->firstWhere('direction', 'out');
@@ -215,7 +215,7 @@ class PaidOrderCancellationTest extends TestCase
         $this->act($paid, 'cancel', $body)->assertForbidden();
 
         $this->staff($manager);
-        $this->assertSame(['process', 'back_to_pending'], $this->getJson("/api/v1/web-orders/{$paid}")->json('data.allowed_actions'));
+        $this->assertSame(['process', 'back_to_pending', 'delete'], $this->getJson("/api/v1/web-orders/{$paid}")->json('data.allowed_actions'));
         $this->act($paid, 'cancel', $body)->assertForbidden();
         $this->act($paid, 'cancel', ['reason' => 'Cancel'])->assertForbidden();
 

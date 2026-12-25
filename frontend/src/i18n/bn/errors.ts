@@ -265,7 +265,7 @@ export const errors: Translations<typeof en> = {
   'errors.FESTIVAL_TEMPLATE_MISSING': 'এই উৎসবের তৈরি ডিজাইনটি পাওয়া যাচ্ছে না। অ্যাপটি আপডেট করুন।',
   'errors.DOCUMENT_EMPTY': 'এই পেজ পাবলিশের আগে অন্তত একটি অংশ যোগ করুন।',
   // BN3b (FA3): online listings, shipping zones, AI help.
-  'errors.COMPARE_AT_NOT_ABOVE_PRICE': 'আগের দাম বিক্রয়মূল্যের ({selling_price}) চেয়ে বেশি হতে হবে।',
+  'errors.COMPARE_AT_NOT_ABOVE_PRICE': 'নিয়মিত দাম বিক্রয়মূল্যের ({selling_price}) চেয়ে বেশি হতে হবে।',
   'errors.DISTRICT_IN_OTHER_ZONE': 'একটি জেলা শুধু একটি ডেলিভারি জোনে থাকতে পারে। কিছু জেলা আগে থেকেই অন্য জোনে আছে।',
   'errors.BATCH_TOO_LARGE': 'একবারে সর্বোচ্চ {limit}টি বেছে নিন।',
   'errors.BATCH_RUNNING': 'আপনার দোকানের জন্য AI খসড়া এখন লেখা হচ্ছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন বা বাতিল করুন।',

@@ -140,7 +140,8 @@ class WebOrderActionsTest extends TestCase
         $this->send("{$id}/cancel", ['reason' => 'Test order'])->assertOk()->assertJsonPath('data.allowed_actions', ['delete']);
         $movements = StockMovement::query()->withoutGlobalScopes()->count();
 
-        $this->getJson("/api/v1/web-orders/{$id}/permanent")->assertOk()->assertJsonPath('data', ['deletable' => true, 'reason' => null]);
+        $check = $this->getJson("/api/v1/web-orders/{$id}/permanent")->assertOk()->json('data');
+        $this->assertSame([true, null, true, [], false], [$check['deletable'], $check['reason'], $check['clean'], $check['history'], $check['holds_stock']]);
         // The check changes nothing.
         $this->assertTrue(Order::query()->withoutGlobalScopes()->whereKey($id)->exists());
 
@@ -157,22 +158,33 @@ class WebOrderActionsTest extends TestCase
         $this->deleteJson("/api/v1/web-orders/{$id}/permanent")->assertNotFound();
     }
 
-    public function test_orders_with_history_are_not_deleted(): void
+    public function test_orders_with_history_are_deleted_only_once_their_number_is_typed(): void
     {
+        // WD1: an open order can be deleted too, but not with one click.
         $open = $this->order();
-        $this->getJson("/api/v1/web-orders/{$open}/permanent")->assertOk()->assertJsonPath('data', ['deletable' => false, 'reason' => 'not_cancelled']);
-        $this->deleteJson("/api/v1/web-orders/{$open}/permanent")->assertStatus(409)
-            ->assertJsonPath('error.code', 'ORDER_HAS_HISTORY')->assertJsonPath('error.details.reason', 'not_cancelled');
-        $this->assertNotContains('delete', $this->getJson("/api/v1/web-orders/{$open}")->json('data.allowed_actions'));
+        $check = $this->getJson("/api/v1/web-orders/{$open}/permanent")->assertOk()->json('data');
+        $this->assertSame([true, false, 'confirmed'], [$check['deletable'], $check['clean'], $check['status']]);
+        $this->deleteJson("/api/v1/web-orders/{$open}/permanent")->assertUnprocessable()->assertJsonValidationErrors(['confirm_number'], 'error.details');
+        $this->assertContains('delete', $this->getJson("/api/v1/web-orders/{$open}")->json('data.allowed_actions'));
+        $this->assertTrue(Order::query()->withoutGlobalScopes()->whereKey($open)->exists());
 
-        // Paid, then cancelled with a refund: money moved.
+        // Paid, then cancelled with a refund: the order goes, its payments stay in the books.
         $paid = $this->order('bank_transfer');
         $this->send("{$paid}/confirm-payment", ['reference' => 'TXN-2'])->assertOk();
         $this->send("{$paid}/cancel", ['reason' => 'Out of stock', 'refund' => ['method' => 'bank_transfer', 'reference' => 'RF-1']])->assertOk()
-            ->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.allowed_actions', []);
-        $this->getJson("/api/v1/web-orders/{$paid}/permanent")->assertJsonPath('data.reason', 'money');
-        $this->deleteJson("/api/v1/web-orders/{$paid}/permanent")->assertStatus(409)->assertJsonPath('error.details.reason', 'money');
-        $this->assertTrue(Order::query()->withoutGlobalScopes()->whereKey($paid)->exists());
+            ->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.allowed_actions', ['delete']);
+        $check = $this->getJson("/api/v1/web-orders/{$paid}/permanent")->json('data');
+        $this->assertSame([['money'], false, false], [$check['history'], $check['holds_stock'], $check['clean']]);
+        $payments = DB::table('payments')->where('source_id', $paid)->count();
+        $this->assertGreaterThan(0, $payments);
+        $number = Order::query()->withoutGlobalScopes()->findOrFail($paid)->number;
+        $this->deleteJson("/api/v1/web-orders/{$paid}/permanent", ['confirm_number' => $number])->assertNoContent();
+        $this->assertFalse(Order::query()->withoutGlobalScopes()->whereKey($paid)->exists());
+        $this->assertSame($payments, DB::table('payments')->where('source_id', $paid)->count());
+
+        // The bulk delete still takes clean cancelled orders only.
+        $bulk = $this->send('bulk/delete', ['order_ids' => [$open]])->assertOk()->json('data');
+        $this->assertSame(['ORDER_HAS_HISTORY', 0], [$bulk['results'][0]['error_code'], $bulk['succeeded']]);
 
         // Without the purge flag the history tables still refuse a delete.
         $this->expectException(QueryException::class);
