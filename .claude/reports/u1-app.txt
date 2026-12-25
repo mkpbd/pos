@@ -1,0 +1,86 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ Γ¥» src/i18n/backend-error-codes.test.ts (3 tests | 2 failed) 237ms
+   Γ¥» backend error codes (BN4) (3)
+     ├ù the checked-in list matches the backend source 60ms
+     ├ù every backend code has an errors.<CODE> message 4ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 2 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  src/i18n/backend-error-codes.test.ts > backend error codes (BN4) > the checked-in list matches the backend source
+Error: Snapshot `backend error codes (BN4) > the checked-in list matches the backend source 1` mismatched
+
+- Expected
++ Received
+
+@@ -20,10 +20,12 @@
+  ALREADY_VOIDED
+  APPROVAL_INVALID
+  APPROVAL_LIMIT_EXCEEDED
+  APPROVAL_REQUIRED
+  APPROVER_NOT_ALLOWED
++ APP_DESIGNS_OFF
++ APP_PAGE_GONE
+  BACKUPS_NOT_CONFIGURED
+  BACKUP_NOT_VERIFIABLE
+  BACKUP_RUNNING
+  BACKUP_VERIFY_RUNNING
+  BANNER_IN_USE
+@@ -206,10 +208,11 @@
+  NOT_FOUND
+  NOT_LINKED_EMPLOYEE
+  NOT_LOCKED
+  NOT_PICKUP_ORDER
+  NOT_STOCK_TRACKED
++ NO_APP_DESIGN
+  NO_BACKUP_TO_VERIFY
+  NO_CATEGORIES
+  NO_CHANGES
+  NO_DUE
+  NO_REJECTIONS
+
+ Γ¥» src/i18n/backend-error-codes.test.ts:73:5
+     71|     expect(codes.length).toBeGreaterThan(300)
+     72|     const header = '# Error codes the backend sends (BN4). Rebuild: npΓÇª
+     73|     await expect([header, ...codes, ''].join('\n')).toMatchFileSnapshoΓÇª
+       |     ^
+     74|   })
+     75|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/2]ΓÄ»
+
+ FAIL  src/i18n/backend-error-codes.test.ts > backend error codes (BN4) > every backend code has an errors.<CODE> message
+AssertionError: expected [ 'APP_DESIGNS_OFF', ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "APP_DESIGNS_OFF",
++   "APP_PAGE_GONE",
++   "NO_APP_DESIGN",
++ ]
+
+ Γ¥» src/i18n/backend-error-codes.test.ts:77:60
+     75|
+     76|   it('every backend code has an errors.<CODE> message', () => {
+     77|     expect(codes.filter((code) => !hasErrorMessage(code))).toEqual([])
+       |                                                            ^
+     78|   })
+     79|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/2]ΓÄ»
+
+
+  Snapshots  1 failed
+ Test Files  1 failed | 42 passed (43)
+      Tests  2 failed | 198 passed (200)
+   Start at  02:25:05
+   Duration  62.97s (environment 62%, tests 20%, import 10%, setup 8%, transform 1%)
+
+Environment  jsdom was created 43 times ┬╖ 507.17s total, 62% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

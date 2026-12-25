@@ -1,0 +1,59 @@
+﻿
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+node.exe : Not implemented: navigation to another Document
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\PC\AppData\Roaming\npm ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Not implemented...nother Document:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+ Γ¥» src/i18n/i18n.test.ts (7 tests | 1 failed) 548ms
+   Γ¥» admin dictionaries (BN1) (3)
+     ├ù keeps Latin digits in Bangla texts (Bengali digits are not used) 19ms
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  src/i18n/i18n.test.ts > admin dictionaries (BN1) > keeps Latin digits in Bangla texts (Bengali digits are not 
+used)
+AssertionError: expected [ [ ΓÇª(2) ] ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     "builderInspector.banner.laptop",
++     "αººαº¿αº«αºª px-αªÅαª░ αªÜαºçαª»αª╝αºç αª╕αª░αºü αª╕αºìαªòαºìαª░αª┐αª¿αºç αª¬αª░αª┐αª¼αª░αºìαªñαª¿ 
+αª¬αºìαª░αª»αºïαª£αºìαª» αª╣αª»αª╝: αª¢αºïαªƒ αª▓αºìαª»αª╛αª¬αªƒαª¬, αªåαª░ αª»αºçαª╕αª¼ αªƒαºìαª»αª╛αª¼αª▓αºçαªƒ αªô 
+αª½αºïαª¿αºçαª░ αª¿αª┐αª£αª╕αºìαª¼ αª«αª╛αª¿ αª¿αºçαªçαÑñ αªåαª¬αª¿αª┐ αª¿αª╛ αª¼αªªαª▓αª╛αª¿αºï αª¬αª░αºìαª»αª¿αºìαªñ 
+αªíαºçαª╕αºìαªòαªƒαª¬αºçαª░ αª«αª╛αª¿ αªªαºçαªûαª╛ αª»αª╛αª»αª╝αÑñ",
++   ],
++ ]
+
+ Γ¥» src/i18n/i18n.test.ts:39:31
+     37|   it('keeps Latin digits in Bangla texts (Bengali digits are not used)ΓÇª
+     38|     const withBengaliDigits = Object.entries(bn).filter(([, m]) => /[αºªΓÇª
+     39|     expect(withBengaliDigits).toEqual([])
+       |                               ^
+     40|   })
+     41|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+
+
+ Test Files  1 failed | 320 passed | 1 skipped (322)
+      Tests  1 failed | 2454 passed | 3 skipped (2458)
+   Start at  10:02:48
+   Duration  325.33s (environment 50%, tests 30%, import 11%, setup 8%, transform 1%)
+
+Environment  jsdom was created 322 times ┬╖ 2288.43s total, 50% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

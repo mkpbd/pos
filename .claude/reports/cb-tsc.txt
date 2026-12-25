@@ -1,0 +1,8 @@
+src/features/store-builder/catalogue.ts(237,14): error TS2741: Property 'checkout' is missing in type 'Record<"commerce" | "content" | "layout" | "marketing" | "media" | "product" | "site", string>' but required in type 'Record<ElementGroup, string>'.
+src/storefront/checkout/checkout-page.tsx(3,10): error TS6133: 'CircleAlertIcon' is declared but its value is never read.
+src/storefront/checkout/checkout-page.tsx(207,22): error TS2304: Cannot find name 'SignInFaster'.
+src/storefront/checkout/checkout-page.tsx(208,27): error TS2304: Cannot find name 'CartIssues'.
+src/storefront/checkout/checkout-parts.tsx(261,5): error TS2322: Type '() => void' is not assignable to type '() => undefined'.
+  Type 'void' is not assignable to type 'undefined'.
+src/storefront/checkout/checkout-parts.tsx(273,5): error TS2322: Type '() => void' is not assignable to type '() => undefined'.
+  Type 'void' is not assignable to type 'undefined'.

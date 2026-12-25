@@ -1,0 +1,23 @@
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-pages\01-list.png
+ok   list-finds-a-page
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-pages\02-original.png
+ok   a-page-of-one-record-asks-for-one
+ok   design-this-page
+ok   a-click-picks-the-page-itself
+ok   narrow-the-page
+ok   a-laptop-width-of-its-own
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-pages\03-designed.png
+ok   add-around-it
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-pages\04-no-record.png
+ok   without-a-record-the-rest-can-be-edited
+ok   publish
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-pages\05-live.png
+ok   live-on-every-record
+ok   typed-text-stays-when-the-design-changes
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-pages\06-till.png
+ok   the-till-on-the-canvas-leaves-the-real-cart
+[driver] scenario passed
+[driver] browser console errors (3):
+  Failed to load resource: the server responded with a status of 403 (Forbidden)
+  Failed to load resource: the server responded with a status of 403 (Forbidden)
+  Failed to load resource: the server responded with a status of 403 (Forbidden)

@@ -1,0 +1,191 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/storefront/storefront-checkout-parts.test.tsx (10 tests | 2 failed) 7194ms
+   ❯ the checkout drawn from its own parts (CB1, CB2) (4)
+     × asks for a left-out field the store requires 69ms
+   ❯ the store’s own inputs on its design (CB3) (3)
+     × checks and sends each kind of answer as the server reads it 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/storefront/storefront-checkout-parts.test.tsx > the checkout drawn from its own parts (CB1, CB2) > asks for a left-out field the store requires
+TestingLibraryElementError: Unable to find a label with the text of: Postcode
+
+Ignored nodes: comments, script, style
+<div
+  class="b-checkout-part w-full gap-6 flex flex-col border p-5 md:p-6 rounded-sf-card bg-sf-surface"
+  data-b="e_address"
+  data-testid="builder-checkout-address"
+>
+  <section
+    aria-labelledby="checkout-address"
+    class="gap-4 flex flex-col"
+  >
+    <h2
+      class="font-heading text-xl font-bold text-sf-heading flex items-center gap-2.5"
+      id="checkout-address"
+    >
+      <span
+        aria-hidden="true"
+        class="grid size-7 shrink-0 place-items-center rounded-full bg-sf-accent text-sm font-bold text-sf-accent-foreground sf-step-count"
+        data-testid="checkout-step-number"
+      />
+      Delivery address
+    </h2>
+    <div
+      class="flex flex-col gap-4"
+      data-testid="new-address"
+    >
+      <label
+        class="flex items-center gap-2 text-sm"
+      >
+        <input
+          class="size-4 accent-sf-accent"
+          type="checkbox"
+        />
+        Someone else will receive this order
+      </label>
+      <div
+        class="grid grid-cols-6 gap-4"
+      >
+        <div
+          class="flex min-w-0 flex-col gap-4 col-span-6 sm:col-span-3"
+          data-field="postcode"
+        >
+          <div
+            class="flex flex-col gap-1.5"
+          >
+            <label
+              class="text-sm font-medium text-sf-heading"
+              for="_r_30_"
+            >
+              Postcode (optional)
+            </label>
+            <input
+              autocomplete="shipping postal-code"
+              class="sf-input w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60"
+              id="_r_30_"
+              inputmode="numeric"
+              maxlength="4"
+              name="postcode"
+            />
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-col gap-4 col-span-6 sm:col-span-3"
+          data-field="district"
+        >
+          <div
+            class="flex flex-col gap-1.5"
+          >
+            <label
+              class="text-sm font-medium text-sf-heading"
+              for="checkout-district_id"
+            >
+              District
+            </label>
+            <select
+              class="sf-input w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60 appearance-auto"
+              disabled=""
+              id="checkout-district_id"
+              name="district_id"
+            >
+              <option
+                value=""
+              >
+                Loading…
+              </option>
+            </select>
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-col gap-4 col-span-6 sm:col-span-3"
+          data-field="area"
+        >
+          <div
+            class="flex flex-col gap-1.5"
+          >
+            <label
+              class="text-sm font-medium text-sf-heading"
+              for="_r_31_"
+            >
+              Area / thana
+            </label>
+            <input
+              class="sf-input w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60"
+              id="_r_31_"
+              maxlength="100"
+              name="area"
+            />
+          </div>
+        </div>
+        <div
+          class="flex min-w-0 flex-col gap-4 col-span-6 sm:col-span-6"
+          data-field="address_line"
+        >
+          <div
+            class="flex flex-col gap-1.5"
+          >
+            <label
+              class="text-sm font-medium text-sf-heading"
+              for="_r_32_"
+            >
+              Street address
+            </label>
+            <input
+              autocomplete="shipping street-address"
+              class="sf-input w-full rounded-lg border border-sf-border bg-sf-surface px-4 py-2.5 text-sf-heading focus-visible:outline-2 focus-visible:outline-sf-accent aria-[invalid=true]:border-sf-sale disabled:opacity-60"
+              id="_r_32_"
+              maxlength="255"
+              name="address_line"
+              placeholder="House, road, block"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/storefront/storefront-checkout-parts.test.tsx:154:28
+    152|     renderRoutes(storefrontRoutes, '/checkout')
+    153|     const address = await screen.findByTestId('builder-checkout-addres…
+    154|     expect(within(address).getByLabelText('Postcode')).toBeInTheDocume…
+       |                            ^
+    155|     expect(within(address).queryByLabelText(/Division/)).toBeNull()
+    156|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/storefront/storefront-checkout-parts.test.tsx > the store’s own inputs on its design (CB3) > checks and sends each kind of answer as the server reads it
+AssertionError: expected { e_n: 3, e_c: true } to deeply equal { e_n: '3', e_c: true }
+
+- Expected
++ Received
+
+  {
+    "e_c": true,
+-   "e_n": "3",
++   "e_n": 3,
+  }
+
+ ❯ src/storefront/storefront-checkout-parts.test.tsx:224:81
+    222|     expect(ownFieldValues(fields, { e_n: '2', e_h: 'changed' })).toMat…
+    223|     // Hidden values are the server's: never sent.
+    224|     expect(ownFieldAnswers(fields, { e_n: '৩', e_t: '', e_c: true, e_h…
+       |                                                                                 ^
+    225|   })
+    226| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 5 passed (6)
+      Tests  2 failed | 36 passed (38)
+   Start at  23:05:30
+   Duration  9.48s (tests 55%, environment 22%, import 12%, transform 6%, setup 4%)
+

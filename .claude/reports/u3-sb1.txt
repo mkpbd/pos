@@ -1,0 +1,22 @@
+﻿
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+node.exe : Not implemented: Window's focus() method
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\PC\AppData\Roaming\npm ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Not implemented: Window's focus() method:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+ Test Files  81 passed | 1 skipped (82)
+      Tests  729 passed | 3 skipped (732)
+   Start at  09:54:19
+   Duration  47.52s (tests 51%, environment 28%, import 14%, setup 5%, transform 1%)
+
+Environment  jsdom was created 82 times ┬╖ 181.84s total, 28% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

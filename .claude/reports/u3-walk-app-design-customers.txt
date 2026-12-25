@@ -1,0 +1,42 @@
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\01-original.png
+ok   design-this-page
+ok   canvas-shows-the-page
+ok   clicks-select-and-do-nothing-else
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\02-column.png
+ok   rename-and-widen-a-column
+ok   move-and-remove-columns
+ok   rename-the-title
+ok   move-a-part
+ok   take-a-part-off-and-put-it-back
+ok   a-needed-part-stays
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\03-designed.png
+ok   add-more-around-the-parts
+ok   survives-a-reload
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\04-canvas-tablet.png
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\04-canvas-mobile.png
+ok   tablet-and-phone-on-the-canvas
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\05-check.png
+ok   page-check
+ok   others-see-the-original-until-published
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\06-publish.png
+ok   publish
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\07-page-designs.png
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\08-live.png
+ok   live-page-shows-the-design
+ok   live-page-works
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\09-live-tablet.png
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\09-live-phone.png
+ok   live-widths
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\10-live-dark.png
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-app-design-customers\11-live-bangla.png
+ok   live-dark-and-bangla
+ok   a-button-opens-an-admin-page
+ok   a-broken-design-shows-the-original
+ok   original-on-request
+ok   reset-to-original
+ok   no-store-requests
+[driver] scenario passed
+[driver] browser console errors (3):
+  Failed to load resource: the server responded with a status of 403 (Forbidden)
+  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+  Failed to load resource: the server responded with a status of 500 (Internal Server Error)

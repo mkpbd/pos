@@ -1,0 +1,16 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+ Test Files  40 passed (40)
+      Tests  389 passed (389)
+   Start at  06:37:42
+   Duration  74.48s (environment 57%, tests 22%, import 11%, setup 9%, transform 1%)
+
+Environment  jsdom was created 40 times · 568.13s total, 57% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

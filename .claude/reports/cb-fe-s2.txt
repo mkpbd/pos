@@ -1,0 +1,12 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+
+ Test Files  310 passed | 1 skipped (311)
+      Tests  2426 passed | 1 skipped (2427)
+   Start at  23:10:05
+   Duration  236.91s (tests 59%, environment 21%, import 14%, setup 4%, transform 1%)
+
+    Isolate  311 workers spawned · ~894ms startup each (spawn + environment, per file)
+             at least ~54.70s faster with isolate: false — reuses workers across files instead of one per file
+

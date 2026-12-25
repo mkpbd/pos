@@ -1,0 +1,53 @@
+﻿
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ Γ¥» src/features/store-builder/inspector/order-form.test.tsx (6 tests | 1 failed) 5646ms
+   Γ¥» order form: catalogue and checks (2)
+     ├ù has an icon and a hint, sits in Commerce on pages (not popups or the header) and needs its product first 11ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\PC\AppData\Roaming\npm ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  src/features/store-builder/inspector/order-form.test.tsx > order form: catalogue and checks > has an icon and a 
+hint, sits in Commerce on pages (not popups or the header) and needs its product first
+AssertionError: expected [ 'spacing', 'background', ΓÇª(6) ] to deeply equal [ 'spacing', 'background', ΓÇª(4) ]
+
+- Expected
++ Received
+
+  [
+    "spacing",
+    "background",
+    "border",
+    "effects",
++   "pressed",
++   "disabled",
+    "motion",
+    "scroll",
+  ]
+
+ Γ¥» src/features/store-builder/inspector/order-form.test.tsx:102:47
+    100|     expect(validateNode(fresh)).toEqual([{ path: 'props.product_id', mΓÇª
+    101|     expect(needsSetup(node({ product_id: HONEY }))).toBe(false)
+    102|     expect(groupsFor(fresh).map((g) => g.id)).toEqual(['spacing', 'bacΓÇª
+       |                                               ^
+    103|   })
+    104|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+
+
+ Test Files  1 failed | 60 passed | 1 skipped (62)
+      Tests  1 failed | 613 passed | 1 skipped (615)
+   Start at  09:51:41
+   Duration  26.65s (tests 47%, environment 28%, import 17%, setup 5%, transform 2%)
+
+Environment  jsdom was created 62 times ┬╖ 98.88s total, 28% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

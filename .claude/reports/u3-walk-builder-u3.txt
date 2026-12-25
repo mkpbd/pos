@@ -1,0 +1,17 @@
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-01-name.png
+ok   name: F2 on the page names the item, Layers and the side panel show it, the page does not
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-02-locked.png
+ok   lock: no typing, no delete, the panel is off; the message unlocks
+ok   ungroup: the reverse of wrapping in an inner row
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-03-find.png
+ok   find a setting: "margin" opens the Style tab at Spacing
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-04-laptop.png
+ok   laptop: the page is drawn 1152 px wide; its text size shows there and below, not on the computer
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-05-laptop-sizes.png
+ok   laptop: the size menu offers other laptop widths
+ok   reset: the menu takes the style away, undo brings it back
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-06-pressed.png
+ok   pressed: the button looks different while the mouse holds it down
+[shot] C:\Users\PC\AppData\Local\Temp\claude\s\116630021395\scratchpad\shots-builder-u3\u3-07-bangla.png
+ok   Bangla: the four device buttons and the search fit the side panel
+[driver] scenario passed

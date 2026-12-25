@@ -1,0 +1,50 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/i18n/i18n.test.ts (7 tests | 1 failed) 578ms
+   ❯ admin dictionaries (BN1) (3)
+     × keeps Latin digits in Bangla texts (Bengali digits are not used) 21ms
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/i18n/i18n.test.ts > admin dictionaries (BN1) > keeps Latin digits in Bangla texts (Bengali digits are not used)
+AssertionError: expected [ [ …(2) ], [ …(2) ] ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     "builderForms.cb.showNumberHint",
++     "পেজের ওপর থেকে নিচে গোনা: ১, ২, ৩ …",
++   ],
++   [
++     "builderForms.cb.problem.number",
++     "একটি সংখ্যা দিন (দশমিকের পর সর্বোচ্চ ২ ঘর)।",
++   ],
++ ]
+
+ ❯ src/i18n/i18n.test.ts:39:31
+     37|   it('keeps Latin digits in Bangla texts (Bengali digits are not used)…
+     38|     const withBengaliDigits = Object.entries(bn).filter(([, m]) => /[০…
+     39|     expect(withBengaliDigits).toEqual([])
+       |                               ^
+     40|   })
+     41|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 171 passed | 2 skipped (174)
+      Tests  1 failed | 1480 passed | 4 skipped (1485)
+   Start at  23:02:21
+   Duration  68.40s (tests 53%, environment 26%, import 15%, setup 5%, transform 1%)
+
+Environment  jsdom was created 174 times · 255.76s total, 26% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

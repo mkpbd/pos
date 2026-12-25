@@ -1,0 +1,15 @@
+
+> frontend@0.0.0 lint
+> oxlint
+
+src/storefront/builder/canvas/format-bar.tsx:37:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/storefront/account/form-controls.tsx:17:14: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/storefront/account/form-controls.tsx:20:14: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/storefront/account/form-controls.tsx:14:14: warning react(only-export-components): Fast refresh only works when a file only exports components. Move your React context(s) to a separate file.
+src/features/store-builder/device-hidden.tsx:22:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/store-builder/device-hidden.tsx:34:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/storefront/checkout/checkout-sections.tsx:252:14: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/web-orders/components/quick-steps.tsx:19:14: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/web-orders/components/quick-steps.tsx:29:14: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/web-orders/components/quick-steps.tsx:148:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+src/features/store-builder/inspector/content-forms.tsx:477:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.

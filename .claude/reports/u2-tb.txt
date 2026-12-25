@@ -1,0 +1,15 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+ Test Files  164 passed | 1 skipped (165)
+      Tests  1423 passed | 3 skipped (1426)
+   Start at  06:59:57
+   Duration  86.92s (tests 56%, environment 23%, import 15%, setup 4%, transform 1%)
+
+    Isolate  165 workers spawned ┬╖ ~1.40s startup each (spawn + environment, per file)
+             at least ~21.64s faster with isolate: false ΓÇö reuses workers across files instead of one per file
+

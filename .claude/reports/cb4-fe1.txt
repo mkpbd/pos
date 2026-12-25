@@ -1,0 +1,116 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ✓ src/features/store-builder/checkout-fields-edit.test.ts (23 tests) 16ms
+ ✓ src/features/store-builder/checkout-canvas.test.tsx (2 tests) 91ms
+ ❯ src/features/store-builder/checkout-parts-editor.test.tsx (14 tests | 2 failed) 1607ms
+   ✓ taking the checkout apart (CB1) (3)
+     ✓ turns the one form into its parts, side by side, keeping its look 8ms
+     ✓ leaves the rest of the section alone: the parts take the form’s place in a row 1ms
+     ✓ does nothing for another element 0ms
+   ✓ what a checkout design may hold (CB1) (3)
+     ✓ offers the parts only in the checkout design 0ms
+     ✓ holds the whole form or its parts, each once, and a few own inputs 10ms
+     ✓ checks that everyone can order before it goes live 3ms
+   ❯ the parts’ forms (8)
+     ✓ offers to take the whole form apart 241ms
+     × changes a standard field’s words, width and place, never adding or removing one 226ms
+     ✓ styles the order button 507ms
+     ✓ makes an own input of any kind; a changed kind keeps what applies 200ms
+     ✓ removes a field, puts it back and says which ones every order needs (CB4) 114ms
+     ✓ adds a field of a kind to a part’s box (CB4) 148ms
+     ✓ a label is only words: no question settings (CB4) 38ms
+     × says what is wrong with an own input 2ms
+ ✓ src/storefront/storefront-checkout-parts.test.tsx (12 tests) 8973ms
+   ✓ the checkout drawn from its own parts (CB1, CB2) (6)
+     ✓ draws each part by the design and places the order as the standard page does 2088ms
+     ✓ orders on Enter in a text field, never from the coupon box 1401ms
+     ✓ draws own inputs and labels between the fields of a part’s box, wherever they stand on the page (CB4) 1709ms
+   ✓ the store’s own inputs on its design (CB3) (3)
+     ✓ checks them, and sends the answers with the version of the design 1835ms
+     ✓ puts the server’s error on the input 1416ms
+   ✓ the builder’s canvas (CB1) (1)
+     ✓ draws the parts on a made-up checkout, without requests, following the draft 372ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/store-builder/checkout-parts-editor.test.tsx > the parts’ forms > changes a standard field’s words, width and place, never adding or removing one
+AssertionError: expected <button …(9)>…(1)</button> to be null
+
+- Expected:
+null
+
++ Received:
+<button
+  aria-expanded="false"
+  aria-haspopup="menu"
+  class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 self-start"
+  data-size="sm"
+  data-slot="dropdown-menu-trigger"
+  data-state="closed"
+  data-variant="outline"
+  id="radix-_r_2b_"
+  type="button"
+>
+  <svg
+    aria-hidden="true"
+    class="lucide lucide-plus"
+    data-icon="inline-start"
+    fill="none"
+    height="24"
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2"
+    viewBox="0 0 24 24"
+    width="24"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M5 12h14"
+    />
+    <path
+      d="M12 5v14"
+    />
+  </svg>
+   
+  Add a field
+</button>
+
+ ❯ src/features/store-builder/checkout-parts-editor.test.tsx:164:60
+    162|     expect(last().title).toBe('You')
+    163|     const list = screen.getByText('E-mail').closest('li') as HTMLEleme…
+    164|     expect(screen.queryByRole('button', { name: /^Add/ })).toBeNull()
+       |                                                            ^
+    165|     expect(within(list).queryByRole('button', { name: /Remove|Duplicat…
+    166|     await user.click(within(list).getByRole('button', { name: /E-mail/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/features/store-builder/checkout-parts-editor.test.tsx > the parts’ forms > says what is wrong with an own input
+AssertionError: expected [ 'Choose one of the options.' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Choose one of the options.",
++ ]
+
+ ❯ src/features/store-builder/checkout-parts-editor.test.tsx:216:41
+    214|   it('says what is wrong with an own input', () => {
+    215|     const messages = (props: Record<string, unknown>) => validateNode(…
+    216|     expect(messages({ label: 'Gift' })).toEqual([])
+       |                                         ^
+    217|     expect(messages({ label: '' })).toEqual(['Enter the question.'])
+    218|     expect(messages({ label: 'A', kind: 'number', min: 5, max: 2 })).t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  2 failed | 49 passed (51)
+   Start at  23:47:24
+   Duration  11.28s (tests 61%, environment 18%, import 10%, transform 7%, setup 3%)
+

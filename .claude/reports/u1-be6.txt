@@ -1,0 +1,2 @@
+{"tool":"phpunit","result":"passed","tests":609,"passed":608,"assertions":19285,"duration_ms":223636,"skipped":1}
+exit 0

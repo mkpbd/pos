@@ -1,0 +1,41 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ Γ¥» src/features/app-designs/manifest.test.ts (5 tests | 1 failed) 569ms
+   Γ¥» pages designed as a whole (U2) (2)
+     ├ù every page of the shell can be designed; a new one is added to frames.ts or named here 8ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  src/features/app-designs/manifest.test.ts > pages designed as a whole (U2) > every page of the shell can be designed; a new one is added to frames.ts or named here
+AssertionError: expected [ '', '/*', ΓÇª(18) ] to deeply equal [ '/', '/*', ΓÇª(18) ]
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  [
+-   "/",
++   "",
+    "/*",
+    "/cod-remittances/:remittanceId/print",
+    "/content",
+    "/forgot-password",
+    "/hr",
+
+ Γ¥» src/features/app-designs/manifest.test.ts:66:93
+     64|     // Customers hands over its own parts (customers.list) and draws iΓÇª
+     65|     expect(framed.filter((page) => page.frame !== 'customers').map(({ ΓÇª
+     66|     expect(pages.filter((page) => page.frame === null).map((page) => pΓÇª
+       |                                                                                             ^
+     67|       [
+     68|         // Sign-in has to work whatever a design does.
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 32 passed (33)
+   Start at  06:48:51
+   Duration  4.36s (environment 33%, tests 33%, import 20%, transform 8%, setup 6%)
+
