@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Ic
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField, RequiredStar } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -117,43 +118,45 @@ export function FaqPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ContentHeader actions={<Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('content.faq.new')}</Button>} />
+      <ContentHeader actions={<PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('content.faq.new'))}</Button>}</PageItem>} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('content.faq.title')}</CardTitle>
-          <CardDescription>{t('content.faq.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {faq.isPending ? (
-            <LoadingState label={t('content.faq.loading')} />
-          ) : faq.error ? (
-            <ErrorState error={faq.error} onRetry={() => faq.refetch()} />
-          ) : faq.data.length === 0 ? (
-            <EmptyState title={t('content.faq.none')} description={t('content.faq.emptyHint')} />
-          ) : (
-            <ol className="flex flex-col divide-y" aria-label={t('content.faq.entries')}>
-              {faq.data.map((item, i) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{item.question}</p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {item.group && <Badge variant="outline">{item.group}</Badge>}
-                      {!item.is_active && <Badge variant="soft">{t('content.faq.hidden')}</Badge>}
+      <PagePart id="table">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle>{words(t('content.faq.title'))}</CardTitle>}</PageItem>
+            <PageItem id="note">{(words) => <CardDescription>{words(t('content.faq.description'))}</CardDescription>}</PageItem>
+          </CardHeader>
+          <CardContent>
+            {faq.isPending ? (
+              <LoadingState label={t('content.faq.loading')} />
+            ) : faq.error ? (
+              <ErrorState error={faq.error} onRetry={() => faq.refetch()} />
+            ) : faq.data.length === 0 ? (
+              <EmptyState title={t('content.faq.none')} description={t('content.faq.emptyHint')} />
+            ) : (
+              <ol className="flex flex-col divide-y" aria-label={t('content.faq.entries')}>
+                {faq.data.map((item, i) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{item.question}</p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {item.group && <Badge variant="outline">{item.group}</Badge>}
+                        {!item.is_active && <Badge variant="soft">{t('content.faq.hidden')}</Badge>}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center">
-                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.moveUp', { question: item.question })} disabled={i === 0 || reorder.isPending} onClick={() => move(faq.data, i, -1)}><ArrowUpIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.moveDown', { question: item.question })} disabled={i === faq.data.length - 1 || reorder.isPending} onClick={() => move(faq.data, i, 1)}><ArrowDownIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.edit', { question: item.question })} onClick={() => setEditing(item)}><PencilIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.deleteOf', { question: item.question })} onClick={() => setDeleting(item)}><Trash2Icon /></Button>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+                    <div className="flex items-center">
+                      <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.moveUp', { question: item.question })} disabled={i === 0 || reorder.isPending} onClick={() => move(faq.data, i, -1)}><ArrowUpIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.moveDown', { question: item.question })} disabled={i === faq.data.length - 1 || reorder.isPending} onClick={() => move(faq.data, i, 1)}><ArrowDownIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.edit', { question: item.question })} onClick={() => setEditing(item)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('content.faq.deleteOf', { question: item.question })} onClick={() => setDeleting(item)}><Trash2Icon /></Button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       <Dialog open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>

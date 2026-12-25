@@ -1,18 +1,17 @@
 import { rememberRecord } from '@/features/app-designs/record-address'
 import { appPage } from '@/features/app-designs/registry'
-import { customersListPage } from '@/features/customers/pages/customers-page.design'
 import { bn } from '@/i18n/bn'
 import { en } from '@/i18n/en'
 import type { BuilderContent, Column, Element, Section } from '@/storefront/builder/types'
 import { designKey } from './app-design-context'
 import { adminPageUrl, appPageOf, canvasUrlOf } from './app-document'
-import { appPartName, newPartProps, partEntries, partsRefusal, partTiles, placedParts, setPartFieldHidden, stepPartField } from './app-parts-edit'
+import { appPartName, newPartProps, openPage, partEntries, partsRefusal, partTiles, placedParts, setPartFieldHidden, stepPartField } from './app-parts-edit'
 import { runPageCheck } from './page-check'
 import { deleteNode, setHidden } from './tree'
 
 /* U1 (pure): the parts of an admin page in its design, the page check's rules for them, and the editor's words for an admin page. */
 
-const page = customersListPage
+const page = appPage('customers.list')!
 const everyone = { desktop: true, tablet: true, mobile: true }
 const common = { style: {}, visibility: everyone, hidden: false, schedule: null, translations: {} }
 const part = (id: string, over: Record<string, unknown> = {}, elementId = `p_${id}`): Element =>
@@ -21,7 +20,7 @@ const heading = (id: string, level: number): Element => ({ id, type: 'heading', 
 const section = (elements: Element[], over: Record<string, unknown> = {}, id = 's_page'): Section =>
   ({ id, type: 'section', props: { layout: 'full-bleed', anchor: null }, ...common, ...over, columns: [{ id: `c_${id}`, type: 'column', width: { base: 100 }, style: {}, elements } as unknown as Column] }) as unknown as Section
 const content = (...sections: Section[]): BuilderContent => ({ schema_version: 1, sections })
-const whole = () => content(section(Object.keys(page.parts).map((id) => part(id))))
+const whole = () => content(section(Object.keys(page.parts).filter((id) => id !== 'page').map((id) => part(id))))
 const elementsOf = (design: BuilderContent) => (design.sections[0] as Section).columns[0]!.elements
 const fieldsOf = (design: BuilderContent, id: string) => partEntries(elementsOf(design).find((element) => element.id === id)).map((entry) => `${entry.field.hidden ? '-' : ''}${entry.field.id}`)
 
@@ -101,6 +100,78 @@ describe('the parts of an admin page (U1)', () => {
   })
 })
 
+describe('a design that holds the page as a whole (U2, U4)', () => {
+  const inOne = (over: Record<string, unknown> = {}) => content(section([heading('h_top', 2), part('page', over), heading('h_end', 2)]))
+  const placedIds = (design: BuilderContent) => placedParts(design).map((entry) => entry.part?.id)
+  const words = { title: 'Our customers', description: 'Everyone who buys from us' }
+  const named = () => ({
+    props: { part: `${page.id}:page`, fields: Object.entries(words).map(([id, label]) => ({ id, label, hidden: false, width: null })) },
+    translations: { bn: { 'fields.title.label': 'আমাদের ক্রেতা' } },
+  })
+
+  it('takes it apart in its place, with the words and the space it had', () => {
+    const opened = openPage(inOne(named()), page)!
+    const elements = elementsOf(opened.content)
+    expect(placedIds(opened.content)).toEqual(['header', 'tabs', 'filters', 'table', 'pagination', 'groups'])
+    expect([elements[0]!.id, elements.at(-1)!.id]).toEqual(['h_top', 'h_end'])
+    const header = elements[1]!
+    expect(partEntries(header).slice(0, 2).map((entry) => entry.field.label)).toEqual([words.title, words.description])
+    expect(header.translations).toEqual({ bn: { 'fields.title.label': 'আমাদের ক্রেতা' } })
+    // As far apart as on the page, and each with an id of its own.
+    for (const element of elements.slice(1, -1)) {
+      const { gap } = page.parts[String((element.props as { part: string }).part).split(':')[1]!]!
+      expect(element.style).toEqual(gap ? { base: { spacing: { margin: { bottom: `${gap}px` } } } } : {})
+    }
+    expect(new Set(elements.map((element) => element.id)).size).toBe(elements.length)
+    expect(opened.id).toBe(header.id)
+  })
+
+  it('selects the part that was asked for', () => {
+    const opened = openPage(inOne(), page, 'table')!
+    expect(appPartName(elementsOf(opened.content).find((element) => element.id === opened.id))).toBe('Customer list')
+  })
+
+  it('keeps the look the page had around its parts', () => {
+    const style = { base: { background: { color: '#fafafa' } } }
+    const [, row, ...others] = elementsOf(openPage(inOne({ style }), page)!.content) as unknown as { type: string; style: unknown; columns: { elements: Element[] }[] }[]
+    expect(row).toMatchObject({ type: 'inner_row', style })
+    expect(row!.columns[0]!.elements).toHaveLength(6)
+    expect(others).toHaveLength(1)
+  })
+
+  it('has nothing to take apart in parts already, nor on a page that has none', () => {
+    expect(openPage(whole(), page)).toBeNull()
+    const alone = appPage('sales.sale')!
+    const design = content(section([{ ...part('page'), props: newPartProps(alone, 'page') } as unknown as Element]))
+    expect(partTiles(design, alone).map((tile) => [tile.id, tile.needed])).toEqual([['page', true]])
+    expect(openPage(design, alone)).toBeNull()
+  })
+
+  it('is offered either as a whole or in parts', () => {
+    const tiles = partTiles(inOne(), page)
+    expect(tiles.filter((tile) => tile.inside).map((tile) => tile.id)).toEqual(['header', 'tabs', 'filters', 'table', 'pagination', 'groups'])
+    expect(tiles.find((tile) => tile.id === 'page')).toMatchObject({ placed: 'p_page', inside: false, needed: true })
+    expect(partTiles(whole(), page).some((tile) => tile.id === 'page' || tile.inside)).toBe(false)
+    // An empty design may start either way.
+    expect(partTiles(content(), page).map((tile) => tile.id)).toContain('page')
+  })
+
+  it('stands there once, by itself, and stays', () => {
+    const design = inOne()
+    const refusal = (after: BuilderContent) => partsRefusal(design, after, page)
+    const opened = openPage(design, page, 'table')!
+    expect(refusal(opened.content)).toBeNull()
+    // In parts, those the page needs have to be all there.
+    expect(refusal(deleteNode(opened.content, opened.id))).toBe('The page needs Customer list, so it cannot be deleted. It can be moved and styled.')
+    expect(refusal(deleteNode(design, 'h_top'))).toBeNull()
+    expect(refusal(deleteNode(design, 'p_page'))).toBe('The page needs The page itself, so it cannot be deleted. It can be moved and styled.')
+    expect(refusal(setHidden(design, 'p_page', true))).toContain('cannot be hidden')
+    expect(refusal(content(...design.sections as Section[], section([part('tabs')], {}, 's_two')))).toContain('Tabs is on the page already')
+    // And back again (Undo).
+    expect(partsRefusal(opened.content, design, page)).toBeNull()
+  })
+})
+
 describe('the page check of an admin page (U1)', () => {
   const check = (design: BuilderContent, bangla: 'extra' | 'main' | null = null) => runPageCheck({ content: design, document: { kind: 'app', key: `app:${page.id}` }, theme: null, media: {}, bangla } as Parameters<typeof runPageCheck>[0])
   const codes = (design: BuilderContent) => check(design).map((issue) => `${issue.code}:${issue.node_id ?? issue.field ?? ''}`)
@@ -117,6 +188,13 @@ describe('the page check of an admin page (U1)', () => {
     expect(codes(setHidden(whole(), 'p_table', true))).toEqual(['APP_PART_HIDDEN:p_table'])
     expect(codes(content(section([part('header'), part('table', { visibility: { ...everyone, mobile: false } }), part('pagination')])))).toContain('APP_PART_CONDITIONAL:p_table')
     expect(codes(content(...whole().sections as Section[], section([part('tabs', {}, 'p_again')], {}, 's_two')))).toEqual(['APP_PART_DUPLICATE:p_again'])
+  })
+
+  it('takes the page as a whole for all of its parts (U2)', () => {
+    const single = content(section([part('page')]))
+    expect(codes(single)).toEqual([])
+    expect(codes(setHidden(single, 'p_page', true))).toEqual(['APP_PART_HIDDEN:p_page'])
+    expect(codes(content(section([part('page'), part('tabs')])))).toEqual(['APP_PART_DUPLICATE:p_tabs'])
   })
 
   it('names what the page does not have any more', () => {

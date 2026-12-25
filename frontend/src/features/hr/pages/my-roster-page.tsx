@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,39 +41,43 @@ export function MyRosterPage() {
 
   return (
     <HrPage title={t('hr.myRoster.title')} description={t('hr.myRoster.description')}>
-      <div className="flex items-center gap-1" role="group" aria-label={t('hr.roster.week')}>
-        <Button variant="outline" size="icon" aria-label={t('hr.myRoster.previous')} onClick={() => setFrom(addDaysIso(from, -14))}><ChevronLeftIcon /></Button>
-        <Button variant="outline" size="icon" aria-label={t('hr.myRoster.next')} onClick={() => setFrom(addDaysIso(from, 14))}><ChevronRightIcon /></Button>
-        {from !== today && <Button variant="ghost" size="sm" onClick={() => setFrom(today)}>{t('hr.myRoster.today')}</Button>}
-      </div>
-      {roster.isPending ? (
-        <LoadingState rows={6} />
-      ) : notLinked ? (
-        <EmptyState title={t('hr.myRoster.notLinked')} />
-      ) : roster.error ? (
-        <ErrorState error={roster.error} onRetry={() => roster.refetch()} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('hr.myRoster.day')}</TableHead>
-                <TableHead>{t('hr.myRoster.duty')}</TableHead>
-                <TableHead>{t('hr.myRoster.note')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roster.data.days.map((d) => (
-                <TableRow key={d.date} className={cn(d.date === today && 'bg-primary/5')} aria-current={d.date === today ? 'date' : undefined}>
-                  <TableCell className="whitespace-nowrap">{date(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
-                  <TableCell><Duty day={d} defaults={roster.data.defaults} /></TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{d.note}</TableCell>
+      <PagePart id="week">
+        <PageItems className="flex items-center gap-1" role="group" aria-label={t('hr.roster.week')}>
+          <PageItem id="previous"><Button variant="outline" size="icon" aria-label={t('hr.myRoster.previous')} onClick={() => setFrom(addDaysIso(from, -14))}><ChevronLeftIcon /></Button></PageItem>
+          <PageItem id="next"><Button variant="outline" size="icon" aria-label={t('hr.myRoster.next')} onClick={() => setFrom(addDaysIso(from, 14))}><ChevronRightIcon /></Button></PageItem>
+          {from !== today && <PageItem id="today">{(words) => <Button variant="ghost" size="sm" onClick={() => setFrom(today)}>{words(t('hr.myRoster.today'))}</Button>}</PageItem>}
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {roster.isPending ? (
+          <LoadingState rows={6} />
+        ) : notLinked ? (
+          <EmptyState title={t('hr.myRoster.notLinked')} />
+        ) : roster.error ? (
+          <ErrorState error={roster.error} onRetry={() => roster.refetch()} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="day">{t('hr.myRoster.day')}</TableHead>
+                  <TableHead column="duty">{t('hr.myRoster.duty')}</TableHead>
+                  <TableHead column="note">{t('hr.myRoster.note')}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {roster.data.days.map((d) => (
+                  <TableRow key={d.date} className={cn(d.date === today && 'bg-primary/5')} aria-current={d.date === today ? 'date' : undefined}>
+                    <TableCell column="day" className="whitespace-nowrap">{date(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
+                    <TableCell column="duty"><Duty day={d} defaults={roster.data.defaults} /></TableCell>
+                    <TableCell column="note" className="text-sm text-muted-foreground">{d.note}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
     </HrPage>
   )
 }

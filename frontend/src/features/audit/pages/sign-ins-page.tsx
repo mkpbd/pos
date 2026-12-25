@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SearchIcon } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -42,65 +43,77 @@ export function SignInsPage() {
       <PageHeader title={t('audit.title')} description={t('audit.signIns.description')} />
       <SectionTabs tabs={AUDIT_TABS} label={t('audit.sections')} />
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sign-ins-result">{t('audit.signIns.result')}</Label>
-          <Select value={result} onValueChange={(v) => { setResult(v as Result); setPage(1) }}>
-            <SelectTrigger id="sign-ins-result" className="w-44"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{t(r.label)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sign-ins-search">{t('audit.signIns.search')}</Label>
-          <div className="relative">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input id="sign-ins-search" type="search" className="w-64 pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-          </div>
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="result">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="sign-ins-result">{words(t('audit.signIns.result'))}</Label>
+                <Select value={result} onValueChange={(v) => { setResult(v as Result); setPage(1) }}>
+                  <SelectTrigger id="sign-ins-result" className="w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {RESULTS.map((r) => <SelectItem key={r.value} value={r.value}>{t(r.label)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="search">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="sign-ins-search">{words(t('audit.signIns.search'))}</Label>
+                <div className="relative">
+                  <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Input id="sign-ins-search" type="search" className="w-64 pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+                </div>
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={6} label={t('audit.signIns.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('audit.signIns.empty')} description={t('audit.emptyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('audit.signIns.table')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('audit.col.when')}</TableHead>
-                  <TableHead>{t('audit.signIns.who')}</TableHead>
-                  <TableHead>{t('audit.signIns.result')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('audit.signIns.device')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('audit.signIns.ip')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="whitespace-nowrap text-sm">{dateTime(a.created_at)}</TableCell>
-                    <TableCell className="text-sm break-all">{a.email ?? '—'}</TableCell>
-                    <TableCell>
-                      {a.succeeded ? <Badge variant="success">{t('audit.signIns.signedIn')}</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
-                    </TableCell>
-                    <TableCell className="hidden text-sm md:table-cell" title={a.user_agent ?? undefined}>
-                      {deviceSummary(a.user_agent)}
-                      <span className="text-muted-foreground"> · {a.channel === 'session' ? t('audit.signIns.web') : t('audit.signIns.deviceToken')}</span>
-                    </TableCell>
-                    <TableCell className="hidden font-mono text-xs sm:table-cell">{a.ip_address ?? '—'}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={6} label={t('audit.signIns.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('audit.signIns.empty')} description={t('audit.emptyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('audit.signIns.table')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="when">{t('audit.col.when')}</TableHead>
+                    <TableHead column="who">{t('audit.signIns.who')}</TableHead>
+                    <TableHead column="result">{t('audit.signIns.result')}</TableHead>
+                    <TableHead column="device" className="hidden md:table-cell">{t('audit.signIns.device')}</TableHead>
+                    <TableHead column="ip" className="hidden sm:table-cell">{t('audit.signIns.ip')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell column="when" className="whitespace-nowrap text-sm">{dateTime(a.created_at)}</TableCell>
+                      <TableCell column="who" className="text-sm break-all">{a.email ?? '—'}</TableCell>
+                      <TableCell column="result">
+                        {a.succeeded ? <Badge variant="success">{t('audit.signIns.signedIn')}</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
+                      </TableCell>
+                      <TableCell column="device" className="hidden text-sm md:table-cell" title={a.user_agent ?? undefined}>
+                        {deviceSummary(a.user_agent)}
+                        <span className="text-muted-foreground"> · {a.channel === 'session' ? t('audit.signIns.web') : t('audit.signIns.deviceToken')}</span>
+                      </TableCell>
+                      <TableCell column="ip" className="hidden font-mono text-xs sm:table-cell">{a.ip_address ?? '—'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

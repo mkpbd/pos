@@ -6,6 +6,7 @@ import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,7 +38,7 @@ const SORTS: ProductSort[] = ['-name', '-created_at', '-updated_at']
 const oneOf = <T extends string>(value: string | null, choices: readonly T[]): T | undefined => choices.find((c) => c === value)
 
 /** "Import" with the two product imports; only for users who may run them. */
-function ImportMenu() {
+function ImportMenu({ label }: { label: string }) {
   const can = useCan()
   const { t } = useI18n()
   const items = ([['products', t('products.importProducts')], ['price_update', t('products.updatePrices')]] as const).filter(([type]) => can(IMPORT_TYPES[type].permission))
@@ -45,7 +46,7 @@ function ImportMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline"><UploadIcon data-icon="inline-start" /> {t('products.import')}</Button>
+        <Button variant="outline"><UploadIcon data-icon="inline-start" /> {label}</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {items.map(([type, label]) => (
@@ -186,280 +187,305 @@ export function ProductsPage() {
         description={t('products.description')}
         actions={
           <>
-            <ExportMenu list="products" title={t('products.export')} query={productListQuery(filters)} disabled={!data?.items.length} />
-            <Button asChild variant="outline"><Link to="/products/labels"><TagIcon data-icon="inline-start" /> {t('products.printLabels')}</Link></Button>
-            <ImportMenu />
+            <PageItem id="export"><ExportMenu list="products" title={t('products.export')} query={productListQuery(filters)} disabled={!data?.items.length} /></PageItem>
+            <PageItem id="print_labels">
+              {(words) => <Button asChild variant="outline"><Link to="/products/labels"><TagIcon data-icon="inline-start" /> {words(t('products.printLabels'))}</Link></Button>}
+            </PageItem>
+            <PageItem id="import">{(words) => <ImportMenu label={words(t('products.import'))} />}</PageItem>
             {canEdit && (
-              <Button asChild className="order-first w-full sm:order-none sm:w-auto">
-                <Link to="/products/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('products.new')}</Link>
-              </Button>
+              <PageItem id="create">
+                {(words) => (
+                  <Button asChild className="order-first w-full sm:order-none sm:w-auto">
+                    <Link to="/products/new" state={listState}><PlusIcon data-icon="inline-start" /> {words(t('products.new'))}</Link>
+                  </Button>
+                )}
+              </PageItem>
             )}
           </>
         }
       />
 
-      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
-        <div className="relative col-span-2 sm:max-w-sm sm:min-w-56 sm:flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('products.search')} placeholder={t('products.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <CategoryFilter value={categoryId} all={ALL} options={tree} onChange={(v) => change({ category: v })} className="w-full sm:w-36" />
-        {(!!brands.data?.length || brandId !== ALL) && (
-          <Select value={brandId} onValueChange={(v) => change({ brand: v })}>
-            <SelectTrigger aria-label={t('products.filter.brand')} className="w-full sm:w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('products.filter.allBrands')}</SelectItem>
-              {(brands.data ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
-        <Select value={status} onValueChange={(v) => change({ status: v })}>
-          <SelectTrigger aria-label={t('products.filter.status')} className="w-full sm:w-28"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('products.filter.anyStatus')}</SelectItem>
-            {STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`products.status.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {canSeeStock && (
-          <Select value={stock ?? ALL} onValueChange={(v) => change({ stock: v })}>
-            <SelectTrigger aria-label={t('products.filter.stock')} className="w-full sm:w-28"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('products.filter.anyStock')}</SelectItem>
-              <SelectItem value="low">{t('products.stock.low')}</SelectItem>
-              <SelectItem value="out">{t('products.stock.out')}</SelectItem>
-            </SelectContent>
-          </Select>
-        )}
-        <Select value={sort ?? 'name'} onValueChange={(v) => change({ sort: v === 'name' ? undefined : v })}>
-          <SelectTrigger aria-label={t('products.sort')} className="w-full sm:w-36"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="name">{t('products.sort.name')}</SelectItem>
-            {SORTS.map((s) => <SelectItem key={s} value={s}>{t(`products.sort.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {filtered && <Button variant="ghost" onClick={clearFilters}><XIcon data-icon="inline-start" /> {t('products.filter.clear')}</Button>}
-      </div>
+      <PagePart id="filters">
+        <PageItems className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative col-span-2 sm:max-w-sm sm:min-w-56 sm:flex-1">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input aria-label={words(t('products.search'))} placeholder={words(t('products.searchPlaceholder'))} className="pl-8" value={search} onChange={(e) => setSearch(e.target.value)} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="category"><CategoryFilter value={categoryId} all={ALL} options={tree} onChange={(v) => change({ category: v })} className="w-full sm:w-36" /></PageItem>
+          {(!!brands.data?.length || brandId !== ALL) && (
+            <PageItem id="brand">
+              <Select value={brandId} onValueChange={(v) => change({ brand: v })}>
+                <SelectTrigger aria-label={t('products.filter.brand')} className="w-full sm:w-32"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t('products.filter.allBrands')}</SelectItem>
+                  {(brands.data ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </PageItem>
+          )}
+          <PageItem id="status">
+            <Select value={status} onValueChange={(v) => change({ status: v })}>
+              <SelectTrigger aria-label={t('products.filter.status')} className="w-full sm:w-28"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('products.filter.anyStatus')}</SelectItem>
+                {STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`products.status.${s}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          {canSeeStock && (
+            <PageItem id="stock">
+              <Select value={stock ?? ALL} onValueChange={(v) => change({ stock: v })}>
+                <SelectTrigger aria-label={t('products.filter.stock')} className="w-full sm:w-28"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t('products.filter.anyStock')}</SelectItem>
+                  <SelectItem value="low">{t('products.stock.low')}</SelectItem>
+                  <SelectItem value="out">{t('products.stock.out')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </PageItem>
+          )}
+          <PageItem id="sort">
+            <Select value={sort ?? 'name'} onValueChange={(v) => change({ sort: v === 'name' ? undefined : v })}>
+              <SelectTrigger aria-label={t('products.sort')} className="w-full sm:w-36"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">{t('products.sort.name')}</SelectItem>
+                {SORTS.map((s) => <SelectItem key={s} value={s}>{t(`products.sort.${s}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          {filtered && <PageItem id="clear">{(words) => <Button variant="ghost" onClick={clearFilters}><XIcon data-icon="inline-start" /> {words(t('products.filter.clear'))}</Button>}</PageItem>}
+        </PageItems>
+      </PagePart>
 
-      {canSeeStock && !archived && (!!alerts.low || !!alerts.out || !!stock) && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('products.alerts.label')}>
-          {(['low', 'out'] as const).map((kind) =>
-            alerts[kind] || stock === kind ? (
-              <Button
-                key={kind}
-                size="sm"
-                variant={stock === kind ? 'default' : 'outline'}
-                aria-pressed={stock === kind}
-                className={cn(stock !== kind && (kind === 'out' ? 'text-destructive' : 'text-warning-soft-foreground'))}
-                onClick={() => change({ stock: stock === kind ? undefined : kind })}
-              >
-                {kind === 'low' ? <TriangleAlertIcon data-icon="inline-start" /> : <PackageXIcon data-icon="inline-start" />}
-                {t(`products.alerts.${kind}`, { count: alerts[kind] ?? 0 })}
+      <PagePart id="alerts">
+        {canSeeStock && !archived && (!!alerts.low || !!alerts.out || !!stock) && (
+          <PageItems className="flex flex-wrap items-center gap-2" role="group" aria-label={t('products.alerts.label')}>
+            {(['low', 'out'] as const).map((kind) =>
+              alerts[kind] || stock === kind ? (
+                <PageItem key={kind} id={kind}>
+                  <Button
+                    size="sm"
+                    variant={stock === kind ? 'default' : 'outline'}
+                    aria-pressed={stock === kind}
+                    className={cn(stock !== kind && (kind === 'out' ? 'text-destructive' : 'text-warning-soft-foreground'))}
+                    onClick={() => change({ stock: stock === kind ? undefined : kind })}
+                  >
+                    {kind === 'low' ? <TriangleAlertIcon data-icon="inline-start" /> : <PackageXIcon data-icon="inline-start" />}
+                    {t(`products.alerts.${kind}`, { count: alerts[kind] ?? 0 })}
+                  </Button>
+                </PageItem>
+              ) : null,
+            )}
+          </PageItems>
+        )}
+      </PagePart>
+
+      <PagePart id="table">
+        {(canWriteDrafts || canEdit || canPrint) && chosen.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label={t('products.bulk.label')}>
+            <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= selectionCap ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
+            {canEdit && (
+              <Button size="sm" onClick={() => setBulkEditing(true)}>
+                <PencilIcon data-icon="inline-start" /> {t('products.bulk.edit')}
               </Button>
-            ) : null,
-          )}
-        </div>
-      )}
-
-      {(canWriteDrafts || canEdit || canPrint) && chosen.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2" role="region" aria-label={t('products.bulk.label')}>
-          <span className="px-1 text-sm font-medium" aria-live="polite">{t(chosen.length >= selectionCap ? 'products.bulk.selectedMax' : 'products.bulk.selected', { count: chosen.length })}</span>
-          {canEdit && (
-            <Button size="sm" onClick={() => setBulkEditing(true)}>
-              <PencilIcon data-icon="inline-start" /> {t('products.bulk.edit')}
-            </Button>
-          )}
-          {canEdit && (
-            <Button size="sm" variant="outline" onClick={() => setArchivingChosen(true)}>
-              <ArchiveIcon data-icon="inline-start" /> {t('products.bulk.archive')}
-            </Button>
-          )}
-          {canWriteDrafts && (
-            <Button size="sm" variant={canEdit ? 'outline' : 'default'} disabled={chosen.length > MAX_BATCH_SUBJECTS} onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen.map(({ id, name }) => ({ id, name })) } })}>
-              <SparklesIcon data-icon="inline-start" /> {t('products.bulk.aiDrafts')}
-            </Button>
-          )}
-          {canPrint && (
-            // The ids travel in the page state, not the address: hundreds of them would not fit.
-            <Button size="sm" variant={canEdit || canWriteDrafts ? 'outline' : 'default'} onClick={() => navigate('/products/labels', { state: { labelVariantIds: chosen.flatMap((c) => c.variantIds) } satisfies LabelsLocationState })}>
-              <TagIcon data-icon="inline-start" /> {t('products.bulk.printLabels')}
-            </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={() => setChosen([])}>{t('products.bulk.clear')}</Button>
-          {canEdit && <BulkEditDialog open={bulkEditing} onOpenChange={setBulkEditing} products={chosen} onDone={() => setChosen([])} />}
-          {canEdit && (
-            <ConfirmDialog
-              open={archivingChosen}
-              onOpenChange={(open) => !open && !archiveChosen.isPending && setArchivingChosen(false)}
-              title={t('products.bulk.archiveTitle', { count: chosen.length })}
-              description={t('products.bulk.archiveDescription')}
-              confirmLabel={t('products.bulk.archiveConfirm')}
-              pending={archiveChosen.isPending}
-              onConfirm={() =>
-                archiveChosen.mutate(chosen.map((c) => c.id), {
-                  onSuccess: ({ archived: count }) => {
-                    toast.success(t('products.bulk.archived', { count }))
-                    setChosen([])
-                  },
-                  onError: (e) => toast.error(errorMessage(e)),
-                  onSettled: () => setArchivingChosen(false),
-                })
-              }
-            />
-          )}
-        </div>
-      )}
-
-      {isPending ? (
-        <LoadingState rows={6} label={t('products.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState
-          title={archived ? t('products.empty.archived') : t('products.empty.none')}
-          description={urlSearch ? t('products.empty.search') : filtered ? t('products.empty.filtered') : undefined}
-          action={filtered ? <Button variant="outline" onClick={clearFilters}>{t('products.filter.clear')}</Button> : canEdit ? <Button asChild variant="outline"><Link to="/products/new">{t('products.empty.first')}</Link></Button> : undefined}
-        />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border bg-card">
-            {/* Below md a row is two lines: picture, name and Edit, then price, stock and status. */}
-            <Table className="max-md:block">
-              <TableHeader className="max-md:block">
-                <TableRow className="max-md:flex max-md:items-center">
-                  {showSelect && (
-                    <TableHead className="w-10 max-md:flex max-md:items-center">
-                      <Checkbox aria-label={t('products.selectPage')} checked={pageAllChosen ? true : pageSomeChosen ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
-                    </TableHead>
-                  )}
-                  <TableHead className="w-14 max-md:hidden"><span className="sr-only">{t('products.col.image')}</span></TableHead>
-                  <TableHead className="max-md:flex max-md:items-center">{t('products.col.product')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('products.col.category')}</TableHead>
-                  <TableHead className="text-right max-md:hidden">{t('products.col.price')}</TableHead>
-                  {canSeeStock && <TableHead className="text-right max-md:hidden">{t('products.col.stock')}</TableHead>}
-                  <TableHead className="hidden text-right xl:table-cell">{t('products.col.variants')}</TableHead>
-                  <TableHead className="max-md:hidden">{t('products.col.status')}</TableHead>
-                  {canEdit && !archived && <TableHead className="text-right max-md:hidden"><span className="sr-only">{t('products.col.actions')}</span></TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody className="max-md:block">
-                {data.items.map((product) => {
-                  const inStock = stockOf(product.variants)
-                  const first = product.variants[0]
-                  const thumb = product.images[0]?.url
-                  return (
-                    <TableRow key={product.id} className={ROW} data-state={chosen.some((c) => c.id === product.id) ? 'selected' : undefined}>
-                      {showSelect && (
-                        <TableCell className="max-md:p-0">
-                          <Checkbox
-                            aria-label={t('products.select', { name: product.name })}
-                            checked={chosen.some((c) => c.id === product.id)}
-                            disabled={chosen.length >= selectionCap && !chosen.some((c) => c.id === product.id)}
-                            onCheckedChange={(v) => toggle(product, v === true)}
-                          />
-                        </TableCell>
-                      )}
-                      <TableCell className="max-md:p-0">
-                        {thumb ? (
-                          <img src={thumb} alt="" className="size-10 rounded object-cover" loading="lazy" />
-                        ) : (
-                          <div className="flex size-10 items-center justify-center rounded bg-muted"><ImageIcon className="size-4 text-muted-foreground" aria-hidden /></div>
-                        )}
-                      </TableCell>
-                      <TableCell className="min-w-48 whitespace-normal max-md:min-w-0 max-md:flex-1 max-md:p-0">
-                        {canEdit && !product.archived_at ? (
-                          <Link to={`/products/${product.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{product.name}</Link>
-                        ) : canListOnline && !product.archived_at ? (
-                          <Link to={`/products/${product.id}/online-store`} className="font-medium underline-offset-4 hover:underline">{product.name}</Link>
-                        ) : (
-                          <span className="font-medium">{product.name}</span>
-                        )}
-                        <div className="font-mono text-xs break-all text-muted-foreground">
-                          {first?.sku}{product.variants.length > 1 && ` +${product.variants.length - 1}`}
-                          {product.type === 'service' && <Badge variant="outline" className="ml-2">{t('products.service')}</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden text-sm whitespace-normal text-muted-foreground lg:table-cell">
-                        {product.category?.name ?? '—'}
-                        {!!product.extra_categories?.length && <span title={product.extra_categories.map((c) => c.name).join(', ')}> +{product.extra_categories.length}</span>}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-sm whitespace-nowrap max-md:order-2 max-md:p-0">{priceRange(product.variants.map((v) => v.selling_price), money, currency)}</TableCell>
-                      {canSeeStock && (
-                        <TableCell className={cn('text-right max-md:order-2 max-md:p-0', !inStock && 'max-md:hidden')}>
-                          {inStock ? (
-                            <span className="inline-flex items-center justify-end gap-2">
-                              {inStock.state && <Badge variant={inStock.state === 'out' ? 'destructive' : 'warning'}>{t(`products.stock.${inStock.state}`)}</Badge>}
-                              {inStock.state !== 'out' && (
-                                <span className="font-mono text-sm">
-                                  {inStock.total} <span className="font-sans text-xs text-muted-foreground">{product.unit?.code}</span>
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      )}
-                      <TableCell className="hidden text-right xl:table-cell">{product.variants.length}</TableCell>
-                      <TableCell className="max-md:order-2 max-md:ml-auto max-md:p-0">
-                        {product.archived_at ? (
-                          canEdit ? (
-                            <span className="inline-flex flex-wrap gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={restoring.includes(product.id)}
-                                onClick={() => restoreProduct(product.id)}
-                              >
-                                {t('products.restore')}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                aria-label={`${t('products.purge.button')}: ${product.name}`}
-                                onClick={() => setPurging(product)}
-                              >
-                                <Trash2Icon data-icon="inline-start" /> {t('products.purge.button')}
-                              </Button>
-                            </span>
-                          ) : (
-                            <Badge variant="outline">{t('products.status.archived')}</Badge>
-                          )
-                        ) : (
-                          canEdit ? (
-                            <button
-                              type="button"
-                              className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                              aria-label={t('products.toggle.change', { name: product.name, status: product.is_active ? t('products.status.active') : t('products.status.inactive') })}
-                              onClick={() => setToggling(product)}
-                            >
-                              <Badge variant={product.is_active ? 'success' : 'outline'} className="cursor-pointer hover:opacity-80">{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
-                            </button>
-                          ) : (
-                            <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
-                          )
-                        )}
-                      </TableCell>
-                      {canEdit && !archived && (
-                        <TableCell className="text-right max-md:p-0">
-                          {!product.archived_at && (
-                            <Button asChild variant="outline" size="sm">
-                              <Link to={`/products/${product.id}`} state={listState} aria-label={t('products.editNamed', { name: product.name })}>
-                                <PencilIcon data-icon="inline-start" /> {t('products.edit')}
-                              </Link>
-                            </Button>
-                          )}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            )}
+            {canEdit && (
+              <Button size="sm" variant="outline" onClick={() => setArchivingChosen(true)}>
+                <ArchiveIcon data-icon="inline-start" /> {t('products.bulk.archive')}
+              </Button>
+            )}
+            {canWriteDrafts && (
+              <Button size="sm" variant={canEdit ? 'outline' : 'default'} disabled={chosen.length > MAX_BATCH_SUBJECTS} onClick={() => navigate(`${AI_HELP_PATH}?tab=drafts`, { state: { aiDraftProducts: chosen.map(({ id, name }) => ({ id, name })) } })}>
+                <SparklesIcon data-icon="inline-start" /> {t('products.bulk.aiDrafts')}
+              </Button>
+            )}
+            {canPrint && (
+              // The ids travel in the page state, not the address: hundreds of them would not fit.
+              <Button size="sm" variant={canEdit || canWriteDrafts ? 'outline' : 'default'} onClick={() => navigate('/products/labels', { state: { labelVariantIds: chosen.flatMap((c) => c.variantIds) } satisfies LabelsLocationState })}>
+                <TagIcon data-icon="inline-start" /> {t('products.bulk.printLabels')}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => setChosen([])}>{t('products.bulk.clear')}</Button>
+            {canEdit && <BulkEditDialog open={bulkEditing} onOpenChange={setBulkEditing} products={chosen} onDone={() => setChosen([])} />}
+            {canEdit && (
+              <ConfirmDialog
+                open={archivingChosen}
+                onOpenChange={(open) => !open && !archiveChosen.isPending && setArchivingChosen(false)}
+                title={t('products.bulk.archiveTitle', { count: chosen.length })}
+                description={t('products.bulk.archiveDescription')}
+                confirmLabel={t('products.bulk.archiveConfirm')}
+                pending={archiveChosen.isPending}
+                onConfirm={() =>
+                  archiveChosen.mutate(chosen.map((c) => c.id), {
+                    onSuccess: ({ archived: count }) => {
+                      toast.success(t('products.bulk.archived', { count }))
+                      setChosen([])
+                    },
+                    onError: (e) => toast.error(errorMessage(e)),
+                    onSettled: () => setArchivingChosen(false),
+                  })
+                }
+              />
+            )}
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(next) => change({ page: next > 1 ? String(next) : undefined })} />
-        </>
-      )}
+        )}
+
+        {isPending ? (
+          <LoadingState rows={6} label={t('products.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState
+            title={archived ? t('products.empty.archived') : t('products.empty.none')}
+            description={urlSearch ? t('products.empty.search') : filtered ? t('products.empty.filtered') : undefined}
+            action={filtered ? <Button variant="outline" onClick={clearFilters}>{t('products.filter.clear')}</Button> : canEdit ? <Button asChild variant="outline"><Link to="/products/new">{t('products.empty.first')}</Link></Button> : undefined}
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border bg-card">
+              {/* Below md a row is two lines: picture, name and Edit, then price, stock and status. */}
+              <Table className="max-md:block">
+                <TableHeader className="max-md:block">
+                  <TableRow className="max-md:flex max-md:items-center">
+                    {showSelect && (
+                      <TableHead column="select" className="w-10 max-md:flex max-md:items-center">
+                        <Checkbox aria-label={t('products.selectPage')} checked={pageAllChosen ? true : pageSomeChosen ? 'indeterminate' : false} onCheckedChange={(v) => togglePage(v === true)} />
+                      </TableHead>
+                    )}
+                    <TableHead column="image" className="w-14 max-md:hidden"><span className="sr-only">{t('products.col.image')}</span></TableHead>
+                    <TableHead column="product" className="max-md:flex max-md:items-center">{t('products.col.product')}</TableHead>
+                    <TableHead column="category" className="hidden lg:table-cell">{t('products.col.category')}</TableHead>
+                    <TableHead column="price" className="text-right max-md:hidden">{t('products.col.price')}</TableHead>
+                    {canSeeStock && <TableHead column="stock" className="text-right max-md:hidden">{t('products.col.stock')}</TableHead>}
+                    <TableHead column="variants" className="hidden text-right xl:table-cell">{t('products.col.variants')}</TableHead>
+                    <TableHead column="status" className="max-md:hidden">{t('products.col.status')}</TableHead>
+                    {canEdit && !archived && <TableHead column="actions" className="text-right max-md:hidden"><span className="sr-only">{t('products.col.actions')}</span></TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="max-md:block">
+                  {data.items.map((product) => {
+                    const inStock = stockOf(product.variants)
+                    const first = product.variants[0]
+                    const thumb = product.images[0]?.url
+                    return (
+                      <TableRow key={product.id} className={ROW} data-state={chosen.some((c) => c.id === product.id) ? 'selected' : undefined}>
+                        {showSelect && (
+                          <TableCell column="select" className="max-md:p-0">
+                            <Checkbox
+                              aria-label={t('products.select', { name: product.name })}
+                              checked={chosen.some((c) => c.id === product.id)}
+                              disabled={chosen.length >= selectionCap && !chosen.some((c) => c.id === product.id)}
+                              onCheckedChange={(v) => toggle(product, v === true)}
+                            />
+                          </TableCell>
+                        )}
+                        <TableCell column="image" className="max-md:p-0">
+                          {thumb ? (
+                            <img src={thumb} alt="" className="size-10 rounded object-cover" loading="lazy" />
+                          ) : (
+                            <div className="flex size-10 items-center justify-center rounded bg-muted"><ImageIcon className="size-4 text-muted-foreground" aria-hidden /></div>
+                          )}
+                        </TableCell>
+                        <TableCell column="product" className="min-w-48 whitespace-normal max-md:min-w-0 max-md:flex-1 max-md:p-0">
+                          {canEdit && !product.archived_at ? (
+                            <Link to={`/products/${product.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{product.name}</Link>
+                          ) : canListOnline && !product.archived_at ? (
+                            <Link to={`/products/${product.id}/online-store`} className="font-medium underline-offset-4 hover:underline">{product.name}</Link>
+                          ) : (
+                            <span className="font-medium">{product.name}</span>
+                          )}
+                          <div className="font-mono text-xs break-all text-muted-foreground">
+                            {first?.sku}{product.variants.length > 1 && ` +${product.variants.length - 1}`}
+                            {product.type === 'service' && <Badge variant="outline" className="ml-2">{t('products.service')}</Badge>}
+                          </div>
+                        </TableCell>
+                        <TableCell column="category" className="hidden text-sm whitespace-normal text-muted-foreground lg:table-cell">
+                          {product.category?.name ?? '—'}
+                          {!!product.extra_categories?.length && <span title={product.extra_categories.map((c) => c.name).join(', ')}> +{product.extra_categories.length}</span>}
+                        </TableCell>
+                        <TableCell column="price" className="text-right font-mono text-sm whitespace-nowrap max-md:order-2 max-md:p-0">{priceRange(product.variants.map((v) => v.selling_price), money, currency)}</TableCell>
+                        {canSeeStock && (
+                          <TableCell column="stock" className={cn('text-right max-md:order-2 max-md:p-0', !inStock && 'max-md:hidden')}>
+                            {inStock ? (
+                              <span className="inline-flex items-center justify-end gap-2">
+                                {inStock.state && <Badge variant={inStock.state === 'out' ? 'destructive' : 'warning'}>{t(`products.stock.${inStock.state}`)}</Badge>}
+                                {inStock.state !== 'out' && (
+                                  <span className="font-mono text-sm">
+                                    {inStock.total} <span className="font-sans text-xs text-muted-foreground">{product.unit?.code}</span>
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+                        )}
+                        <TableCell column="variants" className="hidden text-right xl:table-cell">{product.variants.length}</TableCell>
+                        <TableCell column="status" className="max-md:order-2 max-md:ml-auto max-md:p-0">
+                          {product.archived_at ? (
+                            canEdit ? (
+                              <span className="inline-flex flex-wrap gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={restoring.includes(product.id)}
+                                  onClick={() => restoreProduct(product.id)}
+                                >
+                                  {t('products.restore')}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-destructive hover:text-destructive"
+                                  aria-label={`${t('products.purge.button')}: ${product.name}`}
+                                  onClick={() => setPurging(product)}
+                                >
+                                  <Trash2Icon data-icon="inline-start" /> {t('products.purge.button')}
+                                </Button>
+                              </span>
+                            ) : (
+                              <Badge variant="outline">{t('products.status.archived')}</Badge>
+                            )
+                          ) : (
+                            canEdit ? (
+                              <button
+                                type="button"
+                                className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                aria-label={t('products.toggle.change', { name: product.name, status: product.is_active ? t('products.status.active') : t('products.status.inactive') })}
+                                onClick={() => setToggling(product)}
+                              >
+                                <Badge variant={product.is_active ? 'success' : 'outline'} className="cursor-pointer hover:opacity-80">{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
+                              </button>
+                            ) : (
+                              <Badge variant={product.is_active ? 'success' : 'outline'}>{product.is_active ? t('products.status.active') : t('products.status.inactive')}</Badge>
+                            )
+                          )}
+                        </TableCell>
+                        {canEdit && !archived && (
+                          <TableCell column="actions" className="text-right max-md:p-0">
+                            {!product.archived_at && (
+                              <Button asChild variant="outline" size="sm">
+                                <Link to={`/products/${product.id}`} state={listState} aria-label={t('products.editNamed', { name: product.name })}>
+                                  <PencilIcon data-icon="inline-start" /> {t('products.edit')}
+                                </Link>
+                              </Button>
+                            )}
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={(next) => change({ page: next > 1 ? String(next) : undefined })} /></PagePart>
+          </>
+        )}
+      </PagePart>
       {canEdit && (
         <ConfirmDialog
           open={toggling !== null}

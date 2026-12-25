@@ -3,6 +3,7 @@ import { ListPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -140,50 +141,56 @@ export function HolidaysPage() {
       description={t('hr.holidays.description')}
       actions={canManage && (
         <>
-          <Button variant="outline" onClick={() => setBulk(true)}><ListPlusIcon data-icon="inline-start" /> {t('hr.holidays.bulk')}</Button>
-          <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('hr.holidays.add')}</Button>
+          <PageItem id="bulk">{(words) => <Button variant="outline" onClick={() => setBulk(true)}><ListPlusIcon data-icon="inline-start" /> {words(t('hr.holidays.bulk'))}</Button>}</PageItem>
+          <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('hr.holidays.add'))}</Button>}</PageItem>
         </>
       )}
     >
-      <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-        <SelectTrigger className="w-32" aria-label={t('hr.holidays.year')}><SelectValue /></SelectTrigger>
-        <SelectContent>{[thisYear - 1, thisYear, thisYear + 1].map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-      </Select>
-      {holidays.isPending ? (
-        <LoadingState rows={4} />
-      ) : holidays.error ? (
-        <ErrorState error={holidays.error} onRetry={() => holidays.refetch()} />
-      ) : holidays.data.length === 0 ? (
-        <EmptyState title={t('hr.holidays.empty', { year })} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('hr.holidays.date')}</TableHead>
-                <TableHead>{t('hr.holidays.name')}</TableHead>
-                <TableHead>{t('hr.holidays.appliesTo')}</TableHead>
-                {canManage && <TableHead><span className="sr-only">{t('hr.actions')}</span></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {holidays.data.map((h) => (
-                <TableRow key={h.id}>
-                  <TableCell className="whitespace-nowrap">{date(h.date, { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
-                  <TableCell className="font-medium">{h.name}</TableCell>
-                  <TableCell className="text-sm">{branchName(h.branch_id)}</TableCell>
-                  {canManage && (
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon-sm" aria-label={t('hr.holidays.rename', { name: h.name })} onClick={() => setEditing(h)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={t('hr.holidays.delete', { name: h.name })} onClick={() => setDeleting(h)}><Trash2Icon /></Button>
-                    </TableCell>
-                  )}
+      <PagePart id="filters">
+        <PageItem id="year">
+          <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+            <SelectTrigger className="w-32" aria-label={t('hr.holidays.year')}><SelectValue /></SelectTrigger>
+            <SelectContent>{[thisYear - 1, thisYear, thisYear + 1].map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+          </Select>
+        </PageItem>
+      </PagePart>
+      <PagePart id="table">
+        {holidays.isPending ? (
+          <LoadingState rows={4} />
+        ) : holidays.error ? (
+          <ErrorState error={holidays.error} onRetry={() => holidays.refetch()} />
+        ) : holidays.data.length === 0 ? (
+          <EmptyState title={t('hr.holidays.empty', { year })} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="date">{t('hr.holidays.date')}</TableHead>
+                  <TableHead column="name">{t('hr.holidays.name')}</TableHead>
+                  <TableHead column="applies_to">{t('hr.holidays.appliesTo')}</TableHead>
+                  {canManage && <TableHead column="actions"><span className="sr-only">{t('hr.actions')}</span></TableHead>}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {holidays.data.map((h) => (
+                  <TableRow key={h.id}>
+                    <TableCell column="date" className="whitespace-nowrap">{date(h.date, { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
+                    <TableCell column="name" className="font-medium">{h.name}</TableCell>
+                    <TableCell column="applies_to" className="text-sm">{branchName(h.branch_id)}</TableCell>
+                    {canManage && (
+                      <TableCell column="actions" className="text-right">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('hr.holidays.rename', { name: h.name })} onClick={() => setEditing(h)}><PencilIcon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('hr.holidays.delete', { name: h.name })} onClick={() => setDeleting(h)}><Trash2Icon /></Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
       {canManage && (
         <>
           <HolidayDialog open={editing !== undefined} holiday={editing ?? null} year={year} onClose={() => setEditing(undefined)} />

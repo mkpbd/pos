@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { CalendarXIcon, ExternalLinkIcon, ImageIcon, Loader2Icon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -130,27 +131,35 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
 
   return (
     <section aria-labelledby="social-posts-title" className="flex flex-col gap-4">
-      <h2 id="social-posts-title" className="font-heading text-lg font-semibold">{t('marketing.posts.title')}</h2>
+      <PageItem id="heading">{(words) => <h2 id="social-posts-title" className="font-heading text-lg font-semibold">{words(t('marketing.posts.title'))}</h2>}</PageItem>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="social-post-filter">{t('marketing.posts.show')}</Label>
-          <Select value={status ?? ALL} onValueChange={(v) => update({ status: v === ALL ? null : v, page: null })}>
-            <SelectTrigger id="social-post-filter" className="w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {POST_FILTERS.map((f) => <SelectItem key={f.value || ALL} value={f.value || ALL}>{t(f.label)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <Input
-          aria-label={t('marketing.posts.search')}
-          placeholder={t('marketing.posts.searchPlaceholder')}
-          className="w-full sm:max-w-xs"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            if (page !== 1) update({ page: null })
-          }}
-        />
+        <PageItem id="status">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="social-post-filter">{words(t('marketing.posts.show'))}</Label>
+              <Select value={status ?? ALL} onValueChange={(v) => update({ status: v === ALL ? null : v, page: null })}>
+                <SelectTrigger id="social-post-filter" className="w-48"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {POST_FILTERS.map((f) => <SelectItem key={f.value || ALL} value={f.value || ALL}>{t(f.label)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </PageItem>
+        <PageItem id="search">
+          {(words) => (
+            <Input
+              aria-label={words(t('marketing.posts.search'))}
+              placeholder={words(t('marketing.posts.searchPlaceholder'))}
+              className="w-full sm:max-w-xs"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                if (page !== 1) update({ page: null })
+              }}
+            />
+          )}
+        </PageItem>
       </div>
 
       {posts.isPending ? (
@@ -234,7 +243,7 @@ export function SocialPostsList({ canManage, timeZone, onEdit, onTrack }: Props)
               )
             })}
           </ul>
-          <PaginationBar pagination={posts.data.pagination} onPageChange={(p) => update({ page: p === 1 ? null : String(p) })} />
+          <PagePart id="pagination"><PaginationBar pagination={posts.data.pagination} onPageChange={(p) => update({ page: p === 1 ? null : String(p) })} /></PagePart>
         </>
       )}
 

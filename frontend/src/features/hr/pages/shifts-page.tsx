@@ -3,6 +3,7 @@ import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -110,53 +111,55 @@ export function ShiftsPage() {
     <HrPage
       title={t('hr.shifts.title')}
       description={t('hr.shifts.description')}
-      actions={canManage && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('hr.shifts.add')}</Button>}
+      actions={canManage && <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('hr.shifts.add'))}</Button>}</PageItem>}
     >
-      {shifts.isPending ? (
-        <LoadingState rows={4} />
-      ) : shifts.error ? (
-        <ErrorState error={shifts.error} onRetry={() => shifts.refetch()} />
-      ) : shifts.data.length === 0 ? (
-        <EmptyState title={t('hr.shifts.empty')} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('hr.shifts.code')}</TableHead>
-                <TableHead>{t('hr.shifts.name')}</TableHead>
-                <TableHead>{t('hr.shifts.time')}</TableHead>
-                <TableHead className="text-right">{t('hr.shifts.hours')}</TableHead>
-                <TableHead>{t('hr.shifts.branch')}</TableHead>
-                <TableHead>{t('hr.shifts.status')}</TableHead>
-                {canManage && <TableHead><span className="sr-only">{t('hr.actions')}</span></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shifts.data.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell>
-                    <span className="inline-flex items-center gap-2 font-semibold">
-                      {s.color && <span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: s.color }} />}{s.code}
-                    </span>
-                  </TableCell>
-                  <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell className="whitespace-nowrap">{s.starts_at}–{s.ends_at}{s.crosses_midnight && <span className="text-xs text-muted-foreground"> ({t('hr.shifts.nextDay')})</span>}</TableCell>
-                  <TableCell className="text-right">{t('hr.shifts.workTime', { hours: hours(s.work_minutes), break: s.break_minutes })}</TableCell>
-                  <TableCell className="text-sm">{branchName(s.branch_id)}</TableCell>
-                  <TableCell>{s.is_active ? <Badge variant="success">{t('hr.shifts.activeBadge')}</Badge> : <Badge variant="outline">{t('hr.shifts.inactive')}</Badge>}</TableCell>
-                  {canManage && (
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon-sm" aria-label={t('hr.shifts.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={t('hr.shifts.delete', { name: s.name })} onClick={() => setDeleting(s)}><Trash2Icon /></Button>
-                    </TableCell>
-                  )}
+      <PagePart id="table">
+        {shifts.isPending ? (
+          <LoadingState rows={4} />
+        ) : shifts.error ? (
+          <ErrorState error={shifts.error} onRetry={() => shifts.refetch()} />
+        ) : shifts.data.length === 0 ? (
+          <EmptyState title={t('hr.shifts.empty')} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="code">{t('hr.shifts.code')}</TableHead>
+                  <TableHead column="name">{t('hr.shifts.name')}</TableHead>
+                  <TableHead column="time">{t('hr.shifts.time')}</TableHead>
+                  <TableHead column="hours" className="text-right">{t('hr.shifts.hours')}</TableHead>
+                  <TableHead column="branch">{t('hr.shifts.branch')}</TableHead>
+                  <TableHead column="status">{t('hr.shifts.status')}</TableHead>
+                  {canManage && <TableHead column="actions"><span className="sr-only">{t('hr.actions')}</span></TableHead>}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {shifts.data.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell column="code">
+                      <span className="inline-flex items-center gap-2 font-semibold">
+                        {s.color && <span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: s.color }} />}{s.code}
+                      </span>
+                    </TableCell>
+                    <TableCell column="name" className="font-medium">{s.name}</TableCell>
+                    <TableCell column="time" className="whitespace-nowrap">{s.starts_at}–{s.ends_at}{s.crosses_midnight && <span className="text-xs text-muted-foreground"> ({t('hr.shifts.nextDay')})</span>}</TableCell>
+                    <TableCell column="hours" className="text-right">{t('hr.shifts.workTime', { hours: hours(s.work_minutes), break: s.break_minutes })}</TableCell>
+                    <TableCell column="branch" className="text-sm">{branchName(s.branch_id)}</TableCell>
+                    <TableCell column="status">{s.is_active ? <Badge variant="success">{t('hr.shifts.activeBadge')}</Badge> : <Badge variant="outline">{t('hr.shifts.inactive')}</Badge>}</TableCell>
+                    {canManage && (
+                      <TableCell column="actions" className="text-right">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('hr.shifts.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('hr.shifts.delete', { name: s.name })} onClick={() => setDeleting(s)}><Trash2Icon /></Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
       {canManage && (
         <>
           <ShiftDialog open={editing !== undefined} shift={editing ?? null} onClose={() => setEditing(undefined)} />

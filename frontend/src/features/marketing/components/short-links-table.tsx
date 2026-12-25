@@ -33,36 +33,36 @@ export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLi
         <Table aria-label={t('marketing.links.table')}>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('marketing.links.link')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('marketing.links.opens')}</TableHead>
-              {showCampaign && <TableHead className="hidden lg:table-cell">{t('marketing.campaign')}</TableHead>}
-              <TableHead className="hidden sm:table-cell">{t('marketing.links.sharedOn')}</TableHead>
-              <TableHead className="text-right">{t('marketing.links.clicks')}</TableHead>
-              <TableHead className="w-0"><span className="sr-only">{t('marketing.actions')}</span></TableHead>
+              <TableHead column="link">{t('marketing.links.link')}</TableHead>
+              <TableHead column="opens" className="hidden md:table-cell">{t('marketing.links.opens')}</TableHead>
+              {showCampaign && <TableHead column="campaign" className="hidden lg:table-cell">{t('marketing.campaign')}</TableHead>}
+              <TableHead column="shared_on" className="hidden sm:table-cell">{t('marketing.links.sharedOn')}</TableHead>
+              <TableHead column="clicks" className="text-right">{t('marketing.links.clicks')}</TableHead>
+              <TableHead column="actions" className="w-0"><span className="sr-only">{t('marketing.actions')}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {links.map((l) => (
               <TableRow key={l.id} data-testid={`short-link-${l.code}`}>
-                <TableCell>
+                <TableCell column="link">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-medium">/go/{l.code}</span>
                     {!l.active && <Badge variant="outline">{t('marketing.links.off')}</Badge>}
                   </div>
                   {l.url ? <div className="font-mono text-xs break-all text-muted-foreground">{l.url}</div> : <div className="text-xs text-muted-foreground">{t('marketing.links.noDomain')}</div>}
                 </TableCell>
-                <TableCell className="hidden font-mono text-xs break-all md:table-cell">{l.target_path}</TableCell>
+                <TableCell column="opens" className="hidden font-mono text-xs break-all md:table-cell">{l.target_path}</TableCell>
                 {showCampaign && (
-                  <TableCell className="hidden text-sm lg:table-cell">
+                  <TableCell column="campaign" className="hidden text-sm lg:table-cell">
                     {l.campaign ? <Link to={`/marketing/campaigns/${l.campaign.id}`} className="underline-offset-4 hover:underline">{l.campaign.name}</Link> : <span className="text-muted-foreground">—</span>}
                   </TableCell>
                 )}
-                <TableCell className="hidden text-sm sm:table-cell">{l.utm.source || l.utm.medium ? sourceLabel(l.utm.source, l.utm.medium) : <span className="text-muted-foreground">—</span>}</TableCell>
-                <TableCell className="text-right">
+                <TableCell column="shared_on" className="hidden text-sm sm:table-cell">{l.utm.source || l.utm.medium ? sourceLabel(l.utm.source, l.utm.medium) : <span className="text-muted-foreground">—</span>}</TableCell>
+                <TableCell column="clicks" className="text-right">
                   <span className="font-mono">{formatCount(l.clicks)}</span>
                   {l.last_clicked_at && <div className="text-xs whitespace-nowrap text-muted-foreground">{t('marketing.links.last', { date: formatDateTime(l.last_clicked_at, timeZone) })}</div>}
                 </TableCell>
-                <TableCell>
+                <TableCell column="actions">
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={t('marketing.links.copyOf', { code: l.code })} disabled={!l.url} onClick={() => l.url && void copyText(l.url)}><CopyIcon /></Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t('marketing.links.qrOf', { code: l.code })} disabled={!l.url} onClick={() => setQr(l)}><QrCodeIcon /></Button>

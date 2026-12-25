@@ -3,6 +3,7 @@ import { Loader2Icon, PencilIcon, PlusIcon, RulerIcon, Trash2Icon } from 'lucide
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -283,70 +284,76 @@ export function SizeGuidesPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <CardTitle>{t('storeAdmin.sizeGuides.title')}</CardTitle>
-            <CardDescription>{t('storeAdmin.sizeGuides.description')}</CardDescription>
-          </div>
-          {canManage && (
-            <Button onClick={() => setEditing({ kind: 'new' })}>
-              <PlusIcon data-icon="inline-start" /> {t('storeAdmin.sizeGuides.new')}
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
-          {guides.isPending ? (
-            <LoadingState rows={3} label={t('storeAdmin.sizeGuides.loading')} />
-          ) : guides.error ? (
-            <ErrorState error={guides.error} onRetry={() => guides.refetch()} />
-          ) : list.length === 0 ? (
-            <EmptyState
-              title={t('storeAdmin.sizeGuides.empty')}
-              description={t('storeAdmin.sizeGuides.emptyHint')}
-              action={canManage ? <Button onClick={() => setEditing({ kind: 'new' })}><RulerIcon data-icon="inline-start" /> {t('storeAdmin.sizeGuides.create')}</Button> : undefined}
-            />
-          ) : (
-            <div className="overflow-x-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('storeAdmin.sizeGuides.colName')}</TableHead>
-                    <TableHead className="hidden sm:table-cell">{t('storeAdmin.sizeGuides.colTitle')}</TableHead>
-                    <TableHead>{t('storeAdmin.sizeGuides.colCategories')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('storeAdmin.sizeGuides.window')}</TableHead>
-                    <TableHead className="hidden text-right md:table-cell">{t('storeAdmin.sizeGuides.colProducts')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('storeAdmin.sizeGuides.colUpdated')}</TableHead>
-                    <TableHead className="w-20"><span className="sr-only">{t('storeAdmin.sizeGuides.colActions')}</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {list.map((g) => (
-                    <TableRow key={g.id}>
-                      <TableCell className="font-medium">{g.name}</TableCell>
-                      <TableCell className="hidden sm:table-cell">{g.title}</TableCell>
-                      <TableCell>
-                        {g.category_ids.length === 0 ? (
-                          <span className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.none')}</span>
-                        ) : (
-                          <span className="flex flex-wrap gap-1">{g.category_ids.map((id) => <Badge key={id} variant="outline">{categoryName.get(id) ?? '…'}</Badge>)}</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">{t(`storeAdmin.sizeGuides.window.${g.window_size ?? 'theme'}`)}</TableCell>
-                      <TableCell className="hidden text-right tabular-nums md:table-cell">{g.products_count}</TableCell>
-                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{i18n.date(g.updated_at, { dateStyle: 'medium' })}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        <Button variant="ghost" size="icon-sm" aria-label={t(canManage ? 'storeAdmin.sizeGuides.editLabel' : 'storeAdmin.sizeGuides.viewLabel', { name: g.name })} onClick={() => setEditing({ kind: 'edit', id: g.id })}><PencilIcon /></Button>
-                        {canManage && <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.sizeGuides.deleteLabel', { name: g.name })} onClick={() => setDeleting(g)}><Trash2Icon /></Button>}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+      <PagePart id="table">
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1.5">
+              <PageItem id="heading">{(words) => <CardTitle>{words(t('storeAdmin.sizeGuides.title'))}</CardTitle>}</PageItem>
+              <PageItem id="note">{(words) => <CardDescription>{words(t('storeAdmin.sizeGuides.description'))}</CardDescription>}</PageItem>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            {canManage && (
+              <PageItem id="create">
+                {(words) => (
+                  <Button onClick={() => setEditing({ kind: 'new' })}>
+                    <PlusIcon data-icon="inline-start" /> {words(t('storeAdmin.sizeGuides.new'))}
+                  </Button>
+                )}
+              </PageItem>
+            )}
+          </CardHeader>
+          <CardContent>
+            {guides.isPending ? (
+              <LoadingState rows={3} label={t('storeAdmin.sizeGuides.loading')} />
+            ) : guides.error ? (
+              <ErrorState error={guides.error} onRetry={() => guides.refetch()} />
+            ) : list.length === 0 ? (
+              <EmptyState
+                title={t('storeAdmin.sizeGuides.empty')}
+                description={t('storeAdmin.sizeGuides.emptyHint')}
+                action={canManage ? <Button onClick={() => setEditing({ kind: 'new' })}><RulerIcon data-icon="inline-start" /> {t('storeAdmin.sizeGuides.create')}</Button> : undefined}
+              />
+            ) : (
+              <div className="overflow-x-auto rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead column="name">{t('storeAdmin.sizeGuides.colName')}</TableHead>
+                      <TableHead column="title" className="hidden sm:table-cell">{t('storeAdmin.sizeGuides.colTitle')}</TableHead>
+                      <TableHead column="categories">{t('storeAdmin.sizeGuides.colCategories')}</TableHead>
+                      <TableHead column="window" className="hidden md:table-cell">{t('storeAdmin.sizeGuides.window')}</TableHead>
+                      <TableHead column="products" className="hidden text-right md:table-cell">{t('storeAdmin.sizeGuides.colProducts')}</TableHead>
+                      <TableHead column="updated" className="hidden md:table-cell">{t('storeAdmin.sizeGuides.colUpdated')}</TableHead>
+                      <TableHead column="actions" className="w-20"><span className="sr-only">{t('storeAdmin.sizeGuides.colActions')}</span></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {list.map((g) => (
+                      <TableRow key={g.id}>
+                        <TableCell column="name" className="font-medium">{g.name}</TableCell>
+                        <TableCell column="title" className="hidden sm:table-cell">{g.title}</TableCell>
+                        <TableCell column="categories">
+                          {g.category_ids.length === 0 ? (
+                            <span className="text-sm text-muted-foreground">{t('storeAdmin.sizeGuides.none')}</span>
+                          ) : (
+                            <span className="flex flex-wrap gap-1">{g.category_ids.map((id) => <Badge key={id} variant="outline">{categoryName.get(id) ?? '…'}</Badge>)}</span>
+                          )}
+                        </TableCell>
+                        <TableCell column="window" className="hidden md:table-cell">{t(`storeAdmin.sizeGuides.window.${g.window_size ?? 'theme'}`)}</TableCell>
+                        <TableCell column="products" className="hidden text-right tabular-nums md:table-cell">{g.products_count}</TableCell>
+                        <TableCell column="updated" className="hidden text-sm text-muted-foreground md:table-cell">{i18n.date(g.updated_at, { dateStyle: 'medium' })}</TableCell>
+                        <TableCell column="actions" className="text-right whitespace-nowrap">
+                          <Button variant="ghost" size="icon-sm" aria-label={t(canManage ? 'storeAdmin.sizeGuides.editLabel' : 'storeAdmin.sizeGuides.viewLabel', { name: g.name })} onClick={() => setEditing({ kind: 'edit', id: g.id })}><PencilIcon /></Button>
+                          {canManage && <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.sizeGuides.deleteLabel', { name: g.name })} onClick={() => setDeleting(g)}><Trash2Icon /></Button>}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}

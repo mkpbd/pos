@@ -44,6 +44,8 @@ No table, column or index was added. A design is a row in `builder_documents` wi
 
 ## 4. Adding the next page
 
+**Since [U4](07-u4-list-pages.md) there is a shorter way:** the page marks its parts, columns and buttons where it draws them. Use that for new pages. What follows is how the pilot was done; Customers still works like this.
+
 1. Write `<page>.design.ts` beside the page: its parts, and the columns, inputs and buttons of each.
 2. Let the page hand over its parts to `AppPage` and ask `part.label`, `part.mark` and `part.columns` for words, buttons and columns. Tables use `ColumnTable`.
 3. Add the page to `registry.ts` and write the server's list: `UPDATE_APP_PAGES=1 npx vitest run src/features/app-designs/manifest.test.ts`. A test on each side fails when the two lists differ.

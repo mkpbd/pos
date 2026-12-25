@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/use-i18n'
 import type { BuilderContent, BuilderNode, Column, DocumentContext, Element, InnerRowElement, Section } from '@/storefront/builder/types'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
-import type { AppPageDefinition } from '@/features/app-designs/define-page'
+import { wholePart, type AppPageDefinition } from '@/features/app-designs/define-page'
 import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { elementName } from './builder-text'
 import { CHECKOUT_OPTIONAL_FIELDS, isCheckoutPartType, placePart, type CheckoutFieldKind, type CheckoutFieldPlace, type CheckoutFieldProps, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
@@ -12,7 +12,7 @@ import { boxOf, clickedBoxTarget, elementOfType, insertOwnField, layerBoxTarget,
 import { partFieldName, withFieldKind } from './inspector/checkout-model'
 import { pickedItem, revealItem } from './inspector/item-reveal'
 import { orderEntryName } from './inspector/order-model'
-import { appPartName, newPartProps, partEntry, partsRefusal, setPartFieldHidden, stepPartField } from './app-parts-edit'
+import { appPartName, newPartProps, openPage, partEntry, partsRefusal, setPartFieldHidden, stepPartField } from './app-parts-edit'
 import { openOrderSummary, orderEntry, removeOrderLine, setOrderEntryHidden, stepOrderEntry } from './order-parts-edit'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
@@ -235,20 +235,21 @@ export function useCommands() {
 
   /**
    * CB4, OP1: the one checkout form (or order summary) opened into its parts (one undo step), at
-   * the clicked field or part — a second click on it, or a part or field wanted from it.
+   * the clicked field or part — a second click on it, or a part or field wanted from it. U4: an
+   * application page designed as a whole, the same way.
    */
   const openParts = useCallback(
     (item: string | null): boolean => {
       const state = store.getState()
-      const form = openCheckoutForm(state.content, item)
-      const opened = form ?? openOrderSummary(state.content, item)
+      const form = appPage ? null : openCheckoutForm(state.content, item)
+      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? openOrderSummary(state.content, item))
       if (!opened || !state.apply(() => opened.content, { select: opened.id })) return false
       revealItem(opened.id, form?.field)
       reveal(opened.id)
-      toast.info(translate(form ? 'builderEditor.checkout.opened' : 'builderEditor.order.opened'))
+      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : 'builderEditor.order.opened'))
       return true
     },
-    [reveal, store],
+    [appPage, reveal, store],
   )
 
   /** `fieldKind`: what a new own checkout input asks for (CB4); `part`: which part of the application page (U1). */
@@ -269,6 +270,7 @@ export function useCommands() {
       const wholeForm = template === 'checkout' && isCheckoutPartType(type) && elementOfType(state.content, 'checkout_body') !== null
       if (wholeForm && type !== 'checkout_field') return openParts(type)
       if (template === 'order' && isOrderPartType(type) && elementOfType(state.content, 'order_summary')) return openParts(type)
+      if (appPage && part && part !== wholePart(appPage) && openPage(state.content, appPage)) return openParts(part)
       const existing = collectIds(state.content)
       // B24a: added while editing Bangla, it starts with Bangla texts.
       const node = await createElement(type, { registry, existingIds: existing, context, locale: state.editLocale })

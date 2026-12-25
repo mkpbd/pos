@@ -2,11 +2,11 @@ import type { AdminMessageKey } from '@/i18n/types'
 
 /*
  * U1: what the page builder knows of an application (admin) page: its blocks ("parts") and what
- * each of them shows ("fields": columns, inputs, buttons, tabs). One definition file sits beside
- * each page that hands over its parts; ./frames.ts has the others, whose title, description and
- * surroundings alone can be designed (U2). ./registry.ts lists them all, and the server checks
- * designs against the same list (backend app-pages.json, written from the registry — see
- * ./manifest.ts).
+ * each of them shows ("fields": columns, inputs, buttons, tabs). ./frames.ts lists the pages; one
+ * whose parts are marked (components/common/page-part.tsx) has a definition file beside it
+ * (`<page>.design.ts`, short forms in ./parts.ts), the others are designed as a whole (U2).
+ * ./registry.ts puts them together, and the server checks designs against the same list (backend
+ * app-pages.json, written from the registry — see ./manifest.ts).
  *
  * A design stores only ids and looks. Data, permissions, actions and rules stay in the page.
  */
@@ -30,8 +30,10 @@ export type AppPartDefinition = {
   label: AdminMessageKey
   /** `protected`: placed, named and styled only — never hidden or left out (payments, stock, ledger …). */
   class: 'functional' | 'protected'
-  /** A design cannot go live without it. */
+  /** A design cannot go live without it (one that holds the page as a whole can). */
   required?: true
+  /** The page as a whole (U2), in place of all other parts. */
+  whole?: true
   /** Pixels under the part on the standard page beyond the usual 16 (the starting design keeps them). */
   gap?: number
   was?: readonly string[]
@@ -53,10 +55,15 @@ export type AppPageDefinition = {
   parts: Readonly<Record<string, AppPartDefinition>>
 }
 
-export type PartId<P extends AppPageDefinition> = keyof P['parts'] & string
-export type FieldId<P extends AppPageDefinition, K extends PartId<P>> = P['parts'][K] extends { fields: infer F } ? keyof F & string : never
+/** The part that is the page as a whole. */
+export const wholePart = (page: AppPageDefinition): string | undefined => Object.keys(page.parts).find((id) => page.parts[id]!.whole)
 
-/** Keeps the literal ids, so a page's parts and fields are checked by TypeScript. */
-export function definePage<const P extends AppPageDefinition>(page: P): P {
-  return page
+/** Whether a design that has the part can never leave it out. */
+export const isNeeded = (part: AppPartDefinition): boolean => part.required === true || part.class === 'protected' || part.whole === true
+
+/** The parts a design has to hold: the page as a whole when it is placed (or has no other part), else each part the page cannot do without. */
+export function needsOf(page: AppPageDefinition, placed: (id: string) => boolean): string[] {
+  const whole = wholePart(page)
+  const single = Object.keys(page.parts).filter((id) => id !== whole && isNeeded(page.parts[id]!))
+  return whole !== undefined && (single.length === 0 || placed(whole)) ? [whole] : single
 }

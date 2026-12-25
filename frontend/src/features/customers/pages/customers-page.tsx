@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { ArchiveIcon, ArchiveRestoreIcon, FileTextIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ColumnTable, type TableColumn } from '@/components/common/column-table'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -14,9 +15,6 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AppPage, type AppPageParts } from '@/features/app-designs/app-page'
-import type { FieldId } from '@/features/app-designs/define-page'
-import type { PartView } from '@/features/app-designs/part-view'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { CatalogRecordDialog } from '@/features/catalog/components/catalog-record-dialog'
 import { ImportButton } from '@/features/imports/components/import-button'
@@ -32,7 +30,6 @@ import {
 } from '@/features/customers/api'
 import { CustomerAccountSheet } from '@/features/customers/components/customer-account-sheet'
 import { CustomerDialog } from '@/features/customers/components/customer-dialog'
-import { customersListPage } from '@/features/customers/pages/customers-page.design'
 import { useLoyaltyBalancesQuery, useLoyaltySettingsQuery } from '@/features/loyalty/api'
 import { useCustomerBalancesQuery } from '@/features/sales/api'
 import { errorMessage } from '@/i18n/api-errors'
@@ -45,7 +42,7 @@ const ALL = 'all'
 /** price_level: null = Retail (the dialog's "none" choice). */
 type GroupValues = { name: string; description: string | null; discount_percent: string; price_level: 'wholesale' | null }
 
-function GroupsTab({ canManage, part }: { canManage: boolean; part: PartView<FieldId<typeof customersListPage, 'groups'>> }) {
+function GroupsTab({ canManage }: { canManage: boolean }) {
   const { t, money } = useI18n()
   const groups = useCustomerGroupsQuery()
   const save = useSaveCustomerGroupMutation()
@@ -90,7 +87,7 @@ function GroupsTab({ canManage, part }: { canManage: boolean; part: PartView<Fie
       ) : groups.data.length === 0 ? (
         <EmptyState title={t('customers.groups.empty')} description={t('customers.groups.emptyHint')} />
       ) : (
-        <ColumnTable columns={part.columns(columns)} rows={groups.data} />
+        <ColumnTable columns={columns} rows={groups.data} />
       )}
 
       <CatalogRecordDialog<GroupValues>
@@ -195,100 +192,79 @@ export function CustomersPage() {
     },
   )
 
-  /** A tab's part in a page design: with its tab only; on the canvas both tabs' parts show. */
-  const inTab = (part: { designed: boolean; canvas: boolean }, value: string) => !part.designed || part.canvas || tab === value
-  /** The part that is the tab's panel in a page design. */
-  const panel = (part: { designed: boolean; canvas: boolean }, value: string, content: ReactNode) =>
-    part.designed ? <TabsContent value={value} forceMount={part.canvas || undefined}>{content}</TabsContent> : content
-
-  const parts: AppPageParts<typeof customersListPage> = {
-    header: (part) => (
-      <PageHeader
-        title={part.mark('title', part.label('title', t('customers.title')))}
-        description={part.shows('description') && part.mark('description', part.label('description', t('customers.description')))}
-        actions={part.arrange({
-          export: part.mark('export', <ExportMenu list="customers" title={t('customers.export')} query={customerListQuery(filters)} disabled={!data?.items.length} />),
-          import: part.mark('import', <ImportButton type="customers" label={part.label('import', t('customers.import'))} />),
-          create: canCreate && part.mark('create', <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {part.label('create', t('customers.new'))}</Button>),
-        })}
-      />
-    ),
-    tabs: (part) => (
-      <TabsList>
-        {part.arrange({
-          customers: <TabsTrigger value="customers" {...part.item('customers')}>{part.label('customers', t('customers.tab.customers'))}</TabsTrigger>,
-          groups: <TabsTrigger value="groups" {...part.item('groups')}>{part.label('groups', t('customers.tab.groups'))}</TabsTrigger>,
-        })}
-      </TabsList>
-    ),
-    filters: (part) =>
-      inTab(part, 'customers') && (
-        <div className="flex flex-wrap items-center gap-3">
-          {part.arrange({
-            search: (
-              <div className="relative w-full max-w-sm" {...part.item('search')}>
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                <Input aria-label={part.label('search', t('customers.search'))} placeholder={part.label('search', t('customers.searchPlaceholder'))} className="pl-8" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
-              </div>
-            ),
-            group: (
-              <Select value={groupId} onValueChange={(v) => setFilters({ group: v, page: '1' })}>
-                <SelectTrigger aria-label={t('customers.filterGroup')} className="w-44" {...part.item('group')}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>{t('customers.allGroups')}</SelectItem>
-                  {(groups.data ?? []).map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            ),
-            archived: (
-              <div className="flex items-center gap-2" {...part.item('archived')}>
-                <Switch id="customers-archived" checked={archived} onCheckedChange={(v) => setFilters({ archived: v ? '1' : '', page: '1' })} />
-                <Label htmlFor="customers-archived" className="font-normal">{part.label('archived', t('customers.archived'))}</Label>
-              </div>
-            ),
-          })}
-        </div>
-      ),
-    table: (part) =>
-      panel(
-        part,
-        'customers',
-        isPending ? (
-          <LoadingState rows={5} label={t('customers.loading')} />
-        ) : error ? (
-          <ErrorState error={error} onRetry={() => refetch()} />
-        ) : data.items.length === 0 ? (
-          filtered
-            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
-            : <EmptyState title={t('customers.empty')} />
-        ) : (
-          <ColumnTable columns={part.columns(columns)} rows={data.items} />
-        ),
-      ),
-    pagination: (part) => inTab(part, 'customers') && !error && !!data?.items.length && <PaginationBar pagination={data.pagination} onPageChange={setPage} />,
-    groups: (part) => panel(part, 'groups', <GroupsTab canManage={canManage} part={part} />),
-  }
-
   return (
     <div className="flex flex-col gap-6">
-      <AppPage page={customersListPage} parts={parts} frame={(content) => <Tabs value={tab} onValueChange={setTab}>{content}</Tabs>}>
-        {(part) => (
+      <PageHeader
+        title={t('customers.title')}
+        description={t('customers.description')}
+        actions={
           <>
-            {part('header')}
-            <Tabs value={tab} onValueChange={setTab}>
-              {part('tabs')}
-              <TabsContent value="customers" className="flex flex-col gap-4 pt-4">
-                {part('filters')}
-                {part('table')}
-                {part('pagination')}
-              </TabsContent>
-              <TabsContent value="groups" className="pt-4">
-                {part('groups')}
-              </TabsContent>
-            </Tabs>
+            <PageItem id="export"><ExportMenu list="customers" title={t('customers.export')} query={customerListQuery(filters)} disabled={!data?.items.length} /></PageItem>
+            <PageItem id="import">{(words) => <ImportButton type="customers" label={words(t('customers.import'))} />}</PageItem>
+            {canCreate && <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('customers.new'))}</Button>}</PageItem>}
           </>
-        )}
-      </AppPage>
+        }
+      />
+      <Tabs value={tab} onValueChange={setTab}>
+        <PagePart id="tabs">
+          <TabsList>
+            <InDesignOrder>
+              <PageItem id="customers">{(words) => <TabsTrigger value="customers">{words(t('customers.tab.customers'))}</TabsTrigger>}</PageItem>
+              <PageItem id="groups">{(words) => <TabsTrigger value="groups">{words(t('customers.tab.groups'))}</TabsTrigger>}</PageItem>
+            </InDesignOrder>
+          </TabsList>
+        </PagePart>
+        <TabsContent value="customers" className="flex flex-col gap-4 pt-4">
+          <PagePart id="filters">
+            <PageItems className="flex flex-wrap items-center gap-3">
+              <PageItem id="search">
+                {(words) => (
+                  <div className="relative w-full max-w-sm">
+                    <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input aria-label={words(t('customers.search'))} placeholder={words(t('customers.searchPlaceholder'))} className="pl-8" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
+                  </div>
+                )}
+              </PageItem>
+              <PageItem id="group">
+                <Select value={groupId} onValueChange={(v) => setFilters({ group: v, page: '1' })}>
+                  <SelectTrigger aria-label={t('customers.filterGroup')} className="w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t('customers.allGroups')}</SelectItem>
+                    {(groups.data ?? []).map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </PageItem>
+              <PageItem id="archived">
+                {(words) => (
+                  <div className="flex items-center gap-2">
+                    <Switch id="customers-archived" checked={archived} onCheckedChange={(v) => setFilters({ archived: v ? '1' : '', page: '1' })} />
+                    <Label htmlFor="customers-archived" className="font-normal">{words(t('customers.archived'))}</Label>
+                  </div>
+                )}
+              </PageItem>
+            </PageItems>
+          </PagePart>
+          <PagePart id="table">
+            {isPending ? (
+              <LoadingState rows={5} label={t('customers.loading')} />
+            ) : error ? (
+              <ErrorState error={error} onRetry={() => refetch()} />
+            ) : data.items.length === 0 ? (
+              filtered
+                ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+                : <EmptyState title={t('customers.empty')} />
+            ) : (
+              <ColumnTable columns={columns} rows={data.items} />
+            )}
+          </PagePart>
+          <PagePart id="pagination">{!error && !!data?.items.length && <PaginationBar pagination={data.pagination} onPageChange={setPage} />}</PagePart>
+        </TabsContent>
+        <TabsContent value="groups" className="pt-4">
+          <PagePart id="groups">
+            <GroupsTab canManage={canManage} />
+          </PagePart>
+        </TabsContent>
+      </Tabs>
 
       {canCreate && (
         <CustomerDialog

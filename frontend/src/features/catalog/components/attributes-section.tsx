@@ -5,6 +5,7 @@ import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Ic
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -161,10 +162,14 @@ export function AttributesSection({ usage }: { usage?: Record<string, CatalogUse
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => setEditing(null)}>
-          <PlusIcon data-icon="inline-start" /> {t('catalog.attributes.new')}
-        </Button>
-        {!!attributes.data?.length && <CatalogSearch value={search} onChange={setSearch} />}
+        <PageItem id="create">
+          {(words) => (
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              <PlusIcon data-icon="inline-start" /> {words(t('catalog.attributes.new'))}
+            </Button>
+          )}
+        </PageItem>
+        {!!attributes.data?.length && <PageItem id="search">{(words) => <CatalogSearch words={words} value={search} onChange={setSearch} />}</PageItem>}
       </div>
 
       {attributes.isPending ? (
@@ -180,26 +185,26 @@ export function AttributesSection({ usage }: { usage?: Record<string, CatalogUse
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('catalog.col.name')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('catalog.attributes.shownAs')}</TableHead>
-                <TableHead>{t('catalog.attributes.col.values')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('catalog.attributes.col.filter')}</TableHead>
-                <TableHead className="text-right">{t('catalog.col.products')}</TableHead>
-                <TableHead className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>
+                <TableHead column="name">{t('catalog.col.name')}</TableHead>
+                <TableHead column="shown_as" className="hidden md:table-cell">{t('catalog.attributes.shownAs')}</TableHead>
+                <TableHead column="values">{t('catalog.attributes.col.values')}</TableHead>
+                <TableHead column="filter" className="hidden sm:table-cell">{t('catalog.attributes.col.filter')}</TableHead>
+                <TableHead column="products" className="text-right">{t('catalog.col.products')}</TableHead>
+                <TableHead column="actions" className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {shown.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell>
+                  <TableCell column="name">
                     <span className="font-medium">{a.name}</span>
                     <span className="block font-mono text-xs text-muted-foreground">{a.slug}</span>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{t(`catalog.attributes.display.${a.display}`)}</TableCell>
-                  <TableCell><ValuePreview attribute={a} /></TableCell>
-                  <TableCell className="hidden sm:table-cell">{a.is_filterable ? <Badge variant="success">{t('common.yes')}</Badge> : <Badge variant="outline">{t('common.no')}</Badge>}</TableCell>
-                  <TableCell className={`text-right tabular-nums ${usage?.[a.id]?.products ? '' : 'text-muted-foreground'}`}>{usage ? (usage[a.id]?.products ?? 0) : '…'}</TableCell>
-                  <TableCell className="text-right whitespace-nowrap">
+                  <TableCell column="shown_as" className="hidden md:table-cell">{t(`catalog.attributes.display.${a.display}`)}</TableCell>
+                  <TableCell column="values"><ValuePreview attribute={a} /></TableCell>
+                  <TableCell column="filter" className="hidden sm:table-cell">{a.is_filterable ? <Badge variant="success">{t('common.yes')}</Badge> : <Badge variant="outline">{t('common.no')}</Badge>}</TableCell>
+                  <TableCell column="products" className={`text-right tabular-nums ${usage?.[a.id]?.products ? '' : 'text-muted-foreground'}`}>{usage ? (usage[a.id]?.products ?? 0) : '…'}</TableCell>
+                  <TableCell column="actions" className="text-right whitespace-nowrap">
                     <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: a.name })} onClick={() => setEditing(a)}><PencilIcon /></Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: a.name })} onClick={() => setDeleting(a)}><Trash2Icon /></Button>
                   </TableCell>

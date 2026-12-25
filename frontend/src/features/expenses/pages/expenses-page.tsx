@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -249,99 +250,127 @@ function EntriesTab({ type, canManage }: { type: EntryType; canManage: boolean }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${type}-from`}>{t('expenses.filter.from')}</Label>
-          <Input id={`${type}-from`} type="date" className="w-40" value={from} max={to} onChange={(e) => setFilters({ from: e.target.value || from, page: '1' })} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${type}-to`}>{t('expenses.filter.to')}</Label>
-          <Input id={`${type}-to`} type="date" className="w-40" value={to} min={from} max={todayIso()} onChange={(e) => setFilters({ to: e.target.value || to, page: '1' })} />
-        </div>
-        <Select value={categoryId} onValueChange={(v) => setFilters({ category: v, page: '1' })}>
-          <SelectTrigger className="w-48" aria-label={t('expenses.filter.category')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('expenses.filter.allCategories')}</SelectItem>
-            {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Input aria-label={t(`expenses.search.${type}`)} placeholder={t('expenses.filter.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
-        <div className="flex items-center gap-2 pb-2">
-          <Switch id={`${type}-voided`} checked={voided} onCheckedChange={(v) => setFilters({ voided: v ? '1' : '', page: '1' })} />
-          <Label htmlFor={`${type}-voided`} className="font-normal">{t('expenses.filter.voided')}</Label>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <ExportMenu list="expenses" title={t('expenses.export')} query={expensesListQuery(filters)} disabled={!data?.items.length} />
-          {canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t(`expenses.new.${type}`)}</Button>}
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="from">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${type}-from`}>{words(t('expenses.filter.from'))}</Label>
+                <Input id={`${type}-from`} type="date" className="w-40" value={from} max={to} onChange={(e) => setFilters({ from: e.target.value || from, page: '1' })} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="to">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${type}-to`}>{words(t('expenses.filter.to'))}</Label>
+                <Input id={`${type}-to`} type="date" className="w-40" value={to} min={from} max={todayIso()} onChange={(e) => setFilters({ to: e.target.value || to, page: '1' })} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="category">
+            <Select value={categoryId} onValueChange={(v) => setFilters({ category: v, page: '1' })}>
+              <SelectTrigger className="w-48" aria-label={t('expenses.filter.category')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('expenses.filter.allCategories')}</SelectItem>
+                {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => (
+              <Input aria-label={words(t(`expenses.search.${type}`))} placeholder={words(t('expenses.filter.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
+            )}
+          </PageItem>
+          <PageItem id="voided">
+            {(words) => (
+              <div className="flex items-center gap-2 pb-2">
+                <Switch id={`${type}-voided`} checked={voided} onCheckedChange={(v) => setFilters({ voided: v ? '1' : '', page: '1' })} />
+                <Label htmlFor={`${type}-voided`} className="font-normal">{words(t('expenses.filter.voided'))}</Label>
+              </div>
+            )}
+          </PageItem>
+          <PageItems className="ml-auto flex flex-wrap items-center gap-2">
+            <PageItem id="export"><ExportMenu list="expenses" title={t('expenses.export')} query={expensesListQuery(filters)} disabled={!data?.items.length} /></PageItem>
+            {canManage && <PageItem id="create"><Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t(`expenses.new.${type}`)}</Button></PageItem>}
+          </PageItems>
+        </PageItems>
+      </PagePart>
 
       {data && data.total !== null && (
-        <div className="flex flex-col gap-2">
-          <Card size="sm" className="self-start">
-            <CardContent>
-              <CardTitle className="mb-2">{voided ? t(`expenses.voidedTotal.${type}`) : t(`expenses.total.${type}`)}</CardTitle>
-              <div className="font-mono text-xl font-bold text-primary" data-testid={`${type}-total`}>{money(data.total, currency)}</div>
-            </CardContent>
-          </Card>
-          {data.byCategory.length > 0 && (
-            <div className="flex flex-wrap gap-2 text-sm" aria-label={t('expenses.byCategory')}>
-              {data.byCategory.map((c) => <Badge key={c.id} variant="outline" className="font-normal">{c.name}: <span className="font-mono">{money(c.total)}</span> ({c.entries})</Badge>)}
-            </div>
-          )}
-        </div>
+        <PagePart id="summary">
+          <PageItems className="flex flex-col gap-2">
+            <PageItem id="total">
+              <Card size="sm" className="self-start">
+                <CardContent>
+                  <CardTitle className="mb-2">{voided ? t(`expenses.voidedTotal.${type}`) : t(`expenses.total.${type}`)}</CardTitle>
+                  <div className="font-mono text-xl font-bold text-primary" data-testid={`${type}-total`}>{money(data.total, currency)}</div>
+                </CardContent>
+              </Card>
+            </PageItem>
+            {data.byCategory.length > 0 && (
+              <PageItem id="by_category">
+                <div className="flex flex-wrap gap-2 text-sm" aria-label={t('expenses.byCategory')}>
+                  {data.byCategory.map((c) => <Badge key={c.id} variant="outline" className="font-normal">{c.name}: <span className="font-mono">{money(c.total)}</span> ({c.entries})</Badge>)}
+                </div>
+              </PageItem>
+            )}
+          </PageItems>
+        </PagePart>
       )}
 
-      {isPending ? (
-        <LoadingState rows={5} label={t(`expenses.loading.${type}`)} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t(`expenses.empty.${type}`)} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('expenses.col.number')}</TableHead>
-                  <TableHead>{t('expenses.col.date')}</TableHead>
-                  <TableHead>{t('expenses.col.category')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t(`expenses.partyColumn.${type}`)}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('expenses.col.method')}</TableHead>
-                  <TableHead className="text-right">{t('expenses.col.amount')}</TableHead>
-                  {canManage && !voided && <TableHead><span className="sr-only">{t('expenses.col.actions')}</span></TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((x) => (
-                  <TableRow key={x.id}>
-                    <TableCell className="font-mono text-sm">{x.number}</TableCell>
-                    {/* UX-PE-04: a date without a time, read as UTC so it never moves to the day before. */}
-                    <TableCell className="text-sm whitespace-nowrap">{date(x.occurred_on, { timeZone: 'UTC' })}</TableCell>
-                    <TableCell className="text-sm">
-                      {x.category.name}
-                      {x.notes && <div className="text-xs text-muted-foreground">{x.notes}</div>}
-                      {x.voided_at && <div className="text-xs text-destructive">{t('expenses.voidedBy', { name: x.voided_by?.name ?? '—', reason: x.void_reason ?? '' })}</div>}
-                    </TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{x.party ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{locale === 'en' ? x.method_label : methodLabel(t, x.method)}{x.reference && <div className="text-xs text-muted-foreground">{x.reference}</div>}</TableCell>
-                    <TableCell className="text-right font-mono">{money(x.amount, x.currency)}</TableCell>
-                    {canManage && !voided && (
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon-sm" aria-label={t('expenses.void', { number: x.number })} onClick={() => { setVoidReason(''); setVoiding(x) }}><BanIcon /></Button>
-                      </TableCell>
-                    )}
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t(`expenses.loading.${type}`)} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t(`expenses.empty.${type}`)} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('expenses.col.number')}</TableHead>
+                    <TableHead column="date">{t('expenses.col.date')}</TableHead>
+                    <TableHead column="category">{t('expenses.col.category')}</TableHead>
+                    <TableHead column="party" className="hidden md:table-cell">{t(`expenses.partyColumn.${type}`)}</TableHead>
+                    <TableHead column="method" className="hidden sm:table-cell">{t('expenses.col.method')}</TableHead>
+                    <TableHead column="amount" className="text-right">{t('expenses.col.amount')}</TableHead>
+                    {canManage && !voided && <TableHead column="actions"><span className="sr-only">{t('expenses.col.actions')}</span></TableHead>}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((x) => (
+                    <TableRow key={x.id}>
+                      <TableCell column="number" className="font-mono text-sm">{x.number}</TableCell>
+                      {/* UX-PE-04: a date without a time, read as UTC so it never moves to the day before. */}
+                      <TableCell column="date" className="text-sm whitespace-nowrap">{date(x.occurred_on, { timeZone: 'UTC' })}</TableCell>
+                      <TableCell column="category" className="text-sm">
+                        {x.category.name}
+                        {x.notes && <div className="text-xs text-muted-foreground">{x.notes}</div>}
+                        {x.voided_at && <div className="text-xs text-destructive">{t('expenses.voidedBy', { name: x.voided_by?.name ?? '—', reason: x.void_reason ?? '' })}</div>}
+                      </TableCell>
+                      <TableCell column="party" className="hidden text-sm md:table-cell">{x.party ?? '—'}</TableCell>
+                      <TableCell column="method" className="hidden text-sm sm:table-cell">{locale === 'en' ? x.method_label : methodLabel(t, x.method)}{x.reference && <div className="text-xs text-muted-foreground">{x.reference}</div>}</TableCell>
+                      <TableCell column="amount" className="text-right font-mono">{money(x.amount, x.currency)}</TableCell>
+                      {canManage && !voided && (
+                        <TableCell column="actions" className="text-right">
+                          <Button variant="ghost" size="icon-sm" aria-label={t('expenses.void', { number: x.number })} onClick={() => { setVoidReason(''); setVoiding(x) }}><BanIcon /></Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
 
       {canManage && <EntryDialog type={type} open={creating} onOpenChange={setCreating} />}
       <Dialog open={voiding !== null} onOpenChange={(o) => { if (!o && !voidEntry.isPending) setVoiding(null) }}>
@@ -397,7 +426,7 @@ function CategoriesTab({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {canManage && <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> {t('expenses.categories.new')}</Button>}
+      {canManage && <PageItem id="create">{(words) => <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> {words(t('expenses.categories.new'))}</Button>}</PageItem>}
       {categories.isPending ? (
         <LoadingState rows={3} label={t('expenses.categories.loading')} />
       ) : categories.error ? (
@@ -409,20 +438,20 @@ function CategoriesTab({ canManage }: { canManage: boolean }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('expenses.categories.col.category')}</TableHead>
-                <TableHead>{t('expenses.categories.col.type')}</TableHead>
-                <TableHead>{t('expenses.categories.col.status')}</TableHead>
-                {canManage && <TableHead><span className="sr-only">{t('expenses.col.actions')}</span></TableHead>}
+                <TableHead column="category">{t('expenses.categories.col.category')}</TableHead>
+                <TableHead column="type">{t('expenses.categories.col.type')}</TableHead>
+                <TableHead column="status">{t('expenses.categories.col.status')}</TableHead>
+                {canManage && <TableHead column="actions"><span className="sr-only">{t('expenses.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {categories.data.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.name}</TableCell>
-                  <TableCell className="text-sm">{t(`expenses.type.${c.type}`)}</TableCell>
-                  <TableCell><Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? t('expenses.categories.active') : t('expenses.categories.inactive')}</Badge></TableCell>
+                  <TableCell column="category" className="font-medium">{c.name}</TableCell>
+                  <TableCell column="type" className="text-sm">{t(`expenses.type.${c.type}`)}</TableCell>
+                  <TableCell column="status"><Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? t('expenses.categories.active') : t('expenses.categories.inactive')}</Badge></TableCell>
                   {canManage && (
-                    <TableCell className="text-right">
+                    <TableCell column="actions" className="text-right">
                       <Button variant="ghost" size="icon-sm" aria-label={t('expenses.categories.edit', { name: c.name })} onClick={() => open(c)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('expenses.categories.delete', { name: c.name })} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
                     </TableCell>
@@ -501,14 +530,18 @@ export function ExpensesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('expenses.title')} description={t('expenses.description')} />
       <Tabs value={view.tab} onValueChange={(tab) => setView({ tab })}>
-        <TabsList>
-          <TabsTrigger value="expense">{t('expenses.tab.expense')}</TabsTrigger>
-          <TabsTrigger value="income">{t('expenses.tab.income')}</TabsTrigger>
-          <TabsTrigger value="categories">{t('expenses.tab.categories')}</TabsTrigger>
-        </TabsList>
+        <PagePart id="tabs">
+          <TabsList>
+            <InDesignOrder>
+              <PageItem id="expense">{(words) => <TabsTrigger value="expense">{words(t('expenses.tab.expense'))}</TabsTrigger>}</PageItem>
+              <PageItem id="income">{(words) => <TabsTrigger value="income">{words(t('expenses.tab.income'))}</TabsTrigger>}</PageItem>
+              <PageItem id="categories">{(words) => <TabsTrigger value="categories">{words(t('expenses.tab.categories'))}</TabsTrigger>}</PageItem>
+            </InDesignOrder>
+          </TabsList>
+        </PagePart>
         <TabsContent value="expense" className="pt-4"><EntriesTab type="expense" canManage={canManage} /></TabsContent>
         <TabsContent value="income" className="pt-4"><EntriesTab type="income" canManage={canManage} /></TabsContent>
-        <TabsContent value="categories" className="pt-4"><CategoriesTab canManage={canManage} /></TabsContent>
+        <TabsContent value="categories" className="pt-4"><PagePart id="categories"><CategoriesTab canManage={canManage} /></PagePart></TabsContent>
       </Tabs>
     </div>
   )

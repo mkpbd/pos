@@ -4,6 +4,7 @@ import { CheckIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -173,70 +174,82 @@ export function ReviewsPage() {
       <ReviewsHeader
         title={t('reviews.title')}
         description={t('reviews.description')}
-        actions={<ExportMenu list="reviews" query={params} disabled={!reviews.data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="reviews" query={params} disabled={!reviews.data?.items.length} /></PageItem>}
       />
-      {!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="reviews-read-only">{t('reviews.readOnly')}</p>}
+      <PagePart id="note">{!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="reviews-read-only">{t('reviews.readOnly')}</p>}</PagePart>
 
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as ReviewTab })}>
-              <TabsList aria-label={t('reviews.statusLabel')}>
-                {REVIEW_TABS.map((tab) => <TabsTrigger key={tab} value={tab}>{reviewTabLabel(tab)}</TabsTrigger>)}
-              </TabsList>
-            </Tabs>
-            <Select value={filters.rating ? String(filters.rating) : ANY} onValueChange={(v) => update({ rating: v === ANY ? null : Number(v) })}>
-              <SelectTrigger aria-label={t('reviews.filterRating')} className="w-36"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ANY}>{t('reviews.anyRating')}</SelectItem>
-                {RATINGS.map((r) => <SelectItem key={r} value={String(r)}>{ratingOptionLabel(r)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <div className="relative min-w-56 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-8"
-                placeholder={t('reviews.searchPlaceholder')}
-                aria-label={t('reviews.search')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+      <PagePart id="table">
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <PagePart id="filters">
+              <PageItems className="flex flex-wrap items-center gap-3">
+                <PageItem id="status">
+                  <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as ReviewTab })}>
+                    <TabsList aria-label={t('reviews.statusLabel')}>
+                      {REVIEW_TABS.map((tab) => <TabsTrigger key={tab} value={tab}>{reviewTabLabel(tab)}</TabsTrigger>)}
+                    </TabsList>
+                  </Tabs>
+                </PageItem>
+                <PageItem id="rating">
+                  <Select value={filters.rating ? String(filters.rating) : ANY} onValueChange={(v) => update({ rating: v === ANY ? null : Number(v) })}>
+                    <SelectTrigger aria-label={t('reviews.filterRating')} className="w-36"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY}>{t('reviews.anyRating')}</SelectItem>
+                      {RATINGS.map((r) => <SelectItem key={r} value={String(r)}>{ratingOptionLabel(r)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </PageItem>
+                <PageItem id="search">
+                  {(words) => (
+                    <div className="relative min-w-56 flex-1">
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        className="pl-8"
+                        placeholder={words(t('reviews.searchPlaceholder'))}
+                        aria-label={words(t('reviews.search'))}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </div>
+                  )}
+                </PageItem>
+              </PageItems>
+            </PagePart>
+
+            {reviews.isPending ? (
+              <LoadingState label={t('reviews.loading')} />
+            ) : reviews.error ? (
+              <ErrorState error={reviews.error} onRetry={() => reviews.refetch()} />
+            ) : reviews.data.items.length === 0 ? (
+              <EmptyState
+                title={filtered ? t('reviews.noMatch') : t(`reviews.empty.${filters.tab}`)}
+                description={filtered ? undefined : t('reviews.emptyHint')}
               />
-            </div>
-          </div>
-
-          {reviews.isPending ? (
-            <LoadingState label={t('reviews.loading')} />
-          ) : reviews.error ? (
-            <ErrorState error={reviews.error} onRetry={() => reviews.refetch()} />
-          ) : reviews.data.items.length === 0 ? (
-            <EmptyState
-              title={filtered ? t('reviews.noMatch') : t(`reviews.empty.${filters.tab}`)}
-              description={filtered ? undefined : t('reviews.emptyHint')}
-            />
-          ) : (
-            <>
-              <ul className="flex flex-col gap-3" aria-label={t('reviews.listLabel')}>
-                {reviews.data.items.map((r) => (
-                  <ReviewCard
-                    key={r.id}
-                    review={r}
-                    timeZone={timeZone}
-                    canModerate={canModerate}
-                    busy={moderate.isPending}
-                    onApprove={() => run({ id: r.id, action: 'approve' })}
-                    onReject={() => {
-                      setRejectError(undefined)
-                      setRejecting(r)
-                    }}
-                    onDelete={() => setDeleting(r)}
-                  />
-                ))}
-              </ul>
-              <PaginationBar pagination={reviews.data.pagination} onPageChange={(page) => update({ page })} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+            ) : (
+              <>
+                <ul className="flex flex-col gap-3" aria-label={t('reviews.listLabel')}>
+                  {reviews.data.items.map((r) => (
+                    <ReviewCard
+                      key={r.id}
+                      review={r}
+                      timeZone={timeZone}
+                      canModerate={canModerate}
+                      busy={moderate.isPending}
+                      onApprove={() => run({ id: r.id, action: 'approve' })}
+                      onReject={() => {
+                        setRejectError(undefined)
+                        setRejecting(r)
+                      }}
+                      onDelete={() => setDeleting(r)}
+                    />
+                  ))}
+                </ul>
+                <PagePart id="pagination"><PaginationBar pagination={reviews.data.pagination} onPageChange={(page) => update({ page })} /></PagePart>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       {rejecting && (
         <RejectReviewDialog

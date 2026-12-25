@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -81,78 +82,94 @@ export function AssembliesPage() {
       <PageHeader
         title={t('inventory.title')}
         description={t('inventory.assemblies.description')}
-        actions={can(ASSEMBLE_PERMISSION) && <Button asChild><Link to="/inventory/assemblies/new"><PlusIcon data-icon="inline-start" /> {t('inventory.assemblies.new')}</Link></Button>}
+        actions={can(ASSEMBLE_PERMISSION) && <PageItem id="create">{(words) => <Button asChild><Link to="/inventory/assemblies/new"><PlusIcon data-icon="inline-start" /> {words(t('inventory.assemblies.new'))}</Link></Button>}</PageItem>}
       />
       <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex items-end gap-1">
-          <div className="min-w-0 flex-1"><StoreSelect value={storeId} onChange={reset(setStoreId)} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} /></div>
-          {storeId && <Button type="button" variant="ghost" size="icon" aria-label={t('inventory.stock.clearStore')} onClick={() => reset(setStoreId)(null)}><XIcon /></Button>}
-        </div>
-        <Select value={kind} onValueChange={(v) => reset(setKind)(v as AssemblyKind | typeof ALL)}>
-          <SelectTrigger className="w-full" aria-label={t('inventory.assemblies.filterKind')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('inventory.assemblies.allKinds')}</SelectItem>
-            {KINDS.map((k) => <SelectItem key={k} value={k}>{kindLabel(t, k)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="flex items-center gap-1">
-          <div className="min-w-0 flex-1"><VariantPicker value={kit} onChange={reset(setKit)} filter={isKit} aria-label={t('inventory.assemblies.filterKit')} /></div>
-          {kit && <Button type="button" variant="ghost" size="icon" aria-label={t('inventory.assemblies.clearKit')} onClick={() => reset(setKit)(null)}><XIcon /></Button>}
-        </div>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="asm-from" className="shrink-0">{t('inventory.dateFrom')}</Label>
-          <Input id="asm-from" type="date" value={from} max={to || undefined} onChange={(e) => reset(setFrom)(e.target.value)} />
-          <Label htmlFor="asm-to" className="shrink-0">{t('inventory.dateTo')}</Label>
-          <Input id="asm-to" type="date" value={to} min={from || undefined} onChange={(e) => reset(setTo)(e.target.value)} />
-        </div>
-        <div className="relative">
-          <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-8" placeholder={t('inventory.assemblies.search')} aria-label={t('inventory.assemblies.search')} value={search} onChange={(e) => reset(setSearch)(e.target.value)} />
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <PageItem id="store">
+            <div className="flex items-end gap-1">
+              <div className="min-w-0 flex-1"><StoreSelect value={storeId} onChange={reset(setStoreId)} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} /></div>
+              {storeId && <Button type="button" variant="ghost" size="icon" aria-label={t('inventory.stock.clearStore')} onClick={() => reset(setStoreId)(null)}><XIcon /></Button>}
+            </div>
+          </PageItem>
+          <PageItem id="kind">
+            <Select value={kind} onValueChange={(v) => reset(setKind)(v as AssemblyKind | typeof ALL)}>
+              <SelectTrigger className="w-full" aria-label={t('inventory.assemblies.filterKind')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('inventory.assemblies.allKinds')}</SelectItem>
+                {KINDS.map((k) => <SelectItem key={k} value={k}>{kindLabel(t, k)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="kit">
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1"><VariantPicker value={kit} onChange={reset(setKit)} filter={isKit} aria-label={t('inventory.assemblies.filterKit')} /></div>
+              {kit && <Button type="button" variant="ghost" size="icon" aria-label={t('inventory.assemblies.clearKit')} onClick={() => reset(setKit)(null)}><XIcon /></Button>}
+            </div>
+          </PageItem>
+          <PageItem id="dates">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="asm-from" className="shrink-0">{t('inventory.dateFrom')}</Label>
+              <Input id="asm-from" type="date" value={from} max={to || undefined} onChange={(e) => reset(setFrom)(e.target.value)} />
+              <Label htmlFor="asm-to" className="shrink-0">{t('inventory.dateTo')}</Label>
+              <Input id="asm-to" type="date" value={to} min={from || undefined} onChange={(e) => reset(setTo)(e.target.value)} />
+            </div>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative">
+                <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input className="pl-8" placeholder={words(t('inventory.assemblies.search'))} aria-label={words(t('inventory.assemblies.search'))} value={search} onChange={(e) => reset(setSearch)(e.target.value)} />
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('inventory.assemblies.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('inventory.assemblies.noMatch')} />
-          : <EmptyState title={t('inventory.assemblies.empty')} description={t('inventory.assemblies.emptyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('inventory.assemblies.table')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('inventory.col.number')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('inventory.col.date')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('inventory.col.store')}</TableHead>
-                  <TableHead>{t('inventory.assemblies.kindCol')}</TableHead>
-                  <TableHead>{t('inventory.assemblies.kit')}</TableHead>
-                  <TableHead className="text-right">{t('inventory.col.quantity')}</TableHead>
-                  {withCost && <TableHead className="hidden text-right lg:table-cell">{t('inventory.assemblies.totalCost')}</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="font-mono text-sm"><Link to={`/inventory/assemblies/${a.id}`} className="underline-offset-4 hover:underline">{a.number}</Link></TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{dateTime(a.posted_at ?? a.created_at)}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{a.store?.name ?? '—'}</TableCell>
-                    <TableCell><KindBadge kind={a.kind} /></TableCell>
-                    <TableCell className="text-sm">{variantLabel(a.kit_variant)}<div className="font-mono text-xs text-muted-foreground">{a.kit_variant?.sku}</div></TableCell>
-                    <TableCell className="text-right font-mono">{trimDecimal(a.quantity)} {a.kit_variant?.unit_code}</TableCell>
-                    {withCost && <TableCell className="hidden text-right font-mono lg:table-cell">{a.total_cost !== null ? money(a.total_cost, me.organization?.base_currency) : '—'}</TableCell>}
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('inventory.assemblies.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('inventory.assemblies.noMatch')} />
+            : <EmptyState title={t('inventory.assemblies.empty')} description={t('inventory.assemblies.emptyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('inventory.assemblies.table')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('inventory.col.number')}</TableHead>
+                    <TableHead column="date" className="hidden md:table-cell">{t('inventory.col.date')}</TableHead>
+                    <TableHead column="store" className="hidden sm:table-cell">{t('inventory.col.store')}</TableHead>
+                    <TableHead column="kind">{t('inventory.assemblies.kindCol')}</TableHead>
+                    <TableHead column="kit">{t('inventory.assemblies.kit')}</TableHead>
+                    <TableHead column="quantity" className="text-right">{t('inventory.col.quantity')}</TableHead>
+                    {withCost && <TableHead column="total_cost" className="hidden text-right lg:table-cell">{t('inventory.assemblies.totalCost')}</TableHead>}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell column="number" className="font-mono text-sm"><Link to={`/inventory/assemblies/${a.id}`} className="underline-offset-4 hover:underline">{a.number}</Link></TableCell>
+                      <TableCell column="date" className="hidden text-sm text-muted-foreground md:table-cell">{dateTime(a.posted_at ?? a.created_at)}</TableCell>
+                      <TableCell column="store" className="hidden text-sm sm:table-cell">{a.store?.name ?? '—'}</TableCell>
+                      <TableCell column="kind"><KindBadge kind={a.kind} /></TableCell>
+                      <TableCell column="kit" className="text-sm">{variantLabel(a.kit_variant)}<div className="font-mono text-xs text-muted-foreground">{a.kit_variant?.sku}</div></TableCell>
+                      <TableCell column="quantity" className="text-right font-mono">{trimDecimal(a.quantity)} {a.kit_variant?.unit_code}</TableCell>
+                      {withCost && <TableCell column="total_cost" className="hidden text-right font-mono lg:table-cell">{a.total_cost !== null ? money(a.total_cost, me.organization?.base_currency) : '—'}</TableCell>}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

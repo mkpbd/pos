@@ -10,7 +10,6 @@ import { CanvasApp, type CanvasFrameView } from '@/storefront/builder/canvas/can
 import { AppCanvasCtx } from '../app-page'
 import { AppDesignRoot } from '../app-design-root'
 import type { AppPageDefinition } from '../define-page'
-import { isFramePage } from '../frames'
 import FramedPage from '../framed-page'
 import { needsRecord } from '../record-address'
 
@@ -76,7 +75,7 @@ export function canvasRoutes(routes: RouteObject[], page: AppPageDefinition): Ro
   return [
     {
       element: <Session page={page.id} />,
-      children: [...(isFramePage(page) ? [{ element: <FramedPage id={page.id} />, children: own }] : own), { path: '*', element: <PageFailed /> }],
+      children: [{ element: <FramedPage id={page.id} />, children: own }, { path: '*', element: <PageFailed /> }],
     },
   ]
 }

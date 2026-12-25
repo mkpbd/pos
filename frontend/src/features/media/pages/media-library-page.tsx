@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
@@ -127,99 +128,105 @@ export function MediaLibraryPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('media.title')} description={t('media.description')} />
 
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <FolderNav data={folders.data} value={folder} onChange={openFolder} onNew={() => setNaming({})} />
+      <PagePart id="table">
+        <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+          <FolderNav data={folders.data} value={folder} onChange={openFolder} onNew={() => setNaming({})} />
 
-        <div className="flex min-w-0 flex-col gap-6">
-          {activeFolder && (
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="mr-auto truncate text-lg font-semibold" title={activeFolder.name}>{activeFolder.name}</h2>
-              <Button type="button" variant="outline" size="sm" onClick={() => setNaming({ folder: activeFolder })}><PencilIcon data-icon="inline-start" /> {t('media.folders.rename')}</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setDeletingFolder(activeFolder)}><Trash2Icon data-icon="inline-start" /> {t('media.folders.delete')}</Button>
-            </div>
-          )}
+          <div className="flex min-w-0 flex-col gap-6">
+            {activeFolder && (
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="mr-auto truncate text-lg font-semibold" title={activeFolder.name}>{activeFolder.name}</h2>
+                <Button type="button" variant="outline" size="sm" onClick={() => setNaming({ folder: activeFolder })}><PencilIcon data-icon="inline-start" /> {t('media.folders.rename')}</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setDeletingFolder(activeFolder)}><Trash2Icon data-icon="inline-start" /> {t('media.folders.delete')}</Button>
+              </div>
+            )}
 
-          <UploadZone folderId={activeFolder?.id} />
+            <PageItem id="upload"><UploadZone folderId={activeFolder?.id} /></PageItem>
 
-          <div className="relative max-w-sm">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="pl-8"
-              placeholder={t('media.search.placeholder')}
-              aria-label={t('media.search.label')}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setPage(1)
-              }}
-            />
-          </div>
-
-          {media.isPending ? (
-            <LoadingState rows={4} label={t('media.loading')} />
-          ) : media.error ? (
-            <ErrorState error={media.error} onRetry={() => media.refetch()} />
-          ) : !media.data.items.length ? (
-            debounced ? (
-              <EmptyState title={t('media.empty.noMatch')} />
-            ) : folder ? (
-              <EmptyState title={t('media.empty.folder')} description={t('media.empty.folderHint')} />
-            ) : (
-              <EmptyState title={t('media.empty.none')} description={t('media.empty.upload')} />
-            )
-          ) : (
-            <>
-              {selected.length > 0 && (
-                <div role="region" aria-label={t('media.move.selected', { count: selected.length })} className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm">
-                  <span className="mr-auto font-medium">{t('media.move.selected', { count: selected.length })}</span>
-                  <Button type="button" size="sm" onClick={() => setMoving({ ids: selected, current: folder === NO_FOLDER ? null : folder })}>
-                    <FolderInputIcon data-icon="inline-start" /> {t('media.move.action')}
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setSelected([])}>{t('media.move.clear')}</Button>
+            <PageItem id="search">
+              {(words) => (
+                <div className="relative max-w-sm">
+                  <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    className="pl-8"
+                    placeholder={words(t('media.search.placeholder'))}
+                    aria-label={words(t('media.search.label'))}
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      setPage(1)
+                    }}
+                  />
                 </div>
               )}
-              <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-label={t('media.images')}>
-                {media.data.items.map((m) => (
-                  <li key={m.id} className={cn('relative flex flex-col overflow-hidden rounded-md border bg-card', selected.includes(m.id) && 'ring-2 ring-primary')}>
-                    {canMove && (
-                      <Checkbox
-                        className="absolute top-2 left-2 z-10 bg-background"
-                        checked={selected.includes(m.id)}
-                        onCheckedChange={() => toggle(m.id)}
-                        aria-label={t('media.move.selectOf', { name: m.original_name })}
-                      />
-                    )}
-                    <div className="aspect-square bg-muted">
-                      <img src={m.url} srcSet={m.srcset} sizes="(min-width: 1280px) 16vw, (min-width: 640px) 33vw, 50vw" alt={m.alt ?? ''} loading="lazy" className="size-full object-contain" />
-                    </div>
-                    <div className="flex flex-col gap-1 p-2 text-xs">
-                      <span className="truncate font-medium" title={m.original_name}>{m.original_name}</span>
-                      <span className="text-muted-foreground">
-                        {m.width}×{m.height} · {formatBytes(m.size)}
-                      </span>
-                      <span className={m.alt ? 'truncate' : 'text-warning-soft-foreground'} title={m.alt ?? undefined}>{m.alt || t('media.noAlt')}</span>
-                      {(m.edited_from_id || m.focal) && (
-                        <span className="text-muted-foreground">{[m.edited_from_id && t('media.editedCopy'), m.focal && t('media.focalSet')].filter(Boolean).join(' · ')}</span>
+            </PageItem>
+
+            {media.isPending ? (
+              <LoadingState rows={4} label={t('media.loading')} />
+            ) : media.error ? (
+              <ErrorState error={media.error} onRetry={() => media.refetch()} />
+            ) : !media.data.items.length ? (
+              debounced ? (
+                <EmptyState title={t('media.empty.noMatch')} />
+              ) : folder ? (
+                <EmptyState title={t('media.empty.folder')} description={t('media.empty.folderHint')} />
+              ) : (
+                <EmptyState title={t('media.empty.none')} description={t('media.empty.upload')} />
+              )
+            ) : (
+              <>
+                {selected.length > 0 && (
+                  <div role="region" aria-label={t('media.move.selected', { count: selected.length })} className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm">
+                    <span className="mr-auto font-medium">{t('media.move.selected', { count: selected.length })}</span>
+                    <Button type="button" size="sm" onClick={() => setMoving({ ids: selected, current: folder === NO_FOLDER ? null : folder })}>
+                      <FolderInputIcon data-icon="inline-start" /> {t('media.move.action')}
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setSelected([])}>{t('media.move.clear')}</Button>
+                  </div>
+                )}
+                <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-label={t('media.images')}>
+                  {media.data.items.map((m) => (
+                    <li key={m.id} className={cn('relative flex flex-col overflow-hidden rounded-md border bg-card', selected.includes(m.id) && 'ring-2 ring-primary')}>
+                      {canMove && (
+                        <Checkbox
+                          className="absolute top-2 left-2 z-10 bg-background"
+                          checked={selected.includes(m.id)}
+                          onCheckedChange={() => toggle(m.id)}
+                          aria-label={t('media.move.selectOf', { name: m.original_name })}
+                        />
                       )}
-                      <div className="flex justify-end">
-                        {isEditable(m) && (
-                          <Button variant="ghost" size="icon-sm" aria-label={t('media.editPictureOf', { name: m.original_name })} onClick={() => setPicture(m)}><CropIcon /></Button>
-                        )}
-                        {canMove && (
-                          <Button variant="ghost" size="icon-sm" aria-label={t('media.move.of', { name: m.original_name })} onClick={() => setMoving({ ids: [m.id], current: m.folder_id ?? null })}><FolderInputIcon /></Button>
-                        )}
-                        <Button variant="ghost" size="icon-sm" aria-label={t('media.editAltOf', { name: m.original_name })} onClick={() => setEditing(m)}><PencilIcon /></Button>
-                        <Button variant="ghost" size="icon-sm" aria-label={t('media.deleteOf', { name: m.original_name })} onClick={() => setDeleting(m)}><Trash2Icon /></Button>
+                      <div className="aspect-square bg-muted">
+                        <img src={m.url} srcSet={m.srcset} sizes="(min-width: 1280px) 16vw, (min-width: 640px) 33vw, 50vw" alt={m.alt ?? ''} loading="lazy" className="size-full object-contain" />
                       </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <PaginationBar pagination={media.data.pagination} onPageChange={setPage} />
-            </>
-          )}
+                      <div className="flex flex-col gap-1 p-2 text-xs">
+                        <span className="truncate font-medium" title={m.original_name}>{m.original_name}</span>
+                        <span className="text-muted-foreground">
+                          {m.width}×{m.height} · {formatBytes(m.size)}
+                        </span>
+                        <span className={m.alt ? 'truncate' : 'text-warning-soft-foreground'} title={m.alt ?? undefined}>{m.alt || t('media.noAlt')}</span>
+                        {(m.edited_from_id || m.focal) && (
+                          <span className="text-muted-foreground">{[m.edited_from_id && t('media.editedCopy'), m.focal && t('media.focalSet')].filter(Boolean).join(' · ')}</span>
+                        )}
+                        <div className="flex justify-end">
+                          {isEditable(m) && (
+                            <Button variant="ghost" size="icon-sm" aria-label={t('media.editPictureOf', { name: m.original_name })} onClick={() => setPicture(m)}><CropIcon /></Button>
+                          )}
+                          {canMove && (
+                            <Button variant="ghost" size="icon-sm" aria-label={t('media.move.of', { name: m.original_name })} onClick={() => setMoving({ ids: [m.id], current: m.folder_id ?? null })}><FolderInputIcon /></Button>
+                          )}
+                          <Button variant="ghost" size="icon-sm" aria-label={t('media.editAltOf', { name: m.original_name })} onClick={() => setEditing(m)}><PencilIcon /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('media.deleteOf', { name: m.original_name })} onClick={() => setDeleting(m)}><Trash2Icon /></Button>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <PaginationBar pagination={media.data.pagination} onPageChange={setPage} />
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </PagePart>
 
       <AltTextDialog item={editing} onClose={() => setEditing(null)} />
       <ImageEditorDialog item={picture} onClose={() => setPicture(null)} />

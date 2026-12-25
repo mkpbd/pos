@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
@@ -110,66 +111,74 @@ export function BlockedNumbersPage() {
       <PageHeader
         title={t('webOrders.blocked.title')}
         description={t('webOrders.blocked.description')}
-        actions={canManage ? <Button onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> {t('webOrders.blocked.add')}</Button> : undefined}
+        actions={canManage ? <PageItem id="create">{(words) => <Button onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> {words(t('webOrders.blocked.add'))}</Button>}</PageItem> : undefined}
       />
 
-      <Input
-        aria-label={t('webOrders.blocked.search')}
-        placeholder={t('webOrders.blocked.searchPlaceholder')}
-        className="w-full sm:max-w-xs"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value)
-          setPage(1)
-        }}
-      />
+      <PagePart id="filters">
+        <PageItem id="search">
+          {(words) => (
+            <Input
+              aria-label={words(t('webOrders.blocked.search'))}
+              placeholder={words(t('webOrders.blocked.searchPlaceholder'))}
+              className="w-full sm:max-w-xs"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+            />
+          )}
+        </PageItem>
+      </PagePart>
 
-      {list.isPending ? (
-        <LoadingState rows={4} label={t('webOrders.blocked.loading')} />
-      ) : list.error ? (
-        <ErrorState error={list.error} onRetry={() => list.refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title={term ? t('webOrders.blocked.noMatch') : t('webOrders.blocked.empty')}
-          description={term ? undefined : t('webOrders.blocked.emptyHint')}
-        />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('webOrders.blocked.title')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('webOrders.blocked.number')}</TableHead>
-                  <TableHead>{t('webOrders.form.reason')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('webOrders.blocked.by')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('webOrders.blocked.on')}</TableHead>
-                  {canManage && <TableHead className="w-24"><span className="sr-only">{t('webOrders.blocked.actions')}</span></TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((b) => (
-                  <TableRow key={b.id}>
-                    <TableCell>
-                      <Link to={`/web-orders?search=${encodeURIComponent(b.phone)}`} className="font-mono underline-offset-4 hover:underline" title={t('webOrders.risk.ordersWithNumber')}>{b.phone}</Link>
-                    </TableCell>
-                    <TableCell className="text-sm">{b.reason || <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{b.created_by?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(b.created_at, timeZone)}</TableCell>
-                    {canManage && (
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" onClick={() => setRemoving(b)} aria-label={t('webOrders.blocked.unblockNumber', { phone: b.phone })}>
-                          <Trash2Icon data-icon="inline-start" /> {t('webOrders.block.unblock')}
-                        </Button>
-                      </TableCell>
-                    )}
+      <PagePart id="table">
+        {list.isPending ? (
+          <LoadingState rows={4} label={t('webOrders.blocked.loading')} />
+        ) : list.error ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title={term ? t('webOrders.blocked.noMatch') : t('webOrders.blocked.empty')}
+            description={term ? undefined : t('webOrders.blocked.emptyHint')}
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('webOrders.blocked.title')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('webOrders.blocked.number')}</TableHead>
+                    <TableHead column="reason">{t('webOrders.form.reason')}</TableHead>
+                    <TableHead column="by" className="hidden md:table-cell">{t('webOrders.blocked.by')}</TableHead>
+                    <TableHead column="on" className="hidden sm:table-cell">{t('webOrders.blocked.on')}</TableHead>
+                    {canManage && <TableHead column="actions" className="w-24"><span className="sr-only">{t('webOrders.blocked.actions')}</span></TableHead>}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={list.data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {rows.map((b) => (
+                    <TableRow key={b.id}>
+                      <TableCell column="number">
+                        <Link to={`/web-orders?search=${encodeURIComponent(b.phone)}`} className="font-mono underline-offset-4 hover:underline" title={t('webOrders.risk.ordersWithNumber')}>{b.phone}</Link>
+                      </TableCell>
+                      <TableCell column="reason" className="text-sm">{b.reason || <span className="text-muted-foreground">—</span>}</TableCell>
+                      <TableCell column="by" className="hidden text-sm md:table-cell">{b.created_by?.name ?? '—'}</TableCell>
+                      <TableCell column="on" className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(b.created_at, timeZone)}</TableCell>
+                      {canManage && (
+                        <TableCell column="actions" className="text-right">
+                          <Button variant="ghost" size="sm" onClick={() => setRemoving(b)} aria-label={t('webOrders.blocked.unblockNumber', { phone: b.phone })}>
+                            <Trash2Icon data-icon="inline-start" /> {t('webOrders.block.unblock')}
+                          </Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={list.data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
 
       {adding && <AddBlockedNumberDialog onClose={() => setAdding(false)} />}
       <ConfirmDialog

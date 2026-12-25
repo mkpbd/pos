@@ -10,7 +10,7 @@ import type { CurrentUser } from '@/features/auth/types'
 import { catalogManager } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import { DesignFrame } from './design-frame'
-import { FRAME_PAGES } from './frames'
+import { FRAMES } from './frames'
 
 /* U2: a page designed as a whole: the page itself, with the design's words, and what the design adds around it. */
 
@@ -142,11 +142,11 @@ describe('a page designed as a whole (U2)', () => {
   })
 })
 
-describe('the pages designed as a whole', () => {
+describe('the pages that can be designed', () => {
   it('are named in both languages, once in their group', () => {
-    const names = FRAME_PAGES.map((entry) => `${entry.group} ${typeof entry.title === 'string' ? entry.title : entry.title.en}`)
+    const names = FRAMES.map((entry) => `${entry.group} ${typeof entry.title === 'string' ? entry.title : entry.title.en}`)
     expect(new Set(names).size).toBe(names.length)
-    for (const { title } of FRAME_PAGES) {
+    for (const { title } of FRAMES) {
       if (typeof title === 'string') continue
       expect(title.en).not.toBe('')
       expect(title.bn).toMatch(/[ঀ-৿]/)

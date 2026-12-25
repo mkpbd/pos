@@ -12,6 +12,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PdfButton } from '@/components/common/pdf-button'
 import { SerialsDialog } from '@/components/common/serials-dialog'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -91,63 +92,67 @@ export function ReceiptsPage() {
         description={t('purchasing.receipts.description')}
         actions={
           <>
-            <ExportMenu list="goodsReceipts" title={t('purchasing.export.goodsReceipts')} query={filters.query} disabled={!data?.items.length} />
-            {can('purchases.receive') && <Button asChild><Link to="/purchasing/receipts/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.receipts.receive')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="goodsReceipts" title={t('purchasing.export.goodsReceipts')} query={filters.query} disabled={!data?.items.length} /></PageItem>
+            {can('purchases.receive') && <PageItem id="create">{(words) => <Button asChild><Link to="/purchasing/receipts/new"><PlusIcon data-icon="inline-start" /> {words(t('purchasing.receipts.receive'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.receipts.search')} placeholder={t('purchasing.receipts.searchPlaceholder')}>
-        <Tabs value={status || 'all'} onValueChange={(v) => filters.set({ status: v === 'awaiting_inspection' ? v : '' })}>
-          <TabsList aria-label={t('purchasing.receipts.which')}>
-            <TabsTrigger value="all">{t('purchasing.receipts.all')}</TabsTrigger>
-            <TabsTrigger value="awaiting_inspection">{t('purchasing.receipts.awaiting')}</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+        <PageItem id="status">
+          <Tabs value={status || 'all'} onValueChange={(v) => filters.set({ status: v === 'awaiting_inspection' ? v : '' })}>
+            <TabsList aria-label={t('purchasing.receipts.which')}>
+              <TabsTrigger value="all">{t('purchasing.receipts.all')}</TabsTrigger>
+              <TabsTrigger value="awaiting_inspection">{t('purchasing.receipts.awaiting')}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </PageItem>
+        <PageItem id="supplier"><SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} /></PageItem>
       </ListFilterBar>
-      {isPending ? (
-        <LoadingState rows={5} label={t('purchasing.receipts.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filters.values.q || filters.values.supplier_id
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={status ? t('purchasing.receipts.emptyAwaiting') : t('purchasing.receipts.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('purchasing.col.number')}</TableHead>
-                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('purchasing.col.invoice')}</TableHead>
-                  <TableHead>{t('purchasing.col.date')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('purchasing.col.due')}</TableHead>
-                  <TableHead className="text-right">{t('purchasing.col.total')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <Link to={`/purchasing/receipts/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
-                      {r.status === 'awaiting_inspection' && <Badge variant="warning" className="ml-2">{t('purchasing.receipts.awaiting')}</Badge>}
-                    </TableCell>
-                    <TableCell className="text-sm">{r.supplier?.name}</TableCell>
-                    <TableCell className="hidden font-mono text-sm md:table-cell">{r.supplier_invoice_number ?? '—'}</TableCell>
-                    <TableCell className="text-sm">{r.invoice_date}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{r.due_date ?? '—'}</TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(r.total, r.currency)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('purchasing.receipts.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filters.values.q || filters.values.supplier_id
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={status ? t('purchasing.receipts.emptyAwaiting') : t('purchasing.receipts.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('purchasing.col.number')}</TableHead>
+                    <TableHead column="supplier">{t('purchasing.col.supplier')}</TableHead>
+                    <TableHead column="invoice" className="hidden md:table-cell">{t('purchasing.col.invoice')}</TableHead>
+                    <TableHead column="date">{t('purchasing.col.date')}</TableHead>
+                    <TableHead column="due" className="hidden sm:table-cell">{t('purchasing.col.due')}</TableHead>
+                    <TableHead column="total" className="text-right">{t('purchasing.col.total')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell column="number">
+                        <Link to={`/purchasing/receipts/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                        {r.status === 'awaiting_inspection' && <Badge variant="warning" className="ml-2">{t('purchasing.receipts.awaiting')}</Badge>}
+                      </TableCell>
+                      <TableCell column="supplier" className="text-sm">{r.supplier?.name}</TableCell>
+                      <TableCell column="invoice" className="hidden font-mono text-sm md:table-cell">{r.supplier_invoice_number ?? '—'}</TableCell>
+                      <TableCell column="date" className="text-sm">{r.invoice_date}</TableCell>
+                      <TableCell column="due" className="hidden text-sm sm:table-cell">{r.due_date ?? '—'}</TableCell>
+                      <TableCell column="total" className="text-right font-mono">{formatMoney(r.total, r.currency)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={filters.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }
@@ -701,56 +706,58 @@ export function ReturnsPage() {
         description={t('purchasing.returns.description')}
         actions={
           <>
-            <ExportMenu list="purchaseReturns" title={t('purchasing.export.purchaseReturns')} query={filters.query} disabled={!data?.items.length} />
-            {can('purchases.return') && <Button asChild><Link to="/purchasing/returns/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.return.newDirect')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="purchaseReturns" title={t('purchasing.export.purchaseReturns')} query={filters.query} disabled={!data?.items.length} /></PageItem>
+            {can('purchases.return') && <PageItem id="create">{(words) => <Button asChild><Link to="/purchasing/returns/new"><PlusIcon data-icon="inline-start" /> {words(t('purchasing.return.newDirect'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.returns.search')} placeholder={t('purchasing.returns.searchPlaceholder')}>
-        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+        <PageItem id="supplier"><SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} /></PageItem>
       </ListFilterBar>
-      {isPending ? (
-        <LoadingState rows={4} label={t('purchasing.returns.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filters.filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('purchasing.returns.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('purchasing.col.number')}</TableHead>
-                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
-                  <TableHead>{t('purchasing.col.reason')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('purchasing.col.receipt')}</TableHead>
-                  <TableHead className="text-right">{t('purchasing.col.credit')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell><Link to={`/purchasing/returns/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link></TableCell>
-                    <TableCell className="text-sm">{r.supplier?.name}</TableCell>
-                    <TableCell className="text-sm">{r.reason}</TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {r.goods_receipt_id
-                        ? <Link to={`/purchasing/receipts/${r.goods_receipt_id}`} className="text-sm underline-offset-4 hover:underline">{t('purchasing.viewReceipt')}</Link>
-                        : <span className="text-sm text-muted-foreground">{t('purchasing.withoutReceipt')}</span>}
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(r.total, r.currency)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={4} label={t('purchasing.returns.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filters.filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('purchasing.returns.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('purchasing.col.number')}</TableHead>
+                    <TableHead column="supplier">{t('purchasing.col.supplier')}</TableHead>
+                    <TableHead column="reason">{t('purchasing.col.reason')}</TableHead>
+                    <TableHead column="receipt" className="hidden md:table-cell">{t('purchasing.col.receipt')}</TableHead>
+                    <TableHead column="credit" className="text-right">{t('purchasing.col.credit')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell column="number"><Link to={`/purchasing/returns/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link></TableCell>
+                      <TableCell column="supplier" className="text-sm">{r.supplier?.name}</TableCell>
+                      <TableCell column="reason" className="text-sm">{r.reason}</TableCell>
+                      <TableCell column="receipt" className="hidden md:table-cell">
+                        {r.goods_receipt_id
+                          ? <Link to={`/purchasing/receipts/${r.goods_receipt_id}`} className="text-sm underline-offset-4 hover:underline">{t('purchasing.viewReceipt')}</Link>
+                          : <span className="text-sm text-muted-foreground">{t('purchasing.withoutReceipt')}</span>}
+                      </TableCell>
+                      <TableCell column="credit" className="text-right font-mono">{formatMoney(r.total, r.currency)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={filters.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

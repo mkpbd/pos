@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { useAuth, useCan } from '@/features/auth/use-auth'
@@ -100,37 +101,47 @@ export function SocialPage() {
         actions={
           canManage &&
           connected && (
-            <Button onClick={() => setComposing('new')}>
-              <PlusIcon data-icon="inline-start" /> {t('marketing.composer.newPost')}
-            </Button>
+            <PageItem id="create">
+              {(words) => (
+                <Button onClick={() => setComposing('new')}>
+                  <PlusIcon data-icon="inline-start" /> {words(t('marketing.composer.newPost'))}
+                </Button>
+              )}
+            </PageItem>
           )
         }
       />
 
-      {accounts.isPending || settings.isPending ? (
-        <LoadingState rows={3} label={t('marketing.social.loading')} />
-      ) : accounts.error || settings.error ? (
-        <ErrorState error={accounts.error ?? settings.error} onRetry={() => void Promise.all([accounts.refetch(), settings.refetch()])} />
-      ) : (
-        <>
-          <SocialConnectionCard
-            accounts={accounts.data}
-            liveReady={settings.data.live_ready}
-            canManage={canManage}
-            timeZone={timeZone}
-            connectError={connectError}
-            onDismissError={() => setConnectError(null)}
-          />
-          <SocialPostsList canManage={canManage} timeZone={timeZone} onEdit={(post) => setComposing(post)} onTrack={track} />
-          {canManage && (
-            <MetaAppCard
-              key={`${settings.data.mode}|${settings.data.meta_app_id}|${settings.data.secret_set}|${settings.data.graph_version}`}
-              settings={settings.data}
-              connectedPage={accounts.data.connected ? (accounts.data.page?.name ?? null) : null}
-            />
-          )}
-        </>
-      )}
+      <PagePart id="posts">
+        {accounts.isPending || settings.isPending ? (
+          <LoadingState rows={3} label={t('marketing.social.loading')} />
+        ) : accounts.error || settings.error ? (
+          <ErrorState error={accounts.error ?? settings.error} onRetry={() => void Promise.all([accounts.refetch(), settings.refetch()])} />
+        ) : (
+          <>
+            <PagePart id="connection">
+              <SocialConnectionCard
+                accounts={accounts.data}
+                liveReady={settings.data.live_ready}
+                canManage={canManage}
+                timeZone={timeZone}
+                connectError={connectError}
+                onDismissError={() => setConnectError(null)}
+              />
+            </PagePart>
+            <SocialPostsList canManage={canManage} timeZone={timeZone} onEdit={(post) => setComposing(post)} onTrack={track} />
+            {canManage && (
+              <PagePart id="app">
+                <MetaAppCard
+                  key={`${settings.data.mode}|${settings.data.meta_app_id}|${settings.data.secret_set}|${settings.data.graph_version}`}
+                  settings={settings.data}
+                  connectedPage={accounts.data.connected ? (accounts.data.page?.name ?? null) : null}
+                />
+              </PagePart>
+            )}
+          </>
+        )}
+      </PagePart>
 
       {composing && accounts.data && (
         <PostComposer

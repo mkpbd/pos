@@ -1,14 +1,14 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { routes } from '@/app/routes'
-import { customersListPage } from '@/features/customers/pages/customers-page.design'
+import { appPage } from '@/features/app-designs/registry'
 import { envelope, type CanvasMessage } from '@/storefront/builder/canvas/protocol'
 import { ELEMENT_REGISTRY } from '@/storefront/builder/registry'
 import type { BuilderContent, Element } from '@/storefront/builder/types'
 import { makeCurrentUser } from '@/test/fixtures'
 import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import type { DocumentDetail } from './api'
-import { newPartProps, partEntries } from './app-parts-edit'
+import { appPartOf, newPartProps, partEntries } from './app-parts-edit'
 import { preloadInspectorForms } from './inspector/lazy-forms'
 import { seedFullMode } from './test-helpers'
 
@@ -24,19 +24,19 @@ vi.mock('sonner', async (importOriginal) => {
   return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, ...toasts }) }
 })
 
-const page = customersListPage
+const page = appPage('customers.list')!
 const DOC = '/storefront/builder/documents/doc-1'
 const common = { style: {}, visibility: { desktop: true, tablet: true, mobile: true }, hidden: false, schedule: null, translations: {} }
 const part = (id: string) => ({ id: `p_${id}`, type: 'app_part', props: newPartProps(page, id), ...common })
 const design = (...without: string[]): BuilderContent =>
   ({
     schema_version: 1,
-    sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, ...common, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements: Object.keys(page.parts).filter((id) => !without.includes(id)).map(part) }] }],
+    sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, ...common, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements: Object.keys(page.parts).filter((id) => id !== 'page' && !without.includes(id)).map(part) }] }],
   }) as unknown as BuilderContent
 const detail = (content: BuilderContent, revision = 1): DocumentDetail =>
   ({ id: 'doc-1', kind: 'app', key: `app:${page.id}`, title: 'Customers', schema_version: 1, draft_revision: revision, has_unpublished_changes: true, draft_updated_at: null, published: null, path: '/customers', preview_url: null, content }) as DocumentDetail
 
-async function open(content = design(), permissions = ['app_design.manage', 'app_design.publish', 'customers.view']) {
+async function open(content = design(), permissions = ['app_design.manage', 'app_design.publish', 'customers.view'], more: Parameters<typeof mockApi>[0] = {}) {
   const user = userEvent.setup()
   let saved = content
   const allowed: Parameters<typeof mockApi>[0] = {
@@ -53,6 +53,7 @@ async function open(content = design(), permissions = ['app_design.manage', 'app
       return ok(detail(body.content, body.revision + 1))
     },
     'GET /notifications/unread-count': ok({ count: 0 }),
+    ...more,
   }
   const refused: string[] = []
   const api = mockApi(allowed)
@@ -65,7 +66,7 @@ async function open(content = design(), permissions = ['app_design.manage', 'app
     const { status, body } = fail(403, 'FORBIDDEN')
     return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
   })
-  renderRoutes(routes, '/storefront/builder/doc-1')
+  const { router } = renderRoutes(routes, '/storefront/builder/doc-1')
   const frame = (await screen.findByTestId('builder-canvas')) as HTMLIFrameElement
   vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => {})
   const fromCanvas = (data: CanvasMessage) => act(() => void window.dispatchEvent(new MessageEvent('message', { data: envelope(data), origin: window.location.origin, source: frame.contentWindow })))
@@ -75,7 +76,9 @@ async function open(content = design(), permissions = ['app_design.manage', 'app
   const elements = () => (saved.sections[0] as { columns: { elements: Element[] }[] }).columns[0]!.elements
   const order = () => elements().map((element) => element.id.replace('p_', ''))
   const fields = (id: string) => partEntries(elements().find((element) => element.id === `p_${id}`))
-  return { user, frame, click, refused, order, fields, saved: () => saved }
+  const placed = () => elements().map((element) => appPartOf(element)?.id)
+  const asked = (name: string) => api.mock.calls.filter(([input, init]) => `${init?.method ?? 'GET'} ${new URL(String(input), 'http://localhost').pathname.replace('/api/v1', '')}` === name)
+  return { user, frame, click, refused, order, fields, placed, saved: () => saved, asked, address: () => router.state.location.pathname }
 }
 
 beforeAll(() => preloadInspectorForms())
@@ -145,6 +148,38 @@ describe('the editor on an admin page (U1)', () => {
     expect(fields('table').find((entry) => entry.field.id === 'customer')!.field.hidden).toBe(false)
   })
 
+  describe('on a page designed as a whole (U4)', () => {
+    const whole = () => {
+      const content = design()
+      const [section] = content.sections as unknown as { columns: { elements: unknown[] }[] }[]
+      section!.columns[0]!.elements = [part('page')]
+      return content
+    }
+    const parts = ['header', 'tabs', 'filters', 'table', 'pagination', 'groups']
+
+    it('takes it apart with one button, and puts it back with Undo', async () => {
+      const { user, click, placed } = await open(whole())
+      click('p_page')
+      await user.click(await screen.findByRole('button', { name: 'Edit each part separately' }))
+      expect(toasts.info).toHaveBeenCalledWith(expect.stringContaining('The page is now in parts'))
+      await waitFor(() => expect(placed()).toEqual(parts), { timeout: 4000 })
+      // Its first part is open, with a list of what it shows.
+      expect(await screen.findByText('What it shows')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /^Undo/ }))
+      await waitFor(() => expect(placed()).toEqual(['page']), { timeout: 4000 })
+    })
+
+    it('takes it apart at the part chosen in the Add panel', async () => {
+      const { user, placed } = await open(whole())
+      const panel = await screen.findByRole('region', { name: 'Parts of this page' })
+      await user.click(within(panel).getByRole('button', { name: 'Take the page apart at Customer list' }))
+      await waitFor(() => expect(placed()).toEqual(parts), { timeout: 4000 })
+      expect(await screen.findByText('What it shows')).toBeInTheDocument()
+      expect(within(panel).getByRole('button', { name: 'Show Customer list on the page' })).toBeInTheDocument()
+      expect(within(panel).queryByRole('button', { name: /The page itself/ })).not.toBeInTheDocument()
+    })
+  })
+
   it('offers no control that does nothing on an admin page: section width, edge shapes, font', async () => {
     const { user, click } = await open()
     click('s_page')
@@ -164,6 +199,71 @@ describe('the editor on an admin page (U1)', () => {
     const bar = await screen.findByTestId('mini-toolbar')
     expect(within(bar).getByText('Tabs')).toBeInTheDocument()
     expect(within(bar).queryByRole('button', { name: /duplicate/i })).not.toBeInTheDocument()
+  })
+
+  describe('another page from here (U4)', () => {
+    const { content: _content, ...customers } = detail(design())
+    const other = { ...customers, id: 'doc-2', key: 'app:suppliers', title: 'Suppliers' }
+    const listed = [
+      { page: 'customers.list', title: 'Customers', route: '/customers', document: customers },
+      { page: 'suppliers', title: 'Suppliers', route: '/suppliers', document: null },
+      { page: 'suppliers.supplier', title: 'One supplier', route: '/suppliers/:supplierId', document: null },
+      { page: 'purchasing.orders', title: 'Purchase orders', route: '/purchasing', document: { ...other, id: 'doc-3', published: { version_id: 'v-1', number: 1, published_at: null } } },
+    ]
+    const more = {
+      'GET /app-designs': ok(listed),
+      'POST /storefront/builder/documents': ok({ ...other, content: design() }),
+      'GET /storefront/builder/documents/doc-2': ok({ ...other, content: design() }),
+      'GET /storefront/builder/documents/doc-3': ok({ ...other, id: 'doc-3', content: design() }),
+    }
+
+    it('lists the pages by the part of the admin they are in, asked for only when opened', async () => {
+      const { user, asked, address } = await open(design(), undefined, more)
+      expect(asked('GET /app-designs')).toHaveLength(0)
+      await user.click(screen.getByRole('button', { name: 'Go to another page' }))
+      const list = await screen.findByRole('listbox', { name: 'Pages that can be designed' })
+      const option = (name: RegExp) => within(list).getByRole('option', { name })
+      expect(option(/^Customers/)).toHaveAttribute('aria-current', 'page')
+      expect(option(/^Purchase orders/)).toHaveTextContent('Published')
+      expect(option(/^One supplier/)).toHaveAttribute('aria-disabled', 'true')
+      expect(option(/^One supplier/)).toHaveTextContent('Shows one record: open one in the admin first')
+      // Found by the part of the admin too, each word anywhere.
+      await user.type(screen.getByRole('combobox', { name: 'Pages that can be designed' }), 'purch ord')
+      expect(within(list).getAllByRole('option')).toHaveLength(1)
+      await user.clear(screen.getByRole('combobox', { name: 'Pages that can be designed' }))
+      await user.type(screen.getByRole('combobox', { name: 'Pages that can be designed' }), 'zzz')
+      expect(await screen.findByText('No page found')).toBeInTheDocument()
+      // The one that is open: nothing to go to.
+      await user.clear(screen.getByRole('combobox', { name: 'Pages that can be designed' }))
+      await user.click(option(/^Customers/))
+      await waitFor(() => expect(screen.queryByRole('listbox', { name: 'Pages that can be designed' })).not.toBeInTheDocument())
+      expect(address()).toBe('/storefront/builder/doc-1')
+    })
+
+    it('starts the first design of a page, and saves what was changed here first', async () => {
+      const { user, click, asked, address, order } = await open(design(), undefined, more)
+      click('p_tabs')
+      await user.keyboard('{Delete}')
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+      await user.click(screen.getByRole('button', { name: 'Go to another page' }))
+      await user.click(await screen.findByRole('option', { name: /^Suppliers/ }))
+      await waitFor(() => expect(address()).toBe('/storefront/builder/doc-2'))
+      expect(JSON.parse(String(asked('POST /storefront/builder/documents')[0]![1]!.body))).toEqual({ kind: 'app', key: 'app:suppliers', title: 'Suppliers', from: 'starter' })
+      expect(asked(`PUT ${DOC}/draft`)).toHaveLength(1)
+      expect(order()).toEqual(['header', 'filters', 'table', 'pagination', 'groups'])
+    })
+
+    it('finds the admin pages in the command box too', async () => {
+      const { user, asked, address, refused } = await open(design(), undefined, more)
+      await user.keyboard('{Control>}k{/Control}')
+      const box = await screen.findByTestId('command-box')
+      await user.type(within(box).getByRole('combobox'), 'purchase orders')
+      await user.click(await within(box).findByTestId('command-page:purchasing.orders'))
+      await waitFor(() => expect(address()).toBe('/storefront/builder/doc-3'))
+      // It has a design: opened, not made again. Nothing of the store was asked for.
+      expect(asked('POST /storefront/builder/documents')).toHaveLength(0)
+      expect(refused.filter((name) => !name.includes('/doc-3/'))).toEqual([])
+    })
   })
 
   it('lets only someone with the right to publish do so', async () => {

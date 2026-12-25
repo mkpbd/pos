@@ -4,10 +4,11 @@ import { isValidElement } from 'react'
 import { matchRoutes, type RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '@/app/routes'
+import { needsOf, wholePart } from './define-page'
 import { DesignFrame } from './design-frame'
-import { FRAME_PAGES } from './frames'
+import { FRAMES } from './frames'
 import { appPagesManifest, permissionsOf, writeManifest } from './manifest'
-import { APP_PAGES, appPage } from './registry'
+import { APP_PAGES, appPage, PARTS } from './registry'
 
 const FILE = resolve(process.cwd(), '../backend/app/Modules/Storefront/Domain/Builder/app-pages.json')
 
@@ -61,8 +62,7 @@ describe('pages designed as a whole (U2)', () => {
 
   it('every page of the shell can be designed; a new one is added to frames.ts or named here', () => {
     const framed = pages.filter((page) => page.frame !== null)
-    // Customers hands over its own parts (customers.list) and draws its design itself.
-    expect(framed.filter((page) => page.frame !== 'customers').map(({ path, frame }) => [path, frame]).toSorted()).toEqual(FRAME_PAGES.map(({ route, id }) => [route, id]).toSorted())
+    expect(framed.map(({ path, frame }) => [path, frame]).toSorted()).toEqual(FRAMES.map(({ route, id }) => [route, id]).toSorted())
     expect(pages.filter((page) => page.frame === null).map((page) => page.path).toSorted()).toEqual(
       [
         // Sign-in has to work whatever a design does.
@@ -78,6 +78,15 @@ describe('pages designed as a whole (U2)', () => {
         '/*',
       ].toSorted(),
     )
+  })
+
+  it('every page can be designed as a whole; one with parts of its own needs some of them instead (U4)', () => {
+    for (const page of APP_PAGES) {
+      expect(wholePart(page), page.id).toBe('page')
+      expect(needsOf(page, (id) => id === 'page')).toEqual(['page'])
+      expect(needsOf(page, () => false).includes('page'), page.id).toBe(!Object.hasOwn(PARTS, page.id))
+    }
+    expect(Object.keys(PARTS).filter((id) => !appPage(id))).toEqual([])
   })
 
   it('takes who may open a page from its route', () => {

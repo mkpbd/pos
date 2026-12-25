@@ -4,6 +4,25 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: list pages part by part (U4)
+
+#### Added
+- **All 74 list pages of the admin** (sales, stock, purchasing, staff, accounting, online store, content and the others) can be designed part by part, as Customers could since U1: title and buttons, tabs, search and filters, list, page numbers.
+- **Columns** get their own heading in English and Bangla, another place, a width, or are left out. The cells move with them. **Buttons, filters and tabs** are renamed, moved or left out.
+- What a page needs, such as its main column, cannot be hidden or deleted.
+- **Go to another page**: a button beside the title in the builder lists the admin pages in groups, with their state, and opens or starts the design of the chosen one. The command box (`Ctrl+K`) finds them too.
+- **Edit each part separately** takes a design made before this update apart. It keeps its own title and description, and Undo puts it back.
+
+#### Changed
+- New designs of these pages start with their parts. Designs published before keep their look.
+- The list of the store's pages (*Page builder*) loads 65 KB less: the approval window comes when it is opened.
+
+#### Notes
+- A page without a design is drawn exactly as before. If a design cannot be shown, the original page is.
+- On six pages whose filters stand inside the card of the list (promotions, reviews, questions, content pages, blog, messages), a design puts them above it and the page numbers below it.
+- Windows and forms opened from a list are not part of the design yet. Gift cards, layaways, supplier payments, users and roles follow with the protected pages.
+- No database change and no new permission. English and Bangla.
+
 ### Page builder: names, locks, reset, find a setting, laptop width (U3)
 
 #### Added

@@ -30,6 +30,7 @@ import {
   LightbulbIcon,
   WandSparklesIcon,
   ChevronDownIcon,
+  ChevronsUpDownIcon,
   QrCodeIcon,
   EyeIcon,
 } from 'lucide-react'
@@ -53,7 +54,7 @@ import { isDirty, useEditor, type SaveState } from './store'
 import { PreviewAsMenu } from './audience/preview-as-menu'
 import { PresenceAvatars } from './collab/presence-ui'
 import type { Viewer } from './collab/collab-api'
-import { onDemand } from './on-demand'
+import { LoadingBlock, onDemand } from './on-demand'
 import { useCanvasZoom } from './canvas-zoom'
 import { SectionTitle } from './panel-header'
 
@@ -207,6 +208,28 @@ function TitleField({ title, canEdit, onRename }: { title: string; canEdit: bool
       }}
       className="-ml-2 h-7 w-44 border-transparent bg-transparent px-2 font-semibold shadow-none hover:border-input focus-visible:border-input min-[1440px]:w-56"
     />
+  )
+}
+
+const AppPageList = onDemand(() => import('./app-page-list').then((m) => m.AppPageList), <LoadingBlock className="m-3 h-60" />)
+
+/** U4: from one admin page's design to another's, without the way over the list of pages. */
+function AppPagePicker({ current }: { current: string }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Hint label={t('appDesigns.pick.hint')}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('appDesigns.pick.label')} data-testid="app-page-picker">
+            <ChevronsUpDownIcon />
+          </Button>
+        </PopoverTrigger>
+      </Hint>
+      <PopoverContent align="start" className="w-96 p-0">
+        <AppPageList current={current} onDone={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -471,6 +494,7 @@ export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status,
             {path && <span className="hidden truncate text-xs text-muted-foreground min-[1600px]:inline">· {path}</span>}
           </div>
         </div>
+        {app && <AppPagePicker current={document.key} />}
       </div>
 
       <div className="flex shrink-0 items-center gap-1">

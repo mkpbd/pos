@@ -1,7 +1,8 @@
+import { needsOf, wholePart } from '@/features/app-designs/define-page'
 import { translate } from '@/i18n/use-i18n'
 import { APP_PART_TYPE, readAppFields } from '@/storefront/builder/app/app-parts'
 import { appPageOf } from './app-document'
-import { appPartOf, isNeededPart, partEntry, placedParts } from './app-parts-edit'
+import { appPartOf, partEntry, placedParts } from './app-parts-edit'
 import { ct } from './builder-text'
 import type { PageCheckInput, PageCheckIssue } from './page-check'
 import { Collector, focus } from './page-check-core'
@@ -22,11 +23,16 @@ export function runAppPageCheck(input: PageCheckInput): PageCheckIssue[] {
   const problem = (code: string, message: string, id: string, part: string) =>
     out.add({ code, severity: 'error', message, node_id: id, field: null, fix: focus(ct('fix.selectIt'), id, null), details: { part } }, null)
 
+  const placedAs = (id: string | undefined) => placed.filter((entry) => entry.part?.page.id === page.id && entry.part.id === id)
+  const whole = wholePart(page)
+  const needs = needsOf(page, (id) => placedAs(id).length > 0)
   for (const [id, part] of Object.entries(page.parts)) {
     const name = translate(part.label)
-    const found = placed.filter((entry) => entry.part?.page.id === page.id && entry.part.id === id)
-    for (const extra of found.slice(1)) problem('APP_PART_DUPLICATE', ct('issue.appPartTwice', { name }), extra.id, id)
-    if (!isNeededPart(part)) continue
+    const found = placedAs(id)
+    // The page as a whole has every part in it already.
+    const once = id === whole || placedAs(whole).length === 0 ? 1 : 0
+    for (const extra of found.slice(once)) problem('APP_PART_DUPLICATE', ct('issue.appPartTwice', { name }), extra.id, id)
+    if (!needs.includes(id)) continue
     const first = found[0]
     if (!first) {
       out.add(

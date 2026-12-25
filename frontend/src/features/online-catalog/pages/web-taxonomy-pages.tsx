@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ExternalLinkIcon, Loader2Icon, PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -277,10 +278,10 @@ function ListingTable({ rows, base, canManage, onEdit, noun }: { rows: Row[]; ba
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('onlineCatalog.web.col.name')}</TableHead>
-            <TableHead className="hidden sm:table-cell">{t('onlineCatalog.web.col.address')}</TableHead>
-            <TableHead>{t('onlineCatalog.web.col.onStore')}</TableHead>
-            {canManage && <TableHead className="w-16"><span className="sr-only">{t('onlineCatalog.web.col.actions')}</span></TableHead>}
+            <TableHead column="name">{t('onlineCatalog.web.col.name')}</TableHead>
+            <TableHead column="address" className="hidden sm:table-cell">{t('onlineCatalog.web.col.address')}</TableHead>
+            <TableHead column="on_store">{t('onlineCatalog.web.col.onStore')}</TableHead>
+            {canManage && <TableHead column="actions" className="w-16"><span className="sr-only">{t('onlineCatalog.web.col.actions')}</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -289,17 +290,17 @@ function ListingTable({ rows, base, canManage, onEdit, noun }: { rows: Row[]; ba
             const path = row.listing ? `${base}/${row.listing.slug}` : null
             return (
               <TableRow key={row.id}>
-                <TableCell>
+                <TableCell column="name">
                   <span style={{ paddingLeft: `${(row.depth ?? 0) * 1.25}rem` }} className="font-medium">{(row.depth ?? 0) > 0 && '└ '}{row.name}</span>
                 </TableCell>
-                <TableCell className="hidden font-mono text-xs text-muted-foreground sm:table-cell">
+                <TableCell column="address" className="hidden font-mono text-xs text-muted-foreground sm:table-cell">
                   {path && status.visible ? (
                     <a href={path} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:underline">{path} <ExternalLinkIcon className="size-3" aria-hidden /></a>
                   ) : (path ?? '—')}
                 </TableCell>
-                <TableCell><Badge variant={status.variant}>{status.label}</Badge></TableCell>
+                <TableCell column="on_store"><Badge variant={status.variant}>{status.label}</Badge></TableCell>
                 {canManage && (
-                  <TableCell className="text-right">
+                  <TableCell column="actions" className="text-right">
                     <Button variant="ghost" size="icon-sm" aria-label={t('onlineCatalog.web.editListingOf', { name: row.name })} title={t(noun === 'category' ? 'onlineCatalog.web.editCategory' : 'onlineCatalog.web.editBrand')} onClick={() => onEdit(row)}><PencilIcon /></Button>
                   </TableCell>
                 )}
@@ -322,23 +323,25 @@ export function WebCategoriesPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('onlineCatalog.web.categoriesTitle')}</CardTitle>
-          <CardDescription>{t('onlineCatalog.web.categoriesText')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {rows.isPending ? (
-            <LoadingState rows={4} label={t('onlineCatalog.web.loadingCategories')} />
-          ) : rows.error ? (
-            <ErrorState error={rows.error} onRetry={() => rows.refetch()} />
-          ) : rows.data.length === 0 ? (
-            <EmptyState title={t('onlineCatalog.web.noCategories')} description={t('onlineCatalog.web.noCategoriesHint')} />
-          ) : (
-            <ListingTable rows={rows.data} base="/category" canManage={canManage} onEdit={(r) => setEditing(r.id)} noun="category" />
-          )}
-        </CardContent>
-      </Card>
+      <PagePart id="table">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle>{words(t('onlineCatalog.web.categoriesTitle'))}</CardTitle>}</PageItem>
+            <PageItem id="note">{(words) => <CardDescription>{words(t('onlineCatalog.web.categoriesText'))}</CardDescription>}</PageItem>
+          </CardHeader>
+          <CardContent>
+            {rows.isPending ? (
+              <LoadingState rows={4} label={t('onlineCatalog.web.loadingCategories')} />
+            ) : rows.error ? (
+              <ErrorState error={rows.error} onRetry={() => rows.refetch()} />
+            ) : rows.data.length === 0 ? (
+              <EmptyState title={t('onlineCatalog.web.noCategories')} description={t('onlineCatalog.web.noCategoriesHint')} />
+            ) : (
+              <ListingTable rows={rows.data} base="/category" canManage={canManage} onEdit={(r) => setEditing(r.id)} noun="category" />
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
       <CategoryDialog id={editing} onClose={() => setEditing(null)} />
     </div>
   )
@@ -354,23 +357,25 @@ export function WebBrandsPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('onlineCatalog.web.brandsTitle')}</CardTitle>
-          <CardDescription>{t('onlineCatalog.web.brandsText')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {rows.isPending ? (
-            <LoadingState rows={4} label={t('onlineCatalog.web.loadingBrands')} />
-          ) : rows.error ? (
-            <ErrorState error={rows.error} onRetry={() => rows.refetch()} />
-          ) : rows.data.length === 0 ? (
-            <EmptyState title={t('onlineCatalog.web.noBrands')} description={t('onlineCatalog.web.noBrandsHint')} />
-          ) : (
-            <ListingTable rows={rows.data satisfies WebBrandRow[]} base="/brand" canManage={canManage} onEdit={(r) => setEditing(r.id)} noun="brand" />
-          )}
-        </CardContent>
-      </Card>
+      <PagePart id="table">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle>{words(t('onlineCatalog.web.brandsTitle'))}</CardTitle>}</PageItem>
+            <PageItem id="note">{(words) => <CardDescription>{words(t('onlineCatalog.web.brandsText'))}</CardDescription>}</PageItem>
+          </CardHeader>
+          <CardContent>
+            {rows.isPending ? (
+              <LoadingState rows={4} label={t('onlineCatalog.web.loadingBrands')} />
+            ) : rows.error ? (
+              <ErrorState error={rows.error} onRetry={() => rows.refetch()} />
+            ) : rows.data.length === 0 ? (
+              <EmptyState title={t('onlineCatalog.web.noBrands')} description={t('onlineCatalog.web.noBrandsHint')} />
+            ) : (
+              <ListingTable rows={rows.data satisfies WebBrandRow[]} base="/brand" canManage={canManage} onEdit={(r) => setEditing(r.id)} noun="brand" />
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
       <BrandDialog id={editing} onClose={() => setEditing(null)} />
     </div>
   )

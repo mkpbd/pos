@@ -2,7 +2,7 @@
 
 Date: 2026-12-25, commit `c5a21df4`. Generated from `frontend/src/app/routes.tsx` and `frontend/src/storefront/routes.tsx`. Column and field counts cover the page and the components it uses from its own feature. They are estimates that show the size of the work.
 
-**This is a plan, not a list of what works.** Since then Customers was built at all levels ([U1](04-u1-customers-pilot.md)) and 169 pages at level F ([U2](05-u2-all-pages.md), with the pages left out and why).
+**This is a plan, not a list of what works.** Since then 169 pages were built at level F ([U2](05-u2-all-pages.md), with the pages left out and why), and the 74 list pages planned as F + I + P at all levels ([U1](04-u1-customers-pilot.md) for Customers, [U4](07-u4-list-pages.md) for the others).
 
 ## Meaning of the plan column
 

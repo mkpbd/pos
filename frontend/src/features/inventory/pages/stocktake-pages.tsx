@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -75,63 +76,71 @@ export function StocktakesPage() {
       <PageHeader
         title={t('inventory.title')}
         description={t('inventory.stocktakes.description')}
-        actions={can('inventory.stocktake') && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('inventory.stocktakes.new')}</Button>}
+        actions={can('inventory.stocktake') && <PageItem id="create">{(words) => <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {words(t('inventory.stocktakes.new'))}</Button>}</PageItem>}
       />
       <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
-          <SelectTrigger className="w-40" aria-label={t('inventory.filterStatus')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('inventory.adjustments.allStatuses')}</SelectItem>
-            {STATUSES.map((s) => <SelectItem key={s} value={s}>{statusLabel(t, s)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="w-56 max-w-full">
-          <StoreSelect value={storeId} onChange={(v) => { setStoreId(v); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
-        </div>
-        {storeId && <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setPage(1) }}><XIcon data-icon="inline-start" /> {t('inventory.allStores')}</Button>}
-      </div>
-      {isPending ? (
-        <LoadingState rows={4} label={t('inventory.stocktakes.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('inventory.stocktakes.empty')} description={t('inventory.stocktakes.emptyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('inventory.col.number')}</TableHead>
-                  <TableHead>{t('inventory.col.status')}</TableHead>
-                  <TableHead>{t('inventory.col.store')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('inventory.stocktakes.scopeCol')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('inventory.adjustments.counted')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('inventory.stocktakes.started')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('inventory.col.posted')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-mono text-sm">
-                      <Link to={`/inventory/stocktakes/${s.id}`} className="underline-offset-4 hover:underline">{s.number}</Link>
-                    </TableCell>
-                    <TableCell><Badge variant={STOCKTAKE_STATUS[s.status].variant}>{statusLabel(t, s.status)}</Badge></TableCell>
-                    <TableCell className="text-sm">{s.store?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{scopeLabel(t, s.scope)}{s.blind && <span className="text-muted-foreground"> · {t('inventory.stocktakes.blindLower')}</span>}</TableCell>
-                    <TableCell className="hidden text-right font-mono text-sm sm:table-cell">{s.lines_count != null && s.status !== 'draft' ? `${s.counted_count ?? 0} / ${s.lines_count}` : '—'}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{formatDate(s.started_at)}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{formatDate(s.posted_at)}</TableCell>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-2">
+          <PageItem id="status">
+            <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
+              <SelectTrigger className="w-40" aria-label={t('inventory.filterStatus')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('inventory.adjustments.allStatuses')}</SelectItem>
+                {STATUSES.map((s) => <SelectItem key={s} value={s}>{statusLabel(t, s)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="store">
+            <div className="w-56 max-w-full">
+              <StoreSelect value={storeId} onChange={(v) => { setStoreId(v); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
+            </div>
+          </PageItem>
+          {storeId && <PageItem id="clear">{(words) => <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setPage(1) }}><XIcon data-icon="inline-start" /> {words(t('inventory.allStores'))}</Button>}</PageItem>}
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={4} label={t('inventory.stocktakes.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('inventory.stocktakes.empty')} description={t('inventory.stocktakes.emptyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('inventory.col.number')}</TableHead>
+                    <TableHead column="status">{t('inventory.col.status')}</TableHead>
+                    <TableHead column="store">{t('inventory.col.store')}</TableHead>
+                    <TableHead column="scope" className="hidden sm:table-cell">{t('inventory.stocktakes.scopeCol')}</TableHead>
+                    <TableHead column="counted" className="hidden text-right sm:table-cell">{t('inventory.adjustments.counted')}</TableHead>
+                    <TableHead column="started" className="hidden md:table-cell">{t('inventory.stocktakes.started')}</TableHead>
+                    <TableHead column="posted" className="hidden md:table-cell">{t('inventory.col.posted')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell column="number" className="font-mono text-sm">
+                        <Link to={`/inventory/stocktakes/${s.id}`} className="underline-offset-4 hover:underline">{s.number}</Link>
+                      </TableCell>
+                      <TableCell column="status"><Badge variant={STOCKTAKE_STATUS[s.status].variant}>{statusLabel(t, s.status)}</Badge></TableCell>
+                      <TableCell column="store" className="text-sm">{s.store?.name ?? '—'}</TableCell>
+                      <TableCell column="scope" className="hidden text-sm sm:table-cell">{scopeLabel(t, s.scope)}{s.blind && <span className="text-muted-foreground"> · {t('inventory.stocktakes.blindLower')}</span>}</TableCell>
+                      <TableCell column="counted" className="hidden text-right font-mono text-sm sm:table-cell">{s.lines_count != null && s.status !== 'draft' ? `${s.counted_count ?? 0} / ${s.lines_count}` : '—'}</TableCell>
+                      <TableCell column="started" className="hidden text-sm text-muted-foreground md:table-cell">{formatDate(s.started_at)}</TableCell>
+                      <TableCell column="posted" className="hidden text-sm text-muted-foreground md:table-cell">{formatDate(s.posted_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
       {can('inventory.stocktake') && <NewStocktakeDialog open={creating} onOpenChange={setCreating} />}
     </div>
   )

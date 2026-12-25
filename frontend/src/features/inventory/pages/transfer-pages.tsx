@@ -12,6 +12,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -83,79 +84,87 @@ export function TransfersPage() {
         description={tr('inventory.transfers.description')}
         actions={
           <>
-            <ExportMenu list="transfers" title={tr('inventory.export.transfers')} query={filters.query} disabled={!data?.items.length} />
-            {canTransfer && <Button asChild variant="outline"><Link to="/inventory/transfers/request"><InboxIcon data-icon="inline-start" /> {tr('inventory.transfers.requestStock')}</Link></Button>}
-            {canTransfer && <Button asChild><Link to="/inventory/transfers/new"><PlusIcon data-icon="inline-start" /> {tr('inventory.newTransfer')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="transfers" title={tr('inventory.export.transfers')} query={filters.query} disabled={!data?.items.length} /></PageItem>
+            {canTransfer && <PageItem id="request_stock">{(words) => <Button asChild variant="outline"><Link to="/inventory/transfers/request"><InboxIcon data-icon="inline-start" /> {words(tr('inventory.transfers.requestStock'))}</Link></Button>}</PageItem>}
+            {canTransfer && <PageItem id="create">{(words) => <Button asChild><Link to="/inventory/transfers/new"><PlusIcon data-icon="inline-start" /> {words(tr('inventory.newTransfer'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={INVENTORY_TABS} label={tr('inventory.sections')} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Select value={filters.values.status || 'all'} onValueChange={(v) => filters.set({ status: v === 'all' ? '' : v })}>
-          <SelectTrigger className="w-44" aria-label={tr('inventory.filterStatus')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tr('inventory.transfers.all')}</SelectItem>
-            {(Object.keys(STATUS) as TransferStatus[]).map((s) => <SelectItem key={s} value={s}>{statusLabel(tr, s)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.values.direction || 'all'} onValueChange={(v) => filters.set({ direction: v === 'all' ? '' : v })}>
-          <SelectTrigger className="w-52" aria-label={tr('inventory.transfers.direction')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tr('inventory.transfers.direction.all')}</SelectItem>
-            <SelectItem value="incoming">{tr('inventory.transfers.direction.incoming')}</SelectItem>
-            <SelectItem value="outgoing">{tr('inventory.transfers.direction.outgoing')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="status">
+            <Select value={filters.values.status || 'all'} onValueChange={(v) => filters.set({ status: v === 'all' ? '' : v })}>
+              <SelectTrigger className="w-44" aria-label={tr('inventory.filterStatus')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{tr('inventory.transfers.all')}</SelectItem>
+                {(Object.keys(STATUS) as TransferStatus[]).map((s) => <SelectItem key={s} value={s}>{statusLabel(tr, s)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="direction">
+            <Select value={filters.values.direction || 'all'} onValueChange={(v) => filters.set({ direction: v === 'all' ? '' : v })}>
+              <SelectTrigger className="w-52" aria-label={tr('inventory.transfers.direction')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{tr('inventory.transfers.direction.all')}</SelectItem>
+                <SelectItem value="incoming">{tr('inventory.transfers.direction.incoming')}</SelectItem>
+                <SelectItem value="outgoing">{tr('inventory.transfers.direction.outgoing')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={tr('inventory.transfers.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filters.filtered
-          ? <EmptyState title={tr('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{tr('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={tr('inventory.transfers.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{tr('inventory.col.number')}</TableHead>
-                  <TableHead>{tr('inventory.transfers.route')}</TableHead>
-                  <TableHead>{tr('inventory.col.status')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{tr('inventory.transfers.dispatched')}</TableHead>
-                  <TableHead className="w-48"><span className="sr-only">{tr('inventory.actions')}</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="font-mono text-sm"><Link to={`/inventory/transfers/${t.id}`} className="underline-offset-4 hover:underline">{t.number}</Link><div className="text-xs text-muted-foreground">{tr('inventory.transfers.linesCount', { count: t.lines_count ?? '' })}</div></TableCell>
-                    <TableCell className="text-sm">
-                      <span className="inline-flex items-center gap-1">{t.from_store?.name} <ArrowRightIcon className="size-3" aria-label={tr('inventory.transfers.to')} /> {t.to_store?.name}</span>
-                      <div className="text-xs text-muted-foreground">{t.from_store?.branch_name} → {t.to_store?.branch_name}</div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        <Badge variant={STATUS[t.status].variant}>{statusLabel(tr, t.status)}</Badge>
-                        {t.has_discrepancy && <Badge variant="warning">{tr('inventory.transfers.discrepancy')}</Badge>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{t.dispatched_at ? dateTime(t.dispatched_at) : '—'}</TableCell>
-                    <TableCell className="text-right">
-                      {canTransfer && t.can_receive && <Button size="sm" onClick={() => setConfirm({ transfer: t, action: 'receive' })}>{tr('inventory.transfers.receive')}</Button>}
-                      {canTransfer && t.can_cancel && <Button size="sm" variant="ghost" onClick={() => setConfirm({ transfer: t, action: 'cancel' })}>{tr('common.cancel')}</Button>}
-                    </TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={tr('inventory.transfers.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filters.filtered
+            ? <EmptyState title={tr('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{tr('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={tr('inventory.transfers.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{tr('inventory.col.number')}</TableHead>
+                    <TableHead column="route">{tr('inventory.transfers.route')}</TableHead>
+                    <TableHead column="status">{tr('inventory.col.status')}</TableHead>
+                    <TableHead column="dispatched" className="hidden md:table-cell">{tr('inventory.transfers.dispatched')}</TableHead>
+                    <TableHead column="actions" className="w-48"><span className="sr-only">{tr('inventory.actions')}</span></TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell column="number" className="font-mono text-sm"><Link to={`/inventory/transfers/${t.id}`} className="underline-offset-4 hover:underline">{t.number}</Link><div className="text-xs text-muted-foreground">{tr('inventory.transfers.linesCount', { count: t.lines_count ?? '' })}</div></TableCell>
+                      <TableCell column="route" className="text-sm">
+                        <span className="inline-flex items-center gap-1">{t.from_store?.name} <ArrowRightIcon className="size-3" aria-label={tr('inventory.transfers.to')} /> {t.to_store?.name}</span>
+                        <div className="text-xs text-muted-foreground">{t.from_store?.branch_name} → {t.to_store?.branch_name}</div>
+                      </TableCell>
+                      <TableCell column="status">
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant={STATUS[t.status].variant}>{statusLabel(tr, t.status)}</Badge>
+                          {t.has_discrepancy && <Badge variant="warning">{tr('inventory.transfers.discrepancy')}</Badge>}
+                        </div>
+                      </TableCell>
+                      <TableCell column="dispatched" className="hidden text-sm text-muted-foreground md:table-cell">{t.dispatched_at ? dateTime(t.dispatched_at) : '—'}</TableCell>
+                      <TableCell column="actions" className="text-right">
+                        {canTransfer && t.can_receive && <Button size="sm" onClick={() => setConfirm({ transfer: t, action: 'receive' })}>{tr('inventory.transfers.receive')}</Button>}
+                        {canTransfer && t.can_cancel && <Button size="sm" variant="ghost" onClick={() => setConfirm({ transfer: t, action: 'cancel' })}>{tr('common.cancel')}</Button>}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={filters.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
 
       <ConfirmDialog
         open={confirm !== null}

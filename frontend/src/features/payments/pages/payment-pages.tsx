@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -82,110 +83,130 @@ export function PaymentsPage() {
       <PageHeader
         title={t('payments.title')}
         description={t('payments.ledger.description')}
-        actions={<ExportMenu list="payments" query={filters} disabled={!data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="payments" query={filters} disabled={!data?.items.length} /></PageItem>}
       />
       <SectionTabs tabs={PAYMENTS_TABS} label={t('payments.sections')} />
-      <div className="flex flex-wrap items-end gap-3">
-        <DateRange from={from} to={to} onChange={(f, until) => setFilters({ from: f, to: until, page: '1' })} />
-        <Select value={direction} onValueChange={(v) => setFilters({ direction: v, page: '1' })}>
-          <SelectTrigger className="w-36" aria-label={t('payments.filter.direction')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('payments.direction.all')}</SelectItem>
-            <SelectItem value="in">{t('payments.direction.in')}</SelectItem>
-            <SelectItem value="out">{t('payments.direction.out')}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={method} onValueChange={(v) => setFilters({ method: v, page: '1' })}>
-          <SelectTrigger className="w-44" aria-label={t('payments.filter.method')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('payments.filter.allMethods')}</SelectItem>
-            {(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {method === 'mobile_banking' && (
-          <Select value={wallet} onValueChange={(v) => setFilters({ wallet: v, page: '1' })}>
-            <SelectTrigger className="w-36" aria-label={t('payments.filter.wallet')}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('payments.filter.allWallets')}</SelectItem>
-              {(Object.keys(MOBILE_WALLETS) as MobileWallet[]).map((w) => <SelectItem key={w} value={w}>{walletLabel(t, w)}</SelectItem>)}
-            </SelectContent>
-          </Select>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="dates"><DateRange from={from} to={to} onChange={(f, until) => setFilters({ from: f, to: until, page: '1' })} /></PageItem>
+          <PageItem id="direction">
+            <Select value={direction} onValueChange={(v) => setFilters({ direction: v, page: '1' })}>
+              <SelectTrigger className="w-36" aria-label={t('payments.filter.direction')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('payments.direction.all')}</SelectItem>
+                <SelectItem value="in">{t('payments.direction.in')}</SelectItem>
+                <SelectItem value="out">{t('payments.direction.out')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="method">
+            <Select value={method} onValueChange={(v) => setFilters({ method: v, page: '1' })}>
+              <SelectTrigger className="w-44" aria-label={t('payments.filter.method')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('payments.filter.allMethods')}</SelectItem>
+                {(Object.keys(MONEY_METHODS) as MoneyMethod[]).map((m) => <SelectItem key={m} value={m}>{methodLabel(t, m)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          {method === 'mobile_banking' && (
+            <PageItem id="wallet">
+              <Select value={wallet} onValueChange={(v) => setFilters({ wallet: v, page: '1' })}>
+                <SelectTrigger className="w-36" aria-label={t('payments.filter.wallet')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t('payments.filter.allWallets')}</SelectItem>
+                  {(Object.keys(MOBILE_WALLETS) as MobileWallet[]).map((w) => <SelectItem key={w} value={w}>{walletLabel(t, w)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </PageItem>
+          )}
+          <PageItem id="type">
+            <Select value={source} onValueChange={(v) => setFilters({ source: v, page: '1' })}>
+              <SelectTrigger className="w-48" aria-label={t('payments.filter.type')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('payments.filter.allTypes')}</SelectItem>
+                {Object.entries(PAYMENT_SOURCES).map(([k, label]) => <SelectItem key={k} value={k}>{enumLabel(t, 'payments.source', k, label)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('payments.search'))} placeholder={words(t('payments.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+
+      <PagePart id="summary">
+        {data?.totals && (
+          <PageItems className="grid grid-cols-3 gap-3" aria-label={t('payments.totals')}>
+            {([['in', data.totals.in], ['out', data.totals.out], ['net', data.totals.net]] as const).map(([key, value]) => (
+              <PageItem key={key} id={key}>
+                {(words) => (
+                  <Card size="sm">
+                    <CardContent>
+                      <CardTitle className="mb-2">{words(t(`payments.total.${key}`))}</CardTitle>
+                      <div className="font-mono text-xl font-bold text-primary">{money(value, currency)}</div>
+                    </CardContent>
+                  </Card>
+                )}
+              </PageItem>
+            ))}
+          </PageItems>
         )}
-        <Select value={source} onValueChange={(v) => setFilters({ source: v, page: '1' })}>
-          <SelectTrigger className="w-48" aria-label={t('payments.filter.type')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('payments.filter.allTypes')}</SelectItem>
-            {Object.entries(PAYMENT_SOURCES).map(([k, label]) => <SelectItem key={k} value={k}>{enumLabel(t, 'payments.source', k, label)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Input aria-label={t('payments.search')} placeholder={t('payments.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
-      </div>
+      </PagePart>
 
-      {data?.totals && (
-        <div className="grid grid-cols-3 gap-3" aria-label={t('payments.totals')}>
-          {([['in', data.totals.in], ['out', data.totals.out], ['net', data.totals.net]] as const).map(([key, value]) => (
-            <Card key={key} size="sm">
-              <CardContent>
-                <CardTitle className="mb-2">{t(`payments.total.${key}`)}</CardTitle>
-                <div className="font-mono text-xl font-bold text-primary">{money(value, currency)}</div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {isPending ? (
-        <LoadingState rows={6} label={t('payments.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('payments.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('payments.col.date')}</TableHead>
-                  <TableHead>{t('payments.col.entry')}</TableHead>
-                  <TableHead>{t('payments.col.method')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('payments.col.session')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
-                  <TableHead className="text-right">{t('payments.col.amount')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((e) => {
-                  const link = sourceLink(e)
-                  return (
-                    <TableRow key={e.id}>
-                      <TableCell className="text-sm whitespace-nowrap">{dateTime(e.created_at)}</TableCell>
-                      <TableCell className="text-sm">
-                        {locale === 'en' ? e.source_label : enumLabel(t, 'payments.source', e.source_type, e.source_label)}{' '}
-                        {e.source_number && (link ? <Link to={link} className="font-mono text-xs underline-offset-4 hover:underline">{e.source_number}</Link> : <span className="font-mono text-xs text-muted-foreground">{e.source_number}</span>)}
-                        {(e.reference || e.description) && <div className="text-xs text-muted-foreground">{[e.reference, e.description].filter(Boolean).join(' · ')}</div>}
-                      </TableCell>
-                      <TableCell className="text-sm">{locale === 'en' ? e.method_label : methodLabel(t, e.method)}{e.wallet && <span className="text-muted-foreground"> · {walletLabel(t, e.wallet, e.wallet_label)}</span>}</TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        {e.session ? <Link to={`/cash-registers/sessions/${e.session.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{e.session.number}</Link> : <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">{e.created_by?.name ?? '—'}</TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant={e.direction === 'in' ? 'success' : 'destructive'} className="font-mono">
-                          {e.direction === 'in' ? '+' : '−'}{money(e.amount)}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={6} label={t('payments.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('payments.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="date">{t('payments.col.date')}</TableHead>
+                    <TableHead column="entry">{t('payments.col.entry')}</TableHead>
+                    <TableHead column="method">{t('payments.col.method')}</TableHead>
+                    <TableHead column="session" className="hidden lg:table-cell">{t('payments.col.session')}</TableHead>
+                    <TableHead column="by" className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
+                    <TableHead column="amount" className="text-right">{t('payments.col.amount')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((e) => {
+                    const link = sourceLink(e)
+                    return (
+                      <TableRow key={e.id}>
+                        <TableCell column="date" className="text-sm whitespace-nowrap">{dateTime(e.created_at)}</TableCell>
+                        <TableCell column="entry" className="text-sm">
+                          {locale === 'en' ? e.source_label : enumLabel(t, 'payments.source', e.source_type, e.source_label)}{' '}
+                          {e.source_number && (link ? <Link to={link} className="font-mono text-xs underline-offset-4 hover:underline">{e.source_number}</Link> : <span className="font-mono text-xs text-muted-foreground">{e.source_number}</span>)}
+                          {(e.reference || e.description) && <div className="text-xs text-muted-foreground">{[e.reference, e.description].filter(Boolean).join(' · ')}</div>}
+                        </TableCell>
+                        <TableCell column="method" className="text-sm">{locale === 'en' ? e.method_label : methodLabel(t, e.method)}{e.wallet && <span className="text-muted-foreground"> · {walletLabel(t, e.wallet, e.wallet_label)}</span>}</TableCell>
+                        <TableCell column="session" className="hidden lg:table-cell">
+                          {e.session ? <Link to={`/cash-registers/sessions/${e.session.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{e.session.number}</Link> : <span className="text-muted-foreground">—</span>}
+                        </TableCell>
+                        <TableCell column="by" className="hidden text-sm md:table-cell">{e.created_by?.name ?? '—'}</TableCell>
+                        <TableCell column="amount" className="text-right">
+                          <Badge variant={e.direction === 'in' ? 'success' : 'destructive'} className="font-mono">
+                            {e.direction === 'in' ? '+' : '−'}{money(e.amount)}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }
@@ -207,50 +228,56 @@ export function CustomerPaymentsPage() {
       <PageHeader
         title={t('payments.title')}
         description={t('payments.customers.description')}
-        actions={<ExportMenu list="customerPayments" query={customerPaymentsListQuery(filters)} disabled={!data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="customerPayments" query={customerPaymentsListQuery(filters)} disabled={!data?.items.length} /></PageItem>}
       />
       <SectionTabs tabs={PAYMENTS_TABS} label={t('payments.sections')} />
-      <Input aria-label={t('payments.customers.search')} placeholder={t('payments.customers.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
+      <PagePart id="filters">
+        <PageItem id="search">
+          {(words) => <Input aria-label={words(t('payments.customers.search'))} placeholder={words(t('payments.customers.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />}
+        </PageItem>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('payments.customers.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={() => setFilters({ search: '', page: '1' })}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('payments.customers.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('payments.col.receipt')}</TableHead>
-                  <TableHead>{t('payments.col.date')}</TableHead>
-                  <TableHead>{t('payments.col.customer')}</TableHead>
-                  <TableHead>{t('payments.col.method')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
-                  <TableHead className="text-right">{t('payments.col.amount')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-mono text-sm">{p.number}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{dateTime(p.created_at)}</TableCell>
-                    <TableCell className="text-sm">{p.customer?.name ?? '—'} <span className="font-mono text-xs text-muted-foreground">{p.customer?.code}</span></TableCell>
-                    <TableCell className="text-sm">{locale === 'en' ? p.method_label : methodLabel(t, p.method)}{p.wallet && <span className="text-muted-foreground"> · {walletLabel(t, p.wallet, p.wallet_label)}</span>}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{p.created_by?.name ?? '—'}</TableCell>
-                    <TableCell className="text-right font-mono">{money(p.amount, p.currency)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('payments.customers.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={() => setFilters({ search: '', page: '1' })}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('payments.customers.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="receipt">{t('payments.col.receipt')}</TableHead>
+                    <TableHead column="date">{t('payments.col.date')}</TableHead>
+                    <TableHead column="customer">{t('payments.col.customer')}</TableHead>
+                    <TableHead column="method">{t('payments.col.method')}</TableHead>
+                    <TableHead column="by" className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
+                    <TableHead column="amount" className="text-right">{t('payments.col.amount')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell column="receipt" className="font-mono text-sm">{p.number}</TableCell>
+                      <TableCell column="date" className="text-sm whitespace-nowrap">{dateTime(p.created_at)}</TableCell>
+                      <TableCell column="customer" className="text-sm">{p.customer?.name ?? '—'} <span className="font-mono text-xs text-muted-foreground">{p.customer?.code}</span></TableCell>
+                      <TableCell column="method" className="text-sm">{locale === 'en' ? p.method_label : methodLabel(t, p.method)}{p.wallet && <span className="text-muted-foreground"> · {walletLabel(t, p.wallet, p.wallet_label)}</span>}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
+                      <TableCell column="by" className="hidden text-sm md:table-cell">{p.created_by?.name ?? '—'}</TableCell>
+                      <TableCell column="amount" className="text-right font-mono">{money(p.amount, p.currency)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

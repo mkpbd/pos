@@ -9,7 +9,7 @@ const FramedPage = lazy(() => import('./framed-page').catch(() => ({ default: ()
 /**
  * U2: around every admin page (app/routes.tsx). Without a published design it is only the page:
  * no request and no code more. With one, the page stands where the design puts it, with the
- * design's words and extra content. Pages that hand over their own parts do this themselves (./app-page.tsx).
+ * design's words and extra content (./app-page.tsx).
  */
 export function DesignFrame({ page }: { page: string }) {
   if (usePublishedVersion(page) === undefined) return <Outlet />

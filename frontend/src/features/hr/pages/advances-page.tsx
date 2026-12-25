@@ -4,6 +4,7 @@ import { PlusIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -270,59 +271,65 @@ export function AdvancesPage() {
     <HrPage
       title={t('hr.advance.title')}
       description={t('hr.advance.description')}
-      actions={canGive && <Button onClick={() => setGiving(true)}><PlusIcon data-icon="inline-start" /> {t('hr.advance.give')}</Button>}
+      actions={canGive && <PageItem id="create">{(words) => <Button onClick={() => setGiving(true)}><PlusIcon data-icon="inline-start" /> {words(t('hr.advance.give'))}</Button>}</PageItem>}
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <Select value={status} onValueChange={(v) => { setStatus(v as AdvanceStatus); setPage(1) }}>
-          <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
-            {ADVANCE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.advance.status.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-      {isPending ? (
-        <LoadingState rows={4} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('hr.advance.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('hr.advance.number')}</TableHead>
-                  <TableHead>{t('hr.col.employee')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('hr.advance.givenOn')}</TableHead>
-                  <TableHead className="text-right">{t('hr.advance.amount')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('hr.advance.installment')}</TableHead>
-                  <TableHead className="text-right">{t('hr.advance.remaining')}</TableHead>
-                  <TableHead>{t('hr.col.status')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((a: Advance) => (
-                  <TableRow key={a.id}>
-                    <TableCell>
-                      <button type="button" className="font-mono font-medium hover:underline" onClick={() => setOpen(a.id)}>{a.number}</button>
-                      <div className="text-xs text-muted-foreground">{t(`hr.advance.kind.${a.kind}`)}</div>
-                    </TableCell>
-                    <TableCell className="text-sm">{a.employee?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{date(a.given_on)}</TableCell>
-                    <TableCell className="text-right font-mono">{money(a.amount)}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{money(a.installment_amount)}</TableCell>
-                    <TableCell className="text-right font-mono">{money(a.remaining)}</TableCell>
-                    <TableCell><Badge variant={STATUS_VARIANT[a.status]}>{t(`hr.advance.status.${a.status}`)}</Badge></TableCell>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="status">
+            <Select value={status} onValueChange={(v) => { setStatus(v as AdvanceStatus); setPage(1) }}>
+              <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
+                {ADVANCE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.advance.status.${s}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={4} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('hr.advance.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('hr.advance.number')}</TableHead>
+                    <TableHead column="employee">{t('hr.col.employee')}</TableHead>
+                    <TableHead column="given_on" className="hidden md:table-cell">{t('hr.advance.givenOn')}</TableHead>
+                    <TableHead column="amount" className="text-right">{t('hr.advance.amount')}</TableHead>
+                    <TableHead column="installment" className="hidden text-right sm:table-cell">{t('hr.advance.installment')}</TableHead>
+                    <TableHead column="remaining" className="text-right">{t('hr.advance.remaining')}</TableHead>
+                    <TableHead column="status">{t('hr.col.status')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((a: Advance) => (
+                    <TableRow key={a.id}>
+                      <TableCell column="number">
+                        <button type="button" className="font-mono font-medium hover:underline" onClick={() => setOpen(a.id)}>{a.number}</button>
+                        <div className="text-xs text-muted-foreground">{t(`hr.advance.kind.${a.kind}`)}</div>
+                      </TableCell>
+                      <TableCell column="employee" className="text-sm">{a.employee?.name ?? '—'}</TableCell>
+                      <TableCell column="given_on" className="hidden text-sm md:table-cell">{date(a.given_on)}</TableCell>
+                      <TableCell column="amount" className="text-right font-mono">{money(a.amount)}</TableCell>
+                      <TableCell column="installment" className="hidden text-right font-mono sm:table-cell">{money(a.installment_amount)}</TableCell>
+                      <TableCell column="remaining" className="text-right font-mono">{money(a.remaining)}</TableCell>
+                      <TableCell column="status"><Badge variant={STATUS_VARIANT[a.status]}>{t(`hr.advance.status.${a.status}`)}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
       {canGive && giving && <GiveDialog open={giving} onClose={() => setGiving(false)} />}
       <AdvanceDialog id={open} onClose={() => setOpen(null)} />
     </HrPage>

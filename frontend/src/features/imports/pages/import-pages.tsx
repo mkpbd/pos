@@ -5,6 +5,7 @@ import { ArrowLeftIcon, DownloadIcon, FileSpreadsheetIcon, FileTypeIcon, History
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -100,76 +101,84 @@ export function ImportsPage() {
       <PageHeader
         title={t('imports.title')}
         description={t('imports.description')}
-        actions={<Button asChild><Link to="/imports/new"><PlusIcon data-icon="inline-start" /> {t('imports.new')}</Link></Button>}
+        actions={<PageItem id="create">{(words) => <Button asChild><Link to="/imports/new"><PlusIcon data-icon="inline-start" /> {words(t('imports.new'))}</Link></Button>}</PageItem>}
       />
-      <div className="flex flex-wrap gap-3">
-        <Select value={type} onValueChange={(v) => setUrl({ type: v, page: '1' })}>
-          <SelectTrigger aria-label={t('imports.filter.type')} className="w-48"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('imports.filter.allTypes')}</SelectItem>
-            {(Object.keys(IMPORT_TYPES) as ImportTypeKey[]).map((k) => <SelectItem key={k} value={k}>{typeLabel(i18n, k)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={(v) => setUrl({ status: v, page: '1' })}>
-          <SelectTrigger aria-label={t('imports.filter.status')} className="w-48"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('imports.filter.allStatuses')}</SelectItem>
-            {(Object.keys(IMPORT_STATUS) as ImportStatus[]).map((s) => <SelectItem key={s} value={s}>{enumLabel(t, 'imports.status', s, IMPORT_STATUS[s].label)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap gap-3">
+          <PageItem id="type">
+            <Select value={type} onValueChange={(v) => setUrl({ type: v, page: '1' })}>
+              <SelectTrigger aria-label={t('imports.filter.type')} className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('imports.filter.allTypes')}</SelectItem>
+                {(Object.keys(IMPORT_TYPES) as ImportTypeKey[]).map((k) => <SelectItem key={k} value={k}>{typeLabel(i18n, k)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="status">
+            <Select value={status} onValueChange={(v) => setUrl({ status: v, page: '1' })}>
+              <SelectTrigger aria-label={t('imports.filter.status')} className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('imports.filter.allStatuses')}</SelectItem>
+                {(Object.keys(IMPORT_STATUS) as ImportStatus[]).map((s) => <SelectItem key={s} value={s}>{enumLabel(t, 'imports.status', s, IMPORT_STATUS[s].label)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('imports.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        // UX-IE-01: a filter that finds nothing is not "no imports yet".
-        type !== ALL || status !== ALL ? (
-          <EmptyState title={t('imports.noMatch')} />
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('imports.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          // UX-IE-01: a filter that finds nothing is not "no imports yet".
+          type !== ALL || status !== ALL ? (
+            <EmptyState title={t('imports.noMatch')} />
+          ) : (
+            <EmptyState title={t('imports.empty')} description={t('imports.emptyHint')} action={<Button asChild variant="outline"><Link to="/imports/new">{t('imports.start')}</Link></Button>} />
+          )
         ) : (
-          <EmptyState title={t('imports.empty')} description={t('imports.emptyHint')} action={<Button asChild variant="outline"><Link to="/imports/new">{t('imports.start')}</Link></Button>} />
-        )
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('imports.table')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('imports.col.file')}</TableHead>
-                  <TableHead>{t('imports.col.status')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('imports.col.rows')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('imports.col.result')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('imports.col.by')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((record) => (
-                  <TableRow key={record.id}>
-                    <TableCell className="max-w-[14rem]">
-                      <Link to={`/imports/${record.id}`} state={listState} className="block truncate font-medium underline-offset-4 hover:underline">{record.file_name}</Link>
-                      <div className="text-xs text-muted-foreground">{typeLabel(i18n, record.type)} · {formatWhen(record.created_at)}</div>
-                    </TableCell>
-                    <TableCell><StatusBadge status={record.status} /></TableCell>
-                    <TableCell className="hidden text-right font-mono text-sm sm:table-cell">{record.rows_total === null ? '—' : n(record.rows_total)}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">
-                      {record.status === 'completed'
-                        ? record.failed_rows
-                          ? t('imports.result.doneFailed', { created: n(record.created), updated: n(record.updated), failed: n(record.failed_rows) })
-                          : t('imports.result.done', { created: n(record.created), updated: n(record.updated) })
-                        : record.status === 'validated'
-                          ? t('imports.result.ready', { valid: n(record.rows_valid), errors: n(record.rows_error) })
-                          : '—'}
-                    </TableCell>
-                    <TableCell className="hidden text-sm lg:table-cell">{record.created_by?.name ?? '—'}</TableCell>
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('imports.table')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="file">{t('imports.col.file')}</TableHead>
+                    <TableHead column="status">{t('imports.col.status')}</TableHead>
+                    <TableHead column="rows" className="hidden text-right sm:table-cell">{t('imports.col.rows')}</TableHead>
+                    <TableHead column="result" className="hidden md:table-cell">{t('imports.col.result')}</TableHead>
+                    <TableHead column="by" className="hidden lg:table-cell">{t('imports.col.by')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((record) => (
+                    <TableRow key={record.id}>
+                      <TableCell column="file" className="max-w-[14rem]">
+                        <Link to={`/imports/${record.id}`} state={listState} className="block truncate font-medium underline-offset-4 hover:underline">{record.file_name}</Link>
+                        <div className="text-xs text-muted-foreground">{typeLabel(i18n, record.type)} · {formatWhen(record.created_at)}</div>
+                      </TableCell>
+                      <TableCell column="status"><StatusBadge status={record.status} /></TableCell>
+                      <TableCell column="rows" className="hidden text-right font-mono text-sm sm:table-cell">{record.rows_total === null ? '—' : n(record.rows_total)}</TableCell>
+                      <TableCell column="result" className="hidden text-sm md:table-cell">
+                        {record.status === 'completed'
+                          ? record.failed_rows
+                            ? t('imports.result.doneFailed', { created: n(record.created), updated: n(record.updated), failed: n(record.failed_rows) })
+                            : t('imports.result.done', { created: n(record.created), updated: n(record.updated) })
+                          : record.status === 'validated'
+                            ? t('imports.result.ready', { valid: n(record.rows_valid), errors: n(record.rows_error) })
+                            : '—'}
+                      </TableCell>
+                      <TableCell column="by" className="hidden text-sm lg:table-cell">{record.created_by?.name ?? '—'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

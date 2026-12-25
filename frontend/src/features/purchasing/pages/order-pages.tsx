@@ -12,6 +12,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -79,61 +80,65 @@ export function PurchaseOrdersPage() {
         description={t('purchasing.orders.description')}
         actions={
           <>
-            <ExportMenu list="purchaseOrders" title={t('purchasing.export.purchaseOrders')} query={filters.query} disabled={!data?.items.length} />
-            {can('purchases.manage') && <Button asChild><Link to="/purchasing/orders/new"><PlusIcon data-icon="inline-start" /> {t('purchasing.orders.new')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="purchaseOrders" title={t('purchasing.export.purchaseOrders')} query={filters.query} disabled={!data?.items.length} /></PageItem>
+            {can('purchases.manage') && <PageItem id="create">{(words) => <Button asChild><Link to="/purchasing/orders/new"><PlusIcon data-icon="inline-start" /> {words(t('purchasing.orders.new'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
       <ListFilterBar search={filters.values.q} onSearch={(q) => filters.set({ q })} searchLabel={t('purchasing.orders.search')} placeholder={t('purchasing.orders.searchPlaceholder')}>
-        <Select value={filters.values.status || ALL_STATUSES} onValueChange={(v) => filters.set({ status: v === ALL_STATUSES ? '' : v })}>
-          <SelectTrigger className="w-full sm:w-48" aria-label={t('purchasing.filter.status')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_STATUSES}>{t('purchasing.filter.allStatuses')}</SelectItem>
-            {(Object.keys(PO_STATUS) as PurchaseOrderStatus[]).map((s) => <SelectItem key={s} value={s}>{poStatusLabel(s)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} />
+        <PageItem id="status">
+          <Select value={filters.values.status || ALL_STATUSES} onValueChange={(v) => filters.set({ status: v === ALL_STATUSES ? '' : v })}>
+            <SelectTrigger className="w-full sm:w-48" aria-label={t('purchasing.filter.status')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_STATUSES}>{t('purchasing.filter.allStatuses')}</SelectItem>
+              {(Object.keys(PO_STATUS) as PurchaseOrderStatus[]).map((s) => <SelectItem key={s} value={s}>{poStatusLabel(s)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </PageItem>
+        <PageItem id="supplier"><SupplierFilter value={filters.values.supplier_id} onChange={(supplier_id) => filters.set({ supplier_id })} /></PageItem>
       </ListFilterBar>
-      {isPending ? (
-        <LoadingState rows={5} label={t('purchasing.orders.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filters.filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('purchasing.orders.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('purchasing.col.number')}</TableHead>
-                  <TableHead>{t('purchasing.col.supplier')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('purchasing.col.store')}</TableHead>
-                  <TableHead>{t('purchasing.col.status')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('purchasing.col.ordered')}</TableHead>
-                  <TableHead className="text-right">{t('purchasing.col.total')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((o) => (
-                  <TableRow key={o.id}>
-                    <TableCell><Link to={`/purchasing/orders/${o.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                    <TableCell className="text-sm">{o.supplier?.name}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{o.store?.name}</TableCell>
-                    <TableCell><Badge variant={PO_STATUS[o.status].variant}>{poStatusLabel(o.status)}</Badge></TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{o.order_date}</TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(o.total, o.currency)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('purchasing.orders.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filters.filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('purchasing.orders.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('purchasing.col.number')}</TableHead>
+                    <TableHead column="supplier">{t('purchasing.col.supplier')}</TableHead>
+                    <TableHead column="store" className="hidden md:table-cell">{t('purchasing.col.store')}</TableHead>
+                    <TableHead column="status">{t('purchasing.col.status')}</TableHead>
+                    <TableHead column="ordered" className="hidden sm:table-cell">{t('purchasing.col.ordered')}</TableHead>
+                    <TableHead column="total" className="text-right">{t('purchasing.col.total')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((o) => (
+                    <TableRow key={o.id}>
+                      <TableCell column="number"><Link to={`/purchasing/orders/${o.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{o.number}</Link></TableCell>
+                      <TableCell column="supplier" className="text-sm">{o.supplier?.name}</TableCell>
+                      <TableCell column="store" className="hidden text-sm md:table-cell">{o.store?.name}</TableCell>
+                      <TableCell column="status"><Badge variant={PO_STATUS[o.status].variant}>{poStatusLabel(o.status)}</Badge></TableCell>
+                      <TableCell column="ordered" className="hidden text-sm sm:table-cell">{o.order_date}</TableCell>
+                      <TableCell column="total" className="text-right font-mono">{formatMoney(o.total, o.currency)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={filters.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

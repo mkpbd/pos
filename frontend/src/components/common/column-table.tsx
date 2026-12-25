@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-/** One column: its heading and cells together, so a column can be named, moved or left out as one. */
+/** One column: its heading and cells together; `id` is its name for a page design. */
 export type TableColumn<T> = {
   id: string
   head: ReactNode
@@ -18,7 +18,7 @@ export function ColumnTable<T extends { id: string }>({ columns, rows }: { colum
         <TableHeader>
           <TableRow>
             {columns.map((column) => (
-              <TableHead key={column.id} {...column.headProps}>
+              <TableHead key={column.id} column={column.id} {...column.headProps}>
                 {column.head}
               </TableHead>
             ))}
@@ -28,7 +28,7 @@ export function ColumnTable<T extends { id: string }>({ columns, rows }: { colum
           {rows.map((row) => (
             <TableRow key={row.id}>
               {columns.map((column) => (
-                <TableCell key={column.id} {...column.cellProps}>
+                <TableCell key={column.id} column={column.id} {...column.cellProps}>
                   {column.cell(row)}
                 </TableCell>
               ))}

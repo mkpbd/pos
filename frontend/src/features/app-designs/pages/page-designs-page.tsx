@@ -16,16 +16,11 @@ import { lastEdited } from '@/features/store-builder/pages/page-helpers'
 import { ListRow, StatusBadges } from '@/features/store-builder/pages/page-rows'
 import { useUnpublishTemplateMutation } from '@/features/store-builder/store-pages-api'
 import { errorMessage } from '@/i18n/api-errors'
-import type { AdminMessageKey } from '@/i18n/types'
 import { useI18n } from '@/i18n/use-i18n'
-import { refreshAppDesigns, useAppDesignsQuery, type AppDesignEntry } from '../api'
-import type { AppPageDefinition } from '../define-page'
-import { usePageName } from '../page-name'
+import { refreshAppDesigns, useAppDesignsQuery } from '../api'
+import { groupRows, useDesignRows, type DesignRow } from '../design-rows'
 import { listAddress, pageAddress } from '../record-address'
-import { appPage } from '../registry'
 import { useDesignPage } from '../use-design-page'
-
-type Row = { entry: AppDesignEntry; page: AppPageDefinition; name: string }
 
 /**
  * /page-designs (U1, `app_design.manage`): the admin pages that can be designed with the page
@@ -41,24 +36,17 @@ export function PageDesignsPage() {
   const design = useDesignPage()
   const unpublish = useUnpublishTemplateMutation()
   const organization = useAuth().organization?.id ?? ''
-  const nameOf = usePageName()
-  const [resetting, setResetting] = useState<Row | null>(null)
+  const [resetting, setResetting] = useState<DesignRow | null>(null)
   const [search, setSearch] = useState('')
   const [designedOnly, setDesignedOnly] = useState(false)
   const words = useDeferredValue(search).trim().toLowerCase()
 
-  // A page this version of the app does not know cannot be designed with it.
-  const rows = (data ?? []).flatMap<Row>((entry) => {
-    const page = appPage(entry.page)
-    return page ? [{ entry, page, name: nameOf(page) }] : []
-  })
+  const rows = useDesignRows(data)
   const found = rows.filter(
     ({ entry, page, name }) => (!designedOnly || entry.document !== null) && (words === '' || [name, entry.title, t(page.group), page.route].some((text) => text.toLowerCase().includes(words))),
   )
-  const groups = new Map<AdminMessageKey, Row[]>()
-  for (const row of found) groups.set(row.page.group, [...(groups.get(row.page.group) ?? []), row])
 
-  const reset = ({ entry, name }: Row) =>
+  const reset = ({ entry, name }: DesignRow) =>
     unpublish.mutate(entry.document!.id, {
       onSuccess: () => {
         toast.success(t('appDesigns.list.resetDone', { name }))
@@ -91,7 +79,7 @@ export function PageDesignsPage() {
               <p role="status" className="ml-auto text-sm text-muted-foreground">{t('appDesigns.list.count', { count: found.length })}</p>
             </div>
             {found.length === 0 && <EmptyState title={t('appDesigns.list.noMatch')} description={t('appDesigns.list.noMatchHint')} />}
-            {[...groups].map(([group, list]) => (
+            {groupRows(found).map(([group, list]) => (
               <section key={group} aria-label={t(group)} className="flex flex-col gap-1">
                 <h2 className="text-sm font-semibold text-heading">{t(group)}</h2>
                 <ul className="divide-y" aria-label={t(group)}>

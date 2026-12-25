@@ -4,6 +4,7 @@ import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -132,71 +133,79 @@ export function PayrollRunsPage() {
     <HrPage
       title={t('hr.payroll.title')}
       description={t('hr.payroll.description')}
-      actions={can('payroll.manage') && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('hr.payroll.new')}</Button>}
+      actions={can('payroll.manage') && <PageItem id="create">{(words) => <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {words(t('hr.payroll.new'))}</Button>}</PageItem>}
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <BranchSelect all value={branchId} onChange={filter('branch')} label={t('hr.filter.branch')} />
-        <Input type="month" aria-label={t('hr.payroll.filter.period')} className="w-44" value={period} onChange={(e) => filter('period')(e.target.value)} />
-        <Select value={kind} onValueChange={filter('kind')}>
-          <SelectTrigger className="w-40" aria-label={t('hr.payroll.filter.kind')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.payroll.filter.allKinds')}</SelectItem>
-            {RUN_KINDS.map((k) => <SelectItem key={k} value={k}>{t(`hr.payroll.kind.${k}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={filter('status')}>
-          <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
-            {RUN_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.payroll.status.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="branch"><BranchSelect all value={branchId} onChange={filter('branch')} label={t('hr.filter.branch')} /></PageItem>
+          <PageItem id="period"><Input type="month" aria-label={t('hr.payroll.filter.period')} className="w-44" value={period} onChange={(e) => filter('period')(e.target.value)} /></PageItem>
+          <PageItem id="kind">
+            <Select value={kind} onValueChange={filter('kind')}>
+              <SelectTrigger className="w-40" aria-label={t('hr.payroll.filter.kind')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.payroll.filter.allKinds')}</SelectItem>
+                {RUN_KINDS.map((k) => <SelectItem key={k} value={k}>{t(`hr.payroll.kind.${k}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="status">
+            <Select value={status} onValueChange={filter('status')}>
+              <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
+                {RUN_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.payroll.status.${s}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={4} label={t('hr.payroll.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('hr.payroll.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('hr.payroll.run')}</TableHead>
-                  <TableHead>{t('hr.payroll.period')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('hr.col.branch')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('hr.payroll.employees')}</TableHead>
-                  <TableHead className="text-right">{t('hr.payroll.net')}</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">{t('hr.payroll.paid')}</TableHead>
-                  <TableHead>{t('hr.col.status')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <Link to={`/hr/payroll/${r.id}`} state={listState} className="font-mono font-medium hover:underline">{r.number}</Link>
-                      <div className="text-xs text-muted-foreground">{r.kind === 'bonus' ? `${t('hr.payroll.kind.bonus')} · ${r.festival_name ?? ''}` : t('hr.payroll.kind.salary')}</div>
-                    </TableCell>
-                    <TableCell className="text-sm">{monthLabel(r.period)}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{r.branch.name}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{r.employees}</TableCell>
-                    <TableCell className="text-right font-mono">{money(r.totals.net)}</TableCell>
-                    <TableCell className="hidden text-right font-mono lg:table-cell">{money(r.totals.paid)}</TableCell>
-                    <TableCell><Badge variant={RUN_STATUS_VARIANT[r.status]}>{t(`hr.payroll.status.${r.status}`)}</Badge></TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={4} label={t('hr.payroll.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('hr.payroll.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="run">{t('hr.payroll.run')}</TableHead>
+                    <TableHead column="period">{t('hr.payroll.period')}</TableHead>
+                    <TableHead column="branch" className="hidden md:table-cell">{t('hr.col.branch')}</TableHead>
+                    <TableHead column="employees" className="hidden text-right sm:table-cell">{t('hr.payroll.employees')}</TableHead>
+                    <TableHead column="net" className="text-right">{t('hr.payroll.net')}</TableHead>
+                    <TableHead column="paid" className="hidden text-right lg:table-cell">{t('hr.payroll.paid')}</TableHead>
+                    <TableHead column="status">{t('hr.col.status')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(p) => setUrl({ page: String(p) })} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell column="run">
+                        <Link to={`/hr/payroll/${r.id}`} state={listState} className="font-mono font-medium hover:underline">{r.number}</Link>
+                        <div className="text-xs text-muted-foreground">{r.kind === 'bonus' ? `${t('hr.payroll.kind.bonus')} · ${r.festival_name ?? ''}` : t('hr.payroll.kind.salary')}</div>
+                      </TableCell>
+                      <TableCell column="period" className="text-sm">{monthLabel(r.period)}</TableCell>
+                      <TableCell column="branch" className="hidden text-sm md:table-cell">{r.branch.name}</TableCell>
+                      <TableCell column="employees" className="hidden text-right font-mono sm:table-cell">{r.employees}</TableCell>
+                      <TableCell column="net" className="text-right font-mono">{money(r.totals.net)}</TableCell>
+                      <TableCell column="paid" className="hidden text-right font-mono lg:table-cell">{money(r.totals.paid)}</TableCell>
+                      <TableCell column="status"><Badge variant={RUN_STATUS_VARIANT[r.status]}>{t(`hr.payroll.status.${r.status}`)}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={(p) => setUrl({ page: String(p) })} /></PagePart>
+          </>
+        )}
+      </PagePart>
       {can('payroll.manage') && creating && <NewRunDialog open={creating} onClose={() => setCreating(false)} />}
     </HrPage>
   )

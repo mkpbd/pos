@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CalendarHeartIcon, CircleAlertIcon, PartyPopperIcon, SendIcon, SparklesIcon } from 'lucide-react'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -132,15 +133,23 @@ function FestivalsScreen() {
     <section aria-labelledby="festivals-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex max-w-3xl flex-col gap-1">
-          <h2 id="festivals-title" className="flex items-center gap-2 text-lg font-semibold">
-            <PartyPopperIcon className="size-5" aria-hidden /> {t('page.title')}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t('page.intro')}</p>
+          <PageItem id="heading">
+            {(words) => (
+              <h2 id="festivals-title" className="flex items-center gap-2 text-lg font-semibold">
+                <PartyPopperIcon className="size-5" aria-hidden /> {words(t('page.title'))}
+              </h2>
+            )}
+          </PageItem>
+          <PageItem id="note">{(words) => <p className="text-sm text-muted-foreground">{words(t('page.intro'))}</p>}</PageItem>
         </div>
       </div>
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <CalendarHeartIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('expected.help')}
-      </p>
+      <PageItem id="help">
+        {(words) => (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <CalendarHeartIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {words(t('expected.help'))}
+          </p>
+        )}
+      </PageItem>
       {!canManage && <p className="text-sm text-muted-foreground">{t('noManage')}</p>}
       {festivals.isPending ? (
         <LoadingState rows={4} label={t('list.loading')} />
@@ -166,11 +175,13 @@ export function FestivalsPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <ScreenLangContext.Provider value={language}>
-        <div lang={lang}>
-          <FestivalsScreen />
-        </div>
-      </ScreenLangContext.Provider>
+      <PagePart id="table">
+        <ScreenLangContext.Provider value={language}>
+          <div lang={lang}>
+            <FestivalsScreen />
+          </div>
+        </ScreenLangContext.Provider>
+      </PagePart>
     </div>
   )
 }

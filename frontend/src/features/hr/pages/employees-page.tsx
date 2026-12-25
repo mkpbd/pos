@@ -4,6 +4,7 @@ import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -136,83 +137,95 @@ export function EmployeesPage() {
       description={t('hr.employees.description')}
       actions={
         <>
-          <ExportMenu list="employees" query={employeesListQuery(filters)} disabled={!data?.items.length} />
-          {canManage && <Button variant="outline" onClick={() => setUnits('departments')}>{t('hr.units.departments')}</Button>}
-          {canManage && <Button variant="outline" onClick={() => setUnits('designations')}>{t('hr.units.designations')}</Button>}
-          {canManage && <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {t('hr.employees.new')}</Button>}
+          <PageItem id="export"><ExportMenu list="employees" query={employeesListQuery(filters)} disabled={!data?.items.length} /></PageItem>
+          {canManage && <PageItem id="departments">{(words) => <Button variant="outline" onClick={() => setUnits('departments')}>{words(t('hr.units.departments'))}</Button>}</PageItem>}
+          {canManage && <PageItem id="designations">{(words) => <Button variant="outline" onClick={() => setUnits('designations')}>{words(t('hr.units.designations'))}</Button>}</PageItem>}
+          {canManage && <PageItem id="create">{(words) => <Button onClick={() => setCreating(true)}><PlusIcon data-icon="inline-start" /> {words(t('hr.employees.new'))}</Button>}</PageItem>}
         </>
       }
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <BranchSelect all value={branchId} onChange={filter('branch')} label={t('hr.filter.branch')} />
-        <Select value={departmentId} onValueChange={filter('department')}>
-          <SelectTrigger className="w-44" aria-label={t('hr.filter.department')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allDepartments')}</SelectItem>
-            {(departments.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={designationId} onValueChange={filter('designation')}>
-          <SelectTrigger className="w-44" aria-label={t('hr.filter.designation')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allDesignations')}</SelectItem>
-            {(designations.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={filter('status')}>
-          <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
-            {EMPLOYEE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.employeeStatus.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Input aria-label={t('hr.employees.search')} placeholder={t('hr.employees.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => filter('q')(e.target.value)} />
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="branch"><BranchSelect all value={branchId} onChange={filter('branch')} label={t('hr.filter.branch')} /></PageItem>
+          <PageItem id="department">
+            <Select value={departmentId} onValueChange={filter('department')}>
+              <SelectTrigger className="w-44" aria-label={t('hr.filter.department')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allDepartments')}</SelectItem>
+                {(departments.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="designation">
+            <Select value={designationId} onValueChange={filter('designation')}>
+              <SelectTrigger className="w-44" aria-label={t('hr.filter.designation')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allDesignations')}</SelectItem>
+                {(designations.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="status">
+            <Select value={status} onValueChange={filter('status')}>
+              <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
+                {EMPLOYEE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.employeeStatus.${s}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('hr.employees.search'))} placeholder={words(t('hr.employees.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => filter('q')(e.target.value)} />}
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('hr.employees.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('hr.employees.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('hr.col.employee')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('hr.col.branch')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('hr.col.designation')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('hr.col.phone')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('hr.col.joined')}</TableHead>
-                  {showSalary && <TableHead className="hidden text-right md:table-cell">{t('hr.col.grossSalary')}</TableHead>}
-                  <TableHead>{t('hr.col.status')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell>
-                      <Link to={`/hr/employees/${e.id}`} state={listState} className="font-medium hover:underline">{e.name}</Link>
-                      <div className="font-mono text-xs text-muted-foreground">{e.code}{e.department?.name ? ` · ${e.department.name}` : ''}</div>
-                    </TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{e.branch.name}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{e.designation?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden font-mono text-sm lg:table-cell">{e.phone}</TableCell>
-                    <TableCell className="hidden text-sm lg:table-cell">{date(e.joined_on)}</TableCell>
-                    {showSalary && <TableCell className="hidden text-right font-mono md:table-cell">{e.gross_salary ? money(e.gross_salary) : '—'}</TableCell>}
-                    <TableCell><Badge variant={STATUS_VARIANT[e.status]}>{t(`hr.employeeStatus.${e.status}`)}</Badge></TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('hr.employees.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('hr.employees.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="employee">{t('hr.col.employee')}</TableHead>
+                    <TableHead column="branch" className="hidden md:table-cell">{t('hr.col.branch')}</TableHead>
+                    <TableHead column="designation" className="hidden sm:table-cell">{t('hr.col.designation')}</TableHead>
+                    <TableHead column="phone" className="hidden lg:table-cell">{t('hr.col.phone')}</TableHead>
+                    <TableHead column="joined" className="hidden lg:table-cell">{t('hr.col.joined')}</TableHead>
+                    {showSalary && <TableHead column="gross_salary" className="hidden text-right md:table-cell">{t('hr.col.grossSalary')}</TableHead>}
+                    <TableHead column="status">{t('hr.col.status')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(p) => setUrl({ page: String(p) })} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell column="employee">
+                        <Link to={`/hr/employees/${e.id}`} state={listState} className="font-medium hover:underline">{e.name}</Link>
+                        <div className="font-mono text-xs text-muted-foreground">{e.code}{e.department?.name ? ` · ${e.department.name}` : ''}</div>
+                      </TableCell>
+                      <TableCell column="branch" className="hidden text-sm md:table-cell">{e.branch.name}</TableCell>
+                      <TableCell column="designation" className="hidden text-sm sm:table-cell">{e.designation?.name ?? '—'}</TableCell>
+                      <TableCell column="phone" className="hidden font-mono text-sm lg:table-cell">{e.phone}</TableCell>
+                      <TableCell column="joined" className="hidden text-sm lg:table-cell">{date(e.joined_on)}</TableCell>
+                      {showSalary && <TableCell column="gross_salary" className="hidden text-right font-mono md:table-cell">{e.gross_salary ? money(e.gross_salary) : '—'}</TableCell>}
+                      <TableCell column="status"><Badge variant={STATUS_VARIANT[e.status]}>{t(`hr.employeeStatus.${e.status}`)}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={(p) => setUrl({ page: String(p) })} /></PagePart>
+          </>
+        )}
+      </PagePart>
 
       {canManage && <EmployeeFormDialog open={creating} onClose={(saved) => { setCreating(false); if (saved) navigate(`/hr/employees/${saved.id}`) }} />}
       {canManage && <UnitsDialog kind={units} onClose={() => setUnits(null)} />}

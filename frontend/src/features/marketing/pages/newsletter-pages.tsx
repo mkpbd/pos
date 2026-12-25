@@ -4,6 +4,7 @@ import { ArrowLeftIcon, Loader2Icon, PlusIcon, SendIcon, Trash2Icon } from 'luci
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
@@ -70,51 +71,57 @@ export function NewsletterCampaignsPage() {
     <div className="flex flex-col gap-6">
       <MarketingHeader
         actions={
-          <Button asChild>
-            <Link to="/marketing/newsletter/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('marketing.newCampaign')}</Link>
-          </Button>
+          <PageItem id="create">
+            {(words) => (
+              <Button asChild>
+                <Link to="/marketing/newsletter/new" state={listState}><PlusIcon data-icon="inline-start" /> {words(t('marketing.newCampaign'))}</Link>
+              </Button>
+            )}
+          </PageItem>
         }
       />
-      <Card>
-        <CardHeader>
-          <CardTitle><h2>{t('marketing.newsletter.title')}</h2></CardTitle>
-          <CardDescription>{t('marketing.newsletter.description')}</CardDescription>
-          <SubscriberSummaryLine />
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {campaigns.isPending ? (
-            <LoadingState label={t('marketing.loadingCampaigns')} />
-          ) : campaigns.error ? (
-            <ErrorState error={campaigns.error} onRetry={() => void campaigns.refetch()} />
-          ) : campaigns.data.items.length === 0 ? (
-            <EmptyState title={t('marketing.newsletter.none')} description={t('marketing.newsletter.emptyHint')} />
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('marketing.newsletter.subject')}</TableHead>
-                    <TableHead>{t('marketing.newsletter.status')}</TableHead>
-                    <TableHead className="text-right">{t('marketing.newsletter.sentCol')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('marketing.newsletter.date')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {campaigns.data.items.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell><Link to={`/marketing/newsletter/${c.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{c.subject}</Link></TableCell>
-                      <TableCell><Badge variant={STATUS[c.status]?.variant ?? 'outline'}>{STATUS[c.status] ? t(STATUS[c.status].label) : c.status}</Badge></TableCell>
-                      <TableCell className="text-right tabular-nums">{c.status === 'draft' ? '—' : `${c.sent_count} / ${c.recipients_count}`}</TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{date(c.sent_at ?? c.updated_at)}</TableCell>
+      <PagePart id="table">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('marketing.newsletter.title'))}</h2></CardTitle>}</PageItem>
+            <PageItem id="note">{(words) => <CardDescription>{words(t('marketing.newsletter.description'))}</CardDescription>}</PageItem>
+            <PageItem id="subscribers"><SubscriberSummaryLine /></PageItem>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {campaigns.isPending ? (
+              <LoadingState label={t('marketing.loadingCampaigns')} />
+            ) : campaigns.error ? (
+              <ErrorState error={campaigns.error} onRetry={() => void campaigns.refetch()} />
+            ) : campaigns.data.items.length === 0 ? (
+              <EmptyState title={t('marketing.newsletter.none')} description={t('marketing.newsletter.emptyHint')} />
+            ) : (
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead column="subject">{t('marketing.newsletter.subject')}</TableHead>
+                      <TableHead column="status">{t('marketing.newsletter.status')}</TableHead>
+                      <TableHead column="sent" className="text-right">{t('marketing.newsletter.sentCol')}</TableHead>
+                      <TableHead column="date" className="hidden md:table-cell">{t('marketing.newsletter.date')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <PaginationBar pagination={campaigns.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {campaigns.data.items.map((c) => (
+                      <TableRow key={c.id}>
+                        <TableCell column="subject"><Link to={`/marketing/newsletter/${c.id}`} state={listState} className="font-medium underline-offset-4 hover:underline">{c.subject}</Link></TableCell>
+                        <TableCell column="status"><Badge variant={STATUS[c.status]?.variant ?? 'outline'}>{STATUS[c.status] ? t(STATUS[c.status].label) : c.status}</Badge></TableCell>
+                        <TableCell column="sent" className="text-right tabular-nums">{c.status === 'draft' ? '—' : `${c.sent_count} / ${c.recipients_count}`}</TableCell>
+                        <TableCell column="date" className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{date(c.sent_at ?? c.updated_at)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <PaginationBar pagination={campaigns.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
     </div>
   )
 }

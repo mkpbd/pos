@@ -32,8 +32,8 @@ export type AppDesignEntry = { page: string; title: string; route: string; docum
 /** GET /app-designs (`app_design.manage`): the pages that can be designed, with their designs. */
 export const fetchAppDesigns = (signal?: AbortSignal) => api.get<AppDesignEntry[]>('/app-designs', { signal }).then((r) => r.data)
 
-export function useAppDesignsQuery() {
-  return useQuery({ queryKey: appDesignKeys.list, queryFn: ({ signal }) => fetchAppDesigns(signal) })
+export function useAppDesignsQuery(enabled = true) {
+  return useQuery({ queryKey: appDesignKeys.list, queryFn: ({ signal }) => fetchAppDesigns(signal), enabled })
 }
 
 /** After a design went live or was taken off: which version each page shows comes with the signed-in user (auth/me). */

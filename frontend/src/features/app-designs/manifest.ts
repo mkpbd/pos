@@ -39,6 +39,7 @@ export function appPagesManifest(pages: readonly AppPageDefinition[], routes: Ro
               label: words(part.label),
               class: part.class,
               required: part.required === true,
+              ...(part.whole && { whole: true }),
               gap: part.gap ?? 0,
               was: [...(part.was ?? [])],
               fields: Object.entries(part.fields ?? {}).map(([field, definition]) => ({

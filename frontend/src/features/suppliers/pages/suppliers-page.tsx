@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -76,87 +77,99 @@ export function SuppliersPage() {
         description={t('suppliers.description')}
         actions={
           <>
-            <ExportMenu list="suppliers" title={t('suppliers.export')} query={supplierListQuery(filters)} disabled={!data?.items.length} />
-            <ImportButton type="suppliers" label={t('suppliers.import')} />
-            {canManage && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('suppliers.new')}</Button>}
+            <PageItem id="export"><ExportMenu list="suppliers" title={t('suppliers.export')} query={supplierListQuery(filters)} disabled={!data?.items.length} /></PageItem>
+            <PageItem id="import">{(words) => <ImportButton type="suppliers" label={words(t('suppliers.import'))} />}</PageItem>
+            {canManage && <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('suppliers.new'))}</Button>}</PageItem>}
           </>
         }
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('suppliers.search')} placeholder={t('suppliers.searchPlaceholder')} className="pl-8" value={search} onChange={(e) => setFilters({ q: e.target.value, page: 1 })} />
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch id="suppliers-archived" checked={archived} onCheckedChange={(v) => setFilters({ archived: v, page: 1 })} />
-          <Label htmlFor="suppliers-archived" className="font-normal">{t('suppliers.archived')}</Label>
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative w-full max-w-sm">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input aria-label={words(t('suppliers.search'))} placeholder={words(t('suppliers.searchPlaceholder'))} className="pl-8" value={search} onChange={(e) => setFilters({ q: e.target.value, page: 1 })} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="archived">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id="suppliers-archived" checked={archived} onCheckedChange={(v) => setFilters({ archived: v, page: 1 })} />
+                <Label htmlFor="suppliers-archived" className="font-normal">{words(t('suppliers.archived'))}</Label>
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('suppliers.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        // UX-SU-05: say why the list is empty, and offer the next step.
-        search.trim() ? (
-          <EmptyState title={t('suppliers.noMatch', { search: search.trim() })} action={<Button variant="outline" onClick={() => setFilters({ q: '', page: 1 })}>{t('suppliers.clearSearch')}</Button>} />
-        ) : archived ? (
-          <EmptyState title={t('suppliers.emptyArchived')} />
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('suppliers.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          // UX-SU-05: say why the list is empty, and offer the next step.
+          search.trim() ? (
+            <EmptyState title={t('suppliers.noMatch', { search: search.trim() })} action={<Button variant="outline" onClick={() => setFilters({ q: '', page: 1 })}>{t('suppliers.clearSearch')}</Button>} />
+          ) : archived ? (
+            <EmptyState title={t('suppliers.emptyArchived')} />
+          ) : (
+            <EmptyState title={t('suppliers.emptyNone')} action={canManage ? <Button variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('suppliers.new')}</Button> : undefined} />
+          )
         ) : (
-          <EmptyState title={t('suppliers.emptyNone')} action={canManage ? <Button variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('suppliers.new')}</Button> : undefined} />
-        )
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('suppliers.col.code')}</TableHead>
-                  <TableHead>{t('suppliers.col.name')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('suppliers.col.contact')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('suppliers.col.terms')}</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">{canViewAccounts ? t('suppliers.col.balanceOwed') : t('suppliers.col.openingBalance')}</TableHead>
-                  <TableHead>{t('suppliers.col.status')}</TableHead>
-                  {showActions && <TableHead className="w-32"><span className="sr-only">{t('suppliers.col.actions')}</span></TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-mono text-xs">{s.code}</TableCell>
-                    <TableCell className="font-medium"><Link to={`/suppliers/${s.id}`} className="underline-offset-4 hover:underline">{s.name}</Link></TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{[s.contact_person, s.phone].filter(Boolean).join(' · ') || '—'}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{s.payment_terms_days ? t('suppliers.terms.days', { days: String(s.payment_terms_days) }) : t('suppliers.terms.cash')}</TableCell>
-                    <TableCell className="hidden text-right font-mono text-sm lg:table-cell">
-                      {canViewAccounts ? (balances.data?.[s.id] !== undefined ? money(balances.data[s.id], currency) : '…') : money(s.opening_balance, currency)}
-                    </TableCell>
-                    <TableCell>{s.archived_at ? <Badge variant="outline">{t('suppliers.status.archived')}</Badge> : <Badge variant={s.is_active ? 'success' : 'outline'}>{s.is_active ? t('suppliers.status.active') : t('suppliers.status.inactive')}</Badge>}</TableCell>
-                    {showActions && (
-                      <TableCell className="text-right">
-                        {canViewAccounts && (
-                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.statement', { name: s.name })} title={t('suppliers.action.statement', { name: s.name })} onClick={() => setStatementFor(s.id)}><FileTextIcon /></Button>
-                        )}
-                        {!canManage ? null : s.archived_at ? (
-                          <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.restore', { name: s.name })} title={t('suppliers.action.restore', { name: s.name })} disabled={restoring.includes(s.id)} onClick={() => restore(s)}>
-                            <ArchiveRestoreIcon />
-                          </Button>
-                        ) : (
-                          <>
-                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.edit', { name: s.name })} title={t('suppliers.action.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
-                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.archive', { name: s.name })} title={t('suppliers.action.archive', { name: s.name })} onClick={() => setArchiving(s)}><ArchiveIcon /></Button>
-                          </>
-                        )}
-                      </TableCell>
-                    )}
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="code">{t('suppliers.col.code')}</TableHead>
+                    <TableHead column="name">{t('suppliers.col.name')}</TableHead>
+                    <TableHead column="contact" className="hidden md:table-cell">{t('suppliers.col.contact')}</TableHead>
+                    <TableHead column="terms" className="hidden sm:table-cell">{t('suppliers.col.terms')}</TableHead>
+                    <TableHead column="balance" className="hidden text-right lg:table-cell">{canViewAccounts ? t('suppliers.col.balanceOwed') : t('suppliers.col.openingBalance')}</TableHead>
+                    <TableHead column="status">{t('suppliers.col.status')}</TableHead>
+                    {showActions && <TableHead column="actions" className="w-32"><span className="sr-only">{t('suppliers.col.actions')}</span></TableHead>}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell column="code" className="font-mono text-xs">{s.code}</TableCell>
+                      <TableCell column="name" className="font-medium"><Link to={`/suppliers/${s.id}`} className="underline-offset-4 hover:underline">{s.name}</Link></TableCell>
+                      <TableCell column="contact" className="hidden text-sm text-muted-foreground md:table-cell">{[s.contact_person, s.phone].filter(Boolean).join(' · ') || '—'}</TableCell>
+                      <TableCell column="terms" className="hidden sm:table-cell">{s.payment_terms_days ? t('suppliers.terms.days', { days: String(s.payment_terms_days) }) : t('suppliers.terms.cash')}</TableCell>
+                      <TableCell column="balance" className="hidden text-right font-mono text-sm lg:table-cell">
+                        {canViewAccounts ? (balances.data?.[s.id] !== undefined ? money(balances.data[s.id], currency) : '…') : money(s.opening_balance, currency)}
+                      </TableCell>
+                      <TableCell column="status">{s.archived_at ? <Badge variant="outline">{t('suppliers.status.archived')}</Badge> : <Badge variant={s.is_active ? 'success' : 'outline'}>{s.is_active ? t('suppliers.status.active') : t('suppliers.status.inactive')}</Badge>}</TableCell>
+                      {showActions && (
+                        <TableCell column="actions" className="text-right">
+                          {canViewAccounts && (
+                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.statement', { name: s.name })} title={t('suppliers.action.statement', { name: s.name })} onClick={() => setStatementFor(s.id)}><FileTextIcon /></Button>
+                          )}
+                          {!canManage ? null : s.archived_at ? (
+                            <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.restore', { name: s.name })} title={t('suppliers.action.restore', { name: s.name })} disabled={restoring.includes(s.id)} onClick={() => restore(s)}>
+                              <ArchiveRestoreIcon />
+                            </Button>
+                          ) : (
+                            <>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.edit', { name: s.name })} title={t('suppliers.action.edit', { name: s.name })} onClick={() => setEditing(s)}><PencilIcon /></Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('suppliers.action.archive', { name: s.name })} title={t('suppliers.action.archive', { name: s.name })} onClick={() => setArchiving(s)}><ArchiveIcon /></Button>
+                            </>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
 
       {canManage && <SupplierDialog supplier={editing ?? null} open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} />}
       <ConfirmDialog

@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { coreInsertRefusal } from './store-page-core'
 import { useNavigate } from 'react-router'
+import { useAppDesignsQuery } from '@/features/app-designs/api'
+import { canOpenDesign, useDesignRows } from '@/features/app-designs/design-rows'
+import { useDesignPage } from '@/features/app-designs/use-design-page'
+import { useAuth } from '@/features/auth/use-auth'
 import { translate, useT } from '@/i18n/use-i18n'
 import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { useDocumentsQuery, type DocumentSummary } from './api'
@@ -22,7 +26,7 @@ import type { TemplateInserter } from './templates/use-insert-template'
 /*
  * B12: everything the command box can find, built while it is open: the editor's actions, the
  * elements of this document's context, its section templates, the nodes of the page (Go to) and
- * the other builder documents (Open page).
+ * the other builder documents (Open page); on an admin page the other admin pages (U4).
  */
 
 export type CommandActions = {
@@ -66,6 +70,9 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
   const documents = useDocumentsQuery(ofStore)
   const globalsList = useGlobalsQuery(open && ofStore)
   const templates = useTemplatesQuery(context, open && inserter !== null)
+  const appPages = useDesignRows(useAppDesignsQuery(open && !ofStore).data)
+  const { mutate: designPage } = useDesignPage()
+  const organization = useAuth().organization?.id ?? ''
 
   return useMemo(() => {
     if (!open) return []
@@ -144,6 +151,21 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
       seen.add(doc.id)
       items.push({ id: `page:${doc.id}`, group: 'page', label: doc.title, hint: documentHint(doc), words: doc.key, run: () => void navigate(`/storefront/builder/${doc.id}`, back) })
     }
+    if (!ofStore) {
+      for (const row of appPages) {
+        const { entry, page, name } = row
+        if (page.id === appPage?.id) continue
+        items.push({
+          id: `page:${page.id}`,
+          group: 'page',
+          label: name,
+          hint: t(page.group),
+          words: `${entry.title} ${page.route}`,
+          disabled: canOpenDesign(row, organization) ? null : t('appDesigns.pick.needsRecord'),
+          run: () => designPage(page.id),
+        })
+      }
+    }
     return items
-  }, [t, open, actions, inserter, registry, context, template, canCustomHtml, globals, appPage, content, documentId, documentTitle, device, canUndo, canRedo, documents.data, globalsList.data, templates.data, store, commands, navigate])
+  }, [t, open, actions, inserter, registry, context, template, canCustomHtml, globals, appPage, content, documentId, documentTitle, device, canUndo, canRedo, documents.data, globalsList.data, templates.data, ofStore, appPages, designPage, organization, store, commands, navigate])
 }

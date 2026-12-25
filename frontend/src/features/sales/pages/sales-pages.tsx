@@ -4,6 +4,7 @@ import { ArrowLeftIcon, BanIcon, BanknoteIcon, PercentIcon, PrinterIcon, Receipt
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -40,40 +41,46 @@ function SummaryCards({ date }: { date: string }) {
 
   const c = data.currency
   const cards = [
-    { label: t('sales.summary.sales'), icon: ReceiptTextIcon, value: String(data.sales_count), sub: t('sales.summary.average', { amount: money(data.average_sale, c) }) },
-    { label: t('sales.summary.revenue'), icon: BanknoteIcon, value: money(data.total, c), sub: t('sales.summary.netTax', { net: money(data.net_sales), tax: money(data.tax) }) },
-    ...(data.gross_profit !== null ? [{ label: t('sales.summary.grossProfit'), icon: TrendingUpIcon, value: money(data.gross_profit, c), sub: t('sales.summary.cost', { amount: money(data.cost) }) }] : []),
-    { label: t('sales.summary.discounts'), icon: PercentIcon, value: money(data.discounts, c), sub: t('sales.summary.cancelled', { count: String(data.cancelled_count), amount: money(data.cancelled_total) }) },
-    { label: t('sales.summary.due'), icon: WalletIcon, value: money(data.due, c), sub: t('sales.summary.paid', { amount: money(data.paid) }) },
+    { id: 'sales', label: t('sales.summary.sales'), icon: ReceiptTextIcon, value: String(data.sales_count), sub: t('sales.summary.average', { amount: money(data.average_sale, c) }) },
+    { id: 'revenue', label: t('sales.summary.revenue'), icon: BanknoteIcon, value: money(data.total, c), sub: t('sales.summary.netTax', { net: money(data.net_sales), tax: money(data.tax) }) },
+    ...(data.gross_profit !== null ? [{ id: 'gross_profit', label: t('sales.summary.grossProfit'), icon: TrendingUpIcon, value: money(data.gross_profit, c), sub: t('sales.summary.cost', { amount: money(data.cost) }) }] : []),
+    { id: 'discounts', label: t('sales.summary.discounts'), icon: PercentIcon, value: money(data.discounts, c), sub: t('sales.summary.cancelled', { count: String(data.cancelled_count), amount: money(data.cancelled_total) }) },
+    { id: 'due', label: t('sales.summary.due'), icon: WalletIcon, value: money(data.due, c), sub: t('sales.summary.paid', { amount: money(data.paid) }) },
   ]
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <PageItems className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {cards.map((card) => (
-          <Card key={card.label} size="sm">
-            <CardContent className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <CardTitle className="mb-2">{card.label}</CardTitle>
-                <div className="font-mono text-xl font-bold text-primary">{card.value}</div>
-                <div className="text-xs text-muted-foreground">{card.sub}</div>
-              </div>
-              <span className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:flex">
-                <card.icon className="size-5" aria-hidden />
-              </span>
-            </CardContent>
-          </Card>
+          <PageItem key={card.id} id={card.id}>
+            {(words) => (
+              <Card size="sm">
+                <CardContent className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <CardTitle className="mb-2">{words(card.label)}</CardTitle>
+                    <div className="font-mono text-xl font-bold text-primary">{card.value}</div>
+                    <div className="text-xs text-muted-foreground">{card.sub}</div>
+                  </div>
+                  <span className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:flex">
+                    <card.icon className="size-5" aria-hidden />
+                  </span>
+                </CardContent>
+              </Card>
+            )}
+          </PageItem>
         ))}
-      </div>
-      <div className="flex flex-wrap gap-2 text-sm" aria-label={t('sales.summary.byMethod')}>
-        {data.payments.map((p) => (
-          <Badge key={p.method} variant="outline" className="font-normal">{locale === 'en' ? p.label : methodLabel(t, p.method)}: <span className="font-mono">{money(p.amount, c)}</span></Badge>
-        ))}
-        {/* WAL1: the wallets mobile banking came through (only those used). */}
-        {(data.wallets ?? []).filter((w) => !isZeroDecimal(w.amount)).map((w) => (
-          <Badge key={w.wallet} variant="secondary" className="font-normal">{walletLabel(t, w.wallet, w.label)}: <span className="font-mono">{money(w.amount, c)}</span></Badge>
-        ))}
-      </div>
+      </PageItems>
+      <PageItem id="by_method">
+        <div className="flex flex-wrap gap-2 text-sm" aria-label={t('sales.summary.byMethod')}>
+          {data.payments.map((p) => (
+            <Badge key={p.method} variant="outline" className="font-normal">{locale === 'en' ? p.label : methodLabel(t, p.method)}: <span className="font-mono">{money(p.amount, c)}</span></Badge>
+          ))}
+          {/* WAL1: the wallets mobile banking came through (only those used). */}
+          {(data.wallets ?? []).filter((w) => !isZeroDecimal(w.amount)).map((w) => (
+            <Badge key={w.wallet} variant="secondary" className="font-normal">{walletLabel(t, w.wallet, w.label)}: <span className="font-mono">{money(w.amount, c)}</span></Badge>
+          ))}
+        </div>
+      </PageItem>
     </div>
   )
 }
@@ -96,72 +103,86 @@ export function SalesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('sales.title')} description={t('sales.description')} actions={
           <>
-            <ExportMenu list="sales" title={t('sales.export')} query={salesListQuery(filters)} disabled={!data?.items.length} />
-            {can('pos.sell') && <Button asChild><Link to="/pos">{t('sales.openPos')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="sales" title={t('sales.export')} query={salesListQuery(filters)} disabled={!data?.items.length} /></PageItem>
+            {can('pos.sell') && <PageItem id="open_pos">{(words) => <Button asChild><Link to="/pos">{words(t('sales.openPos'))}</Link></Button>}</PageItem>}
           </>
         }
       />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sales-date">{t('sales.day')}</Label>
-          <Input id="sales-date" type="date" className="w-44" value={date} max={todayIso()} onChange={(e) => setFilters({ date: e.target.value || todayIso(), page: '1' })} />
+      <PagePart id="day">
+        <div className="flex flex-wrap items-end gap-3">
+          <PageItem id="day">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="sales-date">{words(t('sales.day'))}</Label>
+                <Input id="sales-date" type="date" className="w-44" value={date} max={todayIso()} onChange={(e) => setFilters({ date: e.target.value || todayIso(), page: '1' })} />
+              </div>
+            )}
+          </PageItem>
         </div>
-      </div>
-      {can('sales.view') && <SummaryCards date={date} />}
+      </PagePart>
+      <PagePart id="summary">{can('sales.view') && <SummaryCards date={date} />}</PagePart>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Input aria-label={t('sales.search')} placeholder={t('sales.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
-        <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
-          <SelectTrigger className="w-40" aria-label={t('sales.filterStatus')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('sales.filter.all')}</SelectItem>
-            <SelectItem value="completed">{t('sales.status.completed')}</SelectItem>
-            <SelectItem value="cancelled">{t('sales.status.cancelled')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('sales.search'))} placeholder={words(t('sales.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />}
+          </PageItem>
+          <PageItem id="status">
+            <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
+              <SelectTrigger className="w-40" aria-label={t('sales.filterStatus')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('sales.filter.all')}</SelectItem>
+                <SelectItem value="completed">{t('sales.status.completed')}</SelectItem>
+                <SelectItem value="cancelled">{t('sales.status.cancelled')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('sales.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('sales.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('sales.col.invoice')}</TableHead>
-                  <TableHead>{t('sales.col.time')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('sales.col.customer')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('sales.col.cashier')}</TableHead>
-                  <TableHead className="text-right">{t('sales.col.total')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('sales.col.due')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell>
-                      <Link to={`/sales/${s.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
-                      {s.status === 'cancelled' && <Badge variant="destructive" className="ml-2">{t('sales.status.cancelled')}</Badge>}
-                      {s.is_exchange && <Badge variant="info" className="ml-2">{t('sales.exchange')}</Badge>}
-                    </TableCell>
-                    <TableCell className="text-sm">{time(s.sold_at)}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{s.customer?.name ?? t('sales.walkIn')}</TableCell>
-                    <TableCell className="hidden text-sm lg:table-cell">{s.cashier?.name ?? '—'}</TableCell>
-                    <TableCell className="text-right font-mono">{money(s.total, s.currency)}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{isZeroDecimal(s.due_total) ? '—' : money(s.due_total)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('sales.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('sales.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="invoice">{t('sales.col.invoice')}</TableHead>
+                    <TableHead column="time">{t('sales.col.time')}</TableHead>
+                    <TableHead column="customer" className="hidden md:table-cell">{t('sales.col.customer')}</TableHead>
+                    <TableHead column="cashier" className="hidden lg:table-cell">{t('sales.col.cashier')}</TableHead>
+                    <TableHead column="total" className="text-right">{t('sales.col.total')}</TableHead>
+                    <TableHead column="due" className="hidden text-right sm:table-cell">{t('sales.col.due')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell column="invoice">
+                        <Link to={`/sales/${s.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
+                        {s.status === 'cancelled' && <Badge variant="destructive" className="ml-2">{t('sales.status.cancelled')}</Badge>}
+                        {s.is_exchange && <Badge variant="info" className="ml-2">{t('sales.exchange')}</Badge>}
+                      </TableCell>
+                      <TableCell column="time" className="text-sm">{time(s.sold_at)}</TableCell>
+                      <TableCell column="customer" className="hidden text-sm md:table-cell">{s.customer?.name ?? t('sales.walkIn')}</TableCell>
+                      <TableCell column="cashier" className="hidden text-sm lg:table-cell">{s.cashier?.name ?? '—'}</TableCell>
+                      <TableCell column="total" className="text-right font-mono">{money(s.total, s.currency)}</TableCell>
+                      <TableCell column="due" className="hidden text-right font-mono sm:table-cell">{isZeroDecimal(s.due_total) ? '—' : money(s.due_total)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { DownloadIcon, MailIcon, SearchIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -38,95 +39,115 @@ export function NewsletterPage() {
         actions={
           <>
             {/* BD2b: write and send newsletter e-mails to the confirmed subscribers. */}
-            <Button asChild variant="outline">
-              <Link to="/marketing/newsletter"><MailIcon data-icon="inline-start" /> {t('content.newsletter.campaigns')}</Link>
-            </Button>
-            <ExportMenu list="newsletterSubscribers" query={filters} disabled={!subscribers.data?.items.length} />
-            <Button asChild variant="outline">
-              <a href={NEWSLETTER_EXPORT_URL} download>
-                <DownloadIcon data-icon="inline-start" /> {t('content.newsletter.exportCsv')}
-              </a>
-            </Button>
+            <PageItem id="campaigns">
+              {(words) => (
+                <Button asChild variant="outline">
+                  <Link to="/marketing/newsletter"><MailIcon data-icon="inline-start" /> {words(t('content.newsletter.campaigns'))}</Link>
+                </Button>
+              )}
+            </PageItem>
+            <PageItem id="export"><ExportMenu list="newsletterSubscribers" query={filters} disabled={!subscribers.data?.items.length} /></PageItem>
+            <PageItem id="export_csv">
+              {(words) => (
+                <Button asChild variant="outline">
+                  <a href={NEWSLETTER_EXPORT_URL} download>
+                    <DownloadIcon data-icon="inline-start" /> {words(t('content.newsletter.exportCsv'))}
+                  </a>
+                </Button>
+              )}
+            </PageItem>
           </>
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('content.newsletter.title')}</CardTitle>
-          <CardDescription>
-            {t('content.newsletter.description')}
-            {subscribers.data && ` ${t('content.newsletter.counts', { subscribed: String(subscribers.data.counts.subscribed), pending: String(subscribers.data.counts.pending) })}`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-3">
-            <div className="relative min-w-56 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-8"
-                placeholder={t('content.newsletter.searchPlaceholder')}
-                aria-label={t('content.newsletter.search')}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
-                }}
-              />
+      <PagePart id="table">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle>{words(t('content.newsletter.title'))}</CardTitle>}</PageItem>
+            <PageItem id="note">
+              {(words) => (
+                <CardDescription>
+                  {words(t('content.newsletter.description'))}
+                  {subscribers.data && ` ${t('content.newsletter.counts', { subscribed: String(subscribers.data.counts.subscribed), pending: String(subscribers.data.counts.pending) })}`}
+                </CardDescription>
+              )}
+            </PageItem>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-3">
+              <PageItem id="search">
+                {(words) => (
+                  <div className="relative min-w-56 flex-1">
+                    <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      className="pl-8"
+                      placeholder={words(t('content.newsletter.searchPlaceholder'))}
+                      aria-label={words(t('content.newsletter.search'))}
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value)
+                        setPage(1)
+                      }}
+                    />
+                  </div>
+                )}
+              </PageItem>
+              <PageItem id="status_filter">
+                <Select
+                  value={status}
+                  onValueChange={(v) => {
+                    setStatus(v as SubscriberStatus | typeof ALL)
+                    setPage(1)
+                  }}
+                >
+                  <SelectTrigger aria-label={t('content.status')} className="w-52"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t('content.all')}</SelectItem>
+                    {(Object.keys(STATUS) as SubscriberStatus[]).map((s) => <SelectItem key={s} value={s}>{t(STATUS[s].label)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </PageItem>
             </div>
-            <Select
-              value={status}
-              onValueChange={(v) => {
-                setStatus(v as SubscriberStatus | typeof ALL)
-                setPage(1)
-              }}
-            >
-              <SelectTrigger aria-label={t('content.status')} className="w-52"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('content.all')}</SelectItem>
-                {(Object.keys(STATUS) as SubscriberStatus[]).map((s) => <SelectItem key={s} value={s}>{t(STATUS[s].label)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
 
-          {subscribers.isPending ? (
-            <LoadingState label={t('content.newsletter.loading')} />
-          ) : subscribers.error ? (
-            <ErrorState error={subscribers.error} onRetry={() => subscribers.refetch()} />
-          ) : subscribers.data.items.length === 0 ? (
-            // UX-CM-04: a search or status that finds nothing is not "no sign-ups yet".
-            debounced || status !== ALL ? (
-              <EmptyState title={t('content.newsletter.noMatch')} />
+            {subscribers.isPending ? (
+              <LoadingState label={t('content.newsletter.loading')} />
+            ) : subscribers.error ? (
+              <ErrorState error={subscribers.error} onRetry={() => subscribers.refetch()} />
+            ) : subscribers.data.items.length === 0 ? (
+              // UX-CM-04: a search or status that finds nothing is not "no sign-ups yet".
+              debounced || status !== ALL ? (
+                <EmptyState title={t('content.newsletter.noMatch')} />
+              ) : (
+                <EmptyState title={t('content.newsletter.none')} description={t('content.newsletter.emptyHint')} />
+              )
             ) : (
-              <EmptyState title={t('content.newsletter.none')} description={t('content.newsletter.emptyHint')} />
-            )
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('content.newsletter.email')}</TableHead>
-                    <TableHead>{t('content.status')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('content.newsletter.signedUp')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('content.newsletter.confirmed')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {subscribers.data.items.map((s) => (
-                    <TableRow key={s.id}>
-                      <TableCell>{s.email}</TableCell>
-                      <TableCell><Badge variant={STATUS[s.status].variant}>{t(STATUS[s.status].label)}</Badge></TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.created_at ? date(s.created_at) : '—'}</TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.confirmed_at ? date(s.confirmed_at) : '—'}</TableCell>
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead column="email">{t('content.newsletter.email')}</TableHead>
+                      <TableHead column="status">{t('content.status')}</TableHead>
+                      <TableHead column="signed_up" className="hidden md:table-cell">{t('content.newsletter.signedUp')}</TableHead>
+                      <TableHead column="confirmed" className="hidden md:table-cell">{t('content.newsletter.confirmed')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <PaginationBar pagination={subscribers.data.pagination} onPageChange={setPage} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {subscribers.data.items.map((s) => (
+                      <TableRow key={s.id}>
+                        <TableCell column="email">{s.email}</TableCell>
+                        <TableCell column="status"><Badge variant={STATUS[s.status].variant}>{t(STATUS[s.status].label)}</Badge></TableCell>
+                        <TableCell column="signed_up" className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.created_at ? date(s.created_at) : '—'}</TableCell>
+                        <TableCell column="confirmed" className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{s.confirmed_at ? date(s.confirmed_at) : '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <PaginationBar pagination={subscribers.data.pagination} onPageChange={setPage} />
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
     </div>
   )
 }

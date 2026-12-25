@@ -7,7 +7,7 @@
 
 import { useId, useState } from 'react'
 import { rich } from '@/lib/i18n/rich'
-import { EyeIcon, SplitIcon } from 'lucide-react'
+import { EyeIcon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -56,24 +56,13 @@ import { patch, type ElementFormProps } from './form-model'
 import { OwnAccentField } from './own-accent-field'
 import { ChoiceField, ManageLink, TextField, ToggleField } from './pickers'
 import { FormGroup, FormGroups } from './inspector-group'
+import { SplitButton } from './split-button'
 
 export type B14FormProps<N> = ElementFormProps<N> & {
   /** The store page of a template document (null: a normal page). */
   template: StoreTemplateKey | null
   /** CB1, OP1: takes the checkout form or the order summary apart into its own parts (absent: not offered). */
   onSplit?: () => void
-}
-
-function SplitButton({ text, onSplit }: { text: string; onSplit: () => void }) {
-  const t = useT()
-  return (
-    <div className="flex flex-col items-start gap-2 rounded-md border bg-muted/40 p-3">
-      <p className="text-sm">{text}</p>
-      <Button type="button" size="sm" variant="outline" onClick={onSplit} data-testid="split-parts">
-        <SplitIcon data-icon="inline-start" /> {t('builderForms.cb.split')}
-      </Button>
-    </div>
-  )
 }
 
 /* ----------------------------------------------------------------------------------------------

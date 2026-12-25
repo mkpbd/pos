@@ -4,6 +4,7 @@ import { FolderPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -33,7 +34,7 @@ import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { decimalPattern, trimDecimal } from '@/lib/money'
 
-type Column<T> = { header: string; cell: (row: T) => ReactNode; className?: string }
+type Column<T> = { id: string; header: string; cell: (row: T) => ReactNode; className?: string }
 
 type SectionProps<T extends { id: string; name: string; is_active: boolean }, V extends Record<string, unknown>> = {
   /** Also names the texts: `catalog.<kind>.new`, `.create`, `.loading`, `.empty`, `.inUse`. */
@@ -114,11 +115,15 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         {canManage && (
-          <Button variant="outline" onClick={() => openEditor(null)}>
-            <PlusIcon data-icon="inline-start" /> {t(`catalog.${kind}.new`)}
-          </Button>
+          <PageItem id="create">
+            {(words) => (
+              <Button variant="outline" onClick={() => openEditor(null)}>
+                <PlusIcon data-icon="inline-start" /> {words(t(`catalog.${kind}.new`))}
+              </Button>
+            )}
+          </PageItem>
         )}
-        {!!rows?.length && <CatalogSearch value={search} onChange={setSearch} />}
+        {!!rows?.length && <PageItem id="search">{(words) => <CatalogSearch words={words} value={search} onChange={setSearch} />}</PageItem>}
       </div>
 
       {isPending ? (
@@ -135,23 +140,23 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
           <Table>
             <TableHeader>
               <TableRow>
-                {columns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
-                <TableHead className="text-right">{t('catalog.col.products')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('catalog.status')}</TableHead>
-                {canManage && <TableHead className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>}
+                {columns.map((c) => <TableHead key={c.header} column={c.id} className={c.className}>{c.header}</TableHead>)}
+                <TableHead column="products" className="text-right">{t('catalog.col.products')}</TableHead>
+                <TableHead column="status" className="hidden sm:table-cell">{t('catalog.status')}</TableHead>
+                {canManage && <TableHead column="actions" className="w-24"><span className="sr-only">{t('catalog.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {shown.map((row) => (
                 <TableRow key={row.id}>
                   {columns.map((c, i) => (
-                    <TableCell key={c.header} className={c.className}>
+                    <TableCell key={c.header} column={c.id} className={c.className}>
                       {c.cell(row)}
                       {/* Phones have no Status column: a record turned off says so next to its name. */}
                       {i === 0 && !row.is_active && <Badge variant="outline" className="ml-2 sm:hidden">{t('catalog.inactive')}</Badge>}
                     </TableCell>
                   ))}
-                  <TableCell className="text-right tabular-nums whitespace-nowrap">
+                  <TableCell column="products" className="text-right tabular-nums whitespace-nowrap">
                     {!usage ? (
                       <span className="text-muted-foreground">…</span>
                     ) : usageOf(row).products > 0 && usageLink ? (
@@ -161,9 +166,9 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
                     )}
                     {!!usage && usageOf(row).archived > 0 && <span className="ml-1 text-xs text-muted-foreground">{t('catalog.usage.archived', { count: usageOf(row).archived })}</span>}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell"><Badge variant={row.is_active ? 'success' : 'outline'}>{row.is_active ? t('catalog.active') : t('catalog.inactive')}</Badge></TableCell>
+                  <TableCell column="status" className="hidden sm:table-cell"><Badge variant={row.is_active ? 'success' : 'outline'}>{row.is_active ? t('catalog.active') : t('catalog.inactive')}</Badge></TableCell>
                   {canManage && (
-                    <TableCell className="text-right whitespace-nowrap">
+                    <TableCell column="actions" className="text-right whitespace-nowrap">
                       {rowAction && <Button variant="ghost" size="icon-sm" aria-label={rowAction.label(row)} title={rowAction.label(row)} onClick={() => openNew(rowAction.values(row))}>{rowAction.icon}</Button>}
                       <Button variant="ghost" size="icon-sm" aria-label={t('catalog.edit', { name: row.name })} title={t('catalog.edit', { name: row.name })} onClick={() => openEditor(row)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('catalog.delete', { name: row.name })} title={t('catalog.delete', { name: row.name })} onClick={() => setDeleting(row)}><Trash2Icon /></Button>
@@ -254,137 +259,149 @@ export function CatalogPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('catalog.title')} description={t('catalog.description')} />
       <Tabs value={tab} onValueChange={openTab}>
-        <TabsList className="max-w-full justify-start overflow-x-auto">
-          <TabsTrigger value="categories">{t('catalog.tab.categories')}</TabsTrigger>
-          <TabsTrigger value="brands">{t('catalog.tab.brands')}</TabsTrigger>
-          <TabsTrigger value="units">{t('catalog.tab.units')}</TabsTrigger>
-          <TabsTrigger value="taxes">{t('catalog.tab.taxes')}</TabsTrigger>
-          {can('attributes.manage') && <TabsTrigger value="attributes">{t('catalog.tab.attributes')}</TabsTrigger>}
-        </TabsList>
+        <PagePart id="tabs">
+          <TabsList className="max-w-full justify-start overflow-x-auto">
+            <InDesignOrder>
+              <PageItem id="categories">{(words) => <TabsTrigger value="categories">{words(t('catalog.tab.categories'))}</TabsTrigger>}</PageItem>
+              <PageItem id="brands">{(words) => <TabsTrigger value="brands">{words(t('catalog.tab.brands'))}</TabsTrigger>}</PageItem>
+              <PageItem id="units">{(words) => <TabsTrigger value="units">{words(t('catalog.tab.units'))}</TabsTrigger>}</PageItem>
+              <PageItem id="taxes">{(words) => <TabsTrigger value="taxes">{words(t('catalog.tab.taxes'))}</TabsTrigger>}</PageItem>
+              {can('attributes.manage') && <PageItem id="attributes">{(words) => <TabsTrigger value="attributes">{words(t('catalog.tab.attributes'))}</TabsTrigger>}</PageItem>}
+            </InDesignOrder>
+          </TabsList>
+        </PagePart>
 
         <TabsContent value="categories" className="pt-4">
-          <CatalogSection<Category & { depth: number; path: string }, { name: string; parent_id: string | null; description: string | null; is_active: boolean }>
-            kind="categories"
-            rows={tree}
-            isPending={categories.isPending}
-            error={categories.error}
-            onRetry={() => categories.refetch()}
-            canManage={can('categories.manage')}
-            searchTexts={(c) => [c.path, c.description]}
-            usage={usage?.categories}
-            usageLink={(c) => `/products?category=${c.id}`}
-            blockedBy={(c) => (tree.some((other) => other.parent_id === c.id) ? t('catalog.blocked.subcategories') : null)}
-            rowAction={{
-              label: (c) => t('catalog.categories.addSub', { name: c.name }),
-              icon: <FolderPlusIcon />,
-              values: (c) => ({ name: '', parent_id: c.id, description: null, is_active: true }),
-            }}
-            columns={[
-              { header: t('catalog.col.name'), cell: (c) => <span style={{ paddingLeft: `${c.depth * 1.25}rem` }} className="font-medium">{c.depth > 0 && '└ '}{c.name}</span> },
-              // An empty column only takes room: shown once some category has a description.
-              ...(tree.some((c) => c.description) ? [{ header: t('catalog.col.description'), cell: (c: Category) => c.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' }] : []),
-            ]}
-            fields={(row) => [
-              { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
-              { name: 'parent_id', label: t('catalog.field.parent'), type: 'select', noneLabel: t('catalog.field.topLevel'), hint: t('catalog.field.parentHint'), options: parentChoices(tree, row).map((c) => ({ value: c.id, label: c.path })) },
-              { name: 'description', label: t('catalog.field.description'), type: 'text' },
-              { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
-            ]}
-            toValues={(c) => ({ name: c?.name ?? '', parent_id: c?.parent_id ?? null, description: c?.description ?? null, is_active: c?.is_active ?? true })}
-          />
+          <PagePart id="categories">
+            <CatalogSection<Category & { depth: number; path: string }, { name: string; parent_id: string | null; description: string | null; is_active: boolean }>
+              kind="categories"
+              rows={tree}
+              isPending={categories.isPending}
+              error={categories.error}
+              onRetry={() => categories.refetch()}
+              canManage={can('categories.manage')}
+              searchTexts={(c) => [c.path, c.description]}
+              usage={usage?.categories}
+              usageLink={(c) => `/products?category=${c.id}`}
+              blockedBy={(c) => (tree.some((other) => other.parent_id === c.id) ? t('catalog.blocked.subcategories') : null)}
+              rowAction={{
+                label: (c) => t('catalog.categories.addSub', { name: c.name }),
+                icon: <FolderPlusIcon />,
+                values: (c) => ({ name: '', parent_id: c.id, description: null, is_active: true }),
+              }}
+              columns={[
+                { id: 'name', header: t('catalog.col.name'), cell: (c) => <span style={{ paddingLeft: `${c.depth * 1.25}rem` }} className="font-medium">{c.depth > 0 && '└ '}{c.name}</span> },
+                // An empty column only takes room: shown once some category has a description.
+                ...(tree.some((c) => c.description) ? [{ id: 'description', header: t('catalog.col.description'), cell: (c: Category) => c.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' }] : []),
+              ]}
+              fields={(row) => [
+                { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
+                { name: 'parent_id', label: t('catalog.field.parent'), type: 'select', noneLabel: t('catalog.field.topLevel'), hint: t('catalog.field.parentHint'), options: parentChoices(tree, row).map((c) => ({ value: c.id, label: c.path })) },
+                { name: 'description', label: t('catalog.field.description'), type: 'text' },
+                { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
+              ]}
+              toValues={(c) => ({ name: c?.name ?? '', parent_id: c?.parent_id ?? null, description: c?.description ?? null, is_active: c?.is_active ?? true })}
+            />
+          </PagePart>
         </TabsContent>
 
         <TabsContent value="brands" className="pt-4">
-          <CatalogSection<Brand, { name: string; description: string | null; is_active: boolean }>
-            kind="brands"
-            rows={brands.data}
-            isPending={brands.isPending}
-            error={brands.error}
-            onRetry={() => brands.refetch()}
-            canManage={can('brands.manage')}
-            searchTexts={(b) => [b.name, b.description]}
-            usage={usage?.brands}
-            usageLink={(b) => `/products?brand=${b.id}`}
-            columns={[
-              { header: t('catalog.col.name'), cell: (b) => <span className="font-medium">{b.name}</span> },
-              ...((brands.data ?? []).some((b) => b.description) ? [{ header: t('catalog.col.description'), cell: (b: Brand) => b.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' }] : []),
-            ]}
-            fields={() => [
-              { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
-              { name: 'description', label: t('catalog.field.description'), type: 'text' },
-              { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
-            ]}
-            toValues={(b) => ({ name: b?.name ?? '', description: b?.description ?? null, is_active: b?.is_active ?? true })}
-          />
+          <PagePart id="brands">
+            <CatalogSection<Brand, { name: string; description: string | null; is_active: boolean }>
+              kind="brands"
+              rows={brands.data}
+              isPending={brands.isPending}
+              error={brands.error}
+              onRetry={() => brands.refetch()}
+              canManage={can('brands.manage')}
+              searchTexts={(b) => [b.name, b.description]}
+              usage={usage?.brands}
+              usageLink={(b) => `/products?brand=${b.id}`}
+              columns={[
+                { id: 'name', header: t('catalog.col.name'), cell: (b) => <span className="font-medium">{b.name}</span> },
+                ...((brands.data ?? []).some((b) => b.description) ? [{ id: 'description', header: t('catalog.col.description'), cell: (b: Brand) => b.description ?? '—', className: 'hidden md:table-cell text-muted-foreground' }] : []),
+              ]}
+              fields={() => [
+                { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
+                { name: 'description', label: t('catalog.field.description'), type: 'text' },
+                { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
+              ]}
+              toValues={(b) => ({ name: b?.name ?? '', description: b?.description ?? null, is_active: b?.is_active ?? true })}
+            />
+          </PagePart>
         </TabsContent>
 
         <TabsContent value="units" className="pt-4">
-          <CatalogSection<Unit, { name: string; code: string; allow_decimal: boolean; base_unit_id: string | null; conversion_factor: string | null; is_active: boolean }>
-            kind="units"
-            rows={units.data}
-            isPending={units.isPending}
-            error={units.error}
-            onRetry={() => units.refetch()}
-            canManage={can('units.manage')}
-            searchTexts={(u) => [u.name, u.code]}
-            usage={usage?.units}
-            blockedBy={(u) => ((units.data ?? []).some((other) => other.base_unit_id === u.id) ? t('catalog.blocked.derivedUnits') : null)}
-            columns={[
-              { header: t('catalog.col.name'), cell: (u) => <span className="font-medium">{u.name}</span> },
-              { header: t('catalog.col.code'), cell: (u) => <span className="font-mono text-xs">{u.code}</span> },
-              { header: t('catalog.col.conversion'), cell: (u) => (u.base_unit_id ? `1 ${u.code} = ${trimDecimal(u.conversion_factor)} ${unitNames.get(u.base_unit_id) ?? ''}` : t('catalog.unit.base')) },
-              { header: t('catalog.col.fractions'), cell: (u) => (u.allow_decimal ? t('catalog.unit.fractionsAllowed') : t('catalog.unit.wholeOnly')), className: 'hidden md:table-cell' },
-            ]}
-            fields={(row) => {
-              // PC-03: never itself; a unit others derive from stays a base unit.
-              const hasDerived = !!row && (units.data ?? []).some((u) => u.base_unit_id === row.id)
-              return [
-                { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
-                { name: 'code', label: t('catalog.field.code'), type: 'text', rules: { required: t('catalog.required') }, hint: t('catalog.field.codeHint') },
-                { name: 'allow_decimal', label: t('catalog.field.allowDecimal'), type: 'switch', hint: t('catalog.field.allowDecimalHint') },
-                {
-                  name: 'base_unit_id',
-                  label: t('catalog.field.baseUnit'),
-                  type: 'select',
-                  noneLabel: t('catalog.field.baseUnitNone'),
-                  disabled: hasDerived,
-                  hint: hasDerived ? t('catalog.field.baseUnitLocked') : undefined,
-                  options: (units.data ?? []).filter((u) => !u.base_unit_id && u.id !== row?.id).map((u) => ({ value: u.id, label: `${u.name} (${u.code})` })),
-                },
-                { name: 'conversion_factor', label: t('catalog.field.factor'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: FACTOR, message: t('catalog.field.factorInvalid') } }, hint: t('catalog.field.factorHint') },
-                { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
-              ]
-            }}
-            toValues={(u) => ({ name: u?.name ?? '', code: u?.code ?? '', allow_decimal: u?.allow_decimal ?? false, base_unit_id: u?.base_unit_id ?? null, conversion_factor: u?.conversion_factor ?? null, is_active: u?.is_active ?? true })}
-          />
+          <PagePart id="units">
+            <CatalogSection<Unit, { name: string; code: string; allow_decimal: boolean; base_unit_id: string | null; conversion_factor: string | null; is_active: boolean }>
+              kind="units"
+              rows={units.data}
+              isPending={units.isPending}
+              error={units.error}
+              onRetry={() => units.refetch()}
+              canManage={can('units.manage')}
+              searchTexts={(u) => [u.name, u.code]}
+              usage={usage?.units}
+              blockedBy={(u) => ((units.data ?? []).some((other) => other.base_unit_id === u.id) ? t('catalog.blocked.derivedUnits') : null)}
+              columns={[
+                { id: 'name', header: t('catalog.col.name'), cell: (u) => <span className="font-medium">{u.name}</span> },
+                { id: 'code', header: t('catalog.col.code'), cell: (u) => <span className="font-mono text-xs">{u.code}</span> },
+                { id: 'conversion', header: t('catalog.col.conversion'), cell: (u) => (u.base_unit_id ? `1 ${u.code} = ${trimDecimal(u.conversion_factor)} ${unitNames.get(u.base_unit_id) ?? ''}` : t('catalog.unit.base')) },
+                { id: 'fractions', header: t('catalog.col.fractions'), cell: (u) => (u.allow_decimal ? t('catalog.unit.fractionsAllowed') : t('catalog.unit.wholeOnly')), className: 'hidden md:table-cell' },
+              ]}
+              fields={(row) => {
+                // PC-03: never itself; a unit others derive from stays a base unit.
+                const hasDerived = !!row && (units.data ?? []).some((u) => u.base_unit_id === row.id)
+                return [
+                  { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
+                  { name: 'code', label: t('catalog.field.code'), type: 'text', rules: { required: t('catalog.required') }, hint: t('catalog.field.codeHint') },
+                  { name: 'allow_decimal', label: t('catalog.field.allowDecimal'), type: 'switch', hint: t('catalog.field.allowDecimalHint') },
+                  {
+                    name: 'base_unit_id',
+                    label: t('catalog.field.baseUnit'),
+                    type: 'select',
+                    noneLabel: t('catalog.field.baseUnitNone'),
+                    disabled: hasDerived,
+                    hint: hasDerived ? t('catalog.field.baseUnitLocked') : undefined,
+                    options: (units.data ?? []).filter((u) => !u.base_unit_id && u.id !== row?.id).map((u) => ({ value: u.id, label: `${u.name} (${u.code})` })),
+                  },
+                  { name: 'conversion_factor', label: t('catalog.field.factor'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: FACTOR, message: t('catalog.field.factorInvalid') } }, hint: t('catalog.field.factorHint') },
+                  { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
+                ]
+              }}
+              toValues={(u) => ({ name: u?.name ?? '', code: u?.code ?? '', allow_decimal: u?.allow_decimal ?? false, base_unit_id: u?.base_unit_id ?? null, conversion_factor: u?.conversion_factor ?? null, is_active: u?.is_active ?? true })}
+            />
+          </PagePart>
         </TabsContent>
 
         <TabsContent value="taxes" className="pt-4">
-          <CatalogSection<TaxRate, { name: string; rate: string; is_active: boolean }>
-            kind="taxRates"
-            rows={taxRates.data}
-            isPending={taxRates.isPending}
-            error={taxRates.error}
-            onRetry={() => taxRates.refetch()}
-            canManage={can('taxes.manage')}
-            searchTexts={(r) => [r.name, r.rate]}
-            usage={usage?.tax_rates}
-            columns={[
-              { header: t('catalog.col.name'), cell: (r) => <span className="font-medium">{r.name}</span> },
-              { header: t('catalog.col.rate'), cell: (r) => `${rate(r.rate)} %` },
-            ]}
-            fields={() => [
-              { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
-              { name: 'rate', label: t('catalog.field.rate'), type: 'text', inputMode: 'decimal', rules: { required: t('catalog.required'), pattern: { value: MONEY_RATE, message: t('catalog.field.rateInvalid') } } },
-              { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
-            ]}
-            toValues={(r) => ({ name: r?.name ?? '', rate: r?.rate ?? '', is_active: r?.is_active ?? true })}
-          />
+          <PagePart id="taxes">
+            <CatalogSection<TaxRate, { name: string; rate: string; is_active: boolean }>
+              kind="taxRates"
+              rows={taxRates.data}
+              isPending={taxRates.isPending}
+              error={taxRates.error}
+              onRetry={() => taxRates.refetch()}
+              canManage={can('taxes.manage')}
+              searchTexts={(r) => [r.name, r.rate]}
+              usage={usage?.tax_rates}
+              columns={[
+                { id: 'name', header: t('catalog.col.name'), cell: (r) => <span className="font-medium">{r.name}</span> },
+                { id: 'rate', header: t('catalog.col.rate'), cell: (r) => `${rate(r.rate)} %` },
+              ]}
+              fields={() => [
+                { name: 'name', label: t('catalog.field.name'), type: 'text', rules: { required: t('catalog.required') } },
+                { name: 'rate', label: t('catalog.field.rate'), type: 'text', inputMode: 'decimal', rules: { required: t('catalog.required'), pattern: { value: MONEY_RATE, message: t('catalog.field.rateInvalid') } } },
+                { name: 'is_active', label: t('catalog.field.active'), type: 'switch' },
+              ]}
+              toValues={(r) => ({ name: r?.name ?? '', rate: r?.rate ?? '', is_active: r?.is_active ?? true })}
+            />
+          </PagePart>
         </TabsContent>
 
         {can('attributes.manage') && (
           <TabsContent value="attributes" className="pt-4">
-            <AttributesSection usage={usage?.attributes} />
+            <PagePart id="attributes"><AttributesSection usage={usage?.attributes} /></PagePart>
           </TabsContent>
         )}
       </Tabs>

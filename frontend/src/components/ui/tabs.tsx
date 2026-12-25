@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
+import { PagePlacesCtx } from "@/components/common/page-part-context"
 
 function Tabs({
   className,
@@ -76,10 +77,13 @@ function TabsContent({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
+  // U4: the page builder's canvas shows the parts of every tab.
+  const all = React.use(PagePlacesCtx)?.canvas || undefined
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn("flex-1 text-sm outline-none", className)}
+      forceMount={all}
       {...props}
     />
   )

@@ -18,6 +18,7 @@ import { FormGroup, FormGroups } from './inspector-group'
 import { ItemAction, ItemList } from './item-list'
 import { useItemReveal } from './item-reveal'
 import { TextField } from './pickers'
+import { SplitButton } from './split-button'
 
 const range = { min: String(APP_PART_WIDTH.min), max: String(APP_PART_WIDTH.max) }
 
@@ -56,13 +57,15 @@ function WidthField({ value, onChange }: { value: number | null; onChange: (widt
   )
 }
 
-export function AppPartForm(given: ElementFormProps<Element>) {
+/** `onSplit`: takes the page as a whole apart into its parts (U4). */
+export function AppPartForm({ onSplit, ...given }: ElementFormProps<Element> & { onSplit: () => void }) {
   const t = useT()
   const props = given as unknown as ElementFormProps<AnyElement & { props: AppPartProps & Record<string, unknown> }>
   const { node, onChange, errors } = props
   // A click on a column, input or button of the canvas opens its card.
   const reveal = useItemReveal(node.id)
-  if (!appPartOf(node)) return <Note>{t('appDesigns.form.gone')}</Note>
+  const part = appPartOf(node)
+  if (!part) return <Note>{t('appDesigns.form.gone')}</Note>
 
   const entries = new Map(partEntries(node).map((entry) => [entry.field.id, entry]))
   const fields = [...entries.values()].map((entry) => entry.field)
@@ -81,6 +84,7 @@ export function AppPartForm(given: ElementFormProps<Element>) {
     <FormGroups>
       <FormGroup part="content" errors={errors} errorKeys={['part']}>
         <Note>{t('appDesigns.form.note')}</Note>
+        {part.definition.whole && Object.keys(part.page.parts).length > 1 && <SplitButton text={t('appDesigns.form.splitText')} onSplit={onSplit} />}
         {fields.length === 0 && <Note>{t('appDesigns.form.nothing')}</Note>}
       </FormGroup>
       {fields.length > 0 && (

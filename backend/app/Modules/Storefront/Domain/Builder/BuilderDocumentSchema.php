@@ -69,7 +69,7 @@ use Illuminate\Support\Facades\Validator;
  *
  * U1: designs of application (admin) pages — context `app:<page>` (AppPages): plain content
  * (ElementRegistry::APP_ELEMENTS) and the page's own parts (`app_part`, AppElementProps), each at
- * most once (APP_PART_DUPLICATE); no audiences, A/B tests, global sections, sticky sections or
+ * most once and none beside the page as a whole (APP_PART_DUPLICATE); no audiences, A/B tests, global sections, sticky sections or
  * background videos. What publishing needs of the parts: appPartErrors().
  */
 final class BuilderDocumentSchema
@@ -447,7 +447,7 @@ final class BuilderDocumentSchema
         }
         $conditional = self::conditionalElements($document);
         $errors = [];
-        foreach (AppPages::requiredParts($page) as $part => $label) {
+        foreach (AppPages::requiredParts($page, array_map(strval(...), array_keys($placed))) as $part => $label) {
             $found = $placed[$part] ?? null;
             [$code, $message] = match (true) {
                 $found === null => [self::APP_PART_MISSING, "This page needs its part \"{$label}\". Add it before publishing."],
@@ -692,12 +692,17 @@ final class BuilderDocumentSchema
                 $this->error($unsafe['path'], $unsafe['node_id'], $unsafe['message'], $unsafe['code']);
             }
         }
-        // U1: each part of an application page once.
+        // U1: each part of an application page once; U4: none beside the page as a whole, which has them all.
+        $parts = $this->context === 'app' ? self::elements(['sections' => $sections], ElementRegistry::APP) : [];
+        $whole = $parts === [] || $this->page === null ? null : AppPages::wholePart($this->page);
+        $hasWhole = in_array($whole, array_map(fn (array $found) => $found['node']['props']['part'], $parts), true);
         $placed = [];
-        foreach ($this->context === 'app' ? self::elements(['sections' => $sections], ElementRegistry::APP) : [] as $found) {
+        foreach ($parts as $found) {
             $part = $found['node']['props']['part'];
             if ($part !== '' && isset($placed[$part])) {
                 $this->error($found['path'], $found['id'], 'This part is already on the page. Move it instead of adding it again.', self::APP_PART_DUPLICATE);
+            } elseif ($part !== '' && $hasWhole && $part !== $whole) {
+                $this->error($found['path'], $found['id'], 'This part is already in the page as a whole. Take the page apart to have it by itself.', self::APP_PART_DUPLICATE);
             }
             $placed[$part] = true;
         }

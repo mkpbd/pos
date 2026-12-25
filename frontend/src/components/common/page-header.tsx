@@ -1,7 +1,19 @@
 import { use, type ReactNode } from 'react'
 import { PageHeadCtx, PageTitle } from './page-head'
+import { InDesignOrder, PagePart } from './page-part'
 
-export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+type Props = { title: ReactNode; description?: ReactNode; actions?: ReactNode }
+
+/** The page's heading, with its buttons (`PageItem`s, so a page design can move them). It is the page's `header` part. */
+export function PageHeader(props: Props) {
+  return (
+    <PagePart id="header">
+      <Heading {...props} />
+    </PagePart>
+  )
+}
+
+function Heading({ title, description, actions }: Props) {
   const head = use(PageHeadCtx)
   const about = head ? head.description(description) : description
   return (
@@ -12,7 +24,11 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
         </h1>
         {about && <p className="text-sm text-muted-foreground">{about}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">
+          <InDesignOrder>{actions}</InDesignOrder>
+        </div>
+      )}
     </div>
   )
 }

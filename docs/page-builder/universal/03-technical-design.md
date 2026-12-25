@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)) and U3 (editor items, see [U3](06-u3-editor-items.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)) and U4 (list pages part by part, see [U4](07-u4-list-pages.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 
@@ -185,7 +185,7 @@ SELECT count(*) FROM builder_documents WHERE kind = 'app' OR key LIKE 'app:%';
 - Saved store designs and their addresses do not change. New values are optional.
 - Each page moves over in two steps. First the code gets ids with no visible change, and its existing tests must pass untouched. Then its design is switched on in the registry.
 - *Reset to original design* unpublishes the design. The versions stay and can be restored.
-- Tables get one shared component with a column list. It draws the same HTML as today, so tests and exports are not affected.
+- Tables get one shared component with a column list. It draws the same HTML as today, so tests and exports are not affected. **Changed in [U4](07-u4-list-pages.md):** the pages mark their parts and columns where they draw them, so no table had to be rewritten.
 
 ## 13. Roadmap
 
@@ -196,7 +196,7 @@ Each step ends with tests, documents and a check with the owner.
 | **U1** | Base and one pilot page: page registry, `AppPage`, `app_part`, kind `app`, permissions, admin canvas with the write lock, publish and fallback. Pilot: **Customers** at all three levels | P0, P1 |
 | **U2** | Level 1 for all other planned admin pages (172 in total with the pilot; built for 170, the two error log pages of the platform administrator cannot have a design) | P3 |
 | **U3** | Editor items of section 9: rename, lock, ungroup, property search, reset, laptop, pressed and disabled style | P1 |
-| **U4** | List pages, in groups by module (75 with the pilot) | P3 |
+| **U4** | List pages, in groups by module (75 with the pilot; built for 74, the error log page cannot have a design) | P3 |
 | **U5** | Create, edit and detail pages without protected functions (32), dashboards (2) | P3 |
 | **U6** | Settings, reports and other pages at level 2 (26) | P3 |
 | **U7** | Admin styles: colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark | P2 |

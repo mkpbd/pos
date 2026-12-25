@@ -96,6 +96,8 @@ class AppPageDesignsU1Test extends TestCase
 
         $elements = $content['sections'][0]['columns'][0]['elements'];
         $parts = AppPages::find(self::PAGE)['parts'];
+        // The page as a whole is for designs that do not take it apart (U2, U4).
+        unset($parts['page']);
         $this->assertSame(array_map(fn (string $id) => self::PAGE.':'.$id, array_keys($parts)), array_map(fn (array $e) => $e['props']['part'], $elements));
         $table = $elements[$this->at($content, 'table')]['props'];
         $this->assertSame(array_column($parts['table']['fields'], 'id'), array_column($table['fields'], 'id'));

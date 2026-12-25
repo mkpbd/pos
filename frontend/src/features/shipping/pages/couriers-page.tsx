@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -51,54 +52,58 @@ export function CouriersPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">{t('shipping.couriers.intro')}</p>
-        <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('shipping.couriers.new')}</Button>
-      </div>
+      <PagePart id="intro">
+        <PageItems className="flex flex-wrap items-center justify-between gap-3">
+          <PageItem id="note">{(words) => <p className="max-w-2xl text-sm text-muted-foreground">{words(t('shipping.couriers.intro'))}</p>}</PageItem>
+          <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('shipping.couriers.new'))}</Button>}</PageItem>
+        </PageItems>
+      </PagePart>
 
-      {couriers.isPending ? (
-        <LoadingState rows={3} label={t('shipping.couriers.loading')} />
-      ) : couriers.error ? (
-        <ErrorState error={couriers.error} onRetry={() => couriers.refetch()} />
-      ) : list.length === 0 ? (
-        <EmptyState title={t('shipping.couriers.empty')} description={t('shipping.couriers.emptyHint')} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border bg-card">
-          <Table aria-label={t('shipping.couriers.tableLabel')}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('shipping.couriers.col.courier')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('shipping.couriers.col.tracking')}</TableHead>
-                <TableHead>{t('shipping.active')}</TableHead>
-                <TableHead><span className="sr-only">{t('shipping.actions')}</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2 font-medium">
-                      {c.name}
-                      {c.provider && <Badge variant={c.api_connected ? 'success' : 'warning'}>{c.api_connected ? t('shipping.couriers.apiLinked') : t('shipping.couriers.apiMissingKeys')}</Badge>}
-                    </div>
-                    {c.phone && <div className="text-xs text-muted-foreground">{c.phone}</div>}
-                  </TableCell>
-                  <TableCell className="hidden max-w-xs truncate text-sm md:table-cell" title={c.tracking_url_template ?? undefined}>
-                    {c.tracking_url_template ?? <span className="text-muted-foreground">{t('shipping.none')}</span>}
-                  </TableCell>
-                  <TableCell>
-                    <Switch aria-label={t('shipping.couriers.activeName', { name: c.name })} checked={c.is_active} disabled={toggling === c.id} onCheckedChange={(v) => toggle(c, v)} />
-                  </TableCell>
-                  <TableCell className="text-right whitespace-nowrap">
-                    <Button variant="ghost" size="icon-sm" aria-label={t('shipping.edit', { name: c.name })} onClick={() => setEditing(c)}><PencilIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={t('shipping.deleteName', { name: c.name })} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
-                  </TableCell>
+      <PagePart id="table">
+        {couriers.isPending ? (
+          <LoadingState rows={3} label={t('shipping.couriers.loading')} />
+        ) : couriers.error ? (
+          <ErrorState error={couriers.error} onRetry={() => couriers.refetch()} />
+        ) : list.length === 0 ? (
+          <EmptyState title={t('shipping.couriers.empty')} description={t('shipping.couriers.emptyHint')} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border bg-card">
+            <Table aria-label={t('shipping.couriers.tableLabel')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="courier">{t('shipping.couriers.col.courier')}</TableHead>
+                  <TableHead column="tracking" className="hidden md:table-cell">{t('shipping.couriers.col.tracking')}</TableHead>
+                  <TableHead column="active">{t('shipping.active')}</TableHead>
+                  <TableHead column="actions"><span className="sr-only">{t('shipping.actions')}</span></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {list.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell column="courier">
+                      <div className="flex flex-wrap items-center gap-2 font-medium">
+                        {c.name}
+                        {c.provider && <Badge variant={c.api_connected ? 'success' : 'warning'}>{c.api_connected ? t('shipping.couriers.apiLinked') : t('shipping.couriers.apiMissingKeys')}</Badge>}
+                      </div>
+                      {c.phone && <div className="text-xs text-muted-foreground">{c.phone}</div>}
+                    </TableCell>
+                    <TableCell column="tracking" className="hidden max-w-xs truncate text-sm md:table-cell" title={c.tracking_url_template ?? undefined}>
+                      {c.tracking_url_template ?? <span className="text-muted-foreground">{t('shipping.none')}</span>}
+                    </TableCell>
+                    <TableCell column="active">
+                      <Switch aria-label={t('shipping.couriers.activeName', { name: c.name })} checked={c.is_active} disabled={toggling === c.id} onCheckedChange={(v) => toggle(c, v)} />
+                    </TableCell>
+                    <TableCell column="actions" className="text-right whitespace-nowrap">
+                      <Button variant="ghost" size="icon-sm" aria-label={t('shipping.edit', { name: c.name })} onClick={() => setEditing(c)}><PencilIcon /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('shipping.deleteName', { name: c.name })} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
 
       {editing !== undefined && <CourierDialog key={editing?.id ?? 'new'} courier={editing} nextSortOrder={list.length} onClose={() => setEditing(undefined)} />}
       <ConfirmDialog

@@ -15,7 +15,8 @@ import type { AdminMessageKey } from '@/i18n/types'
 import { cn } from '@/lib/utils'
 import type { Device, Element, Schedule, Section } from '@/storefront/builder/types'
 import { FieldError, type Errors } from './fields'
-import { appPartOf, isNeededPart } from '../app-parts-edit'
+import { isNeeded } from '@/features/app-designs/define-page'
+import { appPartOf } from '../app-parts-edit'
 import { useAppDesign, useDesignT } from '../app-design-context'
 import type { InspectorChangeOptions } from './types'
 import { WhoSeesThis } from './who-sees-this'
@@ -57,7 +58,7 @@ export function AdvancedTab<N extends Section | Element>({ node, onChange, error
   // U1: a part the page needs is never hidden (what an older design may still say can be undone here).
   const app = useAppDesign()
   const part = appPartOf(node)
-  if (part && isNeededPart(part.definition) && !node.hidden && schedule === null && shownOn.length === DEVICES.length) {
+  if (part && isNeeded(part.definition) && !node.hidden && schedule === null && shownOn.length === DEVICES.length) {
     return <p className="text-sm text-muted-foreground">{t('appDesigns.form.always')}</p>
   }
 

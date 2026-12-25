@@ -1,44 +1,14 @@
-import { Fragment, type ReactNode } from 'react'
-import type { TableColumn } from '@/components/common/column-table'
+import { Children, cloneElement, Fragment, isValidElement, useLayoutEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import { PageItem } from '@/components/common/page-part'
+import type { PartView } from '@/components/common/page-part-context'
+import { TableHead } from '@/components/ui/table'
 import { partIdOf, readAppFields, type AppPartField } from '@/storefront/builder/app/app-parts'
 import type { AppPageDefinition, AppPartDefinition } from './define-page'
 
-/** U1: what a page's part asks while it draws itself: the design's words, order and choices, or the page's own. */
-export type PartView<F extends string = string> = {
-  /** Drawn where a design put it (false: in its usual place on the page as it always was). */
-  designed: boolean
-  /** On the editor's canvas: everything shows, nothing runs. */
-  canvas: boolean
-  shows: (id: F) => boolean
-  /** The design's words for a field, else the page's own. */
-  label: <T>(id: F, standard: T) => T | string
-  /** The fields' nodes in the design's order without the hidden ones; a node that is false / null stays out. */
-  arrange: (nodes: Partial<Record<F, ReactNode>>) => ReactNode
-  /** The same for a table's columns, with the design's headings and widths. */
-  columns: <T>(columns: readonly TableColumn<T>[]) => TableColumn<T>[]
-  /** Makes an element of the part clickable on the canvas (nothing anywhere else). */
-  item: (id: F) => { 'data-builder-item'?: string }
-  /** The same around a component that takes no attributes. */
-  mark: (id: F, node: ReactNode) => ReactNode
-}
-
-const nothing = {}
-
-function arranged(nodes: Record<string, ReactNode>, ids: readonly string[]): ReactNode {
-  return ids.map((id) => <Fragment key={id}>{nodes[id]}</Fragment>)
-}
-
-/** The page as it always was. */
-export const STANDARD_VIEW: PartView = {
-  designed: false,
-  canvas: false,
-  shows: () => true,
-  label: (_id, standard) => standard,
-  arrange: (nodes) => arranged(nodes, Object.keys(nodes)),
-  columns: (columns) => [...columns],
-  item: () => nothing,
-  mark: (_id, node) => node,
-}
+/*
+ * U1, U4: what a design makes of a page's part: its words, the order of its columns, inputs and
+ * buttons, and what it leaves out. The page's marks ask for it (components/common/page-part.tsx).
+ */
 
 /** The id of the part a design means (also by an earlier id), or null when the page has no such part. */
 export function partOf(page: AppPageDefinition, reference: unknown): string | null {
@@ -84,38 +54,91 @@ function inOrder(ids: readonly string[], fields: readonly AppPartField[]): strin
   return shown
 }
 
+/** The nodes of a row one by one, those inside fragments too, each with a key that stays its own. */
+function nodesOf(row: ReactNode, within = ''): ReactNode[] {
+  return Children.toArray(row).flatMap((node) => {
+    if (!isValidElement<{ children?: ReactNode }>(node)) return [node]
+    const key = `${within}${node.key}`
+    if (node.type === Fragment) return nodesOf(node.props.children, `${key}/`)
+    return [within === '' ? node : cloneElement(node, { key })]
+  })
+}
+
+/** A row's nodes by their ids, in the design's order. */
+function arranged(row: ReactNode, idOf: (node: ReactElement) => unknown, fields: readonly AppPartField[]): [id: string, node: ReactNode][] {
+  const nodes = new Map<string, ReactNode>()
+  nodesOf(row).forEach((node, i) => {
+    const id = isValidElement(node) ? idOf(node) : null
+    nodes.set(typeof id === 'string' && !nodes.has(id) ? id : `~${i}`, node)
+  })
+  return inOrder([...nodes.keys()], fields).map((id) => [id, nodes.get(id)])
+}
+
+/** On the canvas: whatever an item draws can be clicked as that item, and lies as it does on the page. */
+function CanvasItem({ id, children }: { id: string; children: ReactNode }) {
+  const around = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const host = around.current!
+    const mark = () => Array.from(host.children).forEach((element) => element.setAttribute('data-builder-item', id))
+    mark()
+    const changes = new MutationObserver(mark)
+    changes.observe(host, { childList: true })
+    return () => changes.disconnect()
+  }, [id])
+  return (
+    <span ref={around} className="contents">
+      {children}
+    </span>
+  )
+}
+
+const itemId = (node: ReactElement) => (node.type === PageItem ? (node.props as { id: string }).id : null)
+const columnId = (node: ReactElement) => (node.props as { column?: string }).column
+
 /** The part as a design has it. */
 export function designedView(part: AppPartDefinition, stored: unknown, canvas: boolean): PartView {
   const fields = designedFields(part, stored)
   const byId = new Map(fields.map((field) => [field.id, field]))
-  const item = (id: string) => (canvas ? { 'data-builder-item': id } : nothing)
+  const ownWords = (id: string) => byId.get(id)?.label.trim() ?? ''
+  /** Words of the head: they can be clicked on the canvas. */
+  const text = (id: string, standard: ReactNode) => {
+    if (!byId.has(id)) return standard
+    const words = ownWords(id) || standard
+    return canvas && words ? (
+      <span data-builder-item={id} className="inline-flex max-w-full">
+        {words}
+      </span>
+    ) : (
+      words
+    )
+  }
 
   return {
-    designed: true,
-    canvas,
-    shows: (id) => byId.get(id)?.hidden !== true,
-    label: (id, standard) => byId.get(id)?.label.trim() || standard,
-    arrange: (nodes) => arranged(nodes, inOrder(Object.keys(nodes), fields)),
-    columns: (columns) =>
-      inOrder(columns.map((column) => column.id), fields).map((id) => {
-        const column = columns.find((other) => other.id === id)!
-        const { label, width } = byId.get(id) ?? { label: '', width: null }
-        const style = width === null ? undefined : { width, minWidth: width }
-        return {
-          ...column,
-          head: label.trim() || column.head,
-          headProps: { ...column.headProps, ...(style ? { style } : {}), ...item(id) },
-          cellProps: { ...column.cellProps, ...item(id) },
+    head: {
+      // A live title (an order's number) has no field: it stays the page's own.
+      title: (standard) => text('title', standard),
+      description: (standard) => (byId.get('description')?.hidden ? null : text('description', standard)),
+    },
+    items: (row) => arranged(row, itemId, fields).map(([, node]) => node),
+    item: (id, draw) => {
+      if (byId.get(id)?.hidden) return null
+      const node = draw((standard) => ownWords(id) || standard)
+      return canvas && byId.has(id) ? <CanvasItem id={id}>{node}</CanvasItem> : node
+    },
+    cells: (row) => {
+      const cells = arranged(row, columnId, fields)
+      // A row of another table (details under a line, a dialog's), or one cell across them all.
+      if (!cells.some(([id]) => byId.has(id))) return row
+      return cells.map(([id, node]) => {
+        const field = byId.get(id)
+        if (!field || !isValidElement<ComponentProps<'th'>>(node)) return node
+        const heading = node.type === TableHead && node.props.scope !== 'row'
+        const more: ComponentProps<'th'> & { 'data-builder-item'?: string } = {
+          ...(canvas && { 'data-builder-item': id }),
+          ...(heading && field.width !== null && { style: { ...node.props.style, width: field.width, minWidth: field.width } }),
         }
-      }),
-    item,
-    mark: (id, node) =>
-      canvas && node ? (
-        <span data-builder-item={id} className="inline-flex max-w-full">
-          {node}
-        </span>
-      ) : (
-        node
-      ),
+        return heading && ownWords(id) ? cloneElement(node, more, ownWords(id)) : cloneElement(node, more)
+      })
+    },
   }
 }

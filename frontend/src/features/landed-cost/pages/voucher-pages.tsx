@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, PlusIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -49,59 +50,67 @@ export function VouchersPage() {
         description={t('landedCost.description')}
         actions={
           <>
-            <ExportMenu list="landedCostVouchers" title={t('landedCost.export')} query={query} disabled={!data?.items.length} />
-            {can(LANDED_COST_PERMISSIONS.manage) && <Button asChild><Link to="/purchasing/landed-costs/new"><PlusIcon data-icon="inline-start" /> {t('landedCost.new')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="landedCostVouchers" title={t('landedCost.export')} query={query} disabled={!data?.items.length} /></PageItem>
+            {can(LANDED_COST_PERMISSIONS.manage) && <PageItem id="create">{(words) => <Button asChild><Link to="/purchasing/landed-costs/new"><PlusIcon data-icon="inline-start" /> {words(t('landedCost.new'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
-          <TabsList aria-label={t('landedCost.statusTabs')}>
-            {TABS.map((tab) => <TabsTrigger key={tab} value={tab}>{tabLabel(t, tab)}</TabsTrigger>)}
-          </TabsList>
-        </Tabs>
-        <Input aria-label={t('landedCost.search')} placeholder={t('landedCost.searchPlaceholder')} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-      </div>
-      {isPending ? (
-        <LoadingState rows={5} label={t('landedCost.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={tab !== 'all' || term ? t('landedCost.emptyMatch') : t('landedCost.empty')} description={tab === 'all' && !term ? t('landedCost.emptyDescription') : undefined} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('landedCost.table')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('landedCost.col.number')}</TableHead>
-                  <TableHead>{t('landedCost.col.billedBy')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('landedCost.col.date')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('landedCost.col.billNo')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('landedCost.col.receipts')}</TableHead>
-                  <TableHead className="text-right">{t('landedCost.col.total')}</TableHead>
-                  <TableHead>{t('landedCost.col.status')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((v) => (
-                  <TableRow key={v.id}>
-                    <TableCell><Link to={`/purchasing/landed-costs/${v.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{v.number}</Link></TableCell>
-                    <TableCell className="text-sm">{v.charge_supplier?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm sm:table-cell">{v.voucher_date}</TableCell>
-                    <TableCell className="hidden font-mono text-sm md:table-cell">{v.reference ?? '—'}</TableCell>
-                    <TableCell className="hidden font-mono text-xs md:table-cell">{v.receipt_numbers?.length ? v.receipt_numbers.join(', ') : (v.receipt_count ?? '—')}</TableCell>
-                    <TableCell className="text-right font-mono">{money(v.total, v.currency)}</TableCell>
-                    <TableCell><Badge variant={VOUCHER_STATUS[v.status]?.variant ?? 'outline'}>{statusLabel(t, v.status)}</Badge></TableCell>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center justify-between gap-3">
+          <PageItem id="status">
+            <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
+              <TabsList aria-label={t('landedCost.statusTabs')}>
+                {TABS.map((tab) => <TabsTrigger key={tab} value={tab}>{tabLabel(t, tab)}</TabsTrigger>)}
+              </TabsList>
+            </Tabs>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('landedCost.search'))} placeholder={words(t('landedCost.searchPlaceholder'))} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('landedCost.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={tab !== 'all' || term ? t('landedCost.emptyMatch') : t('landedCost.empty')} description={tab === 'all' && !term ? t('landedCost.emptyDescription') : undefined} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('landedCost.table')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('landedCost.col.number')}</TableHead>
+                    <TableHead column="billed_by">{t('landedCost.col.billedBy')}</TableHead>
+                    <TableHead column="date" className="hidden sm:table-cell">{t('landedCost.col.date')}</TableHead>
+                    <TableHead column="bill_no" className="hidden md:table-cell">{t('landedCost.col.billNo')}</TableHead>
+                    <TableHead column="receipts" className="hidden md:table-cell">{t('landedCost.col.receipts')}</TableHead>
+                    <TableHead column="total" className="text-right">{t('landedCost.col.total')}</TableHead>
+                    <TableHead column="status">{t('landedCost.col.status')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((v) => (
+                    <TableRow key={v.id}>
+                      <TableCell column="number"><Link to={`/purchasing/landed-costs/${v.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{v.number}</Link></TableCell>
+                      <TableCell column="billed_by" className="text-sm">{v.charge_supplier?.name ?? '—'}</TableCell>
+                      <TableCell column="date" className="hidden text-sm sm:table-cell">{v.voucher_date}</TableCell>
+                      <TableCell column="bill_no" className="hidden font-mono text-sm md:table-cell">{v.reference ?? '—'}</TableCell>
+                      <TableCell column="receipts" className="hidden font-mono text-xs md:table-cell">{v.receipt_numbers?.length ? v.receipt_numbers.join(', ') : (v.receipt_count ?? '—')}</TableCell>
+                      <TableCell column="total" className="text-right font-mono">{money(v.total, v.currency)}</TableCell>
+                      <TableCell column="status"><Badge variant={VOUCHER_STATUS[v.status]?.variant ?? 'outline'}>{statusLabel(t, v.status)}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

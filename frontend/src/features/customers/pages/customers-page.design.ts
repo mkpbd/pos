@@ -1,70 +1,48 @@
-import { definePage } from '@/features/app-designs/define-page'
+import { filters, header, list, needed, pagination, tabs, wordless, type PageParts } from '@/features/app-designs/parts'
 
 /** U1: the Customers page for the page builder: its parts and what each shows. */
-export const customersListPage = definePage({
-  id: 'customers.list',
-  title: 'customers.title',
-  route: '/customers',
-  group: 'nav.customers',
-  parts: {
-    header: {
-      label: 'appDesigns.part.header',
-      class: 'functional',
-      required: true,
-      gap: 8,
-      fields: {
-        title: { label: 'appDesigns.field.title', required: true, fixed: true },
-        description: { label: 'appDesigns.field.description', fixed: true },
-        export: { label: 'appDesigns.field.export', words: false },
-        import: { label: 'appDesigns.field.import' },
-        create: { label: 'appDesigns.customers.create' },
-      },
+export const customersParts: PageParts = {
+  header: header({
+    export: wordless('appDesigns.field.export'),
+    import: 'appDesigns.field.import',
+    create: 'appDesigns.customers.create',
+  }),
+  tabs: tabs({
+    customers: needed('customers.tab.customers'),
+    groups: 'customers.tab.groups',
+  }),
+  // Inside the tab the blocks stand 16 px apart.
+  filters: filters(
+    {
+      search: 'appDesigns.field.search',
+      group: wordless('appDesigns.customers.groupFilter'),
+      archived: 'customers.archived',
     },
-    tabs: {
-      label: 'appDesigns.part.tabs',
-      class: 'functional',
-      gap: 8,
-      fields: {
-        customers: { label: 'customers.tab.customers', required: true },
-        groups: { label: 'customers.tab.groups' },
-      },
+    { gap: 0 },
+  ),
+  table: list(
+    {
+      customer: needed('customers.col.customer'),
+      phone: 'customers.col.phone',
+      group: 'customers.col.group',
+      credit_limit: 'customers.col.creditLimit',
+      balance: 'customers.col.balance',
+      points: 'customers.col.points',
+      store_credit: 'customers.col.storeCredit',
+      status: 'customers.col.status',
+      actions: needed('customers.col.actions', { words: false }),
     },
-    filters: {
-      label: 'appDesigns.part.filters',
-      class: 'functional',
-      fields: {
-        search: { label: 'appDesigns.field.search' },
-        group: { label: 'appDesigns.customers.groupFilter', words: false },
-        archived: { label: 'customers.archived' },
-      },
+    { label: 'appDesigns.customers.table', gap: 0 },
+  ),
+  pagination,
+  groups: list(
+    {
+      name: needed('customers.groups.col.name'),
+      discount: 'customers.groups.col.discount',
+      price_level: 'customers.groups.col.priceLevel',
+      customers: 'customers.groups.col.customers',
+      actions: needed('customers.col.actions', { words: false }),
     },
-    table: {
-      label: 'appDesigns.customers.table',
-      class: 'functional',
-      required: true,
-      fields: {
-        customer: { label: 'customers.col.customer', required: true, width: true },
-        phone: { label: 'customers.col.phone', width: true },
-        group: { label: 'customers.col.group', width: true },
-        credit_limit: { label: 'customers.col.creditLimit', width: true },
-        balance: { label: 'customers.col.balance', width: true },
-        points: { label: 'customers.col.points', width: true },
-        store_credit: { label: 'customers.col.storeCredit', width: true },
-        status: { label: 'customers.col.status', width: true },
-        actions: { label: 'customers.col.actions', required: true, words: false, width: true },
-      },
-    },
-    pagination: { label: 'appDesigns.part.pagination', class: 'functional', required: true },
-    groups: {
-      label: 'appDesigns.customers.groups',
-      class: 'functional',
-      fields: {
-        name: { label: 'customers.groups.col.name', required: true, width: true },
-        discount: { label: 'customers.groups.col.discount', width: true },
-        price_level: { label: 'customers.groups.col.priceLevel', width: true },
-        customers: { label: 'customers.groups.col.customers', width: true },
-        actions: { label: 'customers.col.actions', required: true, words: false, width: true },
-      },
-    },
-  },
-})
+    { label: 'appDesigns.customers.groups', required: undefined, gap: 0 },
+  ),
+}

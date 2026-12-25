@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -97,7 +98,7 @@ function ReasonsTab({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {canManage && <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> {t('returns.reasons.new')}</Button>}
+      {canManage && <PageItem id="create">{(words) => <Button variant="outline" className="self-start" onClick={() => open(null)}><PlusIcon data-icon="inline-start" /> {words(t('returns.reasons.new'))}</Button>}</PageItem>}
       {reasons.isPending ? (
         <LoadingState rows={3} label={t('returns.reasons.loading')} />
       ) : reasons.error ? (
@@ -109,20 +110,20 @@ function ReasonsTab({ canManage }: { canManage: boolean }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('returns.reasons.col.reason')}</TableHead>
-                <TableHead>{t('returns.reasons.col.restock')}</TableHead>
-                <TableHead>{t('returns.reasons.col.status')}</TableHead>
-                {canManage && <TableHead><span className="sr-only">{t('returns.reasons.col.actions')}</span></TableHead>}
+                <TableHead column="reason">{t('returns.reasons.col.reason')}</TableHead>
+                <TableHead column="restock">{t('returns.reasons.col.restock')}</TableHead>
+                <TableHead column="status">{t('returns.reasons.col.status')}</TableHead>
+                {canManage && <TableHead column="actions"><span className="sr-only">{t('returns.reasons.col.actions')}</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {reasons.data.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell className="text-sm">{r.restock_by_default ? t('returns.reasons.restockYes') : t('returns.reasons.restockNo')}</TableCell>
-                  <TableCell><Badge variant={r.is_active ? 'success' : 'outline'}>{r.is_active ? t('returns.reasons.active') : t('returns.reasons.inactive')}</Badge></TableCell>
+                  <TableCell column="reason" className="font-medium">{r.name}</TableCell>
+                  <TableCell column="restock" className="text-sm">{r.restock_by_default ? t('returns.reasons.restockYes') : t('returns.reasons.restockNo')}</TableCell>
+                  <TableCell column="status"><Badge variant={r.is_active ? 'success' : 'outline'}>{r.is_active ? t('returns.reasons.active') : t('returns.reasons.inactive')}</Badge></TableCell>
                   {canManage && (
-                    <TableCell className="text-right">
+                    <TableCell column="actions" className="text-right">
                       <Button variant="ghost" size="icon-sm" aria-label={t('returns.reasons.edit', { name: r.name })} onClick={() => open(r)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('returns.reasons.delete', { name: r.name })} onClick={() => setDeleting(r)}><Trash2Icon /></Button>
                     </TableCell>
@@ -201,67 +202,79 @@ export function ReturnsPage() {
       <PageHeader
         title={t('returns.title')}
         description={t('returns.description')}
-        actions={<ExportMenu list="saleReturns" title={t('returns.export')} query={returnsListQuery(filters)} disabled={!data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="saleReturns" title={t('returns.export')} query={returnsListQuery(filters)} disabled={!data?.items.length} /></PageItem>}
       />
       <Tabs defaultValue="returns">
-        <TabsList>
-          <TabsTrigger value="returns">{t('returns.tab.returns')}</TabsTrigger>
-          <TabsTrigger value="reasons">{t('returns.tab.reasons')}</TabsTrigger>
-        </TabsList>
+        <PagePart id="tabs">
+          <TabsList>
+            <InDesignOrder>
+              <PageItem id="returns">{(words) => <TabsTrigger value="returns">{words(t('returns.tab.returns'))}</TabsTrigger>}</PageItem>
+              <PageItem id="reasons">{(words) => <TabsTrigger value="reasons">{words(t('returns.tab.reasons'))}</TabsTrigger>}</PageItem>
+            </InDesignOrder>
+          </TabsList>
+        </PagePart>
         <TabsContent value="returns" className="flex flex-col gap-4 pt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Input aria-label={t('returns.search')} placeholder={t('returns.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />
-            <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
-              <SelectTrigger className="w-48" aria-label={t('returns.filterStatus')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('returns.filter.all')}</SelectItem>
-                {(Object.keys(RETURN_STATUS) as ReturnStatus[]).map((s) => <SelectItem key={s} value={s}>{t(RETURN_STATUS[s].label)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          {isPending ? (
-            <LoadingState rows={5} label={t('returns.loading')} />
-          ) : error ? (
-            <ErrorState error={error} onRetry={() => refetch()} />
-          ) : data.items.length === 0 ? (
-            <EmptyState title={t('returns.empty')} />
-          ) : (
-            <>
-              <div className="overflow-x-auto rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('returns.col.return')}</TableHead>
-                      <TableHead>{t('returns.col.invoice')}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t('returns.col.customer')}</TableHead>
-                      <TableHead className="hidden lg:table-cell">{t('returns.col.requested')}</TableHead>
-                      <TableHead className="text-right">{t('returns.col.total')}</TableHead>
-                      <TableHead>{t('returns.col.status')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.items.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell>
-                          <Link to={`/returns/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
-                          {r.exchange_sale_number && <Badge variant="info" className="ml-2" title={t('returns.exchangedFor', { number: r.exchange_sale_number })}>{t('returns.exchange')}</Badge>}
-                        </TableCell>
-                        <TableCell className="font-mono text-sm">{r.sale.number ?? '—'}</TableCell>
-                        <TableCell className="hidden text-sm md:table-cell">{r.customer?.name ?? t('returns.walkIn')}</TableCell>
-                        <TableCell className="hidden text-sm lg:table-cell">{dateTime(r.requested_at)}<div className="text-xs text-muted-foreground">{r.requested_by?.name}</div></TableCell>
-                        <TableCell className="text-right font-mono">{money(r.total, r.currency)}</TableCell>
-                        <TableCell><Badge variant={RETURN_STATUS[r.status].variant}>{t(RETURN_STATUS[r.status].label)}</Badge></TableCell>
+          <PagePart id="filters">
+            <PageItems className="flex flex-wrap items-center gap-3">
+              <PageItem id="search">
+                {(words) => <Input aria-label={words(t('returns.search'))} placeholder={words(t('returns.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => setFilters({ search: e.target.value, page: '1' })} />}
+              </PageItem>
+              <PageItem id="status">
+                <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
+                  <SelectTrigger className="w-48" aria-label={t('returns.filterStatus')}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('returns.filter.all')}</SelectItem>
+                    {(Object.keys(RETURN_STATUS) as ReturnStatus[]).map((s) => <SelectItem key={s} value={s}>{t(RETURN_STATUS[s].label)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </PageItem>
+            </PageItems>
+          </PagePart>
+          <PagePart id="table">
+            {isPending ? (
+              <LoadingState rows={5} label={t('returns.loading')} />
+            ) : error ? (
+              <ErrorState error={error} onRetry={() => refetch()} />
+            ) : data.items.length === 0 ? (
+              <EmptyState title={t('returns.empty')} />
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead column="return">{t('returns.col.return')}</TableHead>
+                        <TableHead column="invoice">{t('returns.col.invoice')}</TableHead>
+                        <TableHead column="customer" className="hidden md:table-cell">{t('returns.col.customer')}</TableHead>
+                        <TableHead column="requested" className="hidden lg:table-cell">{t('returns.col.requested')}</TableHead>
+                        <TableHead column="total" className="text-right">{t('returns.col.total')}</TableHead>
+                        <TableHead column="status">{t('returns.col.status')}</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-            </>
-          )}
+                    </TableHeader>
+                    <TableBody>
+                      {data.items.map((r) => (
+                        <TableRow key={r.id}>
+                          <TableCell column="return">
+                            <Link to={`/returns/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                            {r.exchange_sale_number && <Badge variant="info" className="ml-2" title={t('returns.exchangedFor', { number: r.exchange_sale_number })}>{t('returns.exchange')}</Badge>}
+                          </TableCell>
+                          <TableCell column="invoice" className="font-mono text-sm">{r.sale.number ?? '—'}</TableCell>
+                          <TableCell column="customer" className="hidden text-sm md:table-cell">{r.customer?.name ?? t('returns.walkIn')}</TableCell>
+                          <TableCell column="requested" className="hidden text-sm lg:table-cell">{dateTime(r.requested_at)}<div className="text-xs text-muted-foreground">{r.requested_by?.name}</div></TableCell>
+                          <TableCell column="total" className="text-right font-mono">{money(r.total, r.currency)}</TableCell>
+                          <TableCell column="status"><Badge variant={RETURN_STATUS[r.status].variant}>{t(RETURN_STATUS[r.status].label)}</Badge></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+              </>
+            )}
+          </PagePart>
         </TabsContent>
         <TabsContent value="reasons" className="pt-4">
-          <ReasonsTab canManage={can('returns.manage')} />
+          <PagePart id="reasons"><ReasonsTab canManage={can('returns.manage')} /></PagePart>
         </TabsContent>
       </Tabs>
     </div>

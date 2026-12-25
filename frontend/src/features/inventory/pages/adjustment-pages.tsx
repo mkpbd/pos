@@ -11,6 +11,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -70,75 +71,85 @@ export function AdjustmentsPage() {
         description={t('inventory.adjustments.description')}
         actions={
           <>
-            <ExportMenu list="adjustments" title={t('inventory.export.adjustments')} query={filters.query} disabled={!data?.items.length} />
-            {can('inventory.adjust') && <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> {t('inventory.newAdjustment')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="adjustments" title={t('inventory.export.adjustments')} query={filters.query} disabled={!data?.items.length} /></PageItem>
+            {can('inventory.adjust') && <PageItem id="create">{(words) => <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> {words(t('inventory.newAdjustment'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-56">
-          <Select value={status} onValueChange={(v) => filters.set({ status: v === 'all' ? '' : v })}>
-            <SelectTrigger className="w-full" aria-label={t('inventory.col.status')}><SelectValue /></SelectTrigger>
-            <SelectContent>{STATUS_FILTERS.map((o) => <SelectItem key={o} value={o}>{o === 'all' ? t('inventory.adjustments.allStatuses') : statusLabel(t, o)}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div className="w-56">
-          <Select value={filters.values.reason || 'all'} onValueChange={(v) => filters.set({ reason: v === 'all' ? '' : v })}>
-            <SelectTrigger className="w-full" aria-label={t('inventory.col.reason')}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('inventory.adjustments.allReasons')}</SelectItem>
-              {REASONS.map((r) => <SelectItem key={r} value={r}>{reasonLabel(t, r)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        {mayApprove && pending > 0 && status !== 'pending_approval' && (
-          <Button variant="outline" size="sm" onClick={() => filters.set({ status: 'pending_approval' })}>
-            {t('inventory.adjustments.waiting', { count: pending })}
-          </Button>
-        )}
-      </div>
-      {isPending ? (
-        <LoadingState rows={5} label={t('inventory.adjustments.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filters.filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('inventory.adjustments.empty')} description={t('inventory.adjustments.emptyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('inventory.col.number')}</TableHead>
-                  <TableHead>{t('inventory.col.reason')}</TableHead>
-                  <TableHead>{t('inventory.col.store')}</TableHead>
-                  <TableHead>{t('inventory.col.status')}</TableHead>
-                  <TableHead className="text-right">{t('inventory.col.lines')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('inventory.col.posted')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="font-mono text-sm">
-                      <Link to={`/inventory/adjustments/${a.id}`} className="underline-offset-4 hover:underline">{a.number}</Link>
-                    </TableCell>
-                    <TableCell><Badge variant="outline">{reasonLabel(t, a.reason)}</Badge></TableCell>
-                    <TableCell className="text-sm">{a.store?.name}</TableCell>
-                    <TableCell><StatusBadge status={a.status} /></TableCell>
-                    <TableCell className="text-right">{a.lines_count}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{dateTime(a.created_at)}</TableCell>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="status">
+            <div className="w-56">
+              <Select value={status} onValueChange={(v) => filters.set({ status: v === 'all' ? '' : v })}>
+                <SelectTrigger className="w-full" aria-label={t('inventory.col.status')}><SelectValue /></SelectTrigger>
+                <SelectContent>{STATUS_FILTERS.map((o) => <SelectItem key={o} value={o}>{o === 'all' ? t('inventory.adjustments.allStatuses') : statusLabel(t, o)}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </PageItem>
+          <PageItem id="reason">
+            <div className="w-56">
+              <Select value={filters.values.reason || 'all'} onValueChange={(v) => filters.set({ reason: v === 'all' ? '' : v })}>
+                <SelectTrigger className="w-full" aria-label={t('inventory.col.reason')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('inventory.adjustments.allReasons')}</SelectItem>
+                  {REASONS.map((r) => <SelectItem key={r} value={r}>{reasonLabel(t, r)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </PageItem>
+          {mayApprove && pending > 0 && status !== 'pending_approval' && (
+            <PageItem id="waiting">
+              <Button variant="outline" size="sm" onClick={() => filters.set({ status: 'pending_approval' })}>
+                {t('inventory.adjustments.waiting', { count: pending })}
+              </Button>
+            </PageItem>
+          )}
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('inventory.adjustments.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filters.filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('inventory.adjustments.empty')} description={t('inventory.adjustments.emptyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('inventory.col.number')}</TableHead>
+                    <TableHead column="reason">{t('inventory.col.reason')}</TableHead>
+                    <TableHead column="store">{t('inventory.col.store')}</TableHead>
+                    <TableHead column="status">{t('inventory.col.status')}</TableHead>
+                    <TableHead column="lines" className="text-right">{t('inventory.col.lines')}</TableHead>
+                    <TableHead column="posted" className="hidden md:table-cell">{t('inventory.col.posted')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell column="number" className="font-mono text-sm">
+                        <Link to={`/inventory/adjustments/${a.id}`} className="underline-offset-4 hover:underline">{a.number}</Link>
+                      </TableCell>
+                      <TableCell column="reason"><Badge variant="outline">{reasonLabel(t, a.reason)}</Badge></TableCell>
+                      <TableCell column="store" className="text-sm">{a.store?.name}</TableCell>
+                      <TableCell column="status"><StatusBadge status={a.status} /></TableCell>
+                      <TableCell column="lines" className="text-right">{a.lines_count}</TableCell>
+                      <TableCell column="posted" className="hidden text-sm text-muted-foreground md:table-cell">{dateTime(a.created_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={filters.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

@@ -350,7 +350,7 @@ describe('pages list: planned publishes and approvals', () => {
     await user.click(within(row).getByRole('button', { name: 'Open the review of Eid sale' }))
 
     const review = await screen.findByTestId('review-screen')
-    expect(within(review).getByRole('heading', { name: /Review: Eid sale/ })).toBeInTheDocument()
+    expect(await within(review).findByRole('heading', { name: /Review: Eid sale/ })).toBeInTheDocument()
     // Store time (Asia/Dhaka), not the computer's.
     expect(within(review).getByText(/Sent by Karim on Sun, 15 Nov 2026, 13:00 \(store time\)/)).toBeInTheDocument()
     expect(await within(review).findByTestId('draft-changed')).toBeInTheDocument()

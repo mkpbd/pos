@@ -4,6 +4,7 @@ import { ArrowLeftIcon, CheckIcon, Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -114,43 +115,45 @@ export function ReconciliationsPage() {
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader description={t('accounting.reconcile.description')} />
-      {accounts.isPending || list.isPending ? (
-        <LoadingState rows={4} label={t('accounting.reconcile.loadingAll')} />
-      ) : accounts.error || list.error ? (
-        <ReconcileError error={accounts.error ?? list.error} onRetry={() => { void accounts.refetch(); void list.refetch() }} />
-      ) : money.length === 0 ? (
-        <EmptyState title={t('accounting.reconcile.noMoney')} description={t('accounting.reconcile.noMoneyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('accounting.reconcile.moneyAccounts')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('accounting.col.account')}</TableHead>
-                  <TableHead>{t('accounting.reconcile.last')}</TableHead>
-                  <TableHead className="text-right">{t('accounting.reconcile.statementBalance')}</TableHead>
-                  <TableHead>{t('accounting.reconcile.draft')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {money.map((a) => {
-                  const last = latestFinished(list.data, a.id)
-                  const draft = list.data.find((r) => r.account.id === a.id && r.status === 'draft')
-                  return (
-                    <TableRow key={a.id} data-testid={`reconcile-${a.code}`}>
-                      <TableCell className="text-sm"><span className="font-mono">{a.code}</span> {accountName(i18n, a)}{a.account_number && <div className="font-mono text-xs text-muted-foreground">{a.account_number}</div>}</TableCell>
-                      <TableCell className="text-sm">{last ? <Link to={`/accounting/reconciliations/${last.id}`} className="underline underline-offset-4">{last.statement_date}</Link> : t('accounting.reconcile.never')}</TableCell>
-                      <TableCell className="text-right font-mono">{last ? formatMoney(last.statement_balance, currency) : ''}</TableCell>
-                      <TableCell className="text-sm">{draft ? <Link to={`/accounting/reconciliations/${draft.id}`} className="underline underline-offset-4">{t('accounting.reconcile.continue', { date: draft.statement_date })}</Link> : '—'}</TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          {can('accounting.manage') && <StartForm accounts={money.filter((a) => !list.data.some((r) => r.account.id === a.id && r.status === 'draft'))} />}
-        </>
-      )}
+      <PagePart id="table">
+        {accounts.isPending || list.isPending ? (
+          <LoadingState rows={4} label={t('accounting.reconcile.loadingAll')} />
+        ) : accounts.error || list.error ? (
+          <ReconcileError error={accounts.error ?? list.error} onRetry={() => { void accounts.refetch(); void list.refetch() }} />
+        ) : money.length === 0 ? (
+          <EmptyState title={t('accounting.reconcile.noMoney')} description={t('accounting.reconcile.noMoneyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('accounting.reconcile.moneyAccounts')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="account">{t('accounting.col.account')}</TableHead>
+                    <TableHead column="last">{t('accounting.reconcile.last')}</TableHead>
+                    <TableHead column="statement_balance" className="text-right">{t('accounting.reconcile.statementBalance')}</TableHead>
+                    <TableHead column="draft">{t('accounting.reconcile.draft')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {money.map((a) => {
+                    const last = latestFinished(list.data, a.id)
+                    const draft = list.data.find((r) => r.account.id === a.id && r.status === 'draft')
+                    return (
+                      <TableRow key={a.id} data-testid={`reconcile-${a.code}`}>
+                        <TableCell column="account" className="text-sm"><span className="font-mono">{a.code}</span> {accountName(i18n, a)}{a.account_number && <div className="font-mono text-xs text-muted-foreground">{a.account_number}</div>}</TableCell>
+                        <TableCell column="last" className="text-sm">{last ? <Link to={`/accounting/reconciliations/${last.id}`} className="underline underline-offset-4">{last.statement_date}</Link> : t('accounting.reconcile.never')}</TableCell>
+                        <TableCell column="statement_balance" className="text-right font-mono">{last ? formatMoney(last.statement_balance, currency) : ''}</TableCell>
+                        <TableCell column="draft" className="text-sm">{draft ? <Link to={`/accounting/reconciliations/${draft.id}`} className="underline underline-offset-4">{t('accounting.reconcile.continue', { date: draft.statement_date })}</Link> : '—'}</TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            {can('accounting.manage') && <PagePart id="start"><StartForm accounts={money.filter((a) => !list.data.some((r) => r.account.id === a.id && r.status === 'draft'))} /></PagePart>}
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

@@ -30,7 +30,7 @@ function PagePartTile({ tile, onInserted }: { tile: PartTile; onInserted?: () =>
   const t = useT()
   const commands = useCommands()
   const store = useEditorStoreApi()
-  const { id, label, placed } = tile
+  const { id, label, placed, inside } = tile
   const dragged: Dragged = { kind: 'new', type: APP_PART_TYPE, part: id }
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `add:part-${id}`, data: { dragged }, disabled: placed !== null })
   const { onKeyDown: _keyboardDrag, ...pointerListeners } = listeners ?? {}
@@ -47,7 +47,7 @@ function PagePartTile({ tile, onInserted }: { tile: PartTile; onInserted?: () =>
             ref={setNodeRef}
             type="button"
             {...(placed === null ? { ...attributes, ...pointerListeners, 'aria-roledescription': t('builderEditor.add.roleDescription') } : {})}
-            aria-label={t(placed === null ? 'builderEditor.add.item' : 'appDesigns.add.find', { label })}
+            aria-label={t(placed !== null ? 'appDesigns.add.find' : inside ? 'appDesigns.add.open' : 'builderEditor.add.item', { label })}
             data-testid={`add-part-${id}`}
             data-placed={placed !== null || undefined}
             onClick={pick}
@@ -61,7 +61,7 @@ function PagePartTile({ tile, onInserted }: { tile: PartTile; onInserted?: () =>
             <span className="min-w-0 flex-1 leading-tight">{label}</span>
           </button>
         </TooltipTrigger>
-        <TooltipContent side="right">{t(placed === null ? 'appDesigns.add.missing' : 'appDesigns.add.placed')}</TooltipContent>
+        <TooltipContent side="right">{t(placed !== null ? 'appDesigns.add.placed' : inside ? 'appDesigns.add.inside' : 'appDesigns.add.missing')}</TooltipContent>
       </Tooltip>
     </li>
   )

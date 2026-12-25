@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { InDesignOrder, PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -41,8 +42,9 @@ function BannerStatus({ banner }: { banner: Banner }) {
   return <Badge variant={BANNER_STATE[banner.state]}>{t(`storeAdmin.bannerState.${banner.state}`)}</Badge>
 }
 
-function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete }: {
+function PlacementCard({ placement, title, banners, canManage, onEdit, onAdd, onDelete }: {
   placement: BannerPlacement
+  title: string
   banners: Banner[]
   canManage: boolean
   onEdit: (b: Banner) => void
@@ -66,7 +68,7 @@ function PlacementCard({ placement, banners, canManage, onEdit, onAdd, onDelete 
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div>
-          <CardTitle>{BANNER_PLACEMENT_LABELS[placement]}</CardTitle>
+          <CardTitle>{title}</CardTitle>
           <CardDescription>{BANNER_PLACEMENT_HINTS[placement]}</CardDescription>
         </div>
         {canManage && <Button variant="outline" size="sm" onClick={onAdd}><PlusIcon data-icon="inline-start" /> {t('storeAdmin.banner.add')}</Button>}
@@ -117,23 +119,31 @@ export function BannersPage() {
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      {banners.isPending ? (
-        <LoadingState label={t('storeAdmin.banners.loading')} />
-      ) : banners.error ? (
-        <ErrorState error={banners.error} onRetry={() => banners.refetch()} />
-      ) : (
-        BANNER_PLACEMENTS.map((placement) => (
-          <PlacementCard
-            key={placement}
-            placement={placement}
-            banners={banners.data.filter((b) => b.placement === placement)}
-            canManage={canManage}
-            onAdd={() => setEditing({ placement })}
-            onEdit={(banner) => setEditing({ placement, banner })}
-            onDelete={setDeleting}
-          />
-        ))
-      )}
+      <PagePart id="table">
+        {banners.isPending ? (
+          <LoadingState label={t('storeAdmin.banners.loading')} />
+        ) : banners.error ? (
+          <ErrorState error={banners.error} onRetry={() => banners.refetch()} />
+        ) : (
+          <InDesignOrder>
+            {BANNER_PLACEMENTS.map((placement) => (
+              <PageItem key={placement} id={placement}>
+                {(words) => (
+                  <PlacementCard
+                    placement={placement}
+                    title={words(BANNER_PLACEMENT_LABELS[placement])}
+                    banners={banners.data.filter((b) => b.placement === placement)}
+                    canManage={canManage}
+                    onAdd={() => setEditing({ placement })}
+                    onEdit={(banner) => setEditing({ placement, banner })}
+                    onDelete={setDeleting}
+                  />
+                )}
+              </PageItem>
+            ))}
+          </InDesignOrder>
+        )}
+      </PagePart>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}

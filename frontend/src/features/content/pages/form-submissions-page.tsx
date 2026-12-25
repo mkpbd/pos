@@ -4,6 +4,7 @@ import { ArchiveIcon, ArchiveRestoreIcon, MailIcon, MailOpenIcon, SearchIcon, Tr
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -273,116 +274,138 @@ export function FormSubmissionsPage() {
     <div className="flex flex-col gap-6">
       <ContentHeader
         actions={
-          <ExportMenu
-            list="formSubmissions"
-            query={params}
-            title={selectedForm ? t('content.forms.exportTitle', { form: selectedForm.title }) : undefined}
-            disabled={!submissions.data?.items.length}
-          />
+          <PageItem id="export">
+            <ExportMenu
+              list="formSubmissions"
+              query={params}
+              title={selectedForm ? t('content.forms.exportTitle', { form: selectedForm.title }) : undefined}
+              disabled={!submissions.data?.items.length}
+            />
+          </PageItem>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <Card className="self-start">
-          <CardHeader>
-            <CardTitle>{t('content.forms.forms')}</CardTitle>
-            <CardDescription>{t('content.forms.formsDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {forms.isPending ? (
-              <LoadingState rows={3} label={t('content.forms.loadingForms')} />
-            ) : forms.error ? (
-              <ErrorState error={forms.error} onRetry={() => forms.refetch()} />
-            ) : (
-              <FormsList forms={forms.data} selected={filters.form} onSelect={(form) => update({ form })} />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="min-w-0">
-          <CardContent className="flex flex-col gap-4">
-            <Tabs value={filters.status ?? ALL} onValueChange={(v) => update({ status: v === ALL ? null : (v as FormSubmissionStatus) })}>
-              <TabsList aria-label={t('content.forms.statusTabs')}>
-                <TabsTrigger value={ALL}>{t('content.all')}</TabsTrigger>
-                <TabsTrigger value="new">{t('content.forms.status.new')}{newCount !== undefined ? ` (${newCount})` : ''}</TabsTrigger>
-                <TabsTrigger value="read">{t('content.forms.status.read')}</TabsTrigger>
-                <TabsTrigger value="archived">{t('content.forms.status.archived')}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="relative min-w-48 flex-1">
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                <Input className="pl-8" placeholder={t('content.forms.searchPlaceholder')} aria-label={t('content.forms.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="forms-from">{t('content.forms.receivedFrom')}</Label>
-                <Input id="forms-from" type="date" className="w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="forms-to">{t('content.forms.to')}</Label>
-                <Input id="forms-to" type="date" className="w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
-              </div>
-              {filtered && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setSearch('')
-                    setSearchParams(filtersToSearchParams({ form: filters.form, status: null, search: '', from: '', to: '', page: 1 }), { replace: true })
-                  }}
-                >
-                  <XIcon data-icon="inline-start" /> {t('content.forms.clearFilters')}
-                </Button>
+      <PagePart id="table">
+        <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <Card className="self-start">
+            <CardHeader>
+              <PageItem id="heading">{(words) => <CardTitle>{words(t('content.forms.forms'))}</CardTitle>}</PageItem>
+              <PageItem id="note">{(words) => <CardDescription>{words(t('content.forms.formsDescription'))}</CardDescription>}</PageItem>
+            </CardHeader>
+            <CardContent>
+              {forms.isPending ? (
+                <LoadingState rows={3} label={t('content.forms.loadingForms')} />
+              ) : forms.error ? (
+                <ErrorState error={forms.error} onRetry={() => forms.refetch()} />
+              ) : (
+                <FormsList forms={forms.data} selected={filters.form} onSelect={(form) => update({ form })} />
               )}
-            </div>
+            </CardContent>
+          </Card>
 
-            {submissions.isPending ? (
-              <LoadingState rows={5} label={t('content.forms.loading')} />
-            ) : submissions.error ? (
-              <ErrorState error={submissions.error} onRetry={() => submissions.refetch()} />
-            ) : submissions.data.items.length === 0 ? (
-              <EmptyState
-                title={filtered ? t('content.forms.noMatch') : filters.form ? t('content.forms.noneForForm') : t('content.forms.none')}
-                description={filtered || filters.form ? undefined : t('content.forms.emptyHint')}
-              />
-            ) : (
-              <>
-                <div className="overflow-x-auto rounded-md border">
-                  <Table aria-label={t('content.forms.table')}>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('content.forms.receivedCol')}</TableHead>
-                        <TableHead className="hidden md:table-cell">{t('content.forms.form')}</TableHead>
-                        <TableHead>{t('content.forms.answers')}</TableHead>
-                        <TableHead>{t('content.status')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {submissions.data.items.map((s: FormSubmission) => (
-                        <TableRow key={s.id} data-state={s.id === submissionId ? 'selected' : undefined}>
-                          <TableCell className="text-sm whitespace-nowrap">{formatDateTime(s.created_at, timeZone)}</TableCell>
-                          <TableCell className="hidden text-sm md:table-cell">{s.form_title}</TableCell>
-                          <TableCell className="max-w-md">
-                            <Link
-                              to={`/content/forms/${s.id}${location.search}`}
-                              className={cn('line-clamp-2 text-sm underline-offset-4 hover:underline', s.status === 'new' && 'font-medium')}
-                            >
-                              {submissionSummary(s)}
-                            </Link>
-                            <span className="text-xs text-muted-foreground md:hidden">{s.form_title}</span>
-                          </TableCell>
-                          <TableCell>
-                            <StatusBadge status={s.status} />
-                          </TableCell>
+          <Card className="min-w-0">
+            <CardContent className="flex flex-col gap-4">
+              <PageItem id="status_tabs">
+                <Tabs value={filters.status ?? ALL} onValueChange={(v) => update({ status: v === ALL ? null : (v as FormSubmissionStatus) })}>
+                  <TabsList aria-label={t('content.forms.statusTabs')}>
+                    <TabsTrigger value={ALL}>{t('content.all')}</TabsTrigger>
+                    <TabsTrigger value="new">{t('content.forms.status.new')}{newCount !== undefined ? ` (${newCount})` : ''}</TabsTrigger>
+                    <TabsTrigger value="read">{t('content.forms.status.read')}</TabsTrigger>
+                    <TabsTrigger value="archived">{t('content.forms.status.archived')}</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </PageItem>
+              <div className="flex flex-wrap items-end gap-3">
+                <PageItem id="search">
+                  {(words) => (
+                    <div className="relative min-w-48 flex-1">
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                      <Input className="pl-8" placeholder={words(t('content.forms.searchPlaceholder'))} aria-label={words(t('content.forms.search'))} value={search} onChange={(e) => setSearch(e.target.value)} />
+                    </div>
+                  )}
+                </PageItem>
+                <PageItem id="from">
+                  {(words) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="forms-from">{words(t('content.forms.receivedFrom'))}</Label>
+                      <Input id="forms-from" type="date" className="w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
+                    </div>
+                  )}
+                </PageItem>
+                <PageItem id="to">
+                  {(words) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="forms-to">{words(t('content.forms.to'))}</Label>
+                      <Input id="forms-to" type="date" className="w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
+                    </div>
+                  )}
+                </PageItem>
+                {filtered && (
+                  <PageItem id="clear">
+                    {(words) => (
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setSearch('')
+                          setSearchParams(filtersToSearchParams({ form: filters.form, status: null, search: '', from: '', to: '', page: 1 }), { replace: true })
+                        }}
+                      >
+                        <XIcon data-icon="inline-start" /> {words(t('content.forms.clearFilters'))}
+                      </Button>
+                    )}
+                  </PageItem>
+                )}
+              </div>
+
+              {submissions.isPending ? (
+                <LoadingState rows={5} label={t('content.forms.loading')} />
+              ) : submissions.error ? (
+                <ErrorState error={submissions.error} onRetry={() => submissions.refetch()} />
+              ) : submissions.data.items.length === 0 ? (
+                <EmptyState
+                  title={filtered ? t('content.forms.noMatch') : filters.form ? t('content.forms.noneForForm') : t('content.forms.none')}
+                  description={filtered || filters.form ? undefined : t('content.forms.emptyHint')}
+                />
+              ) : (
+                <>
+                  <div className="overflow-x-auto rounded-md border">
+                    <Table aria-label={t('content.forms.table')}>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead column="received">{t('content.forms.receivedCol')}</TableHead>
+                          <TableHead column="form" className="hidden md:table-cell">{t('content.forms.form')}</TableHead>
+                          <TableHead column="answers">{t('content.forms.answers')}</TableHead>
+                          <TableHead column="status">{t('content.status')}</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <PaginationBar pagination={submissions.data.pagination} onPageChange={(page) => setSearchParams(filtersToSearchParams({ ...filters, page }), { replace: true })} />
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                      </TableHeader>
+                      <TableBody>
+                        {submissions.data.items.map((s: FormSubmission) => (
+                          <TableRow key={s.id} data-state={s.id === submissionId ? 'selected' : undefined}>
+                            <TableCell column="received" className="text-sm whitespace-nowrap">{formatDateTime(s.created_at, timeZone)}</TableCell>
+                            <TableCell column="form" className="hidden text-sm md:table-cell">{s.form_title}</TableCell>
+                            <TableCell column="answers" className="max-w-md">
+                              <Link
+                                to={`/content/forms/${s.id}${location.search}`}
+                                className={cn('line-clamp-2 text-sm underline-offset-4 hover:underline', s.status === 'new' && 'font-medium')}
+                              >
+                                {submissionSummary(s)}
+                              </Link>
+                              <span className="text-xs text-muted-foreground md:hidden">{s.form_title}</span>
+                            </TableCell>
+                            <TableCell column="status">
+                              <StatusBadge status={s.status} />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <PaginationBar pagination={submissions.data.pagination} onPageChange={(page) => setSearchParams(filtersToSearchParams({ ...filters, page }), { replace: true })} />
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </PagePart>
 
       <Sheet open={submissionId !== undefined} onOpenChange={(open) => !open && closeDetail()}>
         <SheetContent className="w-full sm:max-w-lg">

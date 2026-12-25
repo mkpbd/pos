@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -188,72 +189,86 @@ export function ChartOfAccountsPage() {
         description={t('accounting.chart.description')}
         actions={canManage && (
           <>
-            <Button variant="outline" onClick={() => setTransferring(true)}><ArrowLeftRightIcon data-icon="inline-start" /> {t('accounting.transfer.title')}</Button>
-            <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('accounting.account.new')}</Button>
+            <PageItem id="transfer">
+              {(words) => <Button variant="outline" onClick={() => setTransferring(true)}><ArrowLeftRightIcon data-icon="inline-start" /> {words(t('accounting.transfer.title'))}</Button>}
+            </PageItem>
+            <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('accounting.account.new'))}</Button>}</PageItem>
           </>
         )}
       />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="accounts-as-of">{t('accounting.chart.asOf')}</Label>
-          <Input id="accounts-as-of" type="date" className="w-40" value={asOf} max={todayIso()} onChange={(e) => setFilters({ as_of: e.target.value || asOf })} />
-        </div>
-        <Select value={branchId} onValueChange={(branch) => setFilters({ branch })}>
-          <SelectTrigger className="w-48" aria-label={t('accounting.chart.branch')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
-            {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="ml-auto flex flex-wrap gap-2 text-sm">
-          <Button asChild variant="outline" size="sm"><Link to="/accounting/statements">{t('nav.tab.accounting.statements')}</Link></Button>
-          {BOOK_REPORTS.map((r) => <Button key={r} asChild variant="outline" size="sm"><Link to={`/reports/${r}`}>{t(`accounting.report.${r}`)}</Link></Button>)}
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="as_of">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="accounts-as-of">{words(t('accounting.chart.asOf'))}</Label>
+                <Input id="accounts-as-of" type="date" className="w-40" value={asOf} max={todayIso()} onChange={(e) => setFilters({ as_of: e.target.value || asOf })} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="branch">
+            <Select value={branchId} onValueChange={(branch) => setFilters({ branch })}>
+              <SelectTrigger className="w-48" aria-label={t('accounting.chart.branch')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
+                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="reports">
+            <div className="ml-auto flex flex-wrap gap-2 text-sm">
+              <Button asChild variant="outline" size="sm"><Link to="/accounting/statements">{t('nav.tab.accounting.statements')}</Link></Button>
+              {BOOK_REPORTS.map((r) => <Button key={r} asChild variant="outline" size="sm"><Link to={`/reports/${r}`}>{t(`accounting.report.${r}`)}</Link></Button>)}
+            </div>
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {accounts.isPending ? (
-        <LoadingState rows={8} label={t('accounting.chart.loading')} />
-      ) : accounts.error ? (
-        <ErrorState error={accounts.error} onRetry={() => accounts.refetch()} />
-      ) : accounts.data.length === 0 ? (
-        <EmptyState title={t('accounting.chart.empty')} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table aria-label={t('accounting.chart.table')}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('accounting.account.code')}</TableHead>
-                <TableHead>{t('accounting.col.account')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('accounting.account.type')}</TableHead>
-                <TableHead className="text-right">{t('accounting.col.balance')}</TableHead>
-                {canManage && <TableHead><span className="sr-only">{t('accounting.col.actions')}</span></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {accounts.data.map((a) => (
-                <TableRow key={a.id} data-testid={`account-${a.code}`} className={a.is_active ? undefined : 'text-muted-foreground'}>
-                  <TableCell className="font-mono text-sm">{a.code}</TableCell>
-                  <TableCell style={{ paddingLeft: `${0.5 + a.depth * 1.5}rem` }}>
-                    <Link to={`/accounting/ledger?account=${encodeURIComponent(a.id)}`} className="underline-offset-4 hover:underline">{accountName(i18n, a)}</Link>
-                    {a.is_system && <Badge variant="soft" className="ml-2">{t('accounting.badge.system')}</Badge>}
-                    {a.is_money && <Badge variant="outline" className="ml-2">{t('accounting.badge.money')}</Badge>}
-                    {!a.is_active && <Badge variant="outline" className="ml-2">{t('accounting.badge.inactive')}</Badge>}
-                    {(a.bank_name || a.account_number) && <div className="text-xs text-muted-foreground">{a.bank_name}{a.bank_name && a.account_number && ' · '}{a.account_number && <span className="font-mono" data-testid={`account-number-${a.code}`}>{a.account_number}</span>}</div>}
-                  </TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{ACCOUNT_TYPES[a.type] ?? a.type}</TableCell>
-                  <TableCell className="text-right font-mono">{money(a.total_balance ?? a.balance ?? '0', currency)}</TableCell>
-                  {canManage && (
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon-sm" aria-label={t('accounting.account.edit', { account: `${a.code} ${accountName(i18n, a)}` })} onClick={() => setEditing(a)}><PencilIcon /></Button>
-                      {!a.is_system && <Button variant="ghost" size="icon-sm" aria-label={t('accounting.account.delete', { account: `${a.code} ${accountName(i18n, a)}` })} onClick={() => setDeleting(a)}><Trash2Icon /></Button>}
-                    </TableCell>
-                  )}
+      <PagePart id="table">
+        {accounts.isPending ? (
+          <LoadingState rows={8} label={t('accounting.chart.loading')} />
+        ) : accounts.error ? (
+          <ErrorState error={accounts.error} onRetry={() => accounts.refetch()} />
+        ) : accounts.data.length === 0 ? (
+          <EmptyState title={t('accounting.chart.empty')} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table aria-label={t('accounting.chart.table')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="code">{t('accounting.account.code')}</TableHead>
+                  <TableHead column="account">{t('accounting.col.account')}</TableHead>
+                  <TableHead column="type" className="hidden sm:table-cell">{t('accounting.account.type')}</TableHead>
+                  <TableHead column="balance" className="text-right">{t('accounting.col.balance')}</TableHead>
+                  {canManage && <TableHead column="actions"><span className="sr-only">{t('accounting.col.actions')}</span></TableHead>}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {accounts.data.map((a) => (
+                  <TableRow key={a.id} data-testid={`account-${a.code}`} className={a.is_active ? undefined : 'text-muted-foreground'}>
+                    <TableCell column="code" className="font-mono text-sm">{a.code}</TableCell>
+                    <TableCell column="account" style={{ paddingLeft: `${0.5 + a.depth * 1.5}rem` }}>
+                      <Link to={`/accounting/ledger?account=${encodeURIComponent(a.id)}`} className="underline-offset-4 hover:underline">{accountName(i18n, a)}</Link>
+                      {a.is_system && <Badge variant="soft" className="ml-2">{t('accounting.badge.system')}</Badge>}
+                      {a.is_money && <Badge variant="outline" className="ml-2">{t('accounting.badge.money')}</Badge>}
+                      {!a.is_active && <Badge variant="outline" className="ml-2">{t('accounting.badge.inactive')}</Badge>}
+                      {(a.bank_name || a.account_number) && <div className="text-xs text-muted-foreground">{a.bank_name}{a.bank_name && a.account_number && ' · '}{a.account_number && <span className="font-mono" data-testid={`account-number-${a.code}`}>{a.account_number}</span>}</div>}
+                    </TableCell>
+                    <TableCell column="type" className="hidden text-sm sm:table-cell">{ACCOUNT_TYPES[a.type] ?? a.type}</TableCell>
+                    <TableCell column="balance" className="text-right font-mono">{money(a.total_balance ?? a.balance ?? '0', currency)}</TableCell>
+                    {canManage && (
+                      <TableCell column="actions" className="text-right">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('accounting.account.edit', { account: `${a.code} ${accountName(i18n, a)}` })} onClick={() => setEditing(a)}><PencilIcon /></Button>
+                        {!a.is_system && <Button variant="ghost" size="icon-sm" aria-label={t('accounting.account.delete', { account: `${a.code} ${accountName(i18n, a)}` })} onClick={() => setDeleting(a)}><Trash2Icon /></Button>}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
 
       <ConfirmDialog
         open={deleting !== null}

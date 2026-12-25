@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MailIcon, SearchIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ExportMenu } from '@/components/common/export-menu'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -72,59 +73,69 @@ export function MessagesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ContentHeader actions={<ExportMenu list="contactMessages" query={filters} disabled={!messages.data?.items.length} />} />
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Tabs
-              value={filter}
-              onValueChange={(v) => {
-                setFilter(v as Filter)
-                setPage(1)
-              }}
-            >
-              <TabsList aria-label={t('content.messages.statusTabs')}>
-                <TabsTrigger value="open">{t('content.messages.open')}{messages.data ? ` (${messages.data.open})` : ''}</TabsTrigger>
-                <TabsTrigger value="handled">{t('content.messages.handled')}</TabsTrigger>
-                <TabsTrigger value="all">{t('content.all')}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <div className="relative min-w-56 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-8"
-                placeholder={t('content.messages.searchPlaceholder')}
-                aria-label={t('content.messages.search')}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
-                }}
-              />
-            </div>
-          </div>
+      <ContentHeader actions={<PageItem id="export"><ExportMenu list="contactMessages" query={filters} disabled={!messages.data?.items.length} /></PageItem>} />
+      <PagePart id="table">
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <PagePart id="filters">
+              <PageItems className="flex flex-wrap items-center gap-3">
+                <PageItem id="status">
+                  <Tabs
+                    value={filter}
+                    onValueChange={(v) => {
+                      setFilter(v as Filter)
+                      setPage(1)
+                    }}
+                  >
+                    <TabsList aria-label={t('content.messages.statusTabs')}>
+                      <TabsTrigger value="open">{t('content.messages.open')}{messages.data ? ` (${messages.data.open})` : ''}</TabsTrigger>
+                      <TabsTrigger value="handled">{t('content.messages.handled')}</TabsTrigger>
+                      <TabsTrigger value="all">{t('content.all')}</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </PageItem>
+                <PageItem id="search">
+                  {(words) => (
+                    <div className="relative min-w-56 flex-1">
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        className="pl-8"
+                        placeholder={words(t('content.messages.searchPlaceholder'))}
+                        aria-label={words(t('content.messages.search'))}
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value)
+                          setPage(1)
+                        }}
+                      />
+                    </div>
+                  )}
+                </PageItem>
+              </PageItems>
+            </PagePart>
 
-          {messages.isPending ? (
-            <LoadingState label={t('content.messages.loading')} />
-          ) : messages.error ? (
-            <ErrorState error={messages.error} onRetry={() => messages.refetch()} />
-          ) : messages.data.items.length === 0 ? (
-            // UX-CM-04: a search that finds nothing is not "no messages yet".
-            debounced ? (
-              <EmptyState title={t('content.messages.noMatch')} />
+            {messages.isPending ? (
+              <LoadingState label={t('content.messages.loading')} />
+            ) : messages.error ? (
+              <ErrorState error={messages.error} onRetry={() => messages.refetch()} />
+            ) : messages.data.items.length === 0 ? (
+              // UX-CM-04: a search that finds nothing is not "no messages yet".
+              debounced ? (
+                <EmptyState title={t('content.messages.noMatch')} />
+              ) : (
+                <EmptyState title={filter === 'open' ? t('content.messages.noneOpen') : t('content.messages.none')} description={t('content.messages.emptyHint')} />
+              )
             ) : (
-              <EmptyState title={filter === 'open' ? t('content.messages.noneOpen') : t('content.messages.none')} description={t('content.messages.emptyHint')} />
-            )
-          ) : (
-            <>
-              <ul className="flex flex-col gap-3" aria-label={t('content.messages.list')}>
-                {messages.data.items.map((m) => <MessageCard key={m.id} message={m} />)}
-              </ul>
-              <PaginationBar pagination={messages.data.pagination} onPageChange={setPage} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+              <>
+                <ul className="flex flex-col gap-3" aria-label={t('content.messages.list')}>
+                  {messages.data.items.map((m) => <MessageCard key={m.id} message={m} />)}
+                </ul>
+                <PagePart id="pagination"><PaginationBar pagination={messages.data.pagination} onPageChange={setPage} /></PagePart>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
     </div>
   )
 }

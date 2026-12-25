@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -75,72 +76,82 @@ export function RequisitionsPage() {
         description={seesAll ? t('procurement.requisitions.descriptionAll') : t('procurement.requisitions.descriptionOwn')}
         actions={
           <>
-            <ExportMenu list="purchaseRequisitions" title={t('procurement.requisitions.export')} query={query} disabled={!data?.items.length} />
+            <PageItem id="export"><ExportMenu list="purchaseRequisitions" title={t('procurement.requisitions.export')} query={query} disabled={!data?.items.length} /></PageItem>
             {can(PROCUREMENT_PERMISSIONS.request) && (
-              <Button asChild><Link to="/purchasing/requisitions/new"><PlusIcon data-icon="inline-start" /> {t('procurement.requisitions.new')}</Link></Button>
+              <PageItem id="create">
+                {(words) => <Button asChild><Link to="/purchasing/requisitions/new"><PlusIcon data-icon="inline-start" /> {words(t('procurement.requisitions.new'))}</Link></Button>}
+              </PageItem>
             )}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('procurement.page.sections')} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="overflow-x-auto">
-          <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
-            <TabsList aria-label={t('procurement.requisitions.statusAria')}>
-              {REQUISITION_TABS.map((s) => <TabsTrigger key={s} value={s}>{requisitionTabLabel(s)}</TabsTrigger>)}
-            </TabsList>
-          </Tabs>
-        </div>
-        <Input aria-label={t('procurement.requisitions.searchAria')} placeholder={t('procurement.requisitions.searchPlaceholder')} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-      </div>
-      {isPending ? (
-        <LoadingState rows={5} label={t('procurement.requisitions.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={tab !== 'all' || term ? t('procurement.requisitions.emptyMatch') : t('procurement.requisitions.emptyNone')} description={tab === 'all' && !term && can(PROCUREMENT_PERMISSIONS.request) ? t('procurement.requisitions.emptyHint') : undefined} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('procurement.requisitions.tableAria')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('procurement.col.number')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('procurement.requisitions.col.store')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('procurement.field.requestedBy')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('procurement.field.neededBy')}</TableHead>
-                  <TableHead>{t('procurement.col.status')}</TableHead>
-                  {showCost && <TableHead className="text-right">{t('procurement.col.estimate')}</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((r) => {
-                  const status = statusBadge(REQUISITION_STATUS, r.status)
-                  return (
-                    <TableRow key={r.id}>
-                      <TableCell>
-                        <Link to={`/purchasing/requisitions/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
-                        <div className="text-xs text-muted-foreground sm:hidden">{r.requested_by?.name}</div>
-                      </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">{r.store?.name}{r.store?.branch_name && <span className="text-muted-foreground"> · {r.store.branch_name}</span>}</TableCell>
-                      <TableCell className="hidden text-sm sm:table-cell">{r.requested_by?.name ?? '—'}{r.requested_by?.id === me.user.id && <span className="text-muted-foreground">{t('procurement.requisitions.you')}</span>}</TableCell>
-                      <TableCell className="hidden text-sm lg:table-cell">{r.needed_by ?? '—'}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          <Badge variant={status.variant}>{status.label}</Badge>
-                          {r.status === 'submitted' && <ApprovalLevelBadge level={r.approval_level} />}
-                        </div>
-                      </TableCell>
-                      {showCost && <TableCell className="text-right font-mono">{money(r.estimated_total, r.currency ?? me.organization?.base_currency)}</TableCell>}
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center justify-between gap-3">
+          <PageItem id="status">
+            <div className="overflow-x-auto">
+              <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
+                <TabsList aria-label={t('procurement.requisitions.statusAria')}>
+                  {REQUISITION_TABS.map((s) => <TabsTrigger key={s} value={s}>{requisitionTabLabel(s)}</TabsTrigger>)}
+                </TabsList>
+              </Tabs>
+            </div>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('procurement.requisitions.searchAria'))} placeholder={words(t('procurement.requisitions.searchPlaceholder'))} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('procurement.requisitions.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={tab !== 'all' || term ? t('procurement.requisitions.emptyMatch') : t('procurement.requisitions.emptyNone')} description={tab === 'all' && !term && can(PROCUREMENT_PERMISSIONS.request) ? t('procurement.requisitions.emptyHint') : undefined} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('procurement.requisitions.tableAria')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('procurement.col.number')}</TableHead>
+                    <TableHead column="store" className="hidden md:table-cell">{t('procurement.requisitions.col.store')}</TableHead>
+                    <TableHead column="requested_by" className="hidden sm:table-cell">{t('procurement.field.requestedBy')}</TableHead>
+                    <TableHead column="needed_by" className="hidden lg:table-cell">{t('procurement.field.neededBy')}</TableHead>
+                    <TableHead column="status">{t('procurement.col.status')}</TableHead>
+                    {showCost && <TableHead column="estimate" className="text-right">{t('procurement.col.estimate')}</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((r) => {
+                    const status = statusBadge(REQUISITION_STATUS, r.status)
+                    return (
+                      <TableRow key={r.id}>
+                        <TableCell column="number">
+                          <Link to={`/purchasing/requisitions/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                          <div className="text-xs text-muted-foreground sm:hidden">{r.requested_by?.name}</div>
+                        </TableCell>
+                        <TableCell column="store" className="hidden text-sm md:table-cell">{r.store?.name}{r.store?.branch_name && <span className="text-muted-foreground"> · {r.store.branch_name}</span>}</TableCell>
+                        <TableCell column="requested_by" className="hidden text-sm sm:table-cell">{r.requested_by?.name ?? '—'}{r.requested_by?.id === me.user.id && <span className="text-muted-foreground">{t('procurement.requisitions.you')}</span>}</TableCell>
+                        <TableCell column="needed_by" className="hidden text-sm lg:table-cell">{r.needed_by ?? '—'}</TableCell>
+                        <TableCell column="status">
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant={status.variant}>{status.label}</Badge>
+                            {r.status === 'submitted' && <ApprovalLevelBadge level={r.approval_level} />}
+                          </div>
+                        </TableCell>
+                        {showCost && <TableCell column="estimate" className="text-right font-mono">{money(r.estimated_total, r.currency ?? me.organization?.base_currency)}</TableCell>}
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

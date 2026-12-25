@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { HistoryIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -41,10 +42,10 @@ function Header({ exportMenu }: { exportMenu: ReactNode }) {
         description={t('inventory.description')}
         actions={
           <>
-            {exportMenu}
-            <ImportButton type="opening_stock" label={t('inventory.importOpening')} />
-            {can('inventory.transfer') && <Button asChild variant="outline"><Link to="/inventory/transfers/new">{t('inventory.newTransfer')}</Link></Button>}
-            {can('inventory.adjust') && <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> {t('inventory.newAdjustment')}</Link></Button>}
+            <PageItem id="export">{exportMenu}</PageItem>
+            <PageItem id="import">{(words) => <ImportButton type="opening_stock" label={words(t('inventory.importOpening'))} />}</PageItem>
+            {can('inventory.transfer') && <PageItem id="transfer">{(words) => <Button asChild variant="outline"><Link to="/inventory/transfers/new">{words(t('inventory.newTransfer'))}</Link></Button>}</PageItem>}
+            {can('inventory.adjust') && <PageItem id="create">{(words) => <Button asChild><Link to="/inventory/adjustments/new"><PlusIcon data-icon="inline-start" /> {words(t('inventory.newAdjustment'))}</Link></Button>}</PageItem>}
           </>
         }
       />
@@ -80,90 +81,104 @@ export function StockPage() {
   return (
     <div className="flex flex-col gap-6">
       <Header exportMenu={<ExportMenu list="stock" title={t('inventory.export.stock')} query={filters} disabled={!data?.items.length} />} />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('inventory.stock.search')} placeholder={t('inventory.stock.searchPlaceholder')} className="pl-8" value={list.values.q} onChange={(e) => list.set({ q: e.target.value })} />
-        </div>
-        <div className="w-56">
-          <StoreSelect value={storeId} onChange={setStoreId} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
-        </div>
-        {storeId && <LocationFilter storeId={storeId} value={location} onChange={(v) => list.set({ location_id: v })} />}
-        {storeId && <Button variant="ghost" size="sm" onClick={() => setStoreId(null)}>{t('inventory.stock.clearStore')}</Button>}
-        <div className="flex items-center gap-2">
-          <Switch id="low-only" checked={lowOnly} onCheckedChange={(v) => list.set({ low_stock: v ? '1' : '' })} />
-          <Label htmlFor="low-only" className="font-normal">{t('inventory.stock.lowOnly')}</Label>
-        </div>
-      </div>
-      {storeId && canLocate && selected.length > 0 && <SetLocationBar storeId={storeId} variantIds={selected} onDone={() => setSelected([])} />}
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative w-full max-w-sm">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input aria-label={words(t('inventory.stock.search'))} placeholder={words(t('inventory.stock.searchPlaceholder'))} className="pl-8" value={list.values.q} onChange={(e) => list.set({ q: e.target.value })} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="store">
+            <div className="w-56">
+              <StoreSelect value={storeId} onChange={setStoreId} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
+            </div>
+          </PageItem>
+          {storeId && <PageItem id="location"><LocationFilter storeId={storeId} value={location} onChange={(v) => list.set({ location_id: v })} /></PageItem>}
+          {storeId && <PageItem id="clear_store">{(words) => <Button variant="ghost" size="sm" onClick={() => setStoreId(null)}>{words(t('inventory.stock.clearStore'))}</Button>}</PageItem>}
+          <PageItem id="low_only">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id="low-only" checked={lowOnly} onCheckedChange={(v) => list.set({ low_stock: v ? '1' : '' })} />
+                <Label htmlFor="low-only" className="font-normal">{words(t('inventory.stock.lowOnly'))}</Label>
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {storeId && canLocate && selected.length > 0 && <SetLocationBar storeId={storeId} variantIds={selected} onDone={() => setSelected([])} />}
 
-      {isPending ? (
-        <LoadingState rows={6} label={t('inventory.stock.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={lowOnly ? t('inventory.stock.emptyLow') : t('inventory.stock.empty')} description={lowOnly ? undefined : t('inventory.stock.emptyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {canLocate && (
-                    <TableHead className="w-10">
-                      <Checkbox aria-label={t('inventory.stock.selectAll')} checked={allSelected ? true : selected.length > 0 ? 'indeterminate' : false} onCheckedChange={(on) => setSelected(on === true ? rowIds : [])} />
-                    </TableHead>
-                  )}
-                  <TableHead>{t('inventory.col.product')}</TableHead>
-                  <TableHead>{t('inventory.col.store')}</TableHead>
-                  <TableHead>{t('inventory.col.location')}</TableHead>
-                  <TableHead className="text-right">{t('inventory.col.onHand')}</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">{t('inventory.col.reorderAt')}</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">{t('inventory.col.value')}</TableHead>
-                  <TableHead className="w-10"><span className="sr-only">{t('inventory.stock.historyColumn')}</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((row) => (
-                  <TableRow key={`${row.store?.id}-${row.variant?.id}`}>
+        {isPending ? (
+          <LoadingState rows={6} label={t('inventory.stock.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={lowOnly ? t('inventory.stock.emptyLow') : t('inventory.stock.empty')} description={lowOnly ? undefined : t('inventory.stock.emptyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
                     {canLocate && (
-                      <TableCell>
-                        {row.variant && (
-                          <Checkbox
-                            aria-label={t('inventory.stock.select', { name: variantLabel(row.variant) })}
-                            checked={selected.includes(row.variant.id)}
-                            onCheckedChange={(on) => setSelected(on === true ? [...selected, row.variant!.id] : selected.filter((id) => id !== row.variant!.id))}
-                          />
+                      <TableHead column="select" className="w-10">
+                        <Checkbox aria-label={t('inventory.stock.selectAll')} checked={allSelected ? true : selected.length > 0 ? 'indeterminate' : false} onCheckedChange={(on) => setSelected(on === true ? rowIds : [])} />
+                      </TableHead>
+                    )}
+                    <TableHead column="product">{t('inventory.col.product')}</TableHead>
+                    <TableHead column="store">{t('inventory.col.store')}</TableHead>
+                    <TableHead column="location">{t('inventory.col.location')}</TableHead>
+                    <TableHead column="on_hand" className="text-right">{t('inventory.col.onHand')}</TableHead>
+                    <TableHead column="reorder_at" className="hidden text-right md:table-cell">{t('inventory.col.reorderAt')}</TableHead>
+                    <TableHead column="value" className="hidden text-right lg:table-cell">{t('inventory.col.value')}</TableHead>
+                    <TableHead column="history" className="w-10"><span className="sr-only">{t('inventory.stock.historyColumn')}</span></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((row) => (
+                    <TableRow key={`${row.store?.id}-${row.variant?.id}`}>
+                      {canLocate && (
+                        <TableCell column="select">
+                          {row.variant && (
+                            <Checkbox
+                              aria-label={t('inventory.stock.select', { name: variantLabel(row.variant) })}
+                              checked={selected.includes(row.variant.id)}
+                              onCheckedChange={(on) => setSelected(on === true ? [...selected, row.variant!.id] : selected.filter((id) => id !== row.variant!.id))}
+                            />
+                          )}
+                        </TableCell>
+                      )}
+                      <TableCell column="product">
+                        <div className="font-medium">{variantLabel(row.variant)}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{row.variant?.sku}</div>
+                      </TableCell>
+                      <TableCell column="store" className="text-sm">{row.store?.name}<div className="text-xs text-muted-foreground">{row.store?.branch_name}</div></TableCell>
+                      <TableCell column="location" className="font-mono text-sm">{row.location ?? <span className="font-sans text-xs text-muted-foreground">{t('inventory.noLocation')}</span>}</TableCell>
+                      <TableCell column="on_hand" className="text-right font-mono">
+                        {trimDecimal(row.quantity)} {row.variant?.unit_code}
+                        {row.is_low && <Badge variant="warning" className="ml-2">{t('inventory.stock.low')}</Badge>}
+                      </TableCell>
+                      <TableCell column="reorder_at" className="hidden text-right font-mono text-muted-foreground md:table-cell">{compareDecimal(row.reorder_level, '0') > 0 ? trimDecimal(row.reorder_level) : '—'}</TableCell>
+                      <TableCell column="value" className="hidden text-right font-mono lg:table-cell">{row.value === null ? '—' : money(row.value, currency)}</TableCell>
+                      <TableCell column="history">
+                        {row.variant && row.store && (
+                          <Button asChild variant="ghost" size="icon-sm" title={t('inventory.stock.history', { name: variantLabel(row.variant) })}>
+                            <Link to={`/inventory/movements?variant_id=${row.variant.id}&store_id=${row.store.id}`} aria-label={t('inventory.stock.history', { name: variantLabel(row.variant) })}><HistoryIcon /></Link>
+                          </Button>
                         )}
                       </TableCell>
-                    )}
-                    <TableCell>
-                      <div className="font-medium">{variantLabel(row.variant)}</div>
-                      <div className="font-mono text-xs text-muted-foreground">{row.variant?.sku}</div>
-                    </TableCell>
-                    <TableCell className="text-sm">{row.store?.name}<div className="text-xs text-muted-foreground">{row.store?.branch_name}</div></TableCell>
-                    <TableCell className="font-mono text-sm">{row.location ?? <span className="font-sans text-xs text-muted-foreground">{t('inventory.noLocation')}</span>}</TableCell>
-                    <TableCell className="text-right font-mono">
-                      {trimDecimal(row.quantity)} {row.variant?.unit_code}
-                      {row.is_low && <Badge variant="warning" className="ml-2">{t('inventory.stock.low')}</Badge>}
-                    </TableCell>
-                    <TableCell className="hidden text-right font-mono text-muted-foreground md:table-cell">{compareDecimal(row.reorder_level, '0') > 0 ? trimDecimal(row.reorder_level) : '—'}</TableCell>
-                    <TableCell className="hidden text-right font-mono lg:table-cell">{row.value === null ? '—' : money(row.value, currency)}</TableCell>
-                    <TableCell>
-                      {row.variant && row.store && (
-                        <Button asChild variant="ghost" size="icon-sm" title={t('inventory.stock.history', { name: variantLabel(row.variant) })}>
-                          <Link to={`/inventory/movements?variant_id=${row.variant.id}&store_id=${row.store.id}`} aria-label={t('inventory.stock.history', { name: variantLabel(row.variant) })}><HistoryIcon /></Link>
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={list.setPage} />
-        </>
-      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={list.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }
@@ -177,47 +192,55 @@ export function BatchesPage() {
   return (
     <div className="flex flex-col gap-6">
       <Header exportMenu={<ExportMenu list="batches" title={t('inventory.export.batches')} query={filters} disabled={!data?.length} />} />
-      <div className="flex items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="expiring">{t('inventory.batches.expiringWithin')}</Label>
-          <Input id="expiring" inputMode="numeric" className="w-40" placeholder={t('inventory.batches.any')} value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />
-        </div>
-      </div>
-      {isPending ? (
-        <LoadingState rows={5} label={t('inventory.batches.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.length === 0 ? (
-        <EmptyState title={t('inventory.batches.empty')} description={t('inventory.batches.emptyHint')} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('inventory.col.product')}</TableHead>
-                <TableHead>{t('inventory.col.batch')}</TableHead>
-                <TableHead>{t('inventory.col.expires')}</TableHead>
-                <TableHead>{t('inventory.col.store')}</TableHead>
-                <TableHead className="text-right">{t('inventory.col.quantity')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((row) => (
-                <TableRow key={`${row.store?.id}-${row.batch.id}`}>
-                  <TableCell className="font-medium">{variantLabel(row.variant)}</TableCell>
-                  <TableCell className="font-mono text-sm"><BatchLink id={row.batch.id}>{row.batch.batch_number}</BatchLink></TableCell>
-                  <TableCell>
-                    {row.batch.expires_on ?? '—'}
-                    {row.is_expired && <Badge variant="destructive" className="ml-2">{t('inventory.expired')}</Badge>}
-                  </TableCell>
-                  <TableCell className="text-sm">{row.store?.name}</TableCell>
-                  <TableCell className="text-right font-mono">{trimDecimal(row.quantity)} {row.variant?.unit_code}</TableCell>
+      <PagePart id="filters">
+        <PageItems className="flex items-end gap-3">
+          <PageItem id="expiring_within">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="expiring">{words(t('inventory.batches.expiringWithin'))}</Label>
+                <Input id="expiring" inputMode="numeric" className="w-40" placeholder={t('inventory.batches.any')} value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('inventory.batches.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.length === 0 ? (
+          <EmptyState title={t('inventory.batches.empty')} description={t('inventory.batches.emptyHint')} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="product">{t('inventory.col.product')}</TableHead>
+                  <TableHead column="batch">{t('inventory.col.batch')}</TableHead>
+                  <TableHead column="expires">{t('inventory.col.expires')}</TableHead>
+                  <TableHead column="store">{t('inventory.col.store')}</TableHead>
+                  <TableHead column="quantity" className="text-right">{t('inventory.col.quantity')}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {data.map((row) => (
+                  <TableRow key={`${row.store?.id}-${row.batch.id}`}>
+                    <TableCell column="product" className="font-medium">{variantLabel(row.variant)}</TableCell>
+                    <TableCell column="batch" className="font-mono text-sm"><BatchLink id={row.batch.id}>{row.batch.batch_number}</BatchLink></TableCell>
+                    <TableCell column="expires">
+                      {row.batch.expires_on ?? '—'}
+                      {row.is_expired && <Badge variant="destructive" className="ml-2">{t('inventory.expired')}</Badge>}
+                    </TableCell>
+                    <TableCell column="store" className="text-sm">{row.store?.name}</TableCell>
+                    <TableCell column="quantity" className="text-right font-mono">{trimDecimal(row.quantity)} {row.variant?.unit_code}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
     </div>
   )
 }
@@ -250,75 +273,89 @@ export function MovementsPage() {
   return (
     <div className="flex flex-col gap-6">
       <Header exportMenu={<ExportMenu list="movements" title={t('inventory.export.movements')} query={filters.query} disabled={!data?.items.length} />} />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex w-full items-center gap-1 sm:w-72">
-          <VariantPicker value={product} onChange={(option) => { setPicked(option); filters.set({ variant_id: option.id }) }} aria-label={t('inventory.col.product')} />
-          {variantId && (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('inventory.movements.allProducts')} title={t('inventory.movements.allProducts')} onClick={() => filters.set({ variant_id: '' })}>
-              <XIcon />
-            </Button>
-          )}
-        </div>
-        <div className="w-56">
-          <StoreSelect value={storeId || null} onChange={(id) => filters.set({ store_id: id })} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
-        </div>
-        {storeId && <Button variant="ghost" size="sm" onClick={() => filters.set({ store_id: '' })}>{t('inventory.stock.clearStore')}</Button>}
-        <Select value={type || 'all'} onValueChange={(v) => filters.set({ type: v === 'all' ? '' : v })}>
-          <SelectTrigger className="w-48" aria-label={t('inventory.col.type')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('inventory.movements.allTypes')}</SelectItem>
-            {MOVEMENT_TYPES.map((m) => <SelectItem key={m} value={m}>{enumLabel(t, 'inventory.movement', m, MOVEMENT_LABELS[m])}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Input type="date" className="w-40" aria-label={t('inventory.movements.from')} value={from} max={to || undefined} onChange={(e) => filters.set({ from: e.target.value })} />
-        <Input type="date" className="w-40" aria-label={t('inventory.movements.to')} value={to} min={from || undefined} onChange={(e) => filters.set({ to: e.target.value })} />
-      </div>
-      {isPending ? (
-        <LoadingState rows={6} label={t('inventory.movements.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filters.filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('inventory.movements.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('inventory.col.when')}</TableHead>
-                  <TableHead>{t('inventory.col.type')}</TableHead>
-                  <TableHead>{t('inventory.col.product')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('inventory.col.store')}</TableHead>
-                  <TableHead className="text-right">{t('inventory.col.change')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('inventory.col.balance')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('inventory.col.document')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell className="text-sm whitespace-nowrap">{dateTime(m.created_at)}</TableCell>
-                    <TableCell><Badge variant="outline">{enumLabel(t, 'inventory.movement', m.type, MOVEMENT_LABELS[m.type])}</Badge></TableCell>
-                    <TableCell className="text-sm">{variantLabel(m.variant)}{m.batch && <BatchLink id={m.batch.id} className="ml-1 font-mono text-xs text-muted-foreground">#{m.batch.batch_number}</BatchLink>}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{m.store?.name}</TableCell>
-                    <TableCell className={`text-right font-mono ${m.quantity.startsWith('-') ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                      {m.quantity.startsWith('-') ? '' : '+'}{trimDecimal(m.quantity)}
-                    </TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{trimDecimal(m.balance_after)}</TableCell>
-                    <TableCell className="hidden font-mono text-xs lg:table-cell">
-                      <ReferenceLink type={m.reference.type} id={m.reference.id}>{m.reference.number ?? m.reference.type}</ReferenceLink>
-                      {m.unit_cost && ` @ ${money(m.unit_cost, me.organization?.base_currency, 2)}`}
-                    </TableCell>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="product">
+            <div className="flex w-full items-center gap-1 sm:w-72">
+              <VariantPicker value={product} onChange={(option) => { setPicked(option); filters.set({ variant_id: option.id }) }} aria-label={t('inventory.col.product')} />
+              {variantId && (
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t('inventory.movements.allProducts')} title={t('inventory.movements.allProducts')} onClick={() => filters.set({ variant_id: '' })}>
+                  <XIcon />
+                </Button>
+              )}
+            </div>
+          </PageItem>
+          <PageItem id="store">
+            <div className="w-56">
+              <StoreSelect value={storeId || null} onChange={(id) => filters.set({ store_id: id })} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
+            </div>
+          </PageItem>
+          {storeId && <PageItem id="clear_store">{(words) => <Button variant="ghost" size="sm" onClick={() => filters.set({ store_id: '' })}>{words(t('inventory.stock.clearStore'))}</Button>}</PageItem>}
+          <PageItem id="type">
+            <Select value={type || 'all'} onValueChange={(v) => filters.set({ type: v === 'all' ? '' : v })}>
+              <SelectTrigger className="w-48" aria-label={t('inventory.col.type')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('inventory.movements.allTypes')}</SelectItem>
+                {MOVEMENT_TYPES.map((m) => <SelectItem key={m} value={m}>{enumLabel(t, 'inventory.movement', m, MOVEMENT_LABELS[m])}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="from">
+            <Input type="date" className="w-40" aria-label={t('inventory.movements.from')} value={from} max={to || undefined} onChange={(e) => filters.set({ from: e.target.value })} />
+          </PageItem>
+          <PageItem id="to">
+            <Input type="date" className="w-40" aria-label={t('inventory.movements.to')} value={to} min={from || undefined} onChange={(e) => filters.set({ to: e.target.value })} />
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={6} label={t('inventory.movements.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filters.filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={filters.clear}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('inventory.movements.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="when">{t('inventory.col.when')}</TableHead>
+                    <TableHead column="type">{t('inventory.col.type')}</TableHead>
+                    <TableHead column="product">{t('inventory.col.product')}</TableHead>
+                    <TableHead column="store" className="hidden md:table-cell">{t('inventory.col.store')}</TableHead>
+                    <TableHead column="change" className="text-right">{t('inventory.col.change')}</TableHead>
+                    <TableHead column="balance" className="hidden text-right sm:table-cell">{t('inventory.col.balance')}</TableHead>
+                    <TableHead column="document" className="hidden lg:table-cell">{t('inventory.col.document')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={filters.setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((m) => (
+                    <TableRow key={m.id}>
+                      <TableCell column="when" className="text-sm whitespace-nowrap">{dateTime(m.created_at)}</TableCell>
+                      <TableCell column="type"><Badge variant="outline">{enumLabel(t, 'inventory.movement', m.type, MOVEMENT_LABELS[m.type])}</Badge></TableCell>
+                      <TableCell column="product" className="text-sm">{variantLabel(m.variant)}{m.batch && <BatchLink id={m.batch.id} className="ml-1 font-mono text-xs text-muted-foreground">#{m.batch.batch_number}</BatchLink>}</TableCell>
+                      <TableCell column="store" className="hidden text-sm md:table-cell">{m.store?.name}</TableCell>
+                      <TableCell column="change" className={`text-right font-mono ${m.quantity.startsWith('-') ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        {m.quantity.startsWith('-') ? '' : '+'}{trimDecimal(m.quantity)}
+                      </TableCell>
+                      <TableCell column="balance" className="hidden text-right font-mono sm:table-cell">{trimDecimal(m.balance_after)}</TableCell>
+                      <TableCell column="document" className="hidden font-mono text-xs lg:table-cell">
+                        <ReferenceLink type={m.reference.type} id={m.reference.id}>{m.reference.number ?? m.reference.type}</ReferenceLink>
+                        {m.unit_cost && ` @ ${money(m.unit_cost, me.organization?.base_currency, 2)}`}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={filters.setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

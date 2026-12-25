@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ArrowLeftIcon, BanIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, HandCoinsIcon, MessageCircleIcon, PackageCheckIcon, PackageIcon, PhoneIcon, PrinterIcon, SearchIcon, XIcon, type LucideIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -148,200 +149,224 @@ export function WebReturnsPage() {
       <PageHeader
         title={t('webReturns.list.title')}
         description={t('webReturns.list.description')}
-        actions={<ExportMenu list="webReturns" title={t('webReturns.list.title')} query={params} disabled={!data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="webReturns" title={t('webReturns.list.title')} query={params} disabled={!data?.items.length} /></PageItem>}
       />
 
-      <div className="overflow-x-auto">
-        <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as ReturnTab })}>
-          <TabsList aria-label={t('webReturns.list.statusTabs')}>
-            {RETURN_TABS.map((tab) => {
-              const count = tabCount(tab, data?.statusCounts ?? null)
-              return (
-                <TabsTrigger key={tab} value={tab} className="gap-1.5">
-                  {tabLabel(tab)}
-                  {count !== null && <span className="rounded-full bg-background/80 px-1.5 text-xs tabular-nums text-muted-foreground" data-testid={`count-${tab}`}>{count}</span>}
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
-        </Tabs>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <div className="relative col-span-2 min-w-0 sm:min-w-56 sm:flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            ref={searchRef}
-            aria-label={t('webReturns.list.search')}
-            aria-keyshortcuts="/"
-            placeholder={t('webReturns.list.searchPlaceholder')}
-            className="pl-8"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              if (filters.page !== 1) update({ search: e.target.value.trim() })
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur()
-            }}
-          />
+      <PagePart id="views">
+        <div className="overflow-x-auto">
+          <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as ReturnTab })}>
+            <TabsList aria-label={t('webReturns.list.statusTabs')}>
+              {RETURN_TABS.map((tab) => {
+                const count = tabCount(tab, data?.statusCounts ?? null)
+                return (
+                  <TabsTrigger key={tab} value={tab} className="gap-1.5">
+                    {tabLabel(tab)}
+                    {count !== null && <span className="rounded-full bg-background/80 px-1.5 text-xs tabular-nums text-muted-foreground" data-testid={`count-${tab}`}>{count}</span>}
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </Tabs>
         </div>
-        <Select value={filters.reason ?? ALL} onValueChange={(v) => update({ reason: v === ALL ? undefined : (v as WebReturnReason) })}>
-          <SelectTrigger className="w-full sm:w-44" aria-label={t('webReturns.filter.reason')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webReturns.filter.allReasons')}</SelectItem>
-            {WEB_RETURN_REASONS.map((r) => <SelectItem key={r} value={r}>{reasonName(r)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.requestedBy ?? ALL} onValueChange={(v) => update({ requestedBy: v === ALL ? undefined : (v as ReturnRequester) })}>
-          <SelectTrigger className="w-full sm:w-40" aria-label={t('webReturns.filter.requestedBy')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webReturns.filter.anyone')}</SelectItem>
-            <SelectItem value="customer">{t('webReturns.filter.byCustomer')}</SelectItem>
-            <SelectItem value="staff">{t('webReturns.filter.byStaff')}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          value={datePreset ?? (filters.from || filters.to ? CUSTOM : ALL)}
-          onValueChange={(v) => {
-            if (v === ALL) update({ from: undefined, to: undefined })
-            else if (v !== CUSTOM) update(datePresetRange(v as DatePreset, timeZone))
-          }}
-        >
-          <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.list.dates')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.list.dateOption.any')}</SelectItem>
-            {DATE_PRESETS.map((p) => <SelectItem key={p} value={p}>{t(`webOrders.list.dateOption.${p}`)}</SelectItem>)}
-            {!datePreset && (filters.from || filters.to) && <SelectItem value={CUSTOM}>{t('webOrders.list.dateOption.custom')}</SelectItem>}
-          </SelectContent>
-        </Select>
-        <Select value={filters.sort ?? '-created_at'} onValueChange={(v) => update({ sort: v as WebReturnSort })}>
-          <SelectTrigger className="w-full sm:w-44" aria-label={t('webOrders.list.sort')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {WEB_RETURN_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`webReturns.sort.${o}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex">
-          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-            <Label htmlFor="returns-from" className="text-xs font-normal whitespace-nowrap text-muted-foreground">{t('webReturns.filter.from')}</Label>
-            <Input id="returns-from" type="date" className="w-full sm:w-36" value={filters.from ?? ''} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value || undefined })} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-            <Label htmlFor="returns-to" className="text-xs font-normal whitespace-nowrap text-muted-foreground">{t('webOrders.filter.to')}</Label>
-            <Input id="returns-to" type="date" className="w-full sm:w-36" value={filters.to ?? ''} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value || undefined })} />
-          </div>
-        </div>
-        {filtered && (
-          <Button variant="ghost" className="justify-self-start" onClick={clear}><XIcon data-icon="inline-start" /> {t('webOrders.filter.clear')}</Button>
-        )}
-      </div>
+      </PagePart>
 
-      <NewReturnsBar
-        shownIds={rows.map((r) => r.id)}
-        ready={!!data}
-        onShow={() => {
-          const plain = filters.tab === 'all' && !filtered && filters.page === 1 && !filters.sort
-          if (plain) return void refetch()
-          setSearch('')
-          setSearchParams(returnFiltersToSearchParams({ page: 1, tab: 'all', search: '', perPage: filters.perPage }), { replace: true })
-        }}
-      />
-
-      {selected.length > 0 && (
-        <div role="toolbar" aria-label={t('webReturns.bulk.toolbar')} className="sticky top-topbar z-10 flex items-center gap-2 overflow-x-auto rounded-md border bg-card p-2 shadow-sm sm:flex-wrap">
-          <span className="px-1 text-sm font-medium whitespace-nowrap" aria-live="polite">{t('webReturns.bulk.selected', { count: selected.length })}</span>
-          <BulkReturnMenu ids={stepIds} busy={false} onStep={setBulkStep} />
-          <Button size="sm" variant="ghost" onClick={() => setSelected([])}>{t('webOrders.board.clearSelection')}</Button>
-        </div>
-      )}
-
-      {isPending ? (
-        <LoadingState rows={5} label={t('webReturns.list.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title={narrowed ? t('webReturns.list.noMatch') : t('webReturns.list.empty')}
-          description={narrowed ? undefined : t('webReturns.list.emptyHint')}
-        />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border bg-card">
-            <Table aria-label={t('webReturns.list.title')}>
-              <TableHeader>
-                <TableRow>
-                  {canRefund && (
-                    <TableHead className="w-10">
-                      <Checkbox
-                        aria-label={t('webReturns.bulk.selectPage')}
-                        checked={allSelected ? true : selected.length > 0 ? 'indeterminate' : false}
-                        onCheckedChange={(v) => setSelected(v === true ? rows.map((r) => r.id) : [])}
-                      />
-                    </TableHead>
-                  )}
-                  <TableHead>{t('webReturns.col.return')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('webOrders.col.order')}</TableHead>
-                  <TableHead>{t('webOrders.col.customer')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('webReturns.col.requested')}</TableHead>
-                  <TableHead className="text-right">{t('webOrders.detail.refund')}</TableHead>
-                  <TableHead>{t('webOrders.col.status')}</TableHead>
-                  <TableHead className="w-10"><span className="sr-only">{t('webOrders.col.actions')}</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r, i) => {
-                  const status = returnStatusBadge(r.status, r.status_label)
-                  const waiting = waitingBadge(r.waiting_since)
-                  const isSelected = selected.includes(r.id)
-                  const isFocused = focused === i
-                  return (
-                    <TableRow key={r.id} data-row-id={r.id} data-focused={isFocused || undefined} aria-current={isFocused || undefined} data-state={isSelected ? 'selected' : undefined} className={cn(isFocused && 'outline-2 -outline-offset-2 outline-primary')}>
-                      {canRefund && (
-                        <TableCell>
-                          <Checkbox aria-label={t('webReturns.bulk.selectOne', { number: r.number })} checked={isSelected} onCheckedChange={(v) => toggle(r.id, v === true)} />
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <Link to={`/web-returns/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
-                        <div className="text-xs text-muted-foreground">
-                          {reasonLabel(r.reason_code, r.reason_label)}
-                          {r.line_count !== undefined && ` · ${t('webReturns.list.lines', { count: r.line_count })}`}
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        <Link to={`/web-orders/${r.order.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.order.number}</Link>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {customerName(r) ?? <span className="text-muted-foreground">{t('webReturns.guest')}</span>}
-                        {r.contact_phone && <div className="text-xs text-muted-foreground">{r.contact_phone}</div>}
-                      </TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(r.created_at, timeZone)}</TableCell>
-                      <TableCell className="text-right font-mono whitespace-nowrap">{money(r.refund_amount, r.currency ?? currency)}</TableCell>
-                      <TableCell>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                        {waiting && <div className="mt-0.5"><Badge variant={waiting.variant} data-testid={`waiting-${r.id}`}>{waiting.label}</Badge></div>}
-                      </TableCell>
-                      <TableCell><ReturnRowMenu row={r} listState={listState} onQuickView={setQuickView} /></TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex flex-col gap-2">
-            <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground max-md:hidden" data-testid="list-shortcuts">{t('webOrders.list.shortcuts')}</p>
-              <Select value={String(filters.perPage ?? PAGE_SIZE)} onValueChange={(v) => update({ perPage: Number(v) as PageSize })}>
-                <SelectTrigger size="sm" className="ms-auto w-36" aria-label={t('webReturns.list.perPage')}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{t('webOrders.list.perPageOption', { count: n })}</SelectItem>)}
-                </SelectContent>
-              </Select>
+      <PagePart id="filters">
+        <PageItems className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative col-span-2 min-w-0 sm:min-w-56 sm:flex-1">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  ref={searchRef}
+                  aria-label={words(t('webReturns.list.search'))}
+                  aria-keyshortcuts="/"
+                  placeholder={words(t('webReturns.list.searchPlaceholder'))}
+                  className="pl-8"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    if (filters.page !== 1) update({ search: e.target.value.trim() })
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') e.currentTarget.blur()
+                  }}
+                />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="reason">
+            <Select value={filters.reason ?? ALL} onValueChange={(v) => update({ reason: v === ALL ? undefined : (v as WebReturnReason) })}>
+              <SelectTrigger className="w-full sm:w-44" aria-label={t('webReturns.filter.reason')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('webReturns.filter.allReasons')}</SelectItem>
+                {WEB_RETURN_REASONS.map((r) => <SelectItem key={r} value={r}>{reasonName(r)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="requested_by">
+            <Select value={filters.requestedBy ?? ALL} onValueChange={(v) => update({ requestedBy: v === ALL ? undefined : (v as ReturnRequester) })}>
+              <SelectTrigger className="w-full sm:w-40" aria-label={t('webReturns.filter.requestedBy')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('webReturns.filter.anyone')}</SelectItem>
+                <SelectItem value="customer">{t('webReturns.filter.byCustomer')}</SelectItem>
+                <SelectItem value="staff">{t('webReturns.filter.byStaff')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="dates">
+            <Select
+              value={datePreset ?? (filters.from || filters.to ? CUSTOM : ALL)}
+              onValueChange={(v) => {
+                if (v === ALL) update({ from: undefined, to: undefined })
+                else if (v !== CUSTOM) update(datePresetRange(v as DatePreset, timeZone))
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.list.dates')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('webOrders.list.dateOption.any')}</SelectItem>
+                {DATE_PRESETS.map((p) => <SelectItem key={p} value={p}>{t(`webOrders.list.dateOption.${p}`)}</SelectItem>)}
+                {!datePreset && (filters.from || filters.to) && <SelectItem value={CUSTOM}>{t('webOrders.list.dateOption.custom')}</SelectItem>}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="sort">
+            <Select value={filters.sort ?? '-created_at'} onValueChange={(v) => update({ sort: v as WebReturnSort })}>
+              <SelectTrigger className="w-full sm:w-44" aria-label={t('webOrders.list.sort')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {WEB_RETURN_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`webReturns.sort.${o}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="range">
+            <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex">
+              <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <Label htmlFor="returns-from" className="text-xs font-normal whitespace-nowrap text-muted-foreground">{t('webReturns.filter.from')}</Label>
+                <Input id="returns-from" type="date" className="w-full sm:w-36" value={filters.from ?? ''} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value || undefined })} />
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <Label htmlFor="returns-to" className="text-xs font-normal whitespace-nowrap text-muted-foreground">{t('webOrders.filter.to')}</Label>
+                <Input id="returns-to" type="date" className="w-full sm:w-36" value={filters.to ?? ''} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value || undefined })} />
+              </div>
             </div>
+          </PageItem>
+          {filtered && (
+            <PageItem id="clear">
+              {(words) => <Button variant="ghost" className="justify-self-start" onClick={clear}><XIcon data-icon="inline-start" /> {words(t('webOrders.filter.clear'))}</Button>}
+            </PageItem>
+          )}
+        </PageItems>
+      </PagePart>
+
+      <PagePart id="table">
+        <NewReturnsBar
+          shownIds={rows.map((r) => r.id)}
+          ready={!!data}
+          onShow={() => {
+            const plain = filters.tab === 'all' && !filtered && filters.page === 1 && !filters.sort
+            if (plain) return void refetch()
+            setSearch('')
+            setSearchParams(returnFiltersToSearchParams({ page: 1, tab: 'all', search: '', perPage: filters.perPage }), { replace: true })
+          }}
+        />
+
+        {selected.length > 0 && (
+          <div role="toolbar" aria-label={t('webReturns.bulk.toolbar')} className="sticky top-topbar z-10 flex items-center gap-2 overflow-x-auto rounded-md border bg-card p-2 shadow-sm sm:flex-wrap">
+            <span className="px-1 text-sm font-medium whitespace-nowrap" aria-live="polite">{t('webReturns.bulk.selected', { count: selected.length })}</span>
+            <BulkReturnMenu ids={stepIds} busy={false} onStep={setBulkStep} />
+            <Button size="sm" variant="ghost" onClick={() => setSelected([])}>{t('webOrders.board.clearSelection')}</Button>
           </div>
-        </>
-      )}
+        )}
+
+        {isPending ? (
+          <LoadingState rows={5} label={t('webReturns.list.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title={narrowed ? t('webReturns.list.noMatch') : t('webReturns.list.empty')}
+            description={narrowed ? undefined : t('webReturns.list.emptyHint')}
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border bg-card">
+              <Table aria-label={t('webReturns.list.title')}>
+                <TableHeader>
+                  <TableRow>
+                    {canRefund && (
+                      <TableHead column="select" className="w-10">
+                        <Checkbox
+                          aria-label={t('webReturns.bulk.selectPage')}
+                          checked={allSelected ? true : selected.length > 0 ? 'indeterminate' : false}
+                          onCheckedChange={(v) => setSelected(v === true ? rows.map((r) => r.id) : [])}
+                        />
+                      </TableHead>
+                    )}
+                    <TableHead column="return">{t('webReturns.col.return')}</TableHead>
+                    <TableHead column="order" className="hidden sm:table-cell">{t('webOrders.col.order')}</TableHead>
+                    <TableHead column="customer">{t('webOrders.col.customer')}</TableHead>
+                    <TableHead column="requested" className="hidden md:table-cell">{t('webReturns.col.requested')}</TableHead>
+                    <TableHead column="refund" className="text-right">{t('webOrders.detail.refund')}</TableHead>
+                    <TableHead column="status">{t('webOrders.col.status')}</TableHead>
+                    <TableHead column="actions" className="w-10"><span className="sr-only">{t('webOrders.col.actions')}</span></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r, i) => {
+                    const status = returnStatusBadge(r.status, r.status_label)
+                    const waiting = waitingBadge(r.waiting_since)
+                    const isSelected = selected.includes(r.id)
+                    const isFocused = focused === i
+                    return (
+                      <TableRow key={r.id} data-row-id={r.id} data-focused={isFocused || undefined} aria-current={isFocused || undefined} data-state={isSelected ? 'selected' : undefined} className={cn(isFocused && 'outline-2 -outline-offset-2 outline-primary')}>
+                        {canRefund && (
+                          <TableCell column="select">
+                            <Checkbox aria-label={t('webReturns.bulk.selectOne', { number: r.number })} checked={isSelected} onCheckedChange={(v) => toggle(r.id, v === true)} />
+                          </TableCell>
+                        )}
+                        <TableCell column="return">
+                          <Link to={`/web-returns/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                          <div className="text-xs text-muted-foreground">
+                            {reasonLabel(r.reason_code, r.reason_label)}
+                            {r.line_count !== undefined && ` · ${t('webReturns.list.lines', { count: r.line_count })}`}
+                          </div>
+                        </TableCell>
+                        <TableCell column="order" className="hidden sm:table-cell">
+                          <Link to={`/web-orders/${r.order.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.order.number}</Link>
+                        </TableCell>
+                        <TableCell column="customer" className="text-sm">
+                          {customerName(r) ?? <span className="text-muted-foreground">{t('webReturns.guest')}</span>}
+                          {r.contact_phone && <div className="text-xs text-muted-foreground">{r.contact_phone}</div>}
+                        </TableCell>
+                        <TableCell column="requested" className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(r.created_at, timeZone)}</TableCell>
+                        <TableCell column="refund" className="text-right font-mono whitespace-nowrap">{money(r.refund_amount, r.currency ?? currency)}</TableCell>
+                        <TableCell column="status">
+                          <Badge variant={status.variant}>{status.label}</Badge>
+                          {waiting && <div className="mt-0.5"><Badge variant={waiting.variant} data-testid={`waiting-${r.id}`}>{waiting.label}</Badge></div>}
+                        </TableCell>
+                        <TableCell column="actions"><ReturnRowMenu row={r} listState={listState} onQuickView={setQuickView} /></TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination">
+              <div className="flex flex-col gap-2">
+                <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground max-md:hidden" data-testid="list-shortcuts">{t('webOrders.list.shortcuts')}</p>
+                  <Select value={String(filters.perPage ?? PAGE_SIZE)} onValueChange={(v) => update({ perPage: Number(v) as PageSize })}>
+                    <SelectTrigger size="sm" className="ms-auto w-36" aria-label={t('webReturns.list.perPage')}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{t('webOrders.list.perPageOption', { count: n })}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </PagePart>
+          </>
+        )}
+      </PagePart>
 
       <ReturnQuickView returnId={quickView} listState={listState} onClose={() => setQuickView(null)} />
       <BulkReturnDialog

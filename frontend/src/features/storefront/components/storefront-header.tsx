@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router'
 import { PageHeader } from '@/components/common/page-header'
+import { PagePart } from '@/components/common/page-part'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { aiSwitchedOn } from '@/features/online-catalog/ai-help/model'
 import { STOREFRONT_GROUPS, storefrontGroupOf } from '@/features/storefront/sections'
@@ -69,7 +70,9 @@ export function StorefrontHeader() {
   return (
     <>
       <PageHeader title={t('storeAdmin.header.title')} description={t('storeAdmin.header.description')} />
-      <StorefrontNav />
+      <PagePart id="tabs">
+        <StorefrontNav />
+      </PagePart>
     </>
   )
 }

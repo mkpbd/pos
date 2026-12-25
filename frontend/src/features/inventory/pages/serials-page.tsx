@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { SearchIcon } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -116,67 +117,81 @@ export function SerialsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('inventory.title')} description={t('inventory.serials.description')} />
       <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-xs">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input aria-label={t('inventory.serials.search')} placeholder={t('inventory.serials.serial')} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-        </div>
-        <Select value={status} onValueChange={(v) => { setStatus(v as SerialStatus | typeof ALL); setPage(1) }}>
-          <SelectTrigger className="w-48" aria-label={t('inventory.filterStatus')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('inventory.serials.anyStatus')}</SelectItem>
-            {(Object.keys(SERIAL_STATUS) as SerialStatus[]).map((s) => <SelectItem key={s} value={s}>{enumLabel(t, 'inventory.serial.status', s, SERIAL_STATUS[s].label)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="w-56">
-          <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
-        </div>
-        <div className="w-64">
-          <VariantPicker value={product} onChange={(option) => { setProduct(option); setPage(1) }} stockedOnly aria-label={t('inventory.filterProduct')} />
-        </div>
-        {(storeId || product) && <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setProduct(null); setPage(1) }}>{t('inventory.clearFilters')}</Button>}
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative w-full max-w-xs">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input aria-label={words(t('inventory.serials.search'))} placeholder={words(t('inventory.serials.serial'))} className="pl-8" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="status">
+            <Select value={status} onValueChange={(v) => { setStatus(v as SerialStatus | typeof ALL); setPage(1) }}>
+              <SelectTrigger className="w-48" aria-label={t('inventory.filterStatus')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('inventory.serials.anyStatus')}</SelectItem>
+                {(Object.keys(SERIAL_STATUS) as SerialStatus[]).map((s) => <SelectItem key={s} value={s}>{enumLabel(t, 'inventory.serial.status', s, SERIAL_STATUS[s].label)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="store">
+            <div className="w-56">
+              <StoreSelect value={storeId} onChange={(id) => { setStoreId(id); setPage(1) }} placeholder={t('inventory.allStores')} aria-label={t('inventory.filterStore')} />
+            </div>
+          </PageItem>
+          <PageItem id="product">
+            <div className="w-64">
+              <VariantPicker value={product} onChange={(option) => { setProduct(option); setPage(1) }} stockedOnly aria-label={t('inventory.filterProduct')} />
+            </div>
+          </PageItem>
+          {(storeId || product) && <PageItem id="clear">{(words) => <Button variant="ghost" size="sm" onClick={() => { setStoreId(null); setProduct(null); setPage(1) }}>{words(t('inventory.clearFilters'))}</Button>}</PageItem>}
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={6} label={t('inventory.serials.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={filtered ? t('inventory.serials.noMatch') : t('inventory.serials.empty')} description={filtered ? undefined : t('inventory.serials.emptyHint')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('inventory.serials.serial')}</TableHead>
-                  <TableHead>{t('inventory.col.product')}</TableHead>
-                  <TableHead>{t('inventory.col.status')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('inventory.col.store')}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t('inventory.col.updated')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <button type="button" className="font-mono text-sm underline-offset-4 hover:underline" onClick={() => setViewing(row.id)}>{row.serial}</button>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {variantLabel(row.variant)}
-                      <div className="font-mono text-xs text-muted-foreground">{row.variant?.sku}</div>
-                    </TableCell>
-                    <TableCell><SerialStatusBadge status={row.status} /></TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{row.store?.name ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{formatDateTime(row.updated_at, timeZone)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={6} label={t('inventory.serials.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={filtered ? t('inventory.serials.noMatch') : t('inventory.serials.empty')} description={filtered ? undefined : t('inventory.serials.emptyHint')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="serial">{t('inventory.serials.serial')}</TableHead>
+                    <TableHead column="product">{t('inventory.col.product')}</TableHead>
+                    <TableHead column="status">{t('inventory.col.status')}</TableHead>
+                    <TableHead column="store" className="hidden md:table-cell">{t('inventory.col.store')}</TableHead>
+                    <TableHead column="updated" className="hidden lg:table-cell">{t('inventory.col.updated')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell column="serial">
+                        <button type="button" className="font-mono text-sm underline-offset-4 hover:underline" onClick={() => setViewing(row.id)}>{row.serial}</button>
+                      </TableCell>
+                      <TableCell column="product" className="text-sm">
+                        {variantLabel(row.variant)}
+                        <div className="font-mono text-xs text-muted-foreground">{row.variant?.sku}</div>
+                      </TableCell>
+                      <TableCell column="status"><SerialStatusBadge status={row.status} /></TableCell>
+                      <TableCell column="store" className="hidden text-sm md:table-cell">{row.store?.name ?? '—'}</TableCell>
+                      <TableCell column="updated" className="hidden text-sm text-muted-foreground lg:table-cell">{formatDateTime(row.updated_at, timeZone)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
       <SerialSheet id={viewing} onOpenChange={(open) => !open && setViewing(null)} />
     </div>
   )

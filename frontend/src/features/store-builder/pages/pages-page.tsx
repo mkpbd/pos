@@ -3,6 +3,8 @@ import { errorMessage } from '@/i18n/api-errors'
 import { useNavigate, useSearchParams } from 'react-router'
 import { ChevronRightIcon, FilePlusIcon, FileUpIcon, HouseIcon, Loader2Icon, MegaphoneIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { InDesignOrder, PageItem, PagePart } from '@/components/common/page-part'
+import type { Words } from '@/components/common/page-part-context'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,8 +25,8 @@ import { ListingColumnsCard } from './listing-columns-card'
 import { PopupsCard } from './popups-card'
 import { ProductLayoutsCard } from './product-layouts-card'
 import { ProductZonesCard } from './product-zones-card'
+import { Later, onDemand } from '../on-demand'
 import { useReviewsQuery } from '../publishing-api'
-import { ReviewScreen } from '../publishing/review-dialogs'
 import { ReviewsCard } from './reviews-card'
 import { NewLandingDialog } from './new-landing-dialog'
 import { DuplicatePageDialog } from './duplicate-page-dialog'
@@ -63,6 +65,9 @@ import type { MessageKey } from './messages'
  * B16: "Import a page…" brings in a page copy (.json) as a new campaign page or over a draft (./import-page-dialog.tsx).
  * PB1: home, campaign and content-page-design rows can be duplicated into a new campaign page (./duplicate-page-dialog.tsx).
  */
+
+/** U4: loaded with the first request opened. It checks designs, so it brings the parts of every admin page. */
+const ReviewScreen = onDemand(() => import('../publishing/review-dialogs').then((m) => m.ReviewScreen))
 
 function PageRow({ summary, canManage, onDelete, onDuplicate }: { summary: DocumentSummary; canManage: boolean; onDelete?: () => void; onDuplicate?: () => void }) {
   const { t, lang } = useScreenText()
@@ -170,19 +175,19 @@ function PagesTabs({ canReview, tab, onTab, count, reviews, children }: { canRev
 
 /* B23b: the screen's groups — jump chips with counts under the title, and each group can collapse (for the session). */
 const GROUPS = [
-  { id: 'group-pages', title: 'group.pages.title', text: 'group.pages.text' },
-  { id: 'group-store', title: 'group.store.title', text: 'group.store.text' },
-  { id: 'group-parts', title: 'group.parts.title', text: 'group.parts.text' },
-  { id: 'group-globals', title: 'group.globals.title', text: 'group.globals.text' },
-  { id: 'group-shop', title: 'group.shop.title', text: 'group.shop.text' },
-  { id: 'group-popups', title: 'group.popups.title', text: 'group.popups.text' },
-] as const satisfies readonly { id: string; title: MessageKey; text: MessageKey }[]
+  { id: 'group-pages', item: 'pages', title: 'group.pages.title', text: 'group.pages.text' },
+  { id: 'group-store', item: 'store', title: 'group.store.title', text: 'group.store.text' },
+  { id: 'group-parts', item: 'parts', title: 'group.parts.title', text: 'group.parts.text' },
+  { id: 'group-globals', item: 'globals', title: 'group.globals.title', text: 'group.globals.text' },
+  { id: 'group-shop', item: 'shop', title: 'group.shop.title', text: 'group.shop.text' },
+  { id: 'group-popups', item: 'popups', title: 'group.popups.title', text: 'group.popups.text' },
+] as const satisfies readonly { id: string; item: string; title: MessageKey; text: MessageKey }[]
 type GroupId = (typeof GROUPS)[number]['id']
 let closedGroups: Set<GroupId> | null = null
 /** On phones the groups start closed, so the screen is short. */
 const groupsClosed = () => (closedGroups ??= new Set(isPhone() ? GROUPS.map((group) => group.id) : []))
 
-function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; onToggle: () => void; children: ReactNode }) {
+function Group({ id, open, onToggle, words, children }: { id: GroupId; open: boolean; onToggle: () => void; words: Words; children: ReactNode }) {
   const { t } = useScreenText()
   const group = GROUPS.find((g) => g.id === id)!
   return (
@@ -197,7 +202,7 @@ function Group({ id, open, onToggle, children }: { id: GroupId; open: boolean; o
             className="-ml-1 flex items-center gap-1.5 rounded-lg px-1 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <ChevronRightIcon className={cn('size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-90')} aria-hidden />
-            {t(group.title)}
+            {words(t(group.title))}
           </button>
         </h2>
         <p className="text-sm text-muted-foreground">{t(group.text)}</p>
@@ -216,18 +221,24 @@ function GroupChips({ counts, onJump }: { counts: Record<GroupId, number | null>
   return (
     <nav aria-label={t('screen.jump')} className="sticky top-topbar z-10 -my-2 bg-background/95 py-2 backdrop-blur" data-testid="group-chips">
       <ul className="flex gap-1.5 max-sm:overflow-x-auto sm:flex-wrap">
-        {GROUPS.map((group) => (
-          <li key={group.id} className="shrink-0">
-            <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => onJump(group.id)}>
-              {t(group.title)}{' '}
-              {counts[group.id] !== null && (
-                <Badge variant="secondary" className="tabular-nums">
-                  {num(counts[group.id]!)}
-                </Badge>
+        <InDesignOrder>
+          {GROUPS.map((group) => (
+            <PageItem key={group.id} id={group.item}>
+              {(words) => (
+                <li className="shrink-0">
+                  <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => onJump(group.id)}>
+                    {words(t(group.title))}{' '}
+                    {counts[group.id] !== null && (
+                      <Badge variant="secondary" className="tabular-nums">
+                        {num(counts[group.id]!)}
+                      </Badge>
+                    )}
+                  </Button>
+                </li>
               )}
-            </Button>
-          </li>
-        ))}
+            </PageItem>
+          ))}
+        </InDesignOrder>
       </ul>
     </nav>
   )
@@ -329,93 +340,125 @@ function PagesScreen() {
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {/* The screen's own language (B7): `lang` lets the browser pick Bangla fonts and line breaks. */}
-      <div lang={lang} className={cn('flex flex-col gap-6', lang === 'bn' && 'leading-relaxed')} data-testid="pages-screen">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex max-w-3xl flex-col gap-1">
-            <h2 className="text-xl font-semibold">{t('screen.title')}</h2>
-            <p className="text-sm text-muted-foreground">{t('screen.intro')}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {canManage && (
-              <Button variant="outline" onClick={() => setImporting(true)} disabled={!documents.data}>
-                <FileUpIcon aria-hidden /> {importWord(lang, 'open')}
-              </Button>
-            )}
-          </div>
-        </div>
-        {documents.isPending ? (
-          <LoadingState rows={3} label={t('screen.loading')} />
-        ) : documents.error ? (
-          <ErrorState title={t('screen.error')} error={documents.error} onRetry={() => void documents.refetch()} />
-        ) : (
-          <PageStatsContext value={stats.data ?? null}>
-          <PagesTabs canReview={canReview} tab={tab} onTab={setTab} count={reviews.data ? reviewCount : null} reviews={<ReviewsCard reviews={reviews} onOpen={(review) => setReview(review.id)} />}>
-            <>
-            <GroupChips counts={counts} onJump={jump} />
-            {canManage && <StartGuide documents={all} canPublish={canPublish} />}
-            <DemoLooksCard documents={all} canManage={canManage} canPublish={canPublish} />
-            <Group {...group('group-pages')}>
-              <HomeCard home={home} canManage={canManage} onDuplicate={setDuplicating} />
-              <CmsPagesCard documents={cmsDocs} canManage={canManage} canManageContent={canManageContent} onRemove={setRemoving} onDuplicate={setDuplicating} />
-              <Card>
-                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <MegaphoneIcon className="size-5" aria-hidden /> {t('landing.title')}
-                    </CardTitle>
-                    <CardDescription>{t('landing.text')}</CardDescription>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {landings.length > 1 && <SortSelect id="landing-sort" value={landingSort} onChange={setLandingSort} />}
-                    {canManage && <BuildForMeButton initialType="sale" />}
-                    {canManage && (
-                      <Button onClick={() => setCreating(true)}>
-                        <PlusIcon aria-hidden /> {t('landing.new')}
-                      </Button>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {landings.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t('landing.empty')}</p>
-                  ) : (
-                    <ul className="divide-y" aria-label={t('landing.listLabel')}>
-                      {landings.map((summary) => (
-                        <PageRow key={summary.id} summary={summary} canManage={canManage} onDelete={() => deleteLanding(summary)} onDuplicate={() => setDuplicating(summary)} />
-                      ))}
-                    </ul>
+      <PagePart id="table">
+        <div lang={lang} className={cn('flex flex-col gap-6', lang === 'bn' && 'leading-relaxed')} data-testid="pages-screen">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex max-w-3xl flex-col gap-1">
+              <PageItem id="heading">{(words) => <h2 className="text-xl font-semibold">{words(t('screen.title'))}</h2>}</PageItem>
+              <PageItem id="note">{(words) => <p className="text-sm text-muted-foreground">{words(t('screen.intro'))}</p>}</PageItem>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canManage && (
+                <PageItem id="import">
+                  {(words) => (
+                    <Button variant="outline" onClick={() => setImporting(true)} disabled={!documents.data}>
+                      <FileUpIcon aria-hidden /> {words(importWord(lang, 'open'))}
+                    </Button>
                   )}
-                </CardContent>
-              </Card>
-            </Group>
-            <Group {...group('group-store')}>
-              <StorePagesCard documents={storePages} canManage={canManage} canPublish={canPublish} />
-            </Group>
-            <Group {...group('group-parts')}>
-              <SitePartsCard documents={parts} canManage={canManage} onRemove={setRemoving} />
-            </Group>
-            <Group {...group('group-globals')}>
-              <GlobalSectionsCard canManage={canManage} />
-            </Group>
-            <Group {...group('group-shop')}>
-              <ZonesCard documents={zones} canManage={canManage} onRemove={setRemoving}>
-                <ListingColumnsCard canManage={canManage} canPublish={canPublish} />
-              </ZonesCard>
-              <ProductLayoutsCard documents={productLayouts} canManage={canManage} onRemove={setRemoving} />
-              <ProductZonesCard documents={productZones} canManage={canManage} onRemove={setRemoving} />
-            </Group>
-            <Group {...group('group-popups')}>
-              <PopupsCard documents={popups} canManage={canManage} canPublish={canPublish} onRemove={setRemoving} onDuplicate={setDuplicating} />
-            </Group>
-            </>
-          </PagesTabs>
-          </PageStatsContext>
-        )}
-      </div>
+                </PageItem>
+              )}
+            </div>
+          </div>
+          {documents.isPending ? (
+            <LoadingState rows={3} label={t('screen.loading')} />
+          ) : documents.error ? (
+            <ErrorState title={t('screen.error')} error={documents.error} onRetry={() => void documents.refetch()} />
+          ) : (
+            <PageStatsContext value={stats.data ?? null}>
+            <PagesTabs canReview={canReview} tab={tab} onTab={setTab} count={reviews.data ? reviewCount : null} reviews={<ReviewsCard reviews={reviews} onOpen={(review) => setReview(review.id)} />}>
+              <InDesignOrder>
+              <GroupChips counts={counts} onJump={jump} />
+              {canManage && <PageItem id="guide"><StartGuide documents={all} canPublish={canPublish} /></PageItem>}
+              <PageItem id="looks"><DemoLooksCard documents={all} canManage={canManage} canPublish={canPublish} /></PageItem>
+              <PageItem id="pages">
+                {(words) => (
+                  <Group {...group('group-pages')} words={words}>
+                    <HomeCard home={home} canManage={canManage} onDuplicate={setDuplicating} />
+                    <CmsPagesCard documents={cmsDocs} canManage={canManage} canManageContent={canManageContent} onRemove={setRemoving} onDuplicate={setDuplicating} />
+                    <Card>
+                      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <CardTitle className="flex items-center gap-2">
+                            <MegaphoneIcon className="size-5" aria-hidden /> {t('landing.title')}
+                          </CardTitle>
+                          <CardDescription>{t('landing.text')}</CardDescription>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {landings.length > 1 && <SortSelect id="landing-sort" value={landingSort} onChange={setLandingSort} />}
+                          {canManage && <BuildForMeButton initialType="sale" />}
+                          {canManage && (
+                            <Button onClick={() => setCreating(true)}>
+                              <PlusIcon aria-hidden /> {t('landing.new')}
+                            </Button>
+                          )}
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        {landings.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">{t('landing.empty')}</p>
+                        ) : (
+                          <ul className="divide-y" aria-label={t('landing.listLabel')}>
+                            {landings.map((summary) => (
+                              <PageRow key={summary.id} summary={summary} canManage={canManage} onDelete={() => deleteLanding(summary)} onDuplicate={() => setDuplicating(summary)} />
+                            ))}
+                          </ul>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </Group>
+                )}
+              </PageItem>
+              <PageItem id="store">
+                {(words) => (
+                  <Group {...group('group-store')} words={words}>
+                    <StorePagesCard documents={storePages} canManage={canManage} canPublish={canPublish} />
+                  </Group>
+                )}
+              </PageItem>
+              <PageItem id="parts">
+                {(words) => (
+                  <Group {...group('group-parts')} words={words}>
+                    <SitePartsCard documents={parts} canManage={canManage} onRemove={setRemoving} />
+                  </Group>
+                )}
+              </PageItem>
+              <PageItem id="globals">
+                {(words) => (
+                  <Group {...group('group-globals')} words={words}>
+                    <GlobalSectionsCard canManage={canManage} />
+                  </Group>
+                )}
+              </PageItem>
+              <PageItem id="shop">
+                {(words) => (
+                  <Group {...group('group-shop')} words={words}>
+                    <ZonesCard documents={zones} canManage={canManage} onRemove={setRemoving}>
+                      <ListingColumnsCard canManage={canManage} canPublish={canPublish} />
+                    </ZonesCard>
+                    <ProductLayoutsCard documents={productLayouts} canManage={canManage} onRemove={setRemoving} />
+                    <ProductZonesCard documents={productZones} canManage={canManage} onRemove={setRemoving} />
+                  </Group>
+                )}
+              </PageItem>
+              <PageItem id="popups">
+                {(words) => (
+                  <Group {...group('group-popups')} words={words}>
+                    <PopupsCard documents={popups} canManage={canManage} canPublish={canPublish} onRemove={setRemoving} onDuplicate={setDuplicating} />
+                  </Group>
+                )}
+              </PageItem>
+              </InDesignOrder>
+            </PagesTabs>
+            </PageStatsContext>
+          )}
+        </div>
+      </PagePart>
       <NewLandingDialog open={creating} onOpenChange={setCreating} />
       {canManage && <DuplicatePageDialog source={duplicating} onClose={() => setDuplicating(null)} />}
       {canManage && <ImportPageDialog open={importing} onOpenChange={setImporting} documents={all} />}
-      {canReview && <ReviewScreen reviewId={openReview} onClose={() => setReview(null)} />}
+      <Later when={openReview !== null}>
+        <ReviewScreen reviewId={openReview} onClose={() => setReview(null)} />
+      </Later>
       <ScreenConfirm
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}

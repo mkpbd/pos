@@ -125,9 +125,11 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   listed in `backend.refused`. `scenarios/app-design-customers.mjs` walks the Customers pilot from
   "Design this page" to "Reset to original" (24 steps, about 30 s). `scenarios/app-design-pages.mjs`
   (U2, 12 steps) does it for a page designed as a whole and one of a single record, with the options
-  `target`, `also` and `answers` of the mock. Run both with `builder-smoke.mjs` and `builder-u3.mjs`
+  `target`, `also` and `answers` of the mock. `scenarios/app-design-lists.mjs` (U4, 15 steps) takes
+  Suppliers apart, designs its columns, buttons and filters, and goes to another page and back; designs
+  of other pages are in `backend.others`. Run the three with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
-  commit; the four can run at the same time.
+  commit; all five can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
   covers them. Most specs carry their own `mock…(page)` helper.
 - Keep one-off scenarios outside the repo, for example in the session scratchpad, and import

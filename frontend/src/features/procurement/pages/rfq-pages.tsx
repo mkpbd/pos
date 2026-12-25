@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -72,63 +73,71 @@ export function RfqsPage() {
         description={t('procurement.rfqs.description')}
         actions={
           <>
-            <ExportMenu list="rfqs" title={t('procurement.rfqs.export')} query={query} disabled={!data?.items.length} />
-            {can(PROCUREMENT_PERMISSIONS.manage) && <Button asChild><Link to="/purchasing/rfqs/new"><PlusIcon data-icon="inline-start" /> {t('procurement.rfqs.new')}</Link></Button>}
+            <PageItem id="export"><ExportMenu list="rfqs" title={t('procurement.rfqs.export')} query={query} disabled={!data?.items.length} /></PageItem>
+            {can(PROCUREMENT_PERMISSIONS.manage) && <PageItem id="create">{(words) => <Button asChild><Link to="/purchasing/rfqs/new"><PlusIcon data-icon="inline-start" /> {words(t('procurement.rfqs.new'))}</Link></Button>}</PageItem>}
           </>
         }
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('procurement.page.sections')} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="overflow-x-auto">
-          <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
-            <TabsList aria-label={t('procurement.rfqs.statusAria')}>
-              {RFQ_TABS.map((s) => <TabsTrigger key={s} value={s}>{rfqTabLabel(s)}</TabsTrigger>)}
-            </TabsList>
-          </Tabs>
-        </div>
-        <Input aria-label={t('procurement.rfqs.searchAria')} placeholder={t('procurement.rfqs.searchPlaceholder')} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
-      </div>
-      {isPending ? (
-        <LoadingState rows={5} label={t('procurement.rfqs.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={tab !== 'all' || term ? t('procurement.rfqs.emptyMatch') : t('procurement.rfqs.emptyNone')} description={tab === 'all' && !term ? t('procurement.rfqs.emptyHint') : undefined} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('procurement.rfqs.tableAria')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('procurement.col.number')}</TableHead>
-                  <TableHead>{t('procurement.field.title')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('procurement.field.replyBy')}</TableHead>
-                  <TableHead className="hidden sm:table-cell text-right">{t('procurement.rfqs.col.quotes')}</TableHead>
-                  <TableHead>{t('procurement.col.status')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((r) => {
-                  const status = statusBadge(RFQ_STATUS, r.status)
-                  return (
-                    <TableRow key={r.id}>
-                      <TableCell><Link to={`/purchasing/rfqs/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link></TableCell>
-                      <TableCell className="text-sm">
-                        {r.title}
-                        {r.requisition && <div className="font-mono text-xs text-muted-foreground">{r.requisition.number}</div>}
-                      </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">{r.reply_by ?? '—'}</TableCell>
-                      <TableCell className="hidden text-right text-sm sm:table-cell">{r.quote_count ?? '—'} / {r.supplier_count ?? '—'}</TableCell>
-                      <TableCell><Badge variant={status.variant}>{status.label}</Badge></TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-center justify-between gap-3">
+          <PageItem id="status">
+            <div className="overflow-x-auto">
+              <Tabs value={tab} onValueChange={(v) => { setParams(v === 'all' ? {} : { status: v }, { replace: true }); setPage(1) }}>
+                <TabsList aria-label={t('procurement.rfqs.statusAria')}>
+                  {RFQ_TABS.map((s) => <TabsTrigger key={s} value={s}>{rfqTabLabel(s)}</TabsTrigger>)}
+                </TabsList>
+              </Tabs>
+            </div>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('procurement.rfqs.searchAria'))} placeholder={words(t('procurement.rfqs.searchPlaceholder'))} className="w-full sm:max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('procurement.rfqs.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={tab !== 'all' || term ? t('procurement.rfqs.emptyMatch') : t('procurement.rfqs.emptyNone')} description={tab === 'all' && !term ? t('procurement.rfqs.emptyHint') : undefined} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('procurement.rfqs.tableAria')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('procurement.col.number')}</TableHead>
+                    <TableHead column="title">{t('procurement.field.title')}</TableHead>
+                    <TableHead column="reply_by" className="hidden md:table-cell">{t('procurement.field.replyBy')}</TableHead>
+                    <TableHead column="quotes" className="hidden sm:table-cell text-right">{t('procurement.rfqs.col.quotes')}</TableHead>
+                    <TableHead column="status">{t('procurement.col.status')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((r) => {
+                    const status = statusBadge(RFQ_STATUS, r.status)
+                    return (
+                      <TableRow key={r.id}>
+                        <TableCell column="number"><Link to={`/purchasing/rfqs/${r.id}`} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link></TableCell>
+                        <TableCell column="title" className="text-sm">
+                          {r.title}
+                          {r.requisition && <div className="font-mono text-xs text-muted-foreground">{r.requisition.number}</div>}
+                        </TableCell>
+                        <TableCell column="reply_by" className="hidden text-sm md:table-cell">{r.reply_by ?? '—'}</TableCell>
+                        <TableCell column="quotes" className="hidden text-right text-sm sm:table-cell">{r.quote_count ?? '—'} / {r.supplier_count ?? '—'}</TableCell>
+                        <TableCell column="status"><Badge variant={status.variant}>{status.label}</Badge></TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

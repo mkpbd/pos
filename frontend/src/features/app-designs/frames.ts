@@ -1,12 +1,12 @@
 import type { AdminMessageKey } from '@/i18n/types'
-import type { AppFieldDefinition, AppPageDefinition, PageName } from './define-page'
+import type { AppFieldDefinition, AppPartDefinition, PageName } from './define-page'
 import { frameId } from './frame-id'
 
 /*
- * U2: the admin pages that can be designed as a whole: the page itself is one part that stays as
- * it is, with its title and description in the design's words, spaced, styled and with extra
- * content around it. The pages know nothing of it — app/routes.tsx wraps them (./design-frame.tsx).
- * A page that hands over its own parts gets a definition file instead (see ./registry.ts).
+ * U2: the admin pages that can be designed. Every one can be designed as a whole: the page itself
+ * is one part that stays as it is, with its title and description in the design's words, spaced,
+ * styled and with extra content around it. The pages know nothing of it — app/routes.tsx wraps
+ * them (./design-frame.tsx). The parts of those that mark them are added in ./registry.ts (U4).
  */
 
 /**
@@ -36,6 +36,7 @@ const named = (en: string, bn: string): PageName => ({ en, bn })
 
 /** `protected`: money, stock, the ledger, approvals, access and secrets — steps nobody may lose. */
 const PAGES: readonly (readonly [group: AdminMessageKey, pages: readonly Page[]])[] = [
+  ['nav.customers', [['/customers', 'customers.title']]],
   ['nav.reports', [
     ['/dashboard', 'nav.dashboard', 'title+live'],
     ['/reports', 'nav.reports'],
@@ -231,17 +232,16 @@ const PAGES: readonly (readonly [group: AdminMessageKey, pages: readonly Page[]]
   ]],
 ]
 
-/** The one part of such a page. */
-const PART = 'page'
+/** `head`: what a design may say of the title and description; `whole`: the page as one part. */
+export type Frame = { id: string; title: PageName; group: AdminMessageKey; route: string; head: Readonly<Record<string, AppFieldDefinition>>; whole: AppPartDefinition }
 
-export const isFramePage = (page: AppPageDefinition) => Object.hasOwn(page.parts, PART)
-
-export const FRAME_PAGES: readonly AppPageDefinition[] = PAGES.flatMap(([group, pages]) =>
+export const FRAMES: readonly Frame[] = PAGES.flatMap(([group, pages]) =>
   pages.map(([route, title, head = 'words', kind]) => ({
     id: frameId(route),
     title,
     group,
     route,
-    parts: { [PART]: { label: 'appDesigns.part.page', class: kind ?? 'functional', required: true, fields: HEAD[head] } },
+    head: HEAD[head],
+    whole: { label: 'appDesigns.part.page', class: kind ?? 'functional', whole: true, fields: HEAD[head] },
   })),
 )

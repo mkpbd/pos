@@ -83,21 +83,21 @@ class AppPageDesignsU2Test extends TestCase
 
     public function test_the_words_of_a_page_designed_as_a_whole_go_live(): void
     {
-        $id = $this->start('suppliers');
-        $saved = $this->saveFields($id, ['title' => ['label' => 'Vendors'], 'description' => ['hidden' => true]])->assertOk()->json('data.content.sections.0.columns.0.elements');
-        $this->assertSame(['suppliers:page'], array_column(array_column($saved, 'props'), 'part'));
+        $id = $this->start('loyalty');
+        $saved = $this->saveFields($id, ['title' => ['label' => 'Points'], 'description' => ['hidden' => true]])->assertOk()->json('data.content.sections.0.columns.0.elements');
+        $this->assertSame(['loyalty:page'], array_column(array_column($saved, 'props'), 'part'));
         $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
 
-        $this->actingAsUser($this->staff(['suppliers.view']));
-        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.app_designs', ['suppliers' => 1]);
-        $fields = $this->getJson(self::DESIGNS.'/suppliers')->assertOk()->json('data.sections.0.columns.0.elements.0.props.fields');
-        $this->assertSame(['title' => 'Vendors', 'description' => ''], array_column($fields, 'label', 'id'));
+        $this->actingAsUser($this->staff(['loyalty.view']));
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.app_designs', ['loyalty' => 1]);
+        $fields = $this->getJson(self::DESIGNS.'/loyalty')->assertOk()->json('data.sections.0.columns.0.elements.0.props.fields');
+        $this->assertSame(['title' => 'Points', 'description' => ''], array_column($fields, 'label', 'id'));
         $this->assertSame(['title' => false, 'description' => true], array_column($fields, 'hidden', 'id'));
     }
 
     public function test_the_page_itself_stays_and_so_does_its_title(): void
     {
-        $id = $this->start('suppliers');
+        $id = $this->start('loyalty');
         $error = $this->saveFields($id, ['title' => ['hidden' => true]])->assertStatus(422)->json('error.details.errors.0.message');
         $this->assertStringContainsString('cannot be hidden', $error);
 

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -152,64 +153,66 @@ export function CashRegistersPage() {
       <PageHeader
         title={t('registers.page.title')}
         description={t('registers.page.description')}
-        actions={canManage && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('registers.page.new')}</Button>}
+        actions={canManage && <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('registers.page.new'))}</Button>}</PageItem>}
       />
       <SectionTabs tabs={REGISTER_TABS} label={t('registers.page.tabs')} />
-      {canOperate && <MySessionCard />}
+      <PagePart id="my_session">{canOperate && <MySessionCard />}</PagePart>
 
-      {isPending ? (
-        <LoadingState rows={3} label={t('registers.page.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.length === 0 ? (
-        <EmptyState title={t('registers.page.empty')} description={canManage ? t('registers.page.emptyManage') : t('registers.page.emptyView')} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('registers.register')}</TableHead>
-                <TableHead>{t('registers.page.branch')}</TableHead>
-                <TableHead>{t('registers.page.session')}</TableHead>
-                <TableHead><span className="sr-only">{t('registers.page.actions')}</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <div className="font-medium">{r.name}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{r.code}</div>
-                  </TableCell>
-                  <TableCell className="text-sm">{r.branch?.name ?? '—'}</TableCell>
-                  <TableCell className="text-sm">
-                    {!r.is_active ? (
-                      <Badge variant="outline">{t('registers.page.inactive')}</Badge>
-                    ) : r.open_session ? (
-                      <span className="flex flex-wrap items-center gap-2">
-                        <Badge variant="success">{t('registers.page.open')}</Badge>
-                        <span className="font-mono text-xs">{r.open_session.number}</span>
-                        <span className="text-muted-foreground">{r.open_session.opened_by.name}</span>
-                      </span>
-                    ) : (
-                      <Badge variant="secondary">{t('registers.page.free')}</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right whitespace-nowrap">
-                    {r.open_session && (can('cash_registers.view') || current.data?.id === r.open_session.id) && (
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/cash-registers/sessions/${r.open_session?.id}`)}>{t('registers.page.report')}</Button>
-                    )}
-                    {canOperate && r.is_active && !r.open_session && !current.data && r.branch?.id === branchId && (
-                      <Button variant="outline" size="sm" onClick={() => setOpening(r)}><PlayIcon data-icon="inline-start" /> {t('registers.open.submit')}</Button>
-                    )}
-                    {canManage && <Button variant="ghost" size="icon-sm" aria-label={t('registers.page.edit', { name: r.name })} onClick={() => setEditing(r)}><PencilIcon /></Button>}
-                  </TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={3} label={t('registers.page.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.length === 0 ? (
+          <EmptyState title={t('registers.page.empty')} description={canManage ? t('registers.page.emptyManage') : t('registers.page.emptyView')} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="register">{t('registers.register')}</TableHead>
+                  <TableHead column="branch">{t('registers.page.branch')}</TableHead>
+                  <TableHead column="session">{t('registers.page.session')}</TableHead>
+                  <TableHead column="actions"><span className="sr-only">{t('registers.page.actions')}</span></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {data.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell column="register">
+                      <div className="font-medium">{r.name}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{r.code}</div>
+                    </TableCell>
+                    <TableCell column="branch" className="text-sm">{r.branch?.name ?? '—'}</TableCell>
+                    <TableCell column="session" className="text-sm">
+                      {!r.is_active ? (
+                        <Badge variant="outline">{t('registers.page.inactive')}</Badge>
+                      ) : r.open_session ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Badge variant="success">{t('registers.page.open')}</Badge>
+                          <span className="font-mono text-xs">{r.open_session.number}</span>
+                          <span className="text-muted-foreground">{r.open_session.opened_by.name}</span>
+                        </span>
+                      ) : (
+                        <Badge variant="secondary">{t('registers.page.free')}</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell column="actions" className="text-right whitespace-nowrap">
+                      {r.open_session && (can('cash_registers.view') || current.data?.id === r.open_session.id) && (
+                        <Button variant="ghost" size="sm" onClick={() => navigate(`/cash-registers/sessions/${r.open_session?.id}`)}>{t('registers.page.report')}</Button>
+                      )}
+                      {canOperate && r.is_active && !r.open_session && !current.data && r.branch?.id === branchId && (
+                        <Button variant="outline" size="sm" onClick={() => setOpening(r)}><PlayIcon data-icon="inline-start" /> {t('registers.open.submit')}</Button>
+                      )}
+                      {canManage && <Button variant="ghost" size="icon-sm" aria-label={t('registers.page.edit', { name: r.name })} onClick={() => setEditing(r)}><PencilIcon /></Button>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
 
       {canManage && <RegisterDialog register={editing} onOpenChange={(o) => !o && setEditing(undefined)} />}
       <OpenSessionDialog
@@ -239,65 +242,71 @@ export function RegisterSessionsPage() {
       <PageHeader
         title={t('registers.page.title')}
         description={t('registers.sessions.description')}
-        actions={<ExportMenu list="registerSessions" query={filters} disabled={!data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="registerSessions" query={filters} disabled={!data?.items.length} /></PageItem>}
       />
       <SectionTabs tabs={REGISTER_TABS} label={t('registers.page.tabs')} />
-      <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
-        <SelectTrigger className="w-40" aria-label={t('registers.sessions.filter')}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{t('registers.sessions.all')}</SelectItem>
-          <SelectItem value="open">{t('registers.page.open')}</SelectItem>
-          <SelectItem value="closed">{t('registers.sessions.closed')}</SelectItem>
-        </SelectContent>
-      </Select>
+      <PagePart id="filters">
+        <PageItem id="status">
+          <Select value={status} onValueChange={(v) => setFilters({ status: v, page: '1' })}>
+            <SelectTrigger className="w-40" aria-label={t('registers.sessions.filter')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('registers.sessions.all')}</SelectItem>
+              <SelectItem value="open">{t('registers.page.open')}</SelectItem>
+              <SelectItem value="closed">{t('registers.sessions.closed')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </PageItem>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={5} label={t('registers.sessions.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('registers.sessions.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('registers.page.session')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('registers.register')}</TableHead>
-                  <TableHead>{t('registers.report.opened')}</TableHead>
-                  <TableHead className="text-right">{t('registers.sessions.float')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('registers.report.expected')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('registers.report.counted')}</TableHead>
-                  <TableHead className="text-right">{t('registers.report.variance')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((s) => {
-                  const tone = varianceTone(s.variance)
-                  return (
-                    <TableRow key={s.id}>
-                      <TableCell>
-                        <Link to={`/cash-registers/sessions/${s.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
-                        {s.status === 'open' && <Badge variant="success" className="ml-2">{t('registers.page.open')}</Badge>}
-                      </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">{s.register?.name} · {s.branch?.name}</TableCell>
-                      <TableCell className="text-sm">{dateTime(s.opened_at)}<div className="text-xs text-muted-foreground">{s.opened_by.name}</div></TableCell>
-                      <TableCell className="text-right font-mono">{money(s.opening_float)}</TableCell>
-                      <TableCell className="hidden text-right font-mono sm:table-cell">{money(s.expected_cash)}</TableCell>
-                      <TableCell className="hidden text-right font-mono sm:table-cell">{money(s.counted_cash)}</TableCell>
-                      <TableCell className="text-right">
-                        {tone ? <span className="flex items-center justify-end gap-2 font-mono">{money(s.variance)} <Badge variant={tone.variant}>{tone.label}</Badge></span> : '—'}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('registers.sessions.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('registers.sessions.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="session">{t('registers.page.session')}</TableHead>
+                    <TableHead column="register" className="hidden md:table-cell">{t('registers.register')}</TableHead>
+                    <TableHead column="opened">{t('registers.report.opened')}</TableHead>
+                    <TableHead column="float" className="text-right">{t('registers.sessions.float')}</TableHead>
+                    <TableHead column="expected" className="hidden text-right sm:table-cell">{t('registers.report.expected')}</TableHead>
+                    <TableHead column="counted" className="hidden text-right sm:table-cell">{t('registers.report.counted')}</TableHead>
+                    <TableHead column="variance" className="text-right">{t('registers.report.variance')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((s) => {
+                    const tone = varianceTone(s.variance)
+                    return (
+                      <TableRow key={s.id}>
+                        <TableCell column="session">
+                          <Link to={`/cash-registers/sessions/${s.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{s.number}</Link>
+                          {s.status === 'open' && <Badge variant="success" className="ml-2">{t('registers.page.open')}</Badge>}
+                        </TableCell>
+                        <TableCell column="register" className="hidden text-sm md:table-cell">{s.register?.name} · {s.branch?.name}</TableCell>
+                        <TableCell column="opened" className="text-sm">{dateTime(s.opened_at)}<div className="text-xs text-muted-foreground">{s.opened_by.name}</div></TableCell>
+                        <TableCell column="float" className="text-right font-mono">{money(s.opening_float)}</TableCell>
+                        <TableCell column="expected" className="hidden text-right font-mono sm:table-cell">{money(s.expected_cash)}</TableCell>
+                        <TableCell column="counted" className="hidden text-right font-mono sm:table-cell">{money(s.counted_cash)}</TableCell>
+                        <TableCell column="variance" className="text-right">
+                          {tone ? <span className="flex items-center justify-end gap-2 font-mono">{money(s.variance)} <Badge variant={tone.variant}>{tone.label}</Badge></span> : '—'}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

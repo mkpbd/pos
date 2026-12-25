@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { CheckIcon, ExternalLinkIcon, EyeOffIcon, Loader2Icon, MessageSquareReplyIcon, PencilIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
@@ -309,93 +310,105 @@ export function QuestionsPage() {
   return (
     <div className="flex flex-col gap-6">
       <ReviewsHeader title={t('reviews.q.title')} description={t('reviews.q.description')} />
-      {!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="questions-read-only">{t('reviews.q.readOnly')}</p>}
+      <PagePart id="note">{!canModerate && <p className="-mt-3 text-sm text-muted-foreground" data-testid="questions-read-only">{t('reviews.q.readOnly')}</p>}</PagePart>
 
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as QuestionTab })}>
-              <TabsList aria-label={t('reviews.q.statusLabel')}>
-                {QUESTION_TABS.map((tab) => {
-                  const count = tab === 'pending' && pendingCount !== null && pendingCount > 0 ? pendingCount : null
-                  return (
-                    <TabsTrigger key={tab} value={tab} aria-label={count ? t('reviews.q.waiting', { tab: questionTabLabel(tab), count: String(count) }) : undefined}>
-                      {questionTabLabel(tab)}
-                      {count && (
-                        <Badge variant="warning" className="ml-1" data-testid="pending-count">
-                          {count}
-                        </Badge>
-                      )}
-                    </TabsTrigger>
-                  )
-                })}
-              </TabsList>
-            </Tabs>
-            <ProductFilter
-              value={filters.product}
-              name={productName}
-              canSearch={can('products.view')}
-              onChange={(product) =>
-                ask(() => {
-                  setPicked(product)
-                  apply({ product: product?.id ?? null })
-                })
-              }
-            />
-            <div className="relative min-w-56 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-8" placeholder={t('reviews.q.searchPlaceholder')} aria-label={t('reviews.q.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-          </div>
-
-          {questions.isPending ? (
-            <LoadingState label={t('reviews.q.loading')} />
-          ) : questions.error ? (
-            <ErrorState error={questions.error} onRetry={() => questions.refetch()} />
-          ) : rows.length === 0 ? (
-            <EmptyState
-              title={filtered ? t('reviews.q.noMatch') : emptyQuestionTitle(filters.tab)}
-              description={filtered ? undefined : t('reviews.q.emptyHint')}
-            />
-          ) : (
-            <>
-              <ul className="flex flex-col gap-3" aria-label={t('reviews.q.listLabel')}>
-                {rows.map((q) => (
-                  <QuestionCard
-                    key={q.id}
-                    question={q}
-                    timeZone={timeZone}
-                    canModerate={canModerate}
-                    busy={busy}
-                    answering={answeringId === q.id}
-                    answerError={answeringId === q.id ? answerError : undefined}
-                    canFilterProduct={!filters.product}
-                    onStartAnswer={() =>
+      <PagePart id="table">
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <PagePart id="filters">
+              <PageItems className="flex flex-wrap items-center gap-3">
+                <PageItem id="status">
+                  <Tabs value={filters.tab} onValueChange={(v) => update({ tab: v as QuestionTab })}>
+                    <TabsList aria-label={t('reviews.q.statusLabel')}>
+                      {QUESTION_TABS.map((tab) => {
+                        const count = tab === 'pending' && pendingCount !== null && pendingCount > 0 ? pendingCount : null
+                        return (
+                          <TabsTrigger key={tab} value={tab} aria-label={count ? t('reviews.q.waiting', { tab: questionTabLabel(tab), count: String(count) }) : undefined}>
+                            {questionTabLabel(tab)}
+                            {count && (
+                              <Badge variant="warning" className="ml-1" data-testid="pending-count">
+                                {count}
+                              </Badge>
+                            )}
+                          </TabsTrigger>
+                        )
+                      })}
+                    </TabsList>
+                  </Tabs>
+                </PageItem>
+                <PageItem id="product">
+                  <ProductFilter
+                    value={filters.product}
+                    name={productName}
+                    canSearch={can('products.view')}
+                    onChange={(product) =>
                       ask(() => {
-                        setAnswerError(undefined)
-                        setAnsweringId(q.id)
-                      })
-                    }
-                    onCancelAnswer={() => setAnsweringId(null)}
-                    onAnswerDirty={setAnswerDirty}
-                    onAnswer={(text, publish) => sendAnswer(q, text, publish, true)}
-                    onPublish={() => q.answer && sendAnswer(q, q.answer, true, false)}
-                    onReject={() => run({ id: q.id, action: 'reject' }, q)}
-                    onDelete={() => setDeleting(q)}
-                    onOnlyProduct={() =>
-                      ask(() => {
-                        setPicked({ id: q.product.id, name: q.product.name })
-                        apply({ product: q.product.id })
+                        setPicked(product)
+                        apply({ product: product?.id ?? null })
                       })
                     }
                   />
-                ))}
-              </ul>
-              {questions.data && <PaginationBar pagination={questions.data.pagination} onPageChange={(page) => update({ page })} />}
-            </>
-          )}
-        </CardContent>
-      </Card>
+                </PageItem>
+                <PageItem id="search">
+                  {(words) => (
+                    <div className="relative min-w-56 flex-1">
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input className="pl-8" placeholder={words(t('reviews.q.searchPlaceholder'))} aria-label={words(t('reviews.q.search'))} value={search} onChange={(e) => setSearch(e.target.value)} />
+                    </div>
+                  )}
+                </PageItem>
+              </PageItems>
+            </PagePart>
+
+            {questions.isPending ? (
+              <LoadingState label={t('reviews.q.loading')} />
+            ) : questions.error ? (
+              <ErrorState error={questions.error} onRetry={() => questions.refetch()} />
+            ) : rows.length === 0 ? (
+              <EmptyState
+                title={filtered ? t('reviews.q.noMatch') : emptyQuestionTitle(filters.tab)}
+                description={filtered ? undefined : t('reviews.q.emptyHint')}
+              />
+            ) : (
+              <>
+                <ul className="flex flex-col gap-3" aria-label={t('reviews.q.listLabel')}>
+                  {rows.map((q) => (
+                    <QuestionCard
+                      key={q.id}
+                      question={q}
+                      timeZone={timeZone}
+                      canModerate={canModerate}
+                      busy={busy}
+                      answering={answeringId === q.id}
+                      answerError={answeringId === q.id ? answerError : undefined}
+                      canFilterProduct={!filters.product}
+                      onStartAnswer={() =>
+                        ask(() => {
+                          setAnswerError(undefined)
+                          setAnsweringId(q.id)
+                        })
+                      }
+                      onCancelAnswer={() => setAnsweringId(null)}
+                      onAnswerDirty={setAnswerDirty}
+                      onAnswer={(text, publish) => sendAnswer(q, text, publish, true)}
+                      onPublish={() => q.answer && sendAnswer(q, q.answer, true, false)}
+                      onReject={() => run({ id: q.id, action: 'reject' }, q)}
+                      onDelete={() => setDeleting(q)}
+                      onOnlyProduct={() =>
+                        ask(() => {
+                          setPicked({ id: q.product.id, name: q.product.name })
+                          apply({ product: q.product.id })
+                        })
+                      }
+                    />
+                  ))}
+                </ul>
+                {questions.data && <PagePart id="pagination"><PaginationBar pagination={questions.data.pagination} onPageChange={(page) => update({ page })} /></PagePart>}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       <UnsavedGuard when={answerDirty} leavingRef={leavingRef} />
       <ConfirmDialog

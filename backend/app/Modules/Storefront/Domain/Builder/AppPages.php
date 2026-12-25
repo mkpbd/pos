@@ -8,11 +8,14 @@ namespace App\Modules\Storefront\Domain\Builder;
  * `app-pages.json` is written from the page definitions of the admin app
  * (`frontend/src/features/app-designs/registry.ts`; a test on each side fails when it is out of
  * date), so a design is checked here against the list the page itself uses. A page:
- * `{title, route, permissions, parts: {<part>: {label, class, required, gap, was, fields:
+ * `{title, route, permissions, parts: {<part>: {label, class, required, whole?, gap, was, fields:
  * [{id, required, words, width, was}]}}}` in display order. `permissions`: what its route asks for —
  * every group must hold, any permission of a group will do; none: everyone who is signed in.
  * `was`: earlier ids, so a saved design keeps working after a part or a field got another name in
- * the code. Most pages (U2) are designed as a whole: their one part `page` is the page itself.
+ * the code.
+ *
+ * Every page has the part `page` (`whole`): the page itself (U2). A page that has more parts (U4)
+ * starts with those; a design holds either the page as a whole or its parts, never both.
  */
 final class AppPages
 {
@@ -75,21 +78,38 @@ final class AppPages
         return null;
     }
 
+    /** The reference of the part that is the page as a whole (`customers.list:page`), or null. */
+    public static function wholePart(string $page): ?string
+    {
+        foreach (self::find($page)['parts'] ?? [] as $id => $part) {
+            if ($part['whole'] ?? false) {
+                return "{$page}:{$id}";
+            }
+        }
+
+        return null;
+    }
+
     /**
-     * The references of the parts a design cannot go live without.
+     * The references of the parts a design cannot go live without: the page as a whole when the
+     * design holds it (or the page has no other), else each part the page needs.
      *
+     * @param  list<string>  $placed  the references of the parts the design holds
      * @return array<string, string> reference => label
      */
-    public static function requiredParts(string $page): array
+    public static function requiredParts(string $page, array $placed = []): array
     {
+        $whole = self::wholePart($page);
+        $labels = [];
         $required = [];
         foreach (self::find($page)['parts'] ?? [] as $id => $part) {
-            if ($part['required']) {
+            $labels["{$page}:{$id}"] = $part['label'];
+            if ($part['required'] && "{$page}:{$id}" !== $whole) {
                 $required["{$page}:{$id}"] = $part['label'];
             }
         }
 
-        return $required;
+        return $whole !== null && ($required === [] || in_array($whole, $placed, true)) ? [$whole => $labels[$whole]] : $required;
     }
 
     /**
@@ -104,14 +124,17 @@ final class AppPages
     }
 
     /**
-     * The design a page starts from: every part once in its usual place, spaced as the page is.
+     * The design a page starts from: every part once in its usual place, spaced as the page is
+     * (the page as a whole only where it has no other part).
      *
      * @return array<string, mixed>
      */
     public static function starter(string $page): array
     {
+        $parts = self::find($page)['parts'] ?? [];
+        $single = array_filter($parts, fn (array $part) => ! ($part['whole'] ?? false));
         $elements = [];
-        foreach (self::find($page)['parts'] ?? [] as $id => $part) {
+        foreach ($single === [] ? $parts : $single as $id => $part) {
             $elements[] = [
                 'id' => 'p-'.str_replace('_', '-', (string) $id),
                 'type' => 'app_part',

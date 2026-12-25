@@ -4,6 +4,7 @@ import { ArrowRightIcon, DownloadIcon, Loader2Icon, PencilIcon, PlusIcon, Search
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -311,130 +312,144 @@ export function RedirectsPage() {
     }
   }
 
-  const addButton = (
+  const addButton = (label = t('storeAdmin.redirects.add')) => (
     <Button onClick={() => setEditing({ kind: 'new' })}>
-      <PlusIcon data-icon="inline-start" /> {t('storeAdmin.redirects.add')}
+      <PlusIcon data-icon="inline-start" /> {label}
     </Button>
   )
 
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="flex max-w-3xl flex-col gap-1.5">
-            <CardTitle>{t('storeAdmin.redirects.title')}</CardTitle>
-            <CardDescription>{t('storeAdmin.redirects.description')}</CardDescription>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void download()} disabled={downloading || redirects.isPending || rows.length === 0} aria-busy={downloading}>
-              {downloading ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <DownloadIcon data-icon="inline-start" />}
-              {downloading ? t('storeAdmin.redirects.downloading') : t('storeAdmin.redirects.download')}
-            </Button>
-            {addButton}
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              type="search"
-              aria-label={t('storeAdmin.redirects.search')}
-              placeholder={t('storeAdmin.redirects.searchPlaceholder')}
-              className="w-full sm:max-w-xs"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                if (page !== 1) setPage(1)
-              }}
-            />
-            <Select
-              value={source}
-              onValueChange={(value) => {
-                setSource(value as RedirectSource | typeof ALL)
-                if (page !== 1) setPage(1)
-              }}
-            >
-              <SelectTrigger aria-label={t('storeAdmin.redirects.show')} className="w-full sm:w-52">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('storeAdmin.redirects.all')}</SelectItem>
-                <SelectItem value="auto">{t('storeAdmin.redirects.autoOnly')}</SelectItem>
-                <SelectItem value="manual">{t('storeAdmin.redirects.manualOnly')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+      <PagePart id="table">
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+            <div className="flex max-w-3xl flex-col gap-1.5">
+              <PageItem id="heading">{(words) => <CardTitle>{words(t('storeAdmin.redirects.title'))}</CardTitle>}</PageItem>
+              <PageItem id="note">{(words) => <CardDescription>{words(t('storeAdmin.redirects.description'))}</CardDescription>}</PageItem>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <PageItem id="download">
+                {(words) => (
+                  <Button variant="outline" onClick={() => void download()} disabled={downloading || redirects.isPending || rows.length === 0} aria-busy={downloading}>
+                    {downloading ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <DownloadIcon data-icon="inline-start" />}
+                    {downloading ? t('storeAdmin.redirects.downloading') : words(t('storeAdmin.redirects.download'))}
+                  </Button>
+                )}
+              </PageItem>
+              <PageItem id="create">{(words) => addButton(words(t('storeAdmin.redirects.add')))}</PageItem>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <PageItem id="search">
+                {(words) => (
+                  <Input
+                    type="search"
+                    aria-label={words(t('storeAdmin.redirects.search'))}
+                    placeholder={words(t('storeAdmin.redirects.searchPlaceholder'))}
+                    className="w-full sm:max-w-xs"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      if (page !== 1) setPage(1)
+                    }}
+                  />
+                )}
+              </PageItem>
+              <PageItem id="show">
+                <Select
+                  value={source}
+                  onValueChange={(value) => {
+                    setSource(value as RedirectSource | typeof ALL)
+                    if (page !== 1) setPage(1)
+                  }}
+                >
+                  <SelectTrigger aria-label={t('storeAdmin.redirects.show')} className="w-full sm:w-52">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t('storeAdmin.redirects.all')}</SelectItem>
+                    <SelectItem value="auto">{t('storeAdmin.redirects.autoOnly')}</SelectItem>
+                    <SelectItem value="manual">{t('storeAdmin.redirects.manualOnly')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </PageItem>
+            </div>
 
-          {redirects.isPending ? (
-            <LoadingState rows={4} label={t('storeAdmin.redirects.loading')} />
-          ) : redirects.error ? (
-            <ErrorState error={redirects.error} onRetry={() => void redirects.refetch()} />
-          ) : rows.length === 0 ? (
-            <EmptyState
-              title={filtered ? t('storeAdmin.redirects.noMatch') : t('storeAdmin.redirects.empty')}
-              description={filtered ? t('storeAdmin.redirects.noMatchHint') : t('storeAdmin.redirects.emptyHint')}
-              action={filtered ? undefined : addButton}
-            />
-          ) : (
-            <>
-              <div className="overflow-x-auto rounded-md border">
-                <Table aria-label={t('storeAdmin.redirects.title')}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('storeAdmin.redirects.old')}</TableHead>
-                      <TableHead>{t('storeAdmin.redirects.new')}</TableHead>
-                      <TableHead className="hidden lg:table-cell">{t('storeAdmin.redirects.kind')}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t('storeAdmin.redirects.colAdded')}</TableHead>
-                      <TableHead className="text-right">{t('storeAdmin.redirects.colUsed')}</TableHead>
-                      <TableHead className="w-0">
-                        <span className="sr-only">{t('storeAdmin.domains.actions')}</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((r) => (
-                      <TableRow key={r.id} data-testid={`redirect-${r.id}`}>
-                        <TableCell className="max-w-64">
-                          <span className="font-mono text-sm break-all">{r.from_path}</span>
-                          <span className="mt-1 block text-xs text-muted-foreground md:hidden">{SOURCE_LABEL[r.source]}</span>
-                        </TableCell>
-                        <TableCell className="max-w-64 font-mono text-sm break-all">{r.to_path}</TableCell>
-                        <TableCell className="hidden text-sm whitespace-nowrap lg:table-cell">{TYPE_LABEL[r.type]}</TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          <Badge variant={r.source === 'auto' ? 'info' : 'outline'}>{SOURCE_LABEL[r.source]}</Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <span className="font-mono tabular-nums">{countFormat.format(r.hits)}</span>
-                          <span className="sr-only"> {t('storeAdmin.redirects.times', { count: r.hits })}</span>
-                          <div className="text-xs whitespace-nowrap text-muted-foreground">{r.last_hit_at ? t('storeAdmin.redirects.lastUsed', { date: formatDateTime(r.last_hit_at, timeZone) }) : t('storeAdmin.redirects.notUsed')}</div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.redirects.editLabel', { path: r.from_path })} onClick={() => setEditing({ kind: 'edit', redirect: r })}>
-                              <PencilIcon />
-                            </Button>
-                            <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.redirects.deleteLabel', { path: r.from_path })} onClick={() => setDeleting(r)}>
-                              <Trash2Icon />
-                            </Button>
-                          </div>
-                        </TableCell>
+            {redirects.isPending ? (
+              <LoadingState rows={4} label={t('storeAdmin.redirects.loading')} />
+            ) : redirects.error ? (
+              <ErrorState error={redirects.error} onRetry={() => void redirects.refetch()} />
+            ) : rows.length === 0 ? (
+              <EmptyState
+                title={filtered ? t('storeAdmin.redirects.noMatch') : t('storeAdmin.redirects.empty')}
+                description={filtered ? t('storeAdmin.redirects.noMatchHint') : t('storeAdmin.redirects.emptyHint')}
+                action={filtered ? undefined : addButton()}
+              />
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-md border">
+                  <Table aria-label={t('storeAdmin.redirects.title')}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead column="old">{t('storeAdmin.redirects.old')}</TableHead>
+                        <TableHead column="new">{t('storeAdmin.redirects.new')}</TableHead>
+                        <TableHead column="kind" className="hidden lg:table-cell">{t('storeAdmin.redirects.kind')}</TableHead>
+                        <TableHead column="added" className="hidden md:table-cell">{t('storeAdmin.redirects.colAdded')}</TableHead>
+                        <TableHead column="used" className="text-right">{t('storeAdmin.redirects.colUsed')}</TableHead>
+                        <TableHead column="actions" className="w-0">
+                          <span className="sr-only">{t('storeAdmin.domains.actions')}</span>
+                        </TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <PaginationBar pagination={redirects.data.pagination} onPageChange={setPage} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((r) => (
+                        <TableRow key={r.id} data-testid={`redirect-${r.id}`}>
+                          <TableCell column="old" className="max-w-64">
+                            <span className="font-mono text-sm break-all">{r.from_path}</span>
+                            <span className="mt-1 block text-xs text-muted-foreground md:hidden">{SOURCE_LABEL[r.source]}</span>
+                          </TableCell>
+                          <TableCell column="new" className="max-w-64 font-mono text-sm break-all">{r.to_path}</TableCell>
+                          <TableCell column="kind" className="hidden text-sm whitespace-nowrap lg:table-cell">{TYPE_LABEL[r.type]}</TableCell>
+                          <TableCell column="added" className="hidden md:table-cell">
+                            <Badge variant={r.source === 'auto' ? 'info' : 'outline'}>{SOURCE_LABEL[r.source]}</Badge>
+                          </TableCell>
+                          <TableCell column="used" className="text-right">
+                            <span className="font-mono tabular-nums">{countFormat.format(r.hits)}</span>
+                            <span className="sr-only"> {t('storeAdmin.redirects.times', { count: r.hits })}</span>
+                            <div className="text-xs whitespace-nowrap text-muted-foreground">{r.last_hit_at ? t('storeAdmin.redirects.lastUsed', { date: formatDateTime(r.last_hit_at, timeZone) }) : t('storeAdmin.redirects.notUsed')}</div>
+                          </TableCell>
+                          <TableCell column="actions">
+                            <div className="flex justify-end gap-1">
+                              <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.redirects.editLabel', { path: r.from_path })} onClick={() => setEditing({ kind: 'edit', redirect: r })}>
+                                <PencilIcon />
+                              </Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.redirects.deleteLabel', { path: r.from_path })} onClick={() => setDeleting(r)}>
+                                <Trash2Icon />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                <PaginationBar pagination={redirects.data.pagination} onPageChange={setPage} />
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
-      <TestPath />
+      <PagePart id="test"><TestPath /></PagePart>
 
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <SignpostIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {t('storeAdmin.redirects.chains')}
-      </p>
+      <PagePart id="note">
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <SignpostIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t('storeAdmin.redirects.chains')}
+        </p>
+      </PagePart>
 
       {editing && <RedirectDialog key={editing.kind === 'edit' ? editing.redirect.id : 'new'} editing={editing} onClose={() => setEditing(null)} />}
 

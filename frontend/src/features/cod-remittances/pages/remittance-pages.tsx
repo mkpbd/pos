@@ -7,6 +7,7 @@ import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
@@ -108,141 +109,175 @@ export function CodRemittancesPage() {
         description={t('cod.list.description')}
         actions={
           <>
-            <ExportMenu list="codRemittances" title={t('cod.list.title')} query={params} disabled={!data?.items.length} />
-            <Button asChild><Link to="/cod-remittances/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('cod.list.new')}</Link></Button>
+            <PageItem id="export"><ExportMenu list="codRemittances" title={t('cod.list.title')} query={params} disabled={!data?.items.length} /></PageItem>
+            <PageItem id="create">
+              {(words) => <Button asChild><Link to="/cod-remittances/new" state={listState}><PlusIcon data-icon="inline-start" /> {words(t('cod.list.new'))}</Link></Button>}
+            </PageItem>
           </>
         }
       />
 
-      <OutstandingCards currency={currency} listState={listState} />
+      <PagePart id="outstanding"><OutstandingCards currency={currency} listState={listState} /></PagePart>
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
-        <div className="relative col-span-2 min-w-0 sm:min-w-56 sm:flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            aria-label={t('cod.list.search')}
-            placeholder={t('cod.list.searchPlaceholder')}
-            className="pl-8"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              if (filters.page !== 1) update({ search: e.target.value.trim() || undefined })
-            }}
-          />
-        </div>
-        <Select value={filters.courierId ?? ALL} onValueChange={(v) => update({ courierId: v === ALL ? null : v })}>
-          <SelectTrigger className="w-full sm:w-44" aria-label={t('webOrders.filter.courier')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.filter.allCouriers')}</SelectItem>
-            {sortCouriers(couriers.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select
-          value={datePreset ?? (filters.from || filters.to ? CUSTOM : ALL)}
-          onValueChange={(v) => {
-            if (v === ALL) update({ from: '', to: '' })
-            else if (v !== CUSTOM) update(datePresetRange(v as DatePreset, timeZone))
-          }}
-        >
-          <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.list.dates')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('webOrders.list.dateOption.any')}</SelectItem>
-            {DATE_PRESETS.map((p) => <SelectItem key={p} value={p}>{t(`webOrders.list.dateOption.${p}`)}</SelectItem>)}
-            {!datePreset && (filters.from || filters.to) && <SelectItem value={CUSTOM}>{t('webOrders.list.dateOption.custom')}</SelectItem>}
-          </SelectContent>
-        </Select>
-        <Select value={filters.sort ?? '-number'} onValueChange={(v) => update({ sort: v === '-number' ? undefined : (v as RemittanceSort) })}>
-          <SelectTrigger className="w-full sm:w-48" aria-label={t('webOrders.list.sort')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {REMITTANCE_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`cod.sort.${o}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rem-from">{t('cod.list.receivedFrom')}</Label>
-          <Input id="rem-from" type="date" className="w-full sm:w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rem-to">{t('webOrders.filter.to')}</Label>
-          <Input id="rem-to" type="date" className="w-full sm:w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
-        </div>
-        {filtered && (
-          <Button
-            variant="ghost"
-            className="justify-self-start"
-            onClick={() => {
-              setSearch('')
-              setSearchParams(remittanceFiltersToSearchParams({ page: 1, courierId: null, from: '', to: '', sort: filters.sort, perPage: filters.perPage }), { replace: true })
-            }}
-          >
-            <XIcon data-icon="inline-start" /> {t('webOrders.filter.clear')}
-          </Button>
-        )}
-      </div>
-
-      {isPending ? (
-        <LoadingState rows={5} label={t('cod.list.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState
-          title={filtered ? t('cod.list.noMatch') : t('cod.list.empty')}
-          description={filtered ? undefined : t('cod.list.emptyHint')}
-        />
-      ) : (
-        <>
-          {totals && (
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 rounded-md border bg-card px-4 py-2 text-sm" aria-label={t('cod.list.totals')} data-testid="remittance-totals">
-              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.list.count')}</dt><dd className="font-medium tabular-nums">{totals.count}</dd></div>
-              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.col.gross')}</dt><dd className="font-mono">{money(totals.gross_amount, currency)}</dd></div>
-              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.col.fee')}</dt><dd className="font-mono">{money(totals.fee_amount, currency)}</dd></div>
-              <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('cod.col.net')}</dt><dd className="font-mono font-semibold">{money(totals.net_amount, currency)}</dd></div>
-            </dl>
-          )}
-          <div className="overflow-x-auto rounded-md border bg-card">
-            <Table aria-label={t('cod.list.title')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('cod.col.remittance')}</TableHead>
-                  <TableHead>{t('webOrders.detail.courier')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('cod.col.reference')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('cod.col.received')}</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">{t('cod.col.gross')}</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">{t('cod.col.fee')}</TableHead>
-                  <TableHead className="text-right">{t('cod.col.net')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <Link to={`/cod-remittances/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
-                      <div className="text-xs text-muted-foreground">
-                        {remittanceMethodLabel(r.method, r.method_label)}
-                        {r.order_count !== undefined && ` · ${t('cod.orders', { count: r.order_count })}`}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">{courierName(r)}</TableCell>
-                    <TableCell className="hidden font-mono text-sm md:table-cell">{r.reference ?? '—'}</TableCell>
-                    <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDay(r.received_at, timeZone)}</TableCell>
-                    <TableCell className="hidden text-right font-mono whitespace-nowrap lg:table-cell">{money(r.gross_amount)}</TableCell>
-                    <TableCell className="hidden text-right font-mono whitespace-nowrap lg:table-cell">{money(r.fee_amount)}</TableCell>
-                    <TableCell className="text-right font-mono whitespace-nowrap">{money(r.net_amount, r.currency ?? currency)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex flex-col gap-2">
-            <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
-            <Select value={String(filters.perPage ?? PAGE_SIZES[0])} onValueChange={(v) => update({ perPage: Number(v) === PAGE_SIZES[0] ? undefined : (Number(v) as PageSize) })}>
-              <SelectTrigger size="sm" className="ms-auto w-36" aria-label={t('cod.list.perPage')}><SelectValue /></SelectTrigger>
+      <PagePart id="filters">
+        <PageItems className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
+          <PageItem id="search">
+            {(words) => (
+              <div className="relative col-span-2 min-w-0 sm:min-w-56 sm:flex-1">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  aria-label={words(t('cod.list.search'))}
+                  placeholder={words(t('cod.list.searchPlaceholder'))}
+                  className="pl-8"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    if (filters.page !== 1) update({ search: e.target.value.trim() || undefined })
+                  }}
+                />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="courier">
+            <Select value={filters.courierId ?? ALL} onValueChange={(v) => update({ courierId: v === ALL ? null : v })}>
+              <SelectTrigger className="w-full sm:w-44" aria-label={t('webOrders.filter.courier')}><SelectValue /></SelectTrigger>
               <SelectContent>
-                {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{t('webOrders.list.perPageOption', { count: n })}</SelectItem>)}
+                <SelectItem value={ALL}>{t('webOrders.filter.allCouriers')}</SelectItem>
+                {sortCouriers(couriers.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-        </>
-      )}
+          </PageItem>
+          <PageItem id="dates">
+            <Select
+              value={datePreset ?? (filters.from || filters.to ? CUSTOM : ALL)}
+              onValueChange={(v) => {
+                if (v === ALL) update({ from: '', to: '' })
+                else if (v !== CUSTOM) update(datePresetRange(v as DatePreset, timeZone))
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-36" aria-label={t('webOrders.list.dates')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('webOrders.list.dateOption.any')}</SelectItem>
+                {DATE_PRESETS.map((p) => <SelectItem key={p} value={p}>{t(`webOrders.list.dateOption.${p}`)}</SelectItem>)}
+                {!datePreset && (filters.from || filters.to) && <SelectItem value={CUSTOM}>{t('webOrders.list.dateOption.custom')}</SelectItem>}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="sort">
+            <Select value={filters.sort ?? '-number'} onValueChange={(v) => update({ sort: v === '-number' ? undefined : (v as RemittanceSort) })}>
+              <SelectTrigger className="w-full sm:w-48" aria-label={t('webOrders.list.sort')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {REMITTANCE_SORTS.map((o) => <SelectItem key={o} value={o}>{t(`cod.sort.${o}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="from">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="rem-from">{words(t('cod.list.receivedFrom'))}</Label>
+                <Input id="rem-from" type="date" className="w-full sm:w-40" value={filters.from} max={filters.to || undefined} onChange={(e) => update({ from: e.target.value })} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="to">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="rem-to">{words(t('webOrders.filter.to'))}</Label>
+                <Input id="rem-to" type="date" className="w-full sm:w-40" value={filters.to} min={filters.from || undefined} onChange={(e) => update({ to: e.target.value })} />
+              </div>
+            )}
+          </PageItem>
+          {filtered && (
+            <PageItem id="clear">
+              {(words) => (
+                <Button
+                  variant="ghost"
+                  className="justify-self-start"
+                  onClick={() => {
+                    setSearch('')
+                    setSearchParams(remittanceFiltersToSearchParams({ page: 1, courierId: null, from: '', to: '', sort: filters.sort, perPage: filters.perPage }), { replace: true })
+                  }}
+                >
+                  <XIcon data-icon="inline-start" /> {words(t('webOrders.filter.clear'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+        </PageItems>
+      </PagePart>
+
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('cod.list.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState
+            title={filtered ? t('cod.list.noMatch') : t('cod.list.empty')}
+            description={filtered ? undefined : t('cod.list.emptyHint')}
+          />
+        ) : (
+          <>
+            {totals && (
+              <PagePart id="summary">
+                <dl className="flex flex-wrap gap-x-6 gap-y-1 rounded-md border bg-card px-4 py-2 text-sm" aria-label={t('cod.list.totals')} data-testid="remittance-totals">
+                  <InDesignOrder>
+                    <PageItem id="count">{(words) => <div className="flex gap-1.5"><dt className="text-muted-foreground">{words(t('cod.list.count'))}</dt><dd className="font-medium tabular-nums">{totals.count}</dd></div>}</PageItem>
+                    <PageItem id="gross">{(words) => <div className="flex gap-1.5"><dt className="text-muted-foreground">{words(t('cod.col.gross'))}</dt><dd className="font-mono">{money(totals.gross_amount, currency)}</dd></div>}</PageItem>
+                    <PageItem id="fee">{(words) => <div className="flex gap-1.5"><dt className="text-muted-foreground">{words(t('cod.col.fee'))}</dt><dd className="font-mono">{money(totals.fee_amount, currency)}</dd></div>}</PageItem>
+                    <PageItem id="net">{(words) => <div className="flex gap-1.5"><dt className="text-muted-foreground">{words(t('cod.col.net'))}</dt><dd className="font-mono font-semibold">{money(totals.net_amount, currency)}</dd></div>}</PageItem>
+                  </InDesignOrder>
+                </dl>
+              </PagePart>
+            )}
+            <div className="overflow-x-auto rounded-md border bg-card">
+              <Table aria-label={t('cod.list.title')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="remittance">{t('cod.col.remittance')}</TableHead>
+                    <TableHead column="courier">{t('webOrders.detail.courier')}</TableHead>
+                    <TableHead column="reference" className="hidden md:table-cell">{t('cod.col.reference')}</TableHead>
+                    <TableHead column="received" className="hidden sm:table-cell">{t('cod.col.received')}</TableHead>
+                    <TableHead column="gross" className="hidden text-right lg:table-cell">{t('cod.col.gross')}</TableHead>
+                    <TableHead column="fee" className="hidden text-right lg:table-cell">{t('cod.col.fee')}</TableHead>
+                    <TableHead column="net" className="text-right">{t('cod.col.net')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell column="remittance">
+                        <Link to={`/cod-remittances/${r.id}`} state={listState} className="font-mono text-sm underline-offset-4 hover:underline">{r.number}</Link>
+                        <div className="text-xs text-muted-foreground">
+                          {remittanceMethodLabel(r.method, r.method_label)}
+                          {r.order_count !== undefined && ` · ${t('cod.orders', { count: r.order_count })}`}
+                        </div>
+                      </TableCell>
+                      <TableCell column="courier" className="text-sm">{courierName(r)}</TableCell>
+                      <TableCell column="reference" className="hidden font-mono text-sm md:table-cell">{r.reference ?? '—'}</TableCell>
+                      <TableCell column="received" className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDay(r.received_at, timeZone)}</TableCell>
+                      <TableCell column="gross" className="hidden text-right font-mono whitespace-nowrap lg:table-cell">{money(r.gross_amount)}</TableCell>
+                      <TableCell column="fee" className="hidden text-right font-mono whitespace-nowrap lg:table-cell">{money(r.fee_amount)}</TableCell>
+                      <TableCell column="net" className="text-right font-mono whitespace-nowrap">{money(r.net_amount, r.currency ?? currency)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination">
+              <div className="flex flex-col gap-2">
+                <PaginationBar pagination={data.pagination} onPageChange={(page) => update({ page })} />
+                <Select value={String(filters.perPage ?? PAGE_SIZES[0])} onValueChange={(v) => update({ perPage: Number(v) === PAGE_SIZES[0] ? undefined : (Number(v) as PageSize) })}>
+                  <SelectTrigger size="sm" className="ms-auto w-36" aria-label={t('cod.list.perPage')}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{t('webOrders.list.perPageOption', { count: n })}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }

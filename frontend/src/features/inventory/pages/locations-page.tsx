@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
 import { Badge } from '@/components/ui/badge'
@@ -89,67 +90,75 @@ export function LocationsPage() {
         description={t('inventory.locations.description')}
         actions={storeId && canManage ? (
           <>
-            <Button variant="outline" onClick={() => setGenerating(true)}><WandSparklesIcon data-icon="inline-start" /> {t('inventory.locations.generate')}</Button>
-            <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('inventory.locations.add')}</Button>
+            <PageItem id="generate">
+              {(words) => <Button variant="outline" onClick={() => setGenerating(true)}><WandSparklesIcon data-icon="inline-start" /> {words(t('inventory.locations.generate'))}</Button>}
+            </PageItem>
+            <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('inventory.locations.add'))}</Button>}</PageItem>
           </>
         ) : undefined}
       />
       <SectionTabs tabs={INVENTORY_TABS} label={t('inventory.sections')} />
-      <div className="w-full sm:w-64">
-        <StoreSelect value={storeId} onChange={(id) => setParams({ store_id: id }, { replace: true })} aria-label={t('inventory.col.store')} />
-      </div>
+      <PagePart id="filters">
+        <PageItem id="store">
+          <div className="w-full sm:w-64">
+            <StoreSelect value={storeId} onChange={(id) => setParams({ store_id: id }, { replace: true })} aria-label={t('inventory.col.store')} />
+          </div>
+        </PageItem>
+      </PagePart>
 
-      {!storeId ? (
-        <EmptyState title={t('inventory.locations.chooseStore')} description={t('inventory.locations.chooseStoreHint')} />
-      ) : isPending ? (
-        <LoadingState rows={5} label={t('inventory.locations.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.length === 0 ? (
-        <EmptyState title={t('inventory.locations.empty')} description={canManage ? t('inventory.locations.emptyHint') : undefined} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table aria-label={t('inventory.locations.table')}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('inventory.locations.code')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('inventory.locations.name')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('inventory.locations.zone')}</TableHead>
-                <TableHead className="hidden text-right md:table-cell">{t('inventory.locations.order')}</TableHead>
-                <TableHead className="text-right">{t('inventory.locations.productsHere')}</TableHead>
-                <TableHead><span className="sr-only">{t('inventory.actions')}</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((l) => (
-                <TableRow key={l.id} data-inactive={l.is_active ? undefined : 'true'}>
-                  <TableCell className="font-mono font-medium">
-                    {l.code}
-                    {!l.is_active && <Badge variant="outline" className="ml-2 font-sans">{t('inventory.inactive')}</Badge>}
-                  </TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{l.name ?? '—'}</TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{l.zone ?? '—'}</TableCell>
-                  <TableCell className="hidden text-right font-mono md:table-cell">{l.sort_order}</TableCell>
-                  <TableCell className="text-right font-mono">
-                    {productsHere(l) > 0 ? <Link to={`/inventory?store_id=${storeId}&location_id=${l.id}`} className="underline-offset-4 hover:underline">{productsHere(l)}</Link> : 0}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      {can('products.view') && (
-                        <Button size="sm" variant="ghost" aria-label={t('inventory.locations.labels', { code: l.code })} disabled={labelling === l.id} onClick={() => void printLabels(l)}>
-                          {labelling === l.id ? <Loader2Icon className="animate-spin" /> : <TagIcon />}
-                        </Button>
-                      )}
-                      {canManage && <Button size="sm" variant="ghost" aria-label={t('inventory.locations.edit', { code: l.code })} onClick={() => setEditing(l)}><PencilIcon /></Button>}
-                      {canManage && <Button size="sm" variant="ghost" aria-label={t('inventory.locations.remove', { code: l.code })} onClick={() => setRemoving(l)}><Trash2Icon /></Button>}
-                    </div>
-                  </TableCell>
+      <PagePart id="table">
+        {!storeId ? (
+          <EmptyState title={t('inventory.locations.chooseStore')} description={t('inventory.locations.chooseStoreHint')} />
+        ) : isPending ? (
+          <LoadingState rows={5} label={t('inventory.locations.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.length === 0 ? (
+          <EmptyState title={t('inventory.locations.empty')} description={canManage ? t('inventory.locations.emptyHint') : undefined} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table aria-label={t('inventory.locations.table')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="code">{t('inventory.locations.code')}</TableHead>
+                  <TableHead column="name" className="hidden sm:table-cell">{t('inventory.locations.name')}</TableHead>
+                  <TableHead column="zone" className="hidden sm:table-cell">{t('inventory.locations.zone')}</TableHead>
+                  <TableHead column="order" className="hidden text-right md:table-cell">{t('inventory.locations.order')}</TableHead>
+                  <TableHead column="products_here" className="text-right">{t('inventory.locations.productsHere')}</TableHead>
+                  <TableHead column="actions"><span className="sr-only">{t('inventory.actions')}</span></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {data.map((l) => (
+                  <TableRow key={l.id} data-inactive={l.is_active ? undefined : 'true'}>
+                    <TableCell column="code" className="font-mono font-medium">
+                      {l.code}
+                      {!l.is_active && <Badge variant="outline" className="ml-2 font-sans">{t('inventory.inactive')}</Badge>}
+                    </TableCell>
+                    <TableCell column="name" className="hidden text-sm sm:table-cell">{l.name ?? '—'}</TableCell>
+                    <TableCell column="zone" className="hidden text-sm sm:table-cell">{l.zone ?? '—'}</TableCell>
+                    <TableCell column="order" className="hidden text-right font-mono md:table-cell">{l.sort_order}</TableCell>
+                    <TableCell column="products_here" className="text-right font-mono">
+                      {productsHere(l) > 0 ? <Link to={`/inventory?store_id=${storeId}&location_id=${l.id}`} className="underline-offset-4 hover:underline">{productsHere(l)}</Link> : 0}
+                    </TableCell>
+                    <TableCell column="actions">
+                      <div className="flex justify-end gap-1">
+                        {can('products.view') && (
+                          <Button size="sm" variant="ghost" aria-label={t('inventory.locations.labels', { code: l.code })} disabled={labelling === l.id} onClick={() => void printLabels(l)}>
+                            {labelling === l.id ? <Loader2Icon className="animate-spin" /> : <TagIcon />}
+                          </Button>
+                        )}
+                        {canManage && <Button size="sm" variant="ghost" aria-label={t('inventory.locations.edit', { code: l.code })} onClick={() => setEditing(l)}><PencilIcon /></Button>}
+                        {canManage && <Button size="sm" variant="ghost" aria-label={t('inventory.locations.remove', { code: l.code })} onClick={() => setRemoving(l)}><Trash2Icon /></Button>}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
 
       {storeId && editing !== undefined && <LocationDialog storeId={storeId} location={editing} next={(data ?? []).reduce((max, l) => Math.max(max, l.sort_order), 0) + 10} onClose={() => setEditing(undefined)} />}
       {storeId && generating && <GenerateDialog storeId={storeId} onClose={() => setGenerating(false)} />}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
@@ -74,41 +75,45 @@ export function MyLeavePage() {
     <HrPage
       title={t('hr.leave.title')}
       description={t('hr.leave.description')}
-      actions={employeeId && <Button onClick={() => setRequesting(true)}><PlusIcon data-icon="inline-start" /> {t('hr.leave.new')}</Button>}
+      actions={employeeId && <PageItem id="create">{(words) => <Button onClick={() => setRequesting(true)}><PlusIcon data-icon="inline-start" /> {words(t('hr.leave.new'))}</Button>}</PageItem>}
     >
-      {mine.isPending ? (
-        <LoadingState rows={3} />
-      ) : mine.error ? (
-        <ErrorState error={mine.error} onRetry={() => mine.refetch()} />
-      ) : !employeeId ? (
-        <EmptyState title={t('hr.leave.notLinked')} />
-      ) : (
-        <>
-          <section className="flex flex-col gap-2">
-            <h2 className="font-medium">{t('hr.balance.title', { year })}</h2>
-            <LeaveBalancesTable employeeId={employeeId} year={year} />
-          </section>
-          <section className="flex flex-col gap-2">
-            <h2 className="font-medium">{t('hr.leave.myRequests')}</h2>
-            {requests.isPending ? (
-              <LoadingState rows={2} />
-            ) : requests.error ? (
-              <ErrorState error={requests.error} onRetry={() => requests.refetch()} />
-            ) : (
-              <>
-                <LeaveRequestsTable
-                  requests={requests.data.items}
-                  showEmployee={false}
-                  actions={(r) => (r.status === 'pending' || r.status === 'approved') && (
-                    <Button variant="ghost" size="sm" onClick={() => setCancelling({ request: r, decision: 'cancel' })}>{t('hr.decide.cancel')}</Button>
-                  )}
-                />
-                <PaginationBar pagination={requests.data.pagination} onPageChange={setPage} />
-              </>
-            )}
-          </section>
-        </>
-      )}
+      <PagePart id="table">
+        {mine.isPending ? (
+          <LoadingState rows={3} />
+        ) : mine.error ? (
+          <ErrorState error={mine.error} onRetry={() => mine.refetch()} />
+        ) : !employeeId ? (
+          <EmptyState title={t('hr.leave.notLinked')} />
+        ) : (
+          <>
+            <PagePart id="balances">
+              <section className="flex flex-col gap-2">
+                <PageItem id="heading"><h2 className="font-medium">{t('hr.balance.title', { year })}</h2></PageItem>
+                <LeaveBalancesTable employeeId={employeeId} year={year} />
+              </section>
+            </PagePart>
+            <section className="flex flex-col gap-2">
+              <PageItem id="heading">{(words) => <h2 className="font-medium">{words(t('hr.leave.myRequests'))}</h2>}</PageItem>
+              {requests.isPending ? (
+                <LoadingState rows={2} />
+              ) : requests.error ? (
+                <ErrorState error={requests.error} onRetry={() => requests.refetch()} />
+              ) : (
+                <>
+                  <LeaveRequestsTable
+                    requests={requests.data.items}
+                    showEmployee={false}
+                    actions={(r) => (r.status === 'pending' || r.status === 'approved') && (
+                      <Button variant="ghost" size="sm" onClick={() => setCancelling({ request: r, decision: 'cancel' })}>{t('hr.decide.cancel')}</Button>
+                    )}
+                  />
+                  <PagePart id="pagination"><PaginationBar pagination={requests.data.pagination} onPageChange={setPage} /></PagePart>
+                </>
+              )}
+            </section>
+          </>
+        )}
+      </PagePart>
       <LeaveRequestDialog open={requesting} onClose={() => setRequesting(false)} />
       <DecisionDialog target={cancelling} onClose={() => setCancelling(null)} />
     </HrPage>
@@ -143,55 +148,71 @@ export function LeaveRequestsPage() {
     <HrPage
       title={t('hr.requests.title')}
       description={t('hr.requests.description')}
-      actions={canDecide && can('hr.view') && <Button variant="outline" onClick={() => setRequesting(true)}><PlusIcon data-icon="inline-start" /> {t('hr.leave.forStaff')}</Button>}
+      actions={canDecide && can('hr.view') && <PageItem id="create">{(words) => <Button variant="outline" onClick={() => setRequesting(true)}><PlusIcon data-icon="inline-start" /> {words(t('hr.leave.forStaff'))}</Button>}</PageItem>}
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <Select value={status} onValueChange={reset((v: string) => setStatus(v as LeaveStatus))}>
-          <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
-            {LEAVE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.leave.status.${s}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={typeId} onValueChange={reset(setTypeId)}>
-          <SelectTrigger className="w-44" aria-label={t('hr.filter.leaveType')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('hr.filter.allLeaveTypes')}</SelectItem>
-            {(types.data ?? []).map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <BranchSelect all value={branchId} onChange={reset(setBranchId)} label={t('hr.filter.branch')} />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="leave-from">{t('hr.leave.from')}</Label>
-          <Input id="leave-from" type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="leave-to">{t('hr.leave.to')}</Label>
-          <Input id="leave-to" type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
-        </div>
-      </div>
-      {requests.isPending ? (
-        <LoadingState rows={4} />
-      ) : requests.error ? (
-        <ErrorState error={requests.error} onRetry={() => requests.refetch()} />
-      ) : (
-        <>
-          <LeaveRequestsTable
-            requests={requests.data.items}
-            actions={canDecide ? (r) => {
-              const name = r.employee?.name ?? ''
-              return (
-                <>
-                  {r.status === 'pending' && r.can_approve !== false && <Button variant="ghost" size="sm" aria-label={t('hr.decide.approveFor', { name })} onClick={() => setTarget({ request: r, decision: 'approve' })}>{t('hr.decide.approve')}</Button>}
-                  {r.status === 'pending' && <Button variant="ghost" size="sm" aria-label={t('hr.decide.rejectFor', { name })} onClick={() => setTarget({ request: r, decision: 'reject' })}>{t('hr.decide.reject')}</Button>}
-                  {(r.status === 'pending' || r.status === 'approved') && <Button variant="ghost" size="sm" aria-label={t('hr.decide.cancelFor', { name })} onClick={() => setTarget({ request: r, decision: 'cancel' })}>{t('hr.decide.cancel')}</Button>}
-                </>
-              )
-            } : undefined}
-          />
-          <PaginationBar pagination={requests.data.pagination} onPageChange={setPage} />
-        </>
-      )}
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="status">
+            <Select value={status} onValueChange={reset((v: string) => setStatus(v as LeaveStatus))}>
+              <SelectTrigger className="w-40" aria-label={t('hr.filter.status')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allStatuses')}</SelectItem>
+                {LEAVE_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`hr.leave.status.${s}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="leave_type">
+            <Select value={typeId} onValueChange={reset(setTypeId)}>
+              <SelectTrigger className="w-44" aria-label={t('hr.filter.leaveType')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('hr.filter.allLeaveTypes')}</SelectItem>
+                {(types.data ?? []).map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="branch"><BranchSelect all value={branchId} onChange={reset(setBranchId)} label={t('hr.filter.branch')} /></PageItem>
+          <PageItem id="from">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="leave-from">{words(t('hr.leave.from'))}</Label>
+                <Input id="leave-from" type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="to">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="leave-to">{words(t('hr.leave.to'))}</Label>
+                <Input id="leave-to" type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
+        {requests.isPending ? (
+          <LoadingState rows={4} />
+        ) : requests.error ? (
+          <ErrorState error={requests.error} onRetry={() => requests.refetch()} />
+        ) : (
+          <>
+            <LeaveRequestsTable
+              requests={requests.data.items}
+              actions={canDecide ? (r) => {
+                const name = r.employee?.name ?? ''
+                return (
+                  <>
+                    {r.status === 'pending' && r.can_approve !== false && <Button variant="ghost" size="sm" aria-label={t('hr.decide.approveFor', { name })} onClick={() => setTarget({ request: r, decision: 'approve' })}>{t('hr.decide.approve')}</Button>}
+                    {r.status === 'pending' && <Button variant="ghost" size="sm" aria-label={t('hr.decide.rejectFor', { name })} onClick={() => setTarget({ request: r, decision: 'reject' })}>{t('hr.decide.reject')}</Button>}
+                    {(r.status === 'pending' || r.status === 'approved') && <Button variant="ghost" size="sm" aria-label={t('hr.decide.cancelFor', { name })} onClick={() => setTarget({ request: r, decision: 'cancel' })}>{t('hr.decide.cancel')}</Button>}
+                  </>
+                )
+              } : undefined}
+            />
+            <PagePart id="pagination"><PaginationBar pagination={requests.data.pagination} onPageChange={setPage} /></PagePart>
+          </>
+        )}
+      </PagePart>
       <DecisionDialog target={target} onClose={() => setTarget(null)} />
       <LeaveRequestDialog open={requesting} forStaff onClose={() => setRequesting(false)} />
     </HrPage>

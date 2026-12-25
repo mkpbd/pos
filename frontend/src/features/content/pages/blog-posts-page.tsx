@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { FolderTreeIcon, ImageIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
@@ -71,97 +72,115 @@ export function BlogPostsPage() {
       <ContentHeader
         actions={
           <>
-            <Button variant="outline" onClick={() => setManaging(true)}><FolderTreeIcon data-icon="inline-start" /> {t('content.blog.categories')}</Button>
-            <Button asChild>
-              <Link to="/content/blog/new" state={listState}><PlusIcon data-icon="inline-start" /> {t('content.blog.new')}</Link>
-            </Button>
+            <PageItem id="categories">
+              {(words) => <Button variant="outline" onClick={() => setManaging(true)}><FolderTreeIcon data-icon="inline-start" /> {words(t('content.blog.categories'))}</Button>}
+            </PageItem>
+            <PageItem id="create">
+              {(words) => (
+                <Button asChild>
+                  <Link to="/content/blog/new" state={listState}><PlusIcon data-icon="inline-start" /> {words(t('content.blog.new'))}</Link>
+                </Button>
+              )}
+            </PageItem>
           </>
         }
       />
 
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <Tabs
-            value={tab}
-            onValueChange={(v) => setUrl({ tab: v, page: '1' })}
-          >
-            <TabsList aria-label={t('content.blog.statusTabs')} className="max-w-full overflow-x-auto">
-              {BLOG_TABS.map((tab) => {
-                const count = counts?.[tab.value]
-                return <TabsTrigger key={tab.value} value={tab.value}>{t(tab.label)}{count !== undefined ? ` (${count})` : ''}</TabsTrigger>
-              })}
-            </TabsList>
-          </Tabs>
-          <div className="flex flex-wrap gap-3">
-            <div className="relative min-w-56 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-8"
-                placeholder={t('content.searchTitleAddress')}
-                aria-label={t('content.blog.search')}
-                value={search}
-                onChange={(e) => setUrl({ q: e.target.value, page: '1' })}
-              />
-            </div>
-            <Select
-              value={categoryId}
-              onValueChange={(v) => setUrl({ category: v, page: '1' })}
-            >
-              <SelectTrigger aria-label={t('content.blog.category')} className="w-full sm:w-52"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('content.blog.allCategories')}</SelectItem>
-                {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                <SelectItem value={NONE}>{t('content.blog.uncategorised')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+      <PagePart id="table">
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <PagePart id="views">
+              <Tabs
+                value={tab}
+                onValueChange={(v) => setUrl({ tab: v, page: '1' })}
+              >
+                <TabsList aria-label={t('content.blog.statusTabs')} className="max-w-full overflow-x-auto">
+                  {BLOG_TABS.map((tab) => {
+                    const count = counts?.[tab.value]
+                    return <TabsTrigger key={tab.value} value={tab.value}>{t(tab.label)}{count !== undefined ? ` (${count})` : ''}</TabsTrigger>
+                  })}
+                </TabsList>
+              </Tabs>
+            </PagePart>
+            <PagePart id="filters">
+              <PageItems className="flex flex-wrap gap-3">
+                <PageItem id="search">
+                  {(words) => (
+                    <div className="relative min-w-56 flex-1">
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        className="pl-8"
+                        placeholder={words(t('content.searchTitleAddress'))}
+                        aria-label={words(t('content.blog.search'))}
+                        value={search}
+                        onChange={(e) => setUrl({ q: e.target.value, page: '1' })}
+                      />
+                    </div>
+                  )}
+                </PageItem>
+                <PageItem id="category">
+                  <Select
+                    value={categoryId}
+                    onValueChange={(v) => setUrl({ category: v, page: '1' })}
+                  >
+                    <SelectTrigger aria-label={t('content.blog.category')} className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>{t('content.blog.allCategories')}</SelectItem>
+                      {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      <SelectItem value={NONE}>{t('content.blog.uncategorised')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </PageItem>
+              </PageItems>
+            </PagePart>
 
-          {posts.isPending ? (
-            <LoadingState label={t('content.blog.loading')} />
-          ) : posts.error ? (
-            <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
-          ) : posts.data.items.length === 0 ? (
-            <EmptyState
-              title={filtered ? t('content.blog.noMatch') : t('content.blog.none')}
-              description={t('content.blog.emptyHint')}
-            />
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('content.blog.post')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('content.blog.category')}</TableHead>
-                    <TableHead>{t('content.status')}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{t('content.blog.author')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('content.blog.publishDate')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {posts.data.items.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Cover post={p} />
-                          <div className="min-w-0">
-                            <Link to={`/content/blog/${p.id}`} state={listState} className="font-medium hover:underline">{p.title}</Link>
-                            <p className="truncate font-mono text-xs text-muted-foreground">/blog/{p.slug}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">{p.category?.name ?? <span className="text-muted-foreground">{t('content.blog.uncategorised')}</span>}</TableCell>
-                      <TableCell><BlogStateBadge state={p.state} /></TableCell>
-                      <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{authorName(p) ?? '—'}</TableCell>
-                      <TableCell className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{p.state === 'draft' ? '—' : formatWhen(p.published_at, timeZone)}</TableCell>
+            {posts.isPending ? (
+              <LoadingState label={t('content.blog.loading')} />
+            ) : posts.error ? (
+              <ErrorState error={posts.error} onRetry={() => posts.refetch()} />
+            ) : posts.data.items.length === 0 ? (
+              <EmptyState
+                title={filtered ? t('content.blog.noMatch') : t('content.blog.none')}
+                description={t('content.blog.emptyHint')}
+              />
+            ) : (
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead column="post">{t('content.blog.post')}</TableHead>
+                      <TableHead column="category" className="hidden md:table-cell">{t('content.blog.category')}</TableHead>
+                      <TableHead column="status">{t('content.status')}</TableHead>
+                      <TableHead column="author" className="hidden lg:table-cell">{t('content.blog.author')}</TableHead>
+                      <TableHead column="publish_date" className="hidden md:table-cell">{t('content.blog.publishDate')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <PaginationBar pagination={posts.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {posts.data.items.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell column="post">
+                          <div className="flex items-center gap-3">
+                            <Cover post={p} />
+                            <div className="min-w-0">
+                              <Link to={`/content/blog/${p.id}`} state={listState} className="font-medium hover:underline">{p.title}</Link>
+                              <p className="truncate font-mono text-xs text-muted-foreground">/blog/{p.slug}</p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell column="category" className="hidden text-sm md:table-cell">{p.category?.name ?? <span className="text-muted-foreground">{t('content.blog.uncategorised')}</span>}</TableCell>
+                        <TableCell column="status"><BlogStateBadge state={p.state} /></TableCell>
+                        <TableCell column="author" className="hidden text-sm text-muted-foreground lg:table-cell">{authorName(p) ?? '—'}</TableCell>
+                        <TableCell column="publish_date" className="hidden text-sm whitespace-nowrap text-muted-foreground md:table-cell">{p.state === 'draft' ? '—' : formatWhen(p.published_at, timeZone)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <PagePart id="pagination"><PaginationBar pagination={posts.data.pagination} onPageChange={(next) => setUrl({ page: String(next) })} /></PagePart>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       <BlogCategoriesDialog open={managing} onOpenChange={setManaging} />
     </div>

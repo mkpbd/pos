@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -215,58 +216,60 @@ export function DemandEventsPage() {
       <PageHeader
         title={t('supplyChain.purchasing')}
         description={t('supplyChain.events.description')}
-        actions={canEdit && <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('supplyChain.events.add')}</Button>}
+        actions={canEdit && <PageItem id="create">{(words) => <Button onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('supplyChain.events.add'))}</Button>}</PageItem>}
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('supplyChain.purchasingSections')} />
 
-      {isPending ? (
-        <LoadingState rows={4} label={t('supplyChain.events.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('supplyChain.events.emptyTitle')} description={canEdit ? t('supplyChain.events.emptyHint') : undefined} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('supplyChain.events.col.event')}</TableHead>
-                <TableHead>{t('supplyChain.events.col.dates')}</TableHead>
-                <TableHead className="text-right">{t('supplyChain.events.col.uplift')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('supplyChain.events.col.categories')}</TableHead>
-                {canEdit && <TableHead className="w-24"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((e) => (
-                <TableRow key={e.id}>
-                  <TableCell>
-                    <div className="font-medium">{e.name}</div>
-                    {e.notes && <div className="text-xs text-muted-foreground">{e.notes}</div>}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{e.starts_on} – {e.ends_on}</TableCell>
-                  <TableCell className="text-right font-mono">{upliftLabel(e.uplift_percent) ?? '0 %'}</TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {e.category_ids === null ? (
-                      <span className="text-muted-foreground">{t('supplyChain.events.all')}</span>
-                    ) : (
-                      <div className="flex flex-wrap gap-1">
-                        {e.category_ids.map((id) => <Badge key={id} variant="outline">{e.categories?.find((c) => c.id === id)?.name ?? t('supplyChain.events.unknownCategory')}</Badge>)}
-                      </div>
-                    )}
-                  </TableCell>
-                  {canEdit && (
-                    <TableCell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.events.editAria', { name: e.name })} onClick={() => setEditing(e)}><PencilIcon /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.events.deleteAria', { name: e.name })} onClick={() => setRemoving(e)}><Trash2Icon /></Button>
-                    </TableCell>
-                  )}
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={4} label={t('supplyChain.events.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('supplyChain.events.emptyTitle')} description={canEdit ? t('supplyChain.events.emptyHint') : undefined} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="event">{t('supplyChain.events.col.event')}</TableHead>
+                  <TableHead column="dates">{t('supplyChain.events.col.dates')}</TableHead>
+                  <TableHead column="uplift" className="text-right">{t('supplyChain.events.col.uplift')}</TableHead>
+                  <TableHead column="categories" className="hidden md:table-cell">{t('supplyChain.events.col.categories')}</TableHead>
+                  {canEdit && <TableHead column="actions" className="w-24"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {data.items.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell column="event">
+                      <div className="font-medium">{e.name}</div>
+                      {e.notes && <div className="text-xs text-muted-foreground">{e.notes}</div>}
+                    </TableCell>
+                    <TableCell column="dates" className="whitespace-nowrap">{e.starts_on} – {e.ends_on}</TableCell>
+                    <TableCell column="uplift" className="text-right font-mono">{upliftLabel(e.uplift_percent) ?? '0 %'}</TableCell>
+                    <TableCell column="categories" className="hidden md:table-cell">
+                      {e.category_ids === null ? (
+                        <span className="text-muted-foreground">{t('supplyChain.events.all')}</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {e.category_ids.map((id) => <Badge key={id} variant="outline">{e.categories?.find((c) => c.id === id)?.name ?? t('supplyChain.events.unknownCategory')}</Badge>)}
+                        </div>
+                      )}
+                    </TableCell>
+                    {canEdit && (
+                      <TableCell column="actions" className="text-right whitespace-nowrap">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.events.editAria', { name: e.name })} onClick={() => setEditing(e)}><PencilIcon /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={t('supplyChain.events.deleteAria', { name: e.name })} onClick={() => setRemoving(e)}><Trash2Icon /></Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
 
       {canEdit && <DemandEventDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} event={editing ?? null} />}
       <ConfirmDialog

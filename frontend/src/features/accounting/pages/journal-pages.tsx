@@ -4,6 +4,7 @@ import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-
 import { ArrowLeftIcon, DownloadIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -137,86 +138,106 @@ export function JournalsPage() {
         description={t('accounting.journals.description')}
         actions={(
           <>
-            <ExportBooksMenu query={{ date_from: from, date_to: to, branch_id: branch }} />
-            {can('accounting.manage') && <Button asChild><Link to="/accounting/journals/new"><PlusIcon data-icon="inline-start" /> {t('accounting.journals.new')}</Link></Button>}
+            <PageItem id="export"><ExportBooksMenu query={{ date_from: from, date_to: to, branch_id: branch }} /></PageItem>
+            {can('accounting.manage') && <PageItem id="create">{(words) => <Button asChild><Link to="/accounting/journals/new"><PlusIcon data-icon="inline-start" /> {words(t('accounting.journals.new'))}</Link></Button>}</PageItem>}
           </>
         )}
       />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="journals-from">{t('accounting.from')}</Label>
-          <Input id="journals-from" type="date" className="w-40" value={from} max={to} onChange={(e) => filter('from')(e.target.value || from)} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="journals-to">{t('accounting.to')}</Label>
-          <Input id="journals-to" type="date" className="w-40" value={to} min={from} onChange={(e) => filter('to')(e.target.value || to)} />
-        </div>
-        <Select value={source} onValueChange={filter('source')}>
-          <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterSource')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('accounting.journals.allSources')}</SelectItem>
-            {Object.entries(SOURCE_TYPES).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={accountId} onValueChange={filter('account')}>
-          <SelectTrigger className="w-56" aria-label={t('accounting.journals.filterAccount')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('accounting.journals.allAccounts')}</SelectItem>
-            {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={branchId} onValueChange={filter('branch')}>
-          <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterBranch')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
-            {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Input aria-label={t('accounting.journals.search')} placeholder={t('accounting.journals.searchPlaceholder')} className="max-w-xs" value={search} onChange={(e) => filter('q')(e.target.value)} />
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="from">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="journals-from">{words(t('accounting.from'))}</Label>
+                <Input id="journals-from" type="date" className="w-40" value={from} max={to} onChange={(e) => filter('from')(e.target.value || from)} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="to">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="journals-to">{words(t('accounting.to'))}</Label>
+                <Input id="journals-to" type="date" className="w-40" value={to} min={from} onChange={(e) => filter('to')(e.target.value || to)} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="source">
+            <Select value={source} onValueChange={filter('source')}>
+              <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterSource')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('accounting.journals.allSources')}</SelectItem>
+                {Object.entries(SOURCE_TYPES).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="account">
+            <Select value={accountId} onValueChange={filter('account')}>
+              <SelectTrigger className="w-56" aria-label={t('accounting.journals.filterAccount')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('accounting.journals.allAccounts')}</SelectItem>
+                {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="branch">
+            <Select value={branchId} onValueChange={filter('branch')}>
+              <SelectTrigger className="w-48" aria-label={t('accounting.journals.filterBranch')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
+                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </PageItem>
+          <PageItem id="search">
+            {(words) => <Input aria-label={words(t('accounting.journals.search'))} placeholder={words(t('accounting.journals.searchPlaceholder'))} className="max-w-xs" value={search} onChange={(e) => filter('q')(e.target.value)} />}
+          </PageItem>
+        </PageItems>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={6} label={t('accounting.journals.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        filtered
-          ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
-          : <EmptyState title={t('accounting.journals.empty')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('accounting.journals.table')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('accounting.col.number')}</TableHead>
-                  <TableHead>{t('accounting.col.date')}</TableHead>
-                  <TableHead>{t('accounting.memo')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('accounting.col.source')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('accounting.col.kind')}</TableHead>
-                  <TableHead className="text-right">{t('accounting.col.amount')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((j) => (
-                  <TableRow key={j.id}>
-                    <TableCell className="font-mono text-sm"><Link to={`/accounting/journals/${j.id}`} state={listState} className="underline underline-offset-4">{j.number}</Link></TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{j.date}{j.document_date && j.document_date !== j.date && <div className="text-xs text-muted-foreground">{t('accounting.journals.documentDate', { date: j.document_date })}</div>}</TableCell>
-                    <TableCell className="text-sm">{j.memo || '—'}{j.branch_id && <div className="text-xs text-muted-foreground">{branchName(j.branch_id)}</div>}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell"><SourceCell source={j.source} /></TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge variant="outline">{JOURNAL_KINDS[j.kind] ?? j.kind}</Badge>
-                      {j.reversed_by_number && <div className="text-xs text-muted-foreground">{t('accounting.journals.reversedBy', { number: j.reversed_by_number })}</div>}
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{formatMoney(j.total, currency)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={6} label={t('accounting.journals.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          filtered
+            ? <EmptyState title={t('purchasing.filter.noMatch')} action={<Button variant="outline" onClick={clearFilters}>{t('purchasing.filter.clear')}</Button>} />
+            : <EmptyState title={t('accounting.journals.empty')} />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('accounting.journals.table')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="number">{t('accounting.col.number')}</TableHead>
+                    <TableHead column="date">{t('accounting.col.date')}</TableHead>
+                    <TableHead column="memo">{t('accounting.memo')}</TableHead>
+                    <TableHead column="source" className="hidden md:table-cell">{t('accounting.col.source')}</TableHead>
+                    <TableHead column="kind" className="hidden sm:table-cell">{t('accounting.col.kind')}</TableHead>
+                    <TableHead column="amount" className="text-right">{t('accounting.col.amount')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <PaginationBar pagination={data.pagination} onPageChange={(p) => setFilters({ page: String(p) })} />
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((j) => (
+                    <TableRow key={j.id}>
+                      <TableCell column="number" className="font-mono text-sm"><Link to={`/accounting/journals/${j.id}`} state={listState} className="underline underline-offset-4">{j.number}</Link></TableCell>
+                      <TableCell column="date" className="text-sm whitespace-nowrap">{j.date}{j.document_date && j.document_date !== j.date && <div className="text-xs text-muted-foreground">{t('accounting.journals.documentDate', { date: j.document_date })}</div>}</TableCell>
+                      <TableCell column="memo" className="text-sm">{j.memo || '—'}{j.branch_id && <div className="text-xs text-muted-foreground">{branchName(j.branch_id)}</div>}</TableCell>
+                      <TableCell column="source" className="hidden text-sm md:table-cell"><SourceCell source={j.source} /></TableCell>
+                      <TableCell column="kind" className="hidden sm:table-cell">
+                        <Badge variant="outline">{JOURNAL_KINDS[j.kind] ?? j.kind}</Badge>
+                        {j.reversed_by_number && <div className="text-xs text-muted-foreground">{t('accounting.journals.reversedBy', { number: j.reversed_by_number })}</div>}
+                      </TableCell>
+                      <TableCell column="amount" className="text-right font-mono">{formatMoney(j.total, currency)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={(p) => setFilters({ page: String(p) })} /></PagePart>
+          </>
+        )}
+      </PagePart>
     </div>
   )
 }
