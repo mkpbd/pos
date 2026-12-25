@@ -39,13 +39,13 @@ The design of the first two is fetched while the page is open, so they open with
 |---|---|
 | Type check | 0 errors |
 | Lint | Same 20 lines as before the step |
-| Unit tests, whole frontend, no design | 5,273 tests: 5,269 pass, 4 skipped, 0 fail (the folder also held the unfinished Customers page of another session) |
+| Unit tests, whole frontend, no design | 5,280 tests: 5,276 pass, 4 skipped, 0 fail (the folder also held the unfinished Customers page of another session) |
 | Unit tests of the online catalog and the page designs with every page and window drawn by its starting design, in both orders | 316 pass each; promotions and the page designs after the third window: 299 pass each |
 | Marks in the code against the definitions (`page-marks.test.ts`) | Pass for all three windows |
 | Server test `AppPageDesignsU5bTest`, PostgreSQL | 8 tests, 243 checks, pass. For the store windows: definition, route and permissions of the page, starting design and its order, publish, an empty `PUT` asks only for what cannot be left out, `auth/me` lists both. For the usage limit: the same, a design that hides the input is refused, and `PATCH` works empty, with a limit and with none |
 | Browser walk `app-design-windows-g1b.mjs` | 15 steps, pass. Console: only refused media requests of the mock |
-| Older walks | All eight pass: `builder-smoke` 36, `app-design-customers` 24, `app-design-pages` 12, `builder-u3` 9, `app-design-lists` 15, `app-design-forms` 12, `app-design-windows` 19, `app-design-windows-g1` 32 steps |
-| Build | Passes. Size of the builder: editor 484.1 kB gzip (budget 385.3, over as before this step, where it was 483.5), canvas 446.1 kB (budget 463.6) |
+| Older walks | All eight pass: `builder-smoke` 36, `app-design-customers` 24, `app-design-pages` 12, `builder-u3` 9, `app-design-lists` 15, `app-design-forms` 12, `app-design-windows` 19, `app-design-windows-g1` 32 steps. They ran before the third window was added; it changed only files of promotions |
+| Build | Passes. Size of the builder: editor 484.2 kB gzip (budget 385.3, over as before this step, where it was 483.5), canvas 446.1 kB (budget 463.6) |
 
 ## 4. What changed in the code
 
