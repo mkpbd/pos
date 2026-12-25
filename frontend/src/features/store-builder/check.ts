@@ -1,7 +1,8 @@
 import { BUILDER_LIMITS, elementMeta, NODE_ID } from '@/storefront/builder/registry'
 import type { BuilderContent, Column, Element, Section } from '@/storefront/builder/types'
-import { normalizeStyle, normalizeWidthValue } from '@/storefront/builder/validate'
+import { BREAKPOINTS, normalizeStyle, normalizeWidthValue } from '@/storefront/builder/validate'
 import { globalRefOf } from './global-sections'
+import { NAME_MAX } from './item-marks'
 
 /*
  * The structural rules of the server's BuilderDocumentSchema, checked on the client with the B1
@@ -36,7 +37,13 @@ export function checkDocument(content: BuilderContent): string[] {
   const style = (value: unknown, path: string) => {
     if (canonical(normalizeStyle(value)) !== canonical(value ?? {})) problems.push(`${path}.style: not normalized`)
   }
+  // U3: a name is trimmed text, and only a set lock is kept.
+  const marks = ({ name, locked }: Section | Column | Element, path: string) => {
+    if (name !== undefined && (typeof name !== 'string' || name === '' || name !== name.trim() || [...name].length > NAME_MAX)) problems.push(`${path}.name`)
+    if (locked !== undefined && locked !== true) problems.push(`${path}.locked`)
+  }
   const common = (node: Section | Element, path: string) => {
+    marks(node, path)
     style(node.style, path)
     for (const device of DEVICES) if (typeof node.visibility?.[device] !== 'boolean') problems.push(`${path}.visibility.${device}`)
     if (typeof node.hidden !== 'boolean') problems.push(`${path}.hidden`)
@@ -52,7 +59,8 @@ export function checkDocument(content: BuilderContent): string[] {
       const p = `${path}.${i}`
       id(column.id, p)
       if (column.type !== 'column') problems.push(`${p}.type`)
-      for (const breakpoint of ['base', 'tablet', 'mobile'] as const) {
+      marks(column, p)
+      for (const breakpoint of BREAKPOINTS) {
         const value = column.width?.[breakpoint]
         if (value === undefined && breakpoint !== 'base') continue
         if (normalizeWidthValue(value) === undefined) problems.push(`${p}.width.${breakpoint}: ${String(value)}`)

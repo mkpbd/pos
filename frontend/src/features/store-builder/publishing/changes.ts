@@ -23,7 +23,7 @@ export type ChangeItem = {
 }
 
 /** The fields with a name of their own (`builderPanels.changes.field.<name>`). */
-const NAMED_FIELDS = new Set(['text', 'html', 'label', 'button_label', 'title', 'subtitle', 'placeholder', 'link', 'url', 'media_id', 'media_ids', 'alt', 'style', 'visibility', 'hidden', 'schedule', 'motion', 'level', 'items', 'seo', 'popup', 'columns', 'width'])
+const NAMED_FIELDS = new Set(['text', 'html', 'label', 'button_label', 'title', 'subtitle', 'placeholder', 'link', 'url', 'media_id', 'media_ids', 'alt', 'style', 'visibility', 'hidden', 'schedule', 'motion', 'level', 'items', 'seo', 'popup', 'columns', 'width', 'name', 'locked'])
 
 const fieldName = (name: string): string => enumLabel(currentI18n().t, 'builderPanels.changes.field', name)
 

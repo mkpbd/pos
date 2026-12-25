@@ -206,6 +206,10 @@ final class BuilderDiff
      */
     private static function label(array $node): ?string
     {
+        // U3: the name people gave it.
+        if (is_string($node['name'] ?? null)) {
+            return self::plain($node['name'], 60);
+        }
         $props = is_array($node['props'] ?? null) ? $node['props'] : [];
         foreach (self::LABEL_PROPS as $key) {
             $value = $props[$key] ?? null;

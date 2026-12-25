@@ -110,7 +110,7 @@ export const ACTION_WORDS: Record<string, string> = {
   check: 'পরীক্ষা চেক problems accessibility',
   history: 'সংস্করণ ইতিহাস versions restore',
   styles: 'স্টাইল রং ফন্ট colors fonts theme',
-  device: 'মোবাইল ট্যাবলেট ফোন phone mobile tablet desktop computer',
+  device: 'মোবাইল ট্যাবলেট ফোন phone mobile tablet laptop desktop computer',
   undo: 'আগের অবস্থা back',
   redo: 'আবার again',
   'save-copy': 'কপি সংরক্ষণ named version checkpoint',

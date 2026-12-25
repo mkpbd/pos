@@ -10,6 +10,8 @@ import {
   HeadingIcon,
   ImageIcon,
   LayoutTemplateIcon,
+  LockIcon,
+  LockOpenIcon,
   MegaphoneIcon,
   MinusIcon,
   MoveVerticalIcon,
@@ -17,6 +19,7 @@ import {
   PanelTopIcon,
   PilcrowIcon,
   RectangleHorizontalIcon,
+  SearchIcon,
   ShoppingBagIcon,
   SquareIcon,
 } from 'lucide-react'
@@ -33,6 +36,8 @@ import { appPageOf, isAppDocument } from '../app-document'
 import { appPartName } from '../app-parts-edit'
 import { elementName } from '../builder-text'
 import { documentTemplate, elementContext, kindInfo } from '../document-kind'
+import { lockOf, ownName } from '../item-marks'
+import { findNode } from '../tree'
 import { AdvancedTab } from './advanced-tab'
 import { AppDesignContext, designKey } from '../app-design-context'
 import { AppPartForm } from './app-part-form'
@@ -67,7 +72,9 @@ import { TryLayoutButton } from '../building/try-layout-button'
 import { useEaseUi } from '../easy/ease-context'
 import { EasyModeSwitch, MoreOptionsLink } from '../easy/easy-controls'
 import { PanelHeader } from '../panel-header'
-import { FormGroup, FormGroups } from './inspector-group'
+import { AllGroupsOpen, FormGroup, FormGroups } from './inspector-group'
+import { goToSettingSoon, type Setting } from './setting-search'
+import { SettingSearchBox } from './setting-search-box'
 
 const ICONS: Record<string, typeof HeadingIcon> = {
   section: PanelTopIcon,
@@ -327,18 +334,33 @@ export function Inspector(props: InspectorProps) {
 
 /**
  * B16: while someone else edits, every field and button inside is disabled (a disabled fieldset)
- * but still readable; the tabs above stay usable so everything can be looked at.
+ * but still readable; the tabs above stay usable so everything can be looked at. U3: so are a
+ * locked item's.
  */
-function ReadOnlyFields({ readOnly, children }: { readOnly?: boolean; children: ReactNode }) {
-  if (!readOnly) return <>{children}</>
-  return <ReadOnlyFieldset>{children}</ReadOnlyFieldset>
+function ReadOnlyFields({ readOnly, locked, children }: { readOnly?: boolean; locked?: boolean; children: ReactNode }) {
+  if (!readOnly && !locked) return <>{children}</>
+  return <ReadOnlyFieldset locked={!readOnly}>{children}</ReadOnlyFieldset>
 }
 
-function ReadOnlyFieldset({ children }: { children: ReactNode }) {
+/** U3: why a locked item's fields are off, with Unlock (not while someone else edits). */
+function LockNotice({ text, locks, readOnly, onCommand }: { text: string; locks: string[]; readOnly?: boolean; onCommand: InspectorProps['onCommand'] }) {
+  const t = useT()
+  return (
+    <div role="note" data-testid="inspector-locked" className="mx-3 mt-3 flex items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm">
+      <LockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <p className="min-w-0 flex-1">{text}</p>
+      <Button type="button" variant="outline" size="sm" disabled={readOnly} onClick={() => onCommand({ type: 'set-locked', nodeIds: locks, locked: false })}>
+        <LockOpenIcon data-icon="inline-start" /> {t('builderEditor.lock.unlock')}
+      </Button>
+    </div>
+  )
+}
+
+function ReadOnlyFieldset({ locked, children }: { locked: boolean; children: ReactNode }) {
   const t = useT()
   return (
     <fieldset disabled className="m-0 min-w-0 border-0 p-0" data-testid="inspector-read-only">
-      <legend className="sr-only">{t('builderInspector.readOnly')}</legend>
+      <legend className="sr-only" data-setting-skip>{t(locked ? 'builderInspector.lock.fields' : 'builderInspector.readOnly')}</legend>
       {children}
     </fieldset>
   )
@@ -354,8 +376,11 @@ function InspectorPanel(props: InspectorProps) {
   const t = useT()
   const { nodes, onChangeMany, content, node, registry, device = 'desktop', theme, onCommand, readOnly } = props
   if (nodes && nodes.length > 1 && onChangeMany) {
+    const locks = [...new Set(nodes.map((n) => lockOf(content, n.id)).filter((id) => id !== null))]
     return (
-      <ReadOnlyFields readOnly={readOnly}>
+      <>
+      {locks.length > 0 && <LockNotice text={t('builderInspector.lock.some')} locks={locks} readOnly={readOnly} onCommand={onCommand} />}
+      <ReadOnlyFields readOnly={readOnly} locked={locks.length > 0}>
       <MultiInspector
         key={nodes.map((n) => n.id).join(',')}
         content={content}
@@ -368,6 +393,7 @@ function InspectorPanel(props: InspectorProps) {
         onCommand={onCommand}
       />
       </ReadOnlyFields>
+      </>
     )
   }
   return <SingleInspector {...props} />
@@ -396,6 +422,21 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
   if (freshNodeId !== null && freshNodeId !== seenFresh && freshNodeId === nodeId) {
     setSeenFresh(freshNodeId)
     setTab('content')
+  }
+  // U3 "Find a setting": open for one item; picking another one closes it.
+  const [finding, setFinding] = useState<string | null>(null)
+  if (finding !== null && finding !== nodeId) setFinding(null)
+  const search = finding !== null
+  const tabs = useRef<HTMLDivElement | null>(null)
+  const searchButton = useRef<HTMLButtonElement | null>(null)
+  const goTo = (setting: Setting) => {
+    setFinding(null)
+    setTab(setting.tab)
+    goToSettingSoon(() => tabs.current, setting)
+  }
+  const closeSearch = () => {
+    setFinding(null)
+    searchButton.current?.focus()
   }
   const handled = useRef<number | null>(null)
   useEffect(() => {
@@ -431,6 +472,11 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
   const activeTab: Tab = hasAdvanced || tab !== 'advanced' ? tab : 'content'
   const contentErrors = Object.keys(errors).some((k) => !isAdvancedKey(k))
   const label = nodeLabel(t, node, registry)
+  // U3: the item's own name, and its lock (or the one of the item it is in).
+  const own = ownName(node)
+  const lock = lockOf(content, node.id)
+  const locked = lock !== null
+  const holder = lock !== null && lock !== node.id ? findNode(content, lock)?.node : undefined
   // Columns show their own "Select the section" button in the Content tab.
   const parent = node.type === 'section' || node.type === 'column' ? null : findParent(content, node.id)
   const otherProblems = serverProblems.filter((p) => !isInlineProblem(node, p, bangla))
@@ -443,10 +489,13 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
     <aside ref={panel} aria-label={t('builderInspector.panel')} className={PANEL}>
       <PanelHeader
         icon={<NodeIcon type={node.type} />}
-        title={label}
+        title={own ? `${own} · ${label}` : label}
         actions={
           <>
-            <TryLayoutButton node={node} />
+            <Button ref={searchButton} type="button" variant="ghost" size="icon-sm" aria-label={t('builderInspector.find.open')} title={t('builderInspector.find.open')} aria-expanded={search} onClick={() => (search ? closeSearch() : setFinding(node.id))}>
+              <SearchIcon />
+            </Button>
+            {!locked && <TryLayoutButton node={node} />}
             {parent && (
               <Button
                 type="button"
@@ -463,6 +512,9 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
         }
       />
 
+      {lock !== null && (
+        <LockNotice text={holder ? t('builderInspector.lock.inside', { name: ownName(holder) ?? nodeLabel(t, holder, registry) }) : t('builderInspector.lock.self')} locks={[lock]} readOnly={readOnly} onCommand={onCommand} />
+      )}
       {serverProblems.length > 0 && (
         <div role="alert" className="mx-3 mt-3 flex gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm">
           <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
@@ -480,7 +532,10 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={(v) => setTab(v as Tab)} className="gap-0 px-3 pt-2 pb-6">
+      {search && <SettingSearchBox root={tabs} onPick={goTo} onClose={closeSearch} />}
+      {/* While a setting is looked for, every tab is drawn (not shown) with its groups open: that is what is searched. */}
+      <AllGroupsOpen value={search}>
+      <Tabs ref={tabs} hidden={search} value={activeTab} onValueChange={(v) => setTab(v as Tab)} className="gap-0 px-3 pt-2 pb-6">
         {/* B23b: the line variant (inactive text on the panel, not on grey: AA contrast). */}
         <TabsList variant="line" className="w-full border-b">
           <TabsTrigger value="content">
@@ -493,8 +548,8 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
             </TabsTrigger>
           )}
         </TabsList>
-        <TabsContent value="content" className="pt-3">
-          <ReadOnlyFields readOnly={readOnly}>
+        <TabsContent value="content" className="pt-3" data-setting-tab="content" forceMount={search || undefined}>
+          <ReadOnlyFields readOnly={readOnly} locked={locked}>
           {!app && <AiWriterBar key={node.id} node={node} documentId={document.id} bangla={bangla} onChange={onChange} labelOf={(type) => nodeLabel(t, { type } as BuilderNode, registry)} />}
           <LocaleContentForm
             node={node}
@@ -516,14 +571,14 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
           )}
           </ReadOnlyFields>
         </TabsContent>
-        <TabsContent value="style" className="pt-3">
-          <ReadOnlyFields readOnly={readOnly}>
+        <TabsContent value="style" className="pt-3" data-setting-tab="style" forceMount={search || undefined}>
+          <ReadOnlyFields readOnly={readOnly} locked={locked}>
             <StyleTab node={node} device={device} onChange={onChange} onCommand={onCommand} theme={theme} />
           </ReadOnlyFields>
         </TabsContent>
         {hasAdvanced && (
-          <TabsContent value="advanced" className="pt-3">
-            <ReadOnlyFields readOnly={readOnly}>
+          <TabsContent value="advanced" className="pt-3" data-setting-tab="advanced" forceMount={search || undefined}>
+            <ReadOnlyFields readOnly={readOnly} locked={locked}>
             <AdvancedTab
               key={node.id}
               node={node as Section | Element}
@@ -535,6 +590,7 @@ function SingleInspector({ content, node, document, registry, locales, errors: s
           </TabsContent>
         )}
       </Tabs>
+      </AllGroupsOpen>
       <MoreOptionsLink className="mx-3 mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" />
     </aside>
   )

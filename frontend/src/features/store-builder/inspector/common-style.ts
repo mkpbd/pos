@@ -7,6 +7,7 @@
 
 import type { AdminMessageKey } from '@/i18n/types'
 import type { Background, Breakpoint, Column, ResponsiveStyle } from '@/storefront/builder/types'
+import { BREAKPOINTS } from '@/storefront/builder/validate'
 import { groupsFor, type GroupId } from './style-groups'
 import { getAt, resolveStyleValue, sameJson, styleIsValid, writeStyleValue, type StylePath } from './style-model'
 import type { BuilderNode } from './types'
@@ -120,7 +121,7 @@ export function commonValue<T = unknown>(nodes: readonly BuilderNode[], breakpoi
 export function commonGroup<T extends object>(nodes: readonly BuilderNode[], breakpoint: Breakpoint, path: StylePath): { value: T; mixed: Set<string> } {
   const keys = new Set<string>()
   for (const node of nodes) {
-    for (const bp of ['base', 'tablet', 'mobile'] as const) {
+    for (const bp of BREAKPOINTS) {
       const group = getAt(styleOf(node)[bp], path)
       if (group && typeof group === 'object' && !Array.isArray(group)) Object.keys(group).forEach((k) => keys.add(k))
     }

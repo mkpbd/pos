@@ -18,8 +18,8 @@ export function ControlLabel({ label, htmlFor, id, tooltip, status, className }:
 }) {
   const Tag = htmlFor ? 'label' : 'span'
   return (
-    <div className={cn('flex min-h-6 items-center gap-1.5', className)}>
-      <Tag id={id} htmlFor={htmlFor} className="text-sm leading-none font-medium select-none">
+    <div className={cn('flex min-h-6 items-center gap-1.5', className)} data-slot="control-label">
+      <Tag id={id} htmlFor={htmlFor} data-setting-label className="text-sm leading-none font-medium select-none">
         {label}
       </Tag>
       {tooltip && <HelpTip text={tooltip} label={label} />}

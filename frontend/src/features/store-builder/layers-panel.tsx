@@ -1,6 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { DndContext, PointerSensor, pointerWithin, useDndMonitor, useDraggable, useDroppable, useSensor, useSensors, type Active, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core'
-import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, ChevronRightIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, PlusIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, BookmarkPlusIcon, ChevronRightIcon, CircleAlertIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GripVerticalIcon, LockIcon, PlusIcon, RotateCcwIcon, SearchIcon, SmartphoneIcon, TabletIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/common/state-views'
@@ -12,7 +12,9 @@ import { useDesignT } from './app-design-context'
 import { cn } from '@/lib/utils'
 import { DEVICE_ORDER_ROOT, ownDeviceOrder } from '@/storefront/builder/device-order'
 import type { Device, DeviceOrder, OrderDevice } from '@/storefront/builder/types'
-import { nodeLabel, nodeName, nodeSummary, useCommands, useEditorUi } from './commands'
+import { autoName, nodeLabel, nodeName, nodeSummary, useCommands, useEditorUi } from './commands'
+import { canMark, isLocked, ownName } from './item-marks'
+import { MarkMenuItems } from './item-mark-ui'
 import { useOpenNodeMenu } from './node-menu-context'
 import { canMoveInDeviceOrder, isOrderDevice, placeInDeviceOrder, resetDeviceOrder } from './device-order-edit'
 import { canMoveGroup, moveLabels } from './group-ops'
@@ -42,6 +44,9 @@ import { BUILDER_LIMITS } from '@/storefront/builder/registry'
  * item (or the selected ones) one place. In Tablet / Mobile view the list is the device's order
  * ("Order on phones"): dragging and moving change that device's order only, never the computer's;
  * "Same as computer" goes back. Containers with an own order carry a badge.
+ *
+ * U3: F2 or a double click names an item. A locked item has a lock where its handle was (a click
+ * unlocks it); what is in it has no handle either.
  */
 
 export type LayerIndicator = { rowId: string; position: LayerPosition } | null
@@ -90,6 +95,8 @@ type LayerItemProps = {
   found?: boolean
   /** B12: the selected ids when this row is one of several selected (its ⋯ menu acts on all of them). */
   group: string[] | null
+  /** U3: the item is locked, or in a locked one. */
+  held: boolean
   selected: boolean
   tabbable: boolean
   hasErrors: boolean
@@ -137,7 +144,7 @@ function sameLayerItem(a: LayerItemProps, b: LayerItemProps): boolean {
   return (
     r.kind === s.kind && r.depth === s.depth && r.index === s.index && r.count === s.count && r.columnNumber === s.columnNumber && r.parentId === s.parentId && r.containerId === s.containerId &&
     sameOwnFields(r.node, s.node) &&
-    a.found === b.found && a.group === b.group && a.selected === b.selected && a.tabbable === b.tabbable && a.hasErrors === b.hasErrors && a.indicator === b.indicator &&
+    a.found === b.found && a.held === b.held && a.group === b.group && a.selected === b.selected && a.tabbable === b.tabbable && a.hasErrors === b.hasErrors && a.indicator === b.indicator &&
     a.ordering === b.ordering && a.device === b.device && a.order === b.order && a.onSelectRow === b.onSelectRow && a.onResetOrder === b.onResetOrder &&
     a.info.level === b.info.level && a.info.setSize === b.info.setSize && a.info.posInSet === b.info.posInSet && a.info.expandable === b.info.expandable && a.info.expanded === b.info.expanded && a.onToggle === b.onToggle
   )
@@ -146,17 +153,21 @@ function sameLayerItem(a: LayerItemProps, b: LayerItemProps): boolean {
 /** B23b: the indent per tree level (px). */
 const INDENT = 12
 
-const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, info, onToggle, found = false }: LayerItemProps) {
-  const { registry, globals } = useEditorUi()
+const LayerItem = memo(function LayerItem({ row, selected, group, held, tabbable, hasErrors, indicator, ordering, device, order, onSelectRow, onResetOrder, info, onToggle, found = false }: LayerItemProps) {
+  const { registry, globals, requestRename } = useEditorUi()
   const commands = useCommands()
   const t = useDesignT()
   const { node, kind } = row
-  const label = row.kind === 'column' ? columnLabel(t, row) : nodeLabel(node, registry)
-  const summary = nodeSummary(node, registry, globals)
-  const name = row.kind === 'column' ? label : nodeName(node, registry, globals)
+  // U3: an item with a name of its own shows it, and what it is after it.
+  const own = ownName(node)
+  const what = row.kind === 'column' ? columnLabel(t, row) : nodeLabel(node, registry)
+  const label = own ?? what
+  const summary = own ? what : nodeSummary(node, registry, globals)
+  const name = own ?? (row.kind === 'column' ? what : autoName(node, registry, globals))
+  const locked = isLocked(node)
   const hidden = kind !== 'column' && (node as { hidden?: boolean }).hidden === true
   // On tablets and phones only sections and the elements of a column change order (columns keep one order: dragged on the computer).
-  const dragged: Dragged | null = ordering && (kind === 'column' || !row.containerId) ? null : { kind: 'node', id: node.id, type: node.type }
+  const dragged: Dragged | null = held || (ordering && (kind === 'column' || !row.containerId)) ? null : { kind: 'node', id: node.id, type: node.type }
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({ id: `layer-drag:${node.id}`, data: { dragged }, disabled: dragged === null })
   const { setNodeRef: setDropRef } = useDroppable({ id: `layer:${node.id}`, data: { nodeId: node.id, kind } })
   const ownColumnOrder = ordering && kind === 'column' && ownDeviceOrder(order, ordering, node.id) !== null
@@ -232,6 +243,18 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           >
             <GripVerticalIcon className="size-3.5" aria-hidden />
           </button>
+        ) : locked ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t('builderEditor.lock.unlockName', { name })}
+            title={t('builderEditor.lock.title')}
+            onClick={() => commands.setLocked([node.id], false)}
+            data-testid={`layer-lock-${node.id}`}
+            className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <LockIcon className="size-3.5" aria-hidden />
+          </button>
         ) : (
           <span className="size-6 shrink-0" aria-hidden />
         )}
@@ -240,10 +263,11 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
           data-layer-id={node.id}
           tabIndex={tabbable ? 0 : -1}
           onClick={(event) => onSelectRow(node.id, event)}
+          onDoubleClick={requestRename && !held && canMark(node) ? () => requestRename(node.id) : undefined}
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ElementIcon type={node.type} className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className={cn(summary ? 'shrink-0' : 'min-w-0 truncate', kind === 'section' && 'font-medium', hidden && 'line-through')}>{label}</span>
+          <span className={cn(summary && !own ? 'shrink-0' : 'min-w-0 truncate', kind === 'section' && 'font-medium', hidden && 'line-through')}>{label}</span>
           {kind !== 'column' && <LayerAudienceBadge node={node as { id: string; audience?: Audience | null }} />}
           {kind !== 'column' && <DeviceHiddenMark node={node as { visibility?: Partial<Record<Device, unknown>> | null }} device={device} />}
           {summary && <span className="min-w-0 truncate text-xs text-muted-foreground">{summary}</span>}
@@ -296,6 +320,7 @@ const LayerItem = memo(function LayerItem({ row, selected, group, tabbable, hasE
                   <BookmarkPlusIcon /> {t('builderEditor.layers.saveTemplate')}
                 </DropdownMenuItem>
               )}
+              {!group && <MarkMenuItems id={node.id} />}
               <DropdownMenuSeparator />
               <NodeClipboardItems id={node.id} kind={kind} />
               <DropdownMenuSeparator />
@@ -332,6 +357,7 @@ function ColumnMenu({ id, rowId, name, index, count, selected }: { id: string; r
         <DropdownMenuItem disabled={count >= BUILDER_LIMITS.columnsPerRow} onSelect={() => commands.addColumn(rowId, id)}>
           <PlusIcon /> {t('builderEditor.layers.addColumnAfter')}
         </DropdownMenuItem>
+        <MarkMenuItems id={id} />
         <DropdownMenuItem variant="destructive" disabled={count <= 1} onSelect={() => commands.requestDelete(id)}>
           <Trash2Icon /> {t('builderEditor.layers.deleteColumn')}
         </DropdownMenuItem>
@@ -447,11 +473,11 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
     [collapsed, setCollapsed],
   )
   // B22c: "Find in Layers" — matches and their ancestors show, the rest are hidden.
-  const { registry, globals } = useEditorUi()
+  const { registry, globals, requestRename } = useEditorUi()
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(-1)
   const searchRef = useRef<HTMLInputElement>(null)
-  const search = useMemo(() => searchLayers(allRows, query, (row) => (row.kind === 'column' ? columnLabel(t, row) : nodeName(row.node, registry, globals))), [allRows, query, registry, globals, t])
+  const search = useMemo(() => searchLayers(allRows, query, (row) => `${nodeName(row.node, registry, globals)} ${row.kind === 'column' ? columnLabel(t, row) : autoName(row.node, registry, globals)}`), [allRows, query, registry, globals, t])
   // B23b: a section's only column has no row of its own (unless it keeps an own tablet / phone order); a search opens every row.
   const order = content.device_order
   const visible = useMemo(() => {
@@ -596,6 +622,11 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
       if (state.selectedIds.length > 1) return commands.requestDeleteMany(state.selectedIds)
       const row = rows[index]
       if (row) commands.requestDelete(state.selection)
+    } else if (event.key === 'F2' && requestRename) {
+      event.preventDefault()
+      event.stopPropagation()
+      const node = rows.find((r) => r.node.id === focused)?.node
+      if (node && canMark(node) && !commands.held([focused])) requestRename(focused)
     }
   }
 
@@ -698,6 +729,9 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
     shownIndicator = row ? { rowId: row.node.id, position: rawIndicator.position } : null
   }
   const selectedSet = new Set(selectedIds)
+  // U3: the rows in a locked item: a row's parent comes before it in the list.
+  const heldSet = new Set<string>()
+  for (const row of allRows) if (isLocked(row.node) || (row.parentId && heldSet.has(row.parentId))) heldSet.add(row.node.id)
 
   const item = (row: LayerRow) => (
     <LayerItem
@@ -705,6 +739,7 @@ export const LayersPanel = memo(function LayersPanel({ indicator }: { indicator:
       row={row}
       selected={selectedSet.has(row.node.id) || row.node.id === selection}
       group={selectedIds.length > 1 && selectedSet.has(row.node.id) ? selectedIds : null}
+      held={heldSet.has(row.node.id)}
       tabbable={row.node.id === tabStop}
       hasErrors={(errors[row.node.id]?.length ?? 0) > 0}
       indicator={shownIndicator?.rowId === row.node.id ? shownIndicator.position : null}

@@ -10,6 +10,7 @@ import {
   ExternalLinkIcon,
   HistoryIcon,
   Loader2Icon,
+  LaptopIcon,
   MonitorIcon,
   Redo2Icon,
   RocketIcon,
@@ -41,11 +42,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
-import type { Device } from '@/storefront/builder/types'
+import { viewOf, type View } from './inspector/style-model'
 import { isAppDocument, PAGE_DESIGNS_PATH } from './app-document'
 import { problemCount } from './autosave'
 import { DEVICE_WIDTHS } from './canvas-config'
-import { PHONE_WIDTHS, previewWidth, setPreviewPrefs, TABLET_WIDTHS, turnedWidth, usePreviewPrefs } from './preview-size'
+import { LAPTOP_WIDTHS, PHONE_WIDTHS, previewWidth, setPreviewPrefs, TABLET_WIDTHS, turnedWidth, usePreviewPrefs } from './preview-size'
 import { IS_MAC, useRelativeTime } from './format'
 import { EDIT_LOCALES } from './inline-edit'
 import { isDirty, useEditor, type SaveState } from './store'
@@ -59,8 +60,9 @@ import { SectionTitle } from './panel-header'
 /** B23a: loaded when first opened. */
 const PhonePreviewDialog = onDemand(() => import('./phone-preview').then((m) => m.PhonePreviewDialog))
 
-const DEVICES: { device: Device; label: AdminMessageKey; icon: typeof MonitorIcon }[] = [
+const DEVICES: { device: View; label: AdminMessageKey; icon: typeof MonitorIcon }[] = [
   { device: 'desktop', label: 'builderEditor.device.desktop', icon: MonitorIcon },
+  { device: 'laptop', label: 'builderEditor.device.laptop', icon: LaptopIcon },
   { device: 'tablet', label: 'builderEditor.device.tablet', icon: TabletIcon },
   { device: 'mobile', label: 'builderEditor.device.mobile', icon: SmartphoneIcon },
 ]
@@ -360,40 +362,49 @@ function ZoomReadout() {
   )
 }
 
-/** B22c: the width inside Mobile / Tablet view, turned sideways, the device frame and (phones) small tap targets. */
-function PreviewSizeMenu({ device }: { device: 'mobile' | 'tablet' }) {
+const SIZES = {
+  mobile: { widths: PHONE_WIDTHS, pref: 'phone', hint: 'builderEditor.size.phoneHint', title: 'builderEditor.size.phoneWidth' },
+  tablet: { widths: TABLET_WIDTHS, pref: 'tablet', hint: 'builderEditor.size.tabletHint', title: 'builderEditor.size.tabletWidth' },
+  laptop: { widths: LAPTOP_WIDTHS, pref: 'laptop', hint: 'builderEditor.size.laptopHint', title: 'builderEditor.size.laptopWidth' },
+} as const
+
+/** B22c: the width inside Mobile / Tablet view, turned sideways, the device frame and (phones) small tap targets. U3: a laptop's width. */
+function PreviewSizeMenu({ device }: { device: 'mobile' | 'tablet' | 'laptop' }) {
   const t = useT()
   const prefs = usePreviewPrefs()
   const phone = device === 'mobile'
   const width = previewWidth(device, prefs)
   const usual = DEVICE_WIDTHS[device]
+  const size = SIZES[device]
   return (
     <DropdownMenu>
-      <Hint label={phone ? t('builderEditor.size.phoneHint') : t('builderEditor.size.tabletHint')}>
+      <Hint label={t(size.hint)}>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="sm" className="h-8 px-2 tabular-nums" aria-label={t('builderEditor.size.label', { width: String(width) })} data-testid="preview-size-button">
             {width} px <ChevronDownIcon aria-hidden />
           </Button>
         </DropdownMenuTrigger>
       </Hint>
-      <DropdownMenuContent align="center">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{phone ? t('builderEditor.size.phoneWidth') : t('builderEditor.size.tabletWidth')}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={String(phone ? prefs.phone : prefs.tablet)} onValueChange={(value) => setPreviewPrefs(phone ? { phone: Number(value) } : { tablet: Number(value) })}>
-          {(phone ? PHONE_WIDTHS : TABLET_WIDTHS).map((w) => (
+      <DropdownMenuContent align="center" className="w-max">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t(size.title)}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={String(prefs[size.pref])} onValueChange={(value) => setPreviewPrefs({ [size.pref]: Number(value) })}>
+          {size.widths.map((w) => (
             <DropdownMenuRadioItem key={w} value={String(w)}>
               {w === usual ? t('builderEditor.size.widthUsual', { width: String(w) }) : `${w} px`}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
+        {device !== 'laptop' && <DropdownMenuSeparator />}
         {phone && (
           <DropdownMenuCheckboxItem checked={prefs.turned} onCheckedChange={(checked) => setPreviewPrefs({ turned: checked === true })}>
             {t('builderEditor.size.turn', { width: String(turnedWidth(prefs.phone)) })}
           </DropdownMenuCheckboxItem>
         )}
-        <DropdownMenuCheckboxItem checked={prefs.frame[device]} onCheckedChange={(checked) => setPreviewPrefs({ frame: { ...prefs.frame, [device]: checked === true } })}>
-          {phone ? t('builderEditor.size.phoneFrame') : t('builderEditor.size.tabletFrame')}
-        </DropdownMenuCheckboxItem>
+        {device !== 'laptop' && (
+          <DropdownMenuCheckboxItem checked={prefs.frame[device]} onCheckedChange={(checked) => setPreviewPrefs({ frame: { ...prefs.frame, [device]: checked === true } })}>
+            {phone ? t('builderEditor.size.phoneFrame') : t('builderEditor.size.tabletFrame')}
+          </DropdownMenuCheckboxItem>
+        )}
         {phone && (
           <DropdownMenuCheckboxItem checked={prefs.touch} onCheckedChange={(checked) => setPreviewPrefs({ touch: checked === true })}>
             {t('builderEditor.size.touch')}
@@ -430,7 +441,7 @@ const PHONE_PREVIEW_KINDS: ReadonlySet<string> = new Set(['page', 'header', 'foo
 export function Toolbar({ canPublish, canSubmit = false, onSubmitReview, status, onRename, onPreview, onPublish, onDiscard, onHistory, onShowProblem, bangla = false, onCommandBox, onShortcuts, previewAs = true, sample = false, readOnly = false, people, onDownload, onMotionThemes, onPlayPage, ease, livePage = null }: ToolbarProps) {
   const t = useT()
   const document = useEditor((s) => s.document)
-  const device = useEditor((s) => s.device)
+  const device = useEditor(viewOf)
   const setDevice = useEditor((s) => s.setDevice)
   const canUndo = useEditor((s) => s.history.past.length > 0) && !readOnly
   const canRedo = useEditor((s) => s.history.future.length > 0) && !readOnly

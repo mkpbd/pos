@@ -14,6 +14,7 @@ import type { BuilderMedia } from '@/storefront/builder/types'
 import { builderAdminKeys, fetchDocument, resolvePreview, saveDraft, type CanvasContext, type ElementsMetadata } from '../api'
 import { Autosave } from '../autosave'
 import { replaceBanner } from '../banner-refs'
+import { useLockNotes } from '../use-lock-notes'
 import type { NodeUpload } from '../canvas-frame'
 import { PresenceBanner } from '../collab/presence-ui'
 import { usePresence } from '../collab/use-presence'
@@ -96,6 +97,7 @@ export function QuickEditor({ registry, canvasContext, onOpenFull, autosaveOverr
       window.removeEventListener('beforeunload', onBeforeUnload)
     }
   }, [autosave])
+  useLockNotes(store, registry)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const blocker = useBlocker(({ currentLocation, nextLocation }) => autosave.pending && currentLocation.pathname !== nextLocation.pathname)
   useEffect(() => {
@@ -160,7 +162,7 @@ export function QuickEditor({ registry, canvasContext, onOpenFull, autosaveOverr
   // A banner saved as a copy (other pages show it) replaces the original in this draft.
   const bannerEdited = useCallback(
     (_bannerId: string, replaced: { old_id: string; new_id: string } | null) => {
-      if (replaced) store.getState().apply((c) => replaceBanner(c, replaced.old_id, replaced.new_id))
+      if (replaced) store.getState().apply((c) => replaceBanner(c, replaced.old_id, replaced.new_id), { locks: 'keep' })
     },
     [store],
   )

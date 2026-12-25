@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { envelope, readCanvasMessage, type CanvasSurroundings, type ParentMessage } from '@/storefront/builder/canvas/protocol'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
-import type { Device } from '@/storefront/builder/types'
 import type { FontSource } from '@/storefront/fonts'
 import { useT } from '@/i18n/use-i18n'
 import type { StorefrontBootstrap } from '@/storefront/types'
 import { CANVAS_URL, DEVICE_WIDTHS } from '../canvas-config'
+import { deviceOf, type View } from '../inspector/style-model'
 import type { RenderPayload } from '../publishing-api'
 
 /*
@@ -28,7 +28,7 @@ type Props = {
   label: string
   bootstrap: StorefrontBootstrap
   payload: RenderPayload
-  device: Device
+  device: View
   surroundings?: CanvasSurroundings
   emptyText?: string
   /** A node outlined (and scrolled to) on this canvas. */
@@ -97,7 +97,7 @@ export function ReadOnlyCanvas({ src = CANVAS_URL, label, bootstrap, payload, de
   useEffect(() => {
     if (ready === 0) return
     send({
-      type: 'render', sections: payload.sections, data: payload.data, media: payload.media, selection: highlight, hover: null, errors: [], device, pending: [], surroundings,
+      type: 'render', sections: payload.sections, data: payload.data, media: payload.media, selection: highlight, hover: null, errors: [], device: deviceOf(device), pending: [], surroundings,
       ...(emptyText ? { emptyText } : {}),
       ...(payload.popup ? { popup: payload.popup } : {}),
     })

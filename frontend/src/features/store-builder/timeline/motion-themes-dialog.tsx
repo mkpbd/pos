@@ -63,7 +63,7 @@ function ThemesForm({ onDone }: { onDone: () => void }) {
   const apply = () => {
     const state = store.getState()
     const result = applyMotionTheme(state.content, choice, { keepOwn })
-    if (result.content === state.content || !state.apply(() => result.content)) {
+    if (result.content === state.content || !state.apply(() => result.content, { locks: 'keep' })) {
       toast.info(removing ? translate('builderTools.motion.nothingMoves') : translate('builderTools.motion.already', { name: MOTION_THEME_INFO[choice].name }))
       return onDone()
     }

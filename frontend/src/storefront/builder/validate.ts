@@ -20,6 +20,7 @@ import type {
   BackgroundFxSpeed,
   BackgroundFxType,
   BackgroundVideo,
+  Breakpoint,
   IllustrationPalette,
   IllustrationPlay,
   IllustrationSize,
@@ -86,6 +87,8 @@ export const ENUMS = {
   direction: ['column', 'row'],
   borderStyle: ['none', 'solid', 'dashed', 'dotted'],
   hoverTransform: ['none', 'lift', 'grow'],
+  /** U3 */
+  pressedTransform: ['none', 'down', 'shrink'],
   imageAspect: ['auto', '1:1', '4:3', '3:2', '16:9', '3:4'],
   imageFit: ['cover', 'contain'],
   buttonVariant: ['primary', 'accent', 'outline', 'link'],
@@ -339,11 +342,27 @@ export function normalizeStyleValue(value: unknown): Style | undefined {
           transform: oneOf(value.effects.hover.transform, ENUMS.hoverTransform),
         })
       : undefined
+    const pressed = isObject(value.effects.pressed)
+      ? compact({
+          color: normalizeColor(value.effects.pressed.color),
+          background_color: normalizeColor(value.effects.pressed.background_color),
+          transform: oneOf(value.effects.pressed.transform, ENUMS.pressedTransform),
+        })
+      : undefined
+    const disabled = isObject(value.effects.disabled)
+      ? compact({
+          color: normalizeColor(value.effects.disabled.color),
+          background_color: normalizeColor(value.effects.disabled.background_color),
+          opacity: inRange(value.effects.disabled.opacity, 0, 1) ? value.effects.disabled.opacity : undefined,
+        })
+      : undefined
     effects = compact({
       shadow: normalizeShadows(value.effects.shadow, 3),
       text_shadow: normalizeShadows(value.effects.text_shadow, 2),
       opacity: inRange(value.effects.opacity, 0, 1) ? value.effects.opacity : undefined,
       hover,
+      pressed,
+      disabled,
     })
   }
   return compact({
@@ -362,15 +381,18 @@ export function normalizeStyleValue(value: unknown): Style | undefined {
   })
 }
 
+/** Every width a style or a column width can be set for, widest first (as StyleSchema::BREAKPOINTS). */
+export const BREAKPOINTS = ['base', 'laptop', 'tablet', 'mobile'] as const satisfies readonly Breakpoint[]
+
 /**
- * `{base?, tablet?, mobile?}`; anything else (or invalid) is dropped. Always an object. B6: `motion`
+ * `{base?, laptop?, tablet?, mobile?}`; anything else (or invalid) is dropped. Always an object. B6: `motion`
  * and `background.video` are kept on `base` only; B9: so are `hover` and `background.parallax`;
  * B19: and `scroll`; B20: and `background_fx`.
  */
 export function normalizeStyle(value: unknown): ResponsiveStyle {
   if (!isObject(value)) return {}
   const style: ResponsiveStyle = {}
-  for (const breakpoint of ['base', 'tablet', 'mobile'] as const) {
+  for (const breakpoint of BREAKPOINTS) {
     let normalized = normalizeStyleValue(value[breakpoint])
     if (normalized && breakpoint !== 'base' && (normalized.motion || normalized.hover || normalized.scroll || normalized.background_fx || normalized.background?.video || normalized.background?.parallax)) {
       const { motion, hover, scroll, background_fx, background, ...rest } = normalized
@@ -397,11 +419,13 @@ export function normalizeWidthValue(value: unknown): number | undefined {
   return inRange(value, 5, 100) && Math.abs(Math.round(value * 100) - value * 100) < 1e-6 ? value : undefined
 }
 
-export function normalizeWidth(value: unknown): { base: number; tablet?: number; mobile?: number } {
+export function normalizeWidth(value: unknown): { base: number; laptop?: number; tablet?: number; mobile?: number } {
   const width = isObject(value) ? value : {}
-  const result: { base: number; tablet?: number; mobile?: number } = { base: normalizeWidthValue(width.base) ?? 100 }
+  const result: { base: number; laptop?: number; tablet?: number; mobile?: number } = { base: normalizeWidthValue(width.base) ?? 100 }
+  const laptop = normalizeWidthValue(width.laptop)
   const tablet = normalizeWidthValue(width.tablet)
   const mobile = normalizeWidthValue(width.mobile)
+  if (laptop !== undefined) result.laptop = laptop
   if (tablet !== undefined) result.tablet = tablet
   if (mobile !== undefined) result.mobile = mobile
   return result

@@ -98,6 +98,11 @@ final class BuilderDocumentSchema
 
     public const DEVICES = ['desktop', 'tablet', 'mobile'];
 
+    /** U3: what the editor notes on an item for itself (marks()); never sent to visitors. */
+    public const MARKS = ['name', 'locked'];
+
+    public const NAME_MAX = 60;
+
     /** B6: section shape dividers (`shape_top` / `shape_bottom`); B18 adds layered waves and a blob. */
     public const SHAPES = ['wave', 'curve', 'tilt', 'triangle', 'zigzag', 'layered_waves', 'blob'];
 
@@ -1161,7 +1166,7 @@ final class BuilderDocumentSchema
 
         $width = [];
         $raw = is_array($node['width'] ?? null) ? $node['width'] : [];
-        foreach (['base', 'tablet', 'mobile'] as $breakpoint) {
+        foreach (StyleSchema::BREAKPOINTS as $breakpoint) {
             if (! array_key_exists($breakpoint, $raw) || ($breakpoint !== 'base' && $raw[$breakpoint] === null)) {
                 if ($breakpoint === 'base') {
                     $this->error("{$path}.width.base", $id, 'A column needs a width.');
@@ -1200,6 +1205,7 @@ final class BuilderDocumentSchema
             'width' => $width,
             'style' => StyleSchema::normalize($node['style'] ?? null),
             'elements' => $elements,
+            ...$this->marks($node, $path, $id),
         ];
     }
 
@@ -1508,7 +1514,37 @@ final class BuilderDocumentSchema
             'schedule' => $this->schedule($node['schedule'] ?? null, "{$path}.schedule", $id),
             'translations' => $this->translations($node['translations'] ?? null, $translatable, "{$path}.translations", $id),
             ...$this->audience($node, $path, $id),
+            ...$this->marks($node, $path, $id),
         ];
+    }
+
+    /**
+     * U3: the name people gave a section, column or element in the editor, and whether it is
+     * locked there (the editor changes nothing in it until it is unlocked: an aid, no permission).
+     * Each kept only when set, so older documents normalize unchanged.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array{name?: string, locked?: true}
+     */
+    private function marks(array $node, string $path, ?string $id): array
+    {
+        $marks = [];
+        $name = $node['name'] ?? null;
+        if ($name !== null) {
+            if (! is_string($name) || mb_strlen(trim($name)) > self::NAME_MAX) {
+                $this->error("{$path}.name", $id, 'The name is a text of at most '.self::NAME_MAX.' characters.');
+            } elseif (trim($name) !== '') {
+                $marks['name'] = trim($name);
+            }
+        }
+        $locked = $node['locked'] ?? false;
+        if (! is_bool($locked)) {
+            $this->error("{$path}.locked", $id, 'Locked is true or false.');
+        } elseif ($locked) {
+            $marks['locked'] = true;
+        }
+
+        return $marks;
     }
 
     /**

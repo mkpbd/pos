@@ -5,8 +5,9 @@
 
 import type { CheckoutBoxPlace, CheckoutFieldKind, CheckoutFieldPlace, CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import type { MediaRef } from '@/storefront/types'
+import type { View } from './style-model'
 import type { ElementMeta } from '@/storefront/builder/registry'
-import type { BuilderDocument, Column, Device, Element, PopupSettings, ScrollProgress, Section } from '@/storefront/builder/types'
+import type { BuilderDocument, Column, Element, PopupSettings, ScrollProgress, Section } from '@/storefront/builder/types'
 import type { SeoValue } from './seo-panel-model'
 
 /** The whole draft content (schema v1). */
@@ -39,9 +40,9 @@ export type InspectorCommand =
   | { type: 'delete-column'; columnId: string }
   | { type: 'select'; nodeId: string | null }
   /** B3: the device being styled (the toolbar's device toggle). */
-  | { type: 'set-device'; device: Device }
+  | { type: 'set-device'; device: View }
   /** B3: a column's width on a device (the neighbour adjusts, see column-resize.ts); null = back to the wider device's width. */
-  | { type: 'set-column-width'; columnId: string; device: Device; width: number | null }
+  | { type: 'set-column-width'; columnId: string; device: View; width: number | null }
   /** B3: open the Site styles drawer (theme draft). */
   | { type: 'open-site-styles' }
   /**
@@ -83,6 +84,8 @@ export type InspectorCommand =
   | { type: 'place-checkout-field'; nodeId: string; place: CheckoutFieldPlace }
   | { type: 'set-checkout-field'; nodeId: string; field: CheckoutPartField['id']; hidden: boolean }
   | { type: 'delete-element'; nodeId: string }
+  /** U3: locks or unlocks items (../item-marks.ts; one undo step). */
+  | { type: 'set-locked'; nodeIds: string[]; locked: boolean }
 
 export type InspectorChangeOptions = {
   /** Edits with the same key within a short time are one undo step (typing). */
@@ -134,7 +137,7 @@ export type InspectorProps = {
   onChange(next: BuilderNode, opts?: InspectorChangeOptions): void
   onCommand(cmd: InspectorCommand): void
   /** B3: the device the Style tab edits (Desktop = `style.base`); default desktop. */
-  device?: Device
+  device?: View
   /** B3: the draft theme's colours and the store palette, for the colour controls. */
   theme?: { colors?: Record<string, string>; palette?: readonly { name: string; hex: string }[] }
   /** B4: the user may add or change custom HTML (`storefront.custom_html`); default false (read only). */

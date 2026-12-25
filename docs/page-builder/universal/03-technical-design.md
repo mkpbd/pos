@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)) and U2 (every page as a whole, see [U2](05-u2-all-pages.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)) and U3 (editor items, see [U3](06-u3-editor-items.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 

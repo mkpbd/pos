@@ -279,7 +279,7 @@ short button labels, and English loanwords where shops use them.
 | Chart: series / row / label / slice / data table | সিরিজ / সারি / লেবেল / স্লাইস / ডেটা টেবিল | chart kinds: কলাম / বার / লাইন / এরিয়া / পাই / ডোনাট; sample labels and series names an element inserts are data |
 | Ornament / drawing / illustration / animated icon | নকশা / নকশা / ইলাস্ট্রেশন / আইকন | Bangla admin shows the drawing's and icon's own Bangla name (`label_bn`) alone |
 | Inspector / Content / Style / Advanced (tabs) | ইন্সপেক্টর / কনটেন্ট / স্টাইল / অ্যাডভান্সড | BN3c (FB3); site styles: সাইটের স্টাইল; has problems: সমস্যা আছে |
-| Spacing / margin / padding / opacity / shadow / border & corners | ফাঁকা জায়গা / বাইরের ফাঁকা জায়গা / ভেতরের ফাঁকা জায়গা / অস্বচ্ছতা / ছায়া / বর্ডার ও কোণ | per device: "{device}-এর জন্য স্টাইল করছেন"; inherited: "… থেকে নেওয়া"; Mixed: মিশ্র |
+| Spacing / margin / padding / opacity / shadow / border & corners | ফাঁকা জায়গা / বাইরের ফাঁকা জায়গা / ভেতরের ফাঁকা জায়গা / অস্বচ্ছতা / ছায়া / বর্ডার ও কোণ | per device: "{device}-এর স্টাইল" (short: four device buttons beside it); inherited: "… থেকে নেওয়া"; Mixed: মিশ্র |
 | Line up / same width / equal space | সাজিয়ে নিন / সমান প্রস্থ / সমান ফাঁক | several items selected: "{count}টি সিলেক্ট করা"; common style: সবার একই স্টাইল |
 | Anchor / show from / show until / hide from visitors | অ্যাংকর / কখন থেকে দেখাবে / কখন পর্যন্ত দেখাবে / ভিজিটরদের থেকে লুকান | anchors and addresses stay as typed |
 | Popup settings / trigger / how often / priority | পপআপ সেটিংস / কখন দেখাবে / কতবার / অগ্রাধিকার | layouts: মাঝখানে পপআপ / কোণে বক্স / ওপরে বার / নিচে বার / পুরো স্ক্রিন |

@@ -1,6 +1,6 @@
 # Step U2: every admin page as a whole
 
-Date: 2026-12-25. Status: built and tested, waiting for the owner's check. Based on the [technical design](03-technical-design.md), section 13, and the [Customers pilot](04-u1-customers-pilot.md).
+Date: 2026-12-25. Status: built, tested and accepted. Based on the [technical design](03-technical-design.md), section 13, and the [Customers pilot](04-u1-customers-pilot.md).
 
 ## 1. What works now
 

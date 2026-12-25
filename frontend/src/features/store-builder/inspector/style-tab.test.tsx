@@ -7,6 +7,7 @@ import type { Column, Device, Element, Section } from '@/storefront/builder/type
 import { renderWithQuery } from '@/test/utils'
 import { findNode } from '../tree'
 import { Inspector, type BuilderNode, type ElementsMetadata, type InspectorCommand } from './index'
+import type { View } from './style-model'
 
 vi.mock('@/features/content/components/rich-text-editor', () => ({
   RichTextEditor: ({ id, label, value, onChange }: { id?: string; label: string; value: string; onChange: (html: string) => void }) => (
@@ -25,7 +26,7 @@ function setup(id: string, device: Device = 'desktop', prepare?: (node: BuilderN
   const commands: InspectorCommand[] = []
   function Harness() {
     const [node, setNode] = useState<BuilderNode>(initial)
-    const [current, setDevice] = useState<Device>(device)
+    const [current, setDevice] = useState<View>(device)
     return (
       <Inspector
         content={content}

@@ -34,6 +34,8 @@ Serving the SPA and API from the **same origin** is required for Sanctum cookie 
 
 **Page designs of the admin (U1, U2):** no database change. Run `php artisan pos:permissions:sync` (adds `app_design.manage` and `app_design.publish`; Organization Admin through `*`, custom roles need them added by hand), then `php artisan optimize` and build the frontend. Until someone publishes a design every page looks as before. `APP_DESIGNS_ENABLED=false` in `backend/.env` switches all designs off at once: every page shows its original look and nothing is deleted. Rollback: deploy the earlier release; rows of kind `app` in `builder_documents` stay and are ignored.
 
+**Page builder, editor items (U3):** no database change, no new permission. Deploy backend and frontend together (an older backend drops the new values from a draft when it is saved), then `php artisan optimize` and build the frontend.
+
 **Store builder upgrade (B1–B4):** run `php artisan migrate` (B1 adds `builder_documents`, `builder_versions` and `builder_templates`) and `php artisan pos:permissions:sync`. The sync adds `storefront.publish` (builder and theme publishing; Organization Admin and Online Store Manager) and `storefront.custom_html` (custom HTML elements; Organization Admin only) to the built-in roles. Without the sync, nobody can publish on an existing database.
 
 **Store builder upgrade (B8b):** `php artisan migrate` adds `builder_documents.active` (popups) and `builder_form_submissions`; `php artisan pos:permissions:sync` adds `forms.view` and `forms.manage` (Organization Admin; Online Store Manager gets both). Optional `POS_FORM_RATE_LIMIT` (form submissions per hour per IP, default 10). Form e-mails go through the queue, so keep the queue worker running.

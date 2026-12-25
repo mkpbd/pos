@@ -2,7 +2,8 @@ import { useId } from 'react'
 import { SlidersHorizontalIcon } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { useT } from '@/i18n/use-i18n'
-import type { Device, ResponsiveStyle, Sides } from '@/storefront/builder/types'
+import type { ResponsiveStyle, Sides } from '@/storefront/builder/types'
+import { BREAKPOINT, CASCADE, type View } from '../inspector/style-model'
 import { Segmented } from '../controls'
 import { useEaseUi } from './ease-context'
 
@@ -48,9 +49,8 @@ export function MoreOptionsLink({ className }: { className?: string }) {
 }
 
 /** Easy mode: changes apply on every device; a note when this part has its own settings for the device shown. */
-export function EasyDeviceNote({ style, device }: { style: ResponsiveStyle | undefined; device: Device }) {
-  const own = device === 'mobile' ? style?.mobile ?? style?.tablet : device === 'tablet' ? style?.tablet : undefined
-  const hasOwn = own !== undefined && Object.keys(own).length > 0
+export function EasyDeviceNote({ style, device }: { style: ResponsiveStyle | undefined; device: View }) {
+  const hasOwn = CASCADE[BREAKPOINT[device]].some((bp) => bp !== 'base' && Object.keys(style?.[bp] ?? {}).length > 0)
   const t = useT()
   return (
     <div className="flex flex-col gap-1 rounded-md border border-primary/30 bg-primary/5 p-3" data-testid="easy-device-note">

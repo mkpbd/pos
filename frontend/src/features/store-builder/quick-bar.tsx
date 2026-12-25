@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
-import type { BuilderNode, Device, ResponsiveStyle } from '@/storefront/builder/types'
+import type { BuilderNode, ResponsiveStyle } from '@/storefront/builder/types'
 import { ColorEditor, resolveColor, type PaletteColor } from './controls'
-import { BREAKPOINT, DEVICE_LABEL, resolveStyleValue, type StylePath } from './inspector/style-model'
+import { BREAKPOINT, DEVICE_LABEL, resolveStyleValue, type StylePath, type View } from './inspector/style-model'
 import { ALIGN_PATH, COLOR_PATH, type QuickAlign } from './quick-style'
 
 /*
@@ -28,7 +28,7 @@ export type QuickTheme = { colors: Record<string, string>; palette: readonly Pal
 
 export function QuickBar({ node, device, theme, onApply }: {
   node: BuilderNode & { style?: ResponsiveStyle }
-  device: Device
+  device: View
   theme?: QuickTheme
   onApply: (path: StylePath, value: unknown) => void
 }) {

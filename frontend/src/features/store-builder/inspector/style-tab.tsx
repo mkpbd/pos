@@ -1,25 +1,27 @@
 /*
  * The Style tab (B3): design controls for the selected node, grouped per node type (the most used
  * groups open, the rest collapsed). Everything edits the breakpoint of the toolbar's device
- * (Desktop = base) and writes the sparse `style.base|tablet|mobile`; each control shows whether
+ * (Desktop = base) and writes the sparse `style.base|laptop|tablet|mobile`; each control shows whether
  * its value is set for this device or inherited, with a reset. Every write is checked against the
  * builder's validator first (validate.ts); a value it would drop is refused, never saved.
  */
 
 import { useState, type ReactNode } from 'react'
-import { MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
+import { LaptopIcon, MonitorIcon, RotateCcwIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
-import type { Background, BackgroundFx, BackgroundParallax, BackgroundScroll, BackgroundVideo, Breakpoint, HoverStyle, Column, Device, ResponsiveStyle, ScrollStyle, Section, Shadow, Sides, Typography } from '@/storefront/builder/types'
+import type { Background, BackgroundFx, BackgroundParallax, BackgroundScroll, BackgroundVideo, Breakpoint, HoverStyle, Column, ResponsiveStyle, ScrollStyle, Section, Shadow, Sides, Typography } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
 import {
   BackgroundControl,
   BorderControl,
   ColorControl,
+  DisabledControl,
   HoverControl,
   LengthControl,
+  PressedControl,
   Segmented,
   ShadowControl,
   SliderControl,
@@ -27,9 +29,11 @@ import {
   TypographyControl,
   type Border,
   type BorderKey,
+  type Disabled,
   type Hover,
   type HoverKey,
   type PaletteColor,
+  type Pressed,
   type SpacingBoxName,
   type TypographyKey,
 } from '../controls'
@@ -44,8 +48,9 @@ import { canParallax, canStagger } from './b9-motion'
 import { DeviceStatus } from './device-status'
 import { InspectorGroup } from './inspector-group'
 import { useAppDesign } from '../app-design-context'
-import { alignOptions, GROUP_TIPS, GROUP_TITLES, groupsFor, justifyOptions, type GroupId } from './style-groups'
-import { BREAKPOINT, CASCADE, DEVICE_KEY, effectiveGroup, getAt, resolveStyleValue, sameJson, styleIsValid, widthAt, writeStyleValue, type Resolved, type StylePath } from './style-model'
+import { alignOptions, GROUP_TIPS, GROUP_TITLES, GROUP_WORDS, groupsFor, justifyOptions, type GroupId } from './style-groups'
+import { BREAKPOINT, CASCADE, DEVICE_KEY, effectiveGroup, getAt, resolveStyleValue, sameJson, styleIsValid, widthAt, writeStyleValue, type Resolved, type StylePath, type View } from './style-model'
+import { groupHasValues, hasStyle, resetGroup, resetStyle } from './style-reset'
 import type { BuilderNode, InspectorChangeOptions, InspectorCommand } from './types'
 import { useEaseUi } from '../easy/ease-context'
 import { EasyDeviceNote, SpacingPresets } from '../easy/easy-controls'
@@ -53,20 +58,22 @@ import { easyGroups } from '../easy/ease-store'
 
 export type StyleTheme = { colors?: Record<string, string>; palette?: readonly PaletteColor[] }
 
-const DEVICES: { device: Device; Icon: typeof MonitorIcon }[] = [
+const DEVICES: { device: View; Icon: typeof MonitorIcon }[] = [
   { device: 'desktop', Icon: MonitorIcon },
+  { device: 'laptop', Icon: LaptopIcon },
   { device: 'tablet', Icon: TabletIcon },
   { device: 'mobile', Icon: SmartphoneIcon },
 ]
 
-const BANNER: Record<Device, AdminMessageKey> = {
+const BANNER: Record<View, AdminMessageKey> = {
   desktop: 'builderInspector.banner.desktop',
+  laptop: 'builderInspector.banner.laptop',
   tablet: 'builderInspector.banner.tablet',
   mobile: 'builderInspector.banner.mobile',
 }
 
 /** B23b: one 32 px row: "Styling for Tablet", the explanation in a HelpTip, and the device buttons. */
-export function DeviceBanner({ device, onDevice }: { device: Device; onDevice?: (device: Device) => void }) {
+export function DeviceBanner({ device, onDevice }: { device: View; onDevice?: (device: View) => void }) {
   const t = useT()
   const styling = t('builderInspector.banner.styling', { device: t(DEVICE_KEY[device]) })
   return (
@@ -94,12 +101,25 @@ export function DeviceBanner({ device, onDevice }: { device: Device; onDevice?: 
   )
 }
 
-/** A Style tab group (the shared InspectorGroup; its open state is remembered per group for the session). */
-export function StyleGroup({ id, title, open, setHere, children }: { id: GroupId; title: string; open: boolean; setHere: boolean; children: ReactNode }) {
+/** A Style tab group (the shared InspectorGroup; its open state is remembered per group for the session). U3: `onReset` takes away what it sets. */
+export function StyleGroup({ id, title, open, setHere, onReset, resetLabel, children }: { id: GroupId; title: string; open: boolean; setHere: boolean; onReset?: () => void; resetLabel?: string; children: ReactNode }) {
   const t = useT()
   const tipKey = GROUP_TIPS[id]
+  const wordsKey = GROUP_WORDS[id]
+  const reset = onReset && setHere && (
+    <button
+      type="button"
+      onClick={onReset}
+      aria-label={resetLabel}
+      title={resetLabel}
+      data-testid={`style-reset-${id}`}
+      className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <RotateCcwIcon className="size-3.5" aria-hidden />
+    </button>
+  )
   return (
-    <InspectorGroup id={`style:${id}`} title={title} defaultOpen={open} setHere={setHere} tip={tipKey ? t(tipKey) : undefined} testId={`style-group-${id}`}>
+    <InspectorGroup id={`style:${id}`} title={title} defaultOpen={open} setHere={setHere} tip={tipKey ? t(tipKey) : undefined} actions={reset || undefined} words={wordsKey ? t(wordsKey) : undefined} testId={`style-group-${id}`}>
       {children}
     </InspectorGroup>
   )
@@ -109,28 +129,10 @@ export function StyleGroup({ id, title, open, setHere, children }: { id: GroupId
 
 type StyleTabProps = {
   node: BuilderNode
-  device: Device
+  device: View
   onChange: (next: BuilderNode, opts?: InspectorChangeOptions) => void
   onCommand: (cmd: InspectorCommand) => void
   theme?: StyleTheme
-}
-
-const GROUP_PATHS: Record<GroupId, StylePath[]> = {
-  background: [['background'], ['background_fx']],
-  'button-colors': [['background'], ['color'], ['effects', 'hover', 'color'], ['effects', 'hover', 'background_color']],
-  color: [['color']],
-  typography: [['typography']],
-  spacing: [['spacing']],
-  size: [['size']],
-  layout: [['layout']],
-  border: [['border']],
-  shadow: [['effects', 'shadow']],
-  effects: [['effects', 'shadow'], ['effects', 'opacity']],
-  'text-effects': [['effects', 'text_shadow'], ['effects', 'opacity'], ['effects', 'hover', 'color']],
-  hover: [['effects', 'hover', 'transform'], ['effects', 'hover', 'shadow']],
-  motion: [['motion'], ['hover'], ['background', 'parallax']],
-  scroll: [['scroll']],
-  'background-video': [['background', 'video']],
 }
 
 export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabProps) {
@@ -232,7 +234,12 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
     if (entries.length > 0) setMany(entries)
   }
 
-  const setHere = (id: GroupId) => GROUP_PATHS[id].some((path) => resolveStyleValue(style, bp, path).origin.kind === 'here')
+  /** U3: takes style values away (a group's, or all): one undo step of its own, never merged with what was typed before. */
+  const reset = (next: BuilderNode) => {
+    setRefused(null)
+    onChange(next)
+  }
+  const deviceName = t(DEVICE_KEY[device])
 
   const sections: Record<GroupId, () => ReactNode> = {
     background: () => (
@@ -385,6 +392,24 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
         palette={palette}
       />
     ),
+    pressed: () => (
+      <PressedControl
+        value={group<Pressed>(['effects', 'pressed'])}
+        onChange={(key, v) => set(['effects', 'pressed', key], v)}
+        statusFor={(key, label) => status(['effects', 'pressed', key], label)}
+        themeColors={themeColors}
+        palette={palette}
+      />
+    ),
+    disabled: () => (
+      <DisabledControl
+        value={group<Disabled>(['effects', 'disabled'])}
+        onChange={(key, v) => set(['effects', 'disabled', key], v)}
+        statusFor={(key, label) => status(['effects', 'disabled', key], label)}
+        themeColors={themeColors}
+        palette={palette}
+      />
+    ),
     motion: () => (
       <MotionControl
         nodeType={node.type}
@@ -425,6 +450,8 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
 
   const specs = groupsFor(node, app)
   const groups = easy ? easyGroups(specs, node.type) : specs
+  // U3: on the computer (and in Easy mode) the whole look, every device; on another device only what it changes.
+  const everyDevice = bp === 'base'
   return (
     <div className="flex flex-col gap-3" data-testid="style-tab" data-easy={easy || undefined}>
       {easy ? <EasyDeviceNote style={style} device={device} /> : <DeviceBanner device={device} onDevice={(d) => onCommand({ type: 'set-device', device: d })} />}
@@ -435,11 +462,25 @@ export function StyleTab({ node, device, onChange, onCommand, theme }: StyleTabP
         <div>
           {groups.map((g) => (
             // B23b: open / closed is remembered per group (InspectorGroup), not reset per selection.
-            <StyleGroup key={`${node.id}:${g.id}`} id={g.id} title={t(GROUP_TITLES[g.id])} open={g.open === true} setHere={setHere(g.id)}>
+            <StyleGroup
+              key={`${node.id}:${g.id}`}
+              id={g.id}
+              title={t(GROUP_TITLES[g.id])}
+              open={g.open === true}
+              setHere={groupHasValues(node, g.id, bp)}
+              onReset={() => reset(resetGroup(node, g.id, bp))}
+              resetLabel={everyDevice ? t('builderInspector.reset.group', { group: t(GROUP_TITLES[g.id]) }) : t('builderInspector.reset.groupOn', { group: t(GROUP_TITLES[g.id]), device: deviceName })}
+            >
               {sections[g.id]()}
             </StyleGroup>
           ))}
         </div>
+      )}
+      {hasStyle(node, everyDevice ? undefined : bp) && (
+        <Button type="button" variant="outline" size="sm" className="h-8 self-start" onClick={() => reset(resetStyle(node, everyDevice ? undefined : bp))} data-testid="style-reset-all">
+          <RotateCcwIcon aria-hidden />
+          {everyDevice ? t('builderInspector.reset.all') : t('builderInspector.reset.device', { device: deviceName })}
+        </Button>
       )}
     </div>
   )
@@ -503,7 +544,7 @@ const SIZE_FIELDS = [
   { key: 'min_height', label: 'builderInspector.size.minHeight', units: ['px', 'vh', 'rem'], tooltip: 'builderInspector.size.minHeightTip' },
 ] as const
 
-function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false }: { node: BuilderNode; bp: Breakpoint; device: Device; get: Getter; set: Setter; status: StatusFn; onCommand: (cmd: InspectorCommand) => void; easy?: boolean }) {
+function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false }: { node: BuilderNode; bp: Breakpoint; device: View; get: Getter; set: Setter; status: StatusFn; onCommand: (cmd: InspectorCommand) => void; easy?: boolean }) {
   const t = useT()
   // B21: Easy mode keeps only a button's "Fill the column width" (no size numbers).
   const fields = easy ? [] : node.type === 'spacer' ? SIZE_FIELDS.filter((f) => f.key === 'height') : node.type === 'divider' ? SIZE_FIELDS.filter((f) => f.key === 'width' || f.key === 'max_width') : SIZE_FIELDS
@@ -541,7 +582,7 @@ function SizeGroup({ node, bp, device, get, set, status, onCommand, easy = false
 }
 
 /** A column's width on the device being styled (the keyboard alternative to the canvas's drag handles). */
-function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; bp: Breakpoint; device: Device; onCommand: (cmd: InspectorCommand) => void }) {
+function ColumnWidthField({ column, bp, device, onCommand }: { column: Column; bp: Breakpoint; device: View; onCommand: (cmd: InspectorCommand) => void }) {
   const t = useT()
   // RP: phones stack a column without a phone width (not in the header's phone layout).
   const phoneStacks = usePhoneStacks()

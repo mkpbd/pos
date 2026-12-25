@@ -175,6 +175,62 @@ export function wrapInSection(content: BuilderContent, ids: readonly string[], s
   return next === without ? { content, id: null } : { content: next, id: section.id }
 }
 
+/* ---------------------------------------------------------------- ungroup (U3) ---------------- */
+
+/**
+ * What Ungroup takes apart: an inner row (its elements go into the column it stands in), or a
+ * section of one column under another ordinary section (its elements join that section, the
+ * reverse of "Wrap in a new section"). Null: neither.
+ */
+export function ungroupKind(content: BuilderContent, id: string): 'row' | 'section' | null {
+  const info = findNode(content, id)
+  if (info?.node.type === 'inner_row') return 'row'
+  const above = info?.kind === 'section' && info.index > 0 ? content.sections[info.index - 1] : null
+  return above && Array.isArray(above.columns) && (info!.node as Section).columns?.length === 1 ? 'section' : null
+}
+
+/** Shown to everyone, always, on every device: taken apart, nothing shows that did not show before. */
+const showsAlways = (node: Section | InnerRowElement) => !node.hidden && !node.schedule && !node.audience && !Object.values(node.visibility).includes(false)
+
+/** Why the row or section can't be taken apart (null: it can). */
+export function canUngroup(content: BuilderContent, id: string, single: boolean): GroupCheck {
+  const kind = ungroupKind(content, id)
+  const info = findNode(content, id)
+  if (!kind || !info || (kind === 'section' && single)) return translate('builderEditor.ungroup.nothing')
+  const node = info.node as Section | InnerRowElement
+  const moved = (node.columns as Column[]).flatMap((column) => column.elements)
+  if (moved.length === 0) return translate('builderEditor.ungroup.empty')
+  if (!showsAlways(node)) return translate('builderEditor.ungroup.sometimes')
+  if (kind === 'section') {
+    const section = node as Section
+    if (section.props.anchor) return translate('builderEditor.ungroup.anchor', { anchor: section.props.anchor })
+    if (section.experiment) return translate('builderEditor.ungroup.test')
+    const above = content.sections[info.index - 1]!
+    if (!showsAlways(above) || above.experiment) return translate('builderEditor.ungroup.above')
+  }
+  const into = ungroupInto(content, info)
+  if (!into || into.elements.length + moved.length - (kind === 'row' ? 1 : 0) > BUILDER_LIMITS.elementsPerColumn) return translate('builderEditor.ungroup.noRoom')
+  return null
+}
+
+/** The column the elements go to: the one an inner row stands in, the last one of the section above. */
+function ungroupInto(content: BuilderContent, info: NodeInfo): Column | null {
+  if (info.kind === 'element') return columnOf(content, info.parentId)
+  return content.sections[info.index - 1]?.columns?.at(-1) ?? null
+}
+
+/** Takes an inner row or a section apart, column after column; its own design goes with it. Returns the elements' ids. */
+export function ungroup(content: BuilderContent, id: string, single: boolean): { content: BuilderContent; ids: string[] } {
+  const info = findNode(content, id)
+  if (!info || canUngroup(content, id, single) !== null) return { content, ids: [] }
+  const moved = ((info.node as Section | InnerRowElement).columns as Column[]).flatMap((column) => column.elements)
+  const into = ungroupInto(content, info)!
+  const elements = [...into.elements]
+  elements.splice(info.kind === 'element' ? info.index : elements.length, info.kind === 'element' ? 1 : 0, ...moved)
+  const joined = setNode(content, { ...into, elements })
+  return { content: info.kind === 'element' ? joined : { ...joined, sections: joined.sections.filter((section) => section.id !== id) }, ids: moved.map((element) => element.id) }
+}
+
 /* ---------------------------------------------------------------- labels ---------------------- */
 
 /** B12: Move up / down labels — in Tablet and Mobile view a move changes that device's order only. */

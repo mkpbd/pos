@@ -201,6 +201,27 @@ describe('B10 editing on the canvas', () => {
     expect(sent('text-edit-commit')).toEqual([])
   })
 
+  it('U3: an edit the editor ends (a locked item) leaves the page’s words as they were', async () => {
+    const { send, sent } = await mount()
+    const heading = screen.getByRole('heading', { name: 'Fresh bread' })
+    fireEvent.dblClick(heading)
+    // As a browser types: into the text already there, not with a new one.
+    ;(heading.firstChild as Text).data = 'Fresh breadXX'
+    send({ type: 'end-text-edit', commit: false })
+    expect(sent('text-edit-commit')).toEqual([])
+    expect(heading).toHaveTextContent(/^Fresh bread$/)
+
+    // Rich text: words deeper down, and one taken out.
+    const text = document.querySelector<HTMLElement>('[data-b="e_text"]')!
+    const before = text.innerHTML
+    send({ type: 'edit-text', id: 'e_text', field: 'html' })
+    ;(text.querySelector('strong')!.firstChild as Text).data = 'worldXX'
+    text.querySelector('p')!.firstChild!.remove()
+    expect(text.innerHTML).not.toBe(before)
+    send({ type: 'end-text-edit', commit: false })
+    expect(text.innerHTML).toBe(before)
+  })
+
   it('Enter on the selected node and the editor’s edit-text start an edit; a click outside commits', async () => {
     const { send, sent } = await mount()
     send(frame({ selection: 'e_note' }))

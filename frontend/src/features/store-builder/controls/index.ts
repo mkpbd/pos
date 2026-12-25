@@ -7,6 +7,7 @@ export { ColorControl, ColorEditor, ContrastHint, type ColorControlProps } from 
 export { PaletteSwatches, Swatch, SwatchButton } from './palette-swatches'
 export { ControlLabel, HelpTip } from './control-label'
 export { Segmented, SelectControl, SliderControl, type Option } from './primitives'
+export { DisabledControl, PressedControl, type Disabled, type Pressed } from './state-control'
 export { LengthControl, type LengthControlProps } from './length-control'
 export { GradientControl, type GradientControlProps } from './gradient-control'
 export { ShadowControl, type ShadowControlProps } from './shadow-control'

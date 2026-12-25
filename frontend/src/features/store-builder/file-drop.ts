@@ -3,7 +3,7 @@ import { currentI18n, translate } from '@/i18n/use-i18n'
 import { galleryListOf } from '@/storefront/builder/canvas/file-targets'
 import type { FileDropTarget } from '@/storefront/builder/canvas/protocol'
 import { B19_LIMITS, B6_LIMITS, B8A_LIMITS } from '@/storefront/builder/validate'
-import type { Background, BuilderContent, BuilderNode, Column, DocumentContext, Element, ResponsiveStyle } from '@/storefront/builder/types'
+import type { Background, Breakpoint, BuilderContent, BuilderNode, Column, DocumentContext, Element, ResponsiveStyle } from '@/storefront/builder/types'
 import { buildElement } from './inspector/create-element'
 import { newItemId } from './inspector/b6-model'
 import type { ElementsMetadata } from './inspector/types'
@@ -15,8 +15,6 @@ import { collectIds, findNode, insertElement, insertSection, newSectionFor, setN
  * B21 pictures dragged from the computer onto the canvas (contract §4), after the upload: what the
  * page becomes. One call = one undo step. Pure — the editor uploads (use-file-drop.ts) and applies.
  */
-
-type Breakpoint = 'base' | 'tablet' | 'mobile'
 
 /** An uploaded picture: its media id, the alt text suggested for it (from its file name). */
 export type DroppedPicture = { mediaId: string; alt: string }

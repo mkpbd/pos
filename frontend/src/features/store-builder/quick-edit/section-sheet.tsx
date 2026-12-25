@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, CalendarClockIcon, CameraIcon, EyeIcon, EyeOffIcon, ImageIcon, MonitorIcon, PencilIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, CalendarClockIcon, CameraIcon, EyeIcon, EyeOffIcon, ImageIcon, LockOpenIcon, MonitorIcon, PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,11 +10,13 @@ import { bnLabel } from '@/features/translations/translations'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import type { FileDropTarget } from '@/storefront/builder/canvas/protocol'
 import type { BuilderContent, DocumentContext, Element, Section } from '@/storefront/builder/types'
+import { BREAKPOINTS } from '@/storefront/builder/validate'
 import type { NodeUpload } from '../canvas-frame'
 import { nodeLabel } from '../commands'
 import { showOnOf, withShowOn, type ShowOn } from '../easy/show-on-model'
 import { ShowUntilPanel } from '../easy/show-on'
 import { applyTextEdit, isMultiline } from '../inline-edit'
+import { isLocked, setLocked } from '../item-marks'
 import type { TextEntry } from '../inspector/ai-writer-model'
 import { BannerTexts, pageBannerSave } from '../inspector/banner-texts'
 import { useEditor, useEditorStoreApi } from '../store'
@@ -105,6 +107,17 @@ function Actions({ section, index, count, onEdit, onUntil }: { section: Section;
     { value: 'computer', label: t('builderEditor.show.computer') },
   ]
   const endsAt = section.schedule?.ends_at ?? null
+  // U3: a locked section is only looked at until it is unlocked.
+  if (isLocked(section)) {
+    return (
+      <>
+        <p className="text-sm text-muted-foreground">{t('builderInspector.lock.self')}</p>
+        <Button type="button" className={`${TAP} w-full`} onClick={() => apply((c) => setLocked(c, [section.id], false))}>
+          <LockOpenIcon /> {t('builderEditor.lock.unlock')}
+        </Button>
+      </>
+    )
+  }
   return (
     <>
       <Button type="button" className={`${TAP} w-full`} onClick={onEdit}>
@@ -180,7 +193,7 @@ function EditView({ section, ...props }: SheetProps & { section: Section }) {
 
 /** The media id of a section's background picture (the base one first). */
 function backgroundMedia(section: Section): string | null {
-  for (const bp of ['base', 'tablet', 'mobile'] as const) {
+  for (const bp of BREAKPOINTS) {
     const id = section.style?.[bp]?.background?.image?.media_id
     if (id) return id
   }

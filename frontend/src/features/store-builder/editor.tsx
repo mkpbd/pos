@@ -69,6 +69,9 @@ import { usePageCheck } from './use-page-check'
 import { applyTextEdit, firstInlineField } from './inline-edit'
 import { dropTargetOf, pictureFileProblem, setNodePicture, uploadErrorMessage, uploadPicture } from './media-upload'
 import { useFileDrop } from './use-file-drop'
+import { useLockNotes } from './use-lock-notes'
+import { canMark, isLocked, lockOf } from './item-marks'
+import { RenameDialog } from './item-mark-ui'
 import type { PageCheckFix, PageCheckIssue, PageCheckTab } from './page-check'
 import { applyPageCheckFix } from './page-check-fix'
 import { hasSpacingHandles, setSpacing, spacingAt } from './spacing-drag'
@@ -87,14 +90,14 @@ import { CHECKOUT_FIELD_KINDS } from './inspector/checkout-model'
 import { computeDropTarget, layerDropTarget, sameDrop, sameTarget, type Dragged, type DropResult } from './drop-targets'
 import { Inspector, withSeo } from './inspector'
 import { withScrollProgress } from './inspector/b19-scroll'
-import { BREAKPOINT, DEVICE_LABEL, widthAt } from './inspector/style-model'
+import { BREAKPOINT, DEVICE_LABEL, viewOf, widthAt } from './inspector/style-model'
 import { flattenLayers } from './layers'
 import { LayersPanel, type LayerIndicator } from './layers-panel'
 import { MiniToolbar } from './mini-toolbar'
 import { elementsShowingMenu, toRenderTree } from './render-tree'
 import { useAudienceBadges } from './audience/badges'
 import { usePreviewContext } from './audience/use-preview'
-import { useEditor, useEditorStoreApi, useSelectedIds } from './store'
+import { noteLocked, useEditor, useEditorStoreApi, useSelectedIds } from './store'
 import { selectedNodes } from './selection'
 import { useCommandItems, type CommandActions } from './use-command-items'
 import { canCopySectionsFrom } from './copy-to-pages-api'
@@ -297,6 +300,9 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
   }, [documentKind, documentId, queryClient])
   const [makeGlobalId, setMakeGlobalId] = useState<string | null>(null)
   const [detachId, setDetachId] = useState<string | null>(null)
+  // U3: the item being renamed, and what a lock stopped.
+  const [renameId, setRenameId] = useState<string | null>(null)
+  useLockNotes(store, registry)
   const navigate = useNavigate()
   const openGlobal = useCallback(
     (id: string) => void navigate(`/storefront/builder/${id}`, { state: { back: { id: documentId, title: documentTitle } } }),
@@ -322,6 +328,7 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
       globals,
       requestMakeGlobal: single || !globalContextFor(context) ? undefined : setMakeGlobalId,
       requestDetach: setDetachId,
+      requestRename: setRenameId,
       openGlobal,
       onInserted: setInsertedId,
     }
@@ -348,6 +355,9 @@ export function Editor({ registry, canvasContext, autosaveOverrides }: EditorPro
         </Later>
         <Later when={makeGlobalId !== null}>
           <MakeGlobalDialog sectionId={makeGlobalId} onClose={() => setMakeGlobalId(null)} />
+        </Later>
+        <Later when={renameId !== null}>
+          <RenameDialog id={renameId} onClose={() => setRenameId(null)} />
         </Later>
         <Later when={detachId !== null}>
           <DetachConfirm refId={detachId} onClose={() => setDetachId(null)} />
@@ -466,6 +476,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const several = selectedIds.length > 1
   const hover = useEditor((s) => s.hover)
   const device = useEditor((s) => s.device)
+  // U3: the device, or the computer at laptop width (what the canvas shows and styles are written for).
+  const designView = useEditor(viewOf)
   const errors = useEditor((s) => s.errors)
   const localMedia = useEditor((s) => s.localMedia)
   const documentInfo = useEditor((s) => s.document)
@@ -473,7 +485,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const select = useEditor((s) => s.select)
   const setHover = useEditor((s) => s.setHover)
   const editLocale = useEditor((s) => s.editLocale)
-  const { canvas, globals, single = false, appPage = null } = useEditorUi()
+  const { canvas, globals, single = false, appPage = null, requestRename } = useEditorUi()
   const bangla = canvasContext.locales.includes('bn')
   // B10: Bangla on the canvas only while the store has it.
   const canvasLocale = bangla ? editLocale : EDITOR_LOCALE
@@ -644,7 +656,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }, [themeSettings, canvasContext.bootstrap.theme.colors])
 
   /* ---------------------------------------------------------------- column widths (B3) ----- */
-  const breakpoint = BREAKPOINT[device]
+  const breakpoint = BREAKPOINT[designView]
   // RP: phone widths that apply (columns stack on phones, except in the header's phone layout).
   const phoneStacks = usePhoneStacks()
   const resizeRow = useMemo<ResizeRow | null>(() => {
@@ -654,7 +666,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     const row = info.kind === 'column' ? findNode(content, info.parentId)?.node : info.node
     if (!row || (row.type !== 'section' && row.type !== 'inner_row')) return null
     const columns = (row as Section | InnerRowElement).columns as Column[]
-    if (columns.length < 2) return null
+    if (columns.length < 2 || lockOf(content, row.id) || columns.some(isLocked)) return null
     return { rowId: row.id, columns: columns.map((column) => ({ id: column.id, width: widthAt(column.width, breakpoint, phoneStacks).value ?? 100 })) }
   }, [content, selection, breakpoint, several, phoneStacks])
   // One drag = one undo step, however long it takes.
@@ -716,7 +728,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const refreshPreview = preview.refresh
   const bannerEdited = useCallback(
     (bannerId: string, replaced: { old_id: string; new_id: string } | null) => {
-      if (replaced) store.getState().apply((c) => replaceBanner(c, replaced.old_id, replaced.new_id))
+      if (replaced) store.getState().apply((c) => replaceBanner(c, replaced.old_id, replaced.new_id), { locks: 'keep' })
       const ids = replaced ? [replaced.old_id, replaced.new_id] : [bannerId]
       return refreshPreview(elementsShowingBanners(store.getState().content, ids))
     },
@@ -733,11 +745,20 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
 
   /** A node of a drawn global section is edited in the global's own document. */
   const insideGlobal = useCallback((id: string) => ownerOf(id) !== id, [ownerOf])
+  /** U3: the node is locked (or in a locked one): it isn't edited on the page, and the editor says why. */
+  const heldByLock = useCallback(
+    (id: string) => {
+      const lock = lockOf(store.getState().content, id)
+      if (lock) noteLocked(store, lock)
+      return lock !== null
+    },
+    [store],
+  )
 
   const applyPicture = useCallback(
     (id: string, mediaId: string, media?: { url: string; srcset: string; width: number; height: number; alt: string | null; focal?: { x: number; y: number } | null }) => {
       const state = store.getState()
-      const bp = BREAKPOINT[state.device]
+      const bp = BREAKPOINT[viewOf(state)]
       return state.apply((c) => setNodePicture(c, id, mediaId, bp), { select: id, ...(media ? { media: { [mediaId]: media } } : {}) })
     },
     [store],
@@ -747,9 +768,10 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     async (id: string, file: File) => {
       if (store.getState().readOnly) return void noteBlocked(store)
       if (insideGlobal(id)) return void toast.info(globalNote())
+      if (heldByLock(id)) return
       const problem = pictureFileProblem(file)
       if (problem) return void toast.error(problem)
-      if (!dropTargetOf(findNode(store.getState().content, id)?.node, BREAKPOINT[store.getState().device])) {
+      if (!dropTargetOf(findNode(store.getState().content, id)?.node, BREAKPOINT[viewOf(store.getState())])) {
         return void toast.error(translate('builderEditor.picture.dropWrong'))
       }
       setUploads((u) => ({ ...u, [id]: { progress: null, name: file.name } }))
@@ -766,7 +788,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         })
       }
     },
-    [applyPicture, insideGlobal, store],
+    [applyPicture, insideGlobal, heldByLock, store],
   )
 
   // The inspector field to show (page check "Fix it", B24c a double-clicked banner).
@@ -787,6 +809,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             return void toast.info(globalNote())
           }
           if (state.selection !== message.id) state.select(message.id)
+          if (heldByLock(message.id)) return void onCanvas(canvas, (c) => c.endTextEdit(false))
           // R16: a rich text can ask for a link (Ctrl+K): the link box's code is fetched now, so it opens at once.
           if (message.kind === 'html') void LinkPrompt.preload().catch(() => {})
           return
@@ -819,18 +842,20 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         case 'image-replace':
           if (insideGlobal(message.id)) return void toast.info(globalNote())
           if (state.selection !== message.id) state.select(message.id)
+          if (heldByLock(message.id)) return
           setReplaceId(message.id)
           return
         case 'banner-edit':
           // B24c: a double-clicked slide / tile — the Content tab, with that banner's form open.
           if (insideGlobal(message.id)) return void toast.info(globalNote())
           if (state.selection !== message.id) state.select(message.id)
+          if (heldByLock(message.id)) return
           requestBannerEdit(message.id, message.banner_id)
           setFocus((f) => ({ nodeId: message.id, tab: 'content', field: null, token: (f?.token ?? 0) + 1 }))
           return
       }
     },
-    [store, insideGlobal, canvas, context, bangla, dropPicture, dropFiles, setLinkRequest, setReplaceId, setFocus],
+    [store, insideGlobal, heldByLock, canvas, context, bangla, dropPicture, dropFiles, setLinkRequest, setReplaceId, setFocus],
   )
 
   // An edit in progress ends when another node is chosen (committed), on a device switch (committed) or an undo / redo (cancelled).
@@ -842,7 +867,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   }, [selection, canvas])
   useEffect(() => {
     onCanvas(canvas, (c) => c.endTextEdit(true))
-  }, [device, canvas])
+  }, [designView, canvas])
   useEffect(
     () =>
       store.subscribe((state, previous) => {
@@ -858,11 +883,12 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     (id: string) => {
       if (store.getState().readOnly) return void noteBlocked(store)
       if (insideGlobal(id)) return void toast.info(globalNote())
+      if (heldByLock(id)) return
       const field = firstInlineField(store.getState().content, id)
       if (field === null) return
       onCanvas(canvas, (c) => c.editText(id))
     },
-    [store, canvas, insideGlobal],
+    [store, canvas, insideGlobal, heldByLock],
   )
 
   /* ---------------------------------------------------------------- PB3 right-click menu --- */
@@ -891,7 +917,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       const id = state.selection
       if (!id) return
       spacingSession.current ??= `spacing:${id}:${box}:${side}:${Date.now()}`
-      state.apply((c) => setSpacing(c, id, BREAKPOINT[state.device], box, side, px), { coalesceKey: spacingSession.current, coalesceWindow: Number.POSITIVE_INFINITY })
+      state.apply((c) => setSpacing(c, id, BREAKPOINT[viewOf(state)], box, side, px), { coalesceKey: spacingSession.current, coalesceWindow: Number.POSITIVE_INFINITY })
       if (phase === 'end') spacingSession.current = null
     },
     [store],
@@ -899,18 +925,18 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
   const spacing = useMemo<SpacingTarget | null>(() => {
     if (several) return null
     const info = findNode(content, selection)
-    if (!info || globalRefOf(info.node) || !hasSpacingHandles(info.node)) return null
+    if (!info || globalRefOf(info.node) || !hasSpacingHandles(info.node) || lockOf(content, info.node.id)) return null
     const style = (info.node as { style?: Parameters<typeof spacingAt>[0] }).style
     const at = (box: 'padding' | 'margin', side: 'top' | 'bottom') => spacingAt(style, breakpoint, box, side)
     return {
       nodeId: info.node.id,
       label: nodeLabel(info.node, registry).toLowerCase(),
-      deviceLabel: DEVICE_LABEL[device].toLowerCase(),
+      deviceLabel: DEVICE_LABEL[designView].toLowerCase(),
       values: { padding: { top: at('padding', 'top'), bottom: at('padding', 'bottom') }, margin: { top: at('margin', 'top'), bottom: at('margin', 'bottom') } },
       onChange: onSpacing,
       guides: spacingGuides(content, info.node.id, breakpoint),
     }
-  }, [content, selection, breakpoint, device, registry, onSpacing, several])
+  }, [content, selection, breakpoint, designView, registry, onSpacing, several])
 
   /* ---------------------------------------------------------------- B10 page check --------- */
   const [checkOpen, setCheckOpen] = useState(false)
@@ -1042,7 +1068,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         return true
       }
       // B16: someone else is editing — undo, redo, duplicate, paste, delete and text editing are off.
-      if (state.readOnly && ((mod && ['z', 'y', 'd', 'v'].includes(k)) || (!mod && ['delete', 'backspace', 'enter'].includes(k)))) {
+      if (state.readOnly && ((mod && ['z', 'y', 'd', 'v'].includes(k)) || (!mod && ['delete', 'backspace', 'enter', 'f2'].includes(k)))) {
         noteBlocked(store)
         return true
       }
@@ -1104,6 +1130,15 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
         if (findNode(state.content, state.selection)) commands.requestDelete(state.selection)
         return true
       }
+      // U3: F2 names the selected item.
+      if (k === 'f2' && state.selection && !several) {
+        const node = findNode(state.content, state.selection)?.node
+        if (node && canMark(node) && !commands.held([node.id])) {
+          takeFocusFromCanvas()
+          requestRename?.(node.id)
+        }
+        return true
+      }
       // B10: Enter edits the selected element's text on the canvas.
       if (k === 'enter' && state.selection && !key.shift && !several) {
         if (firstInlineField(state.content, state.selection) === null) return false
@@ -1144,7 +1179,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
       }
       return false
     },
-    [commands, store, editText, setFocusMode, canvas, openNodeMenu],
+    [commands, store, editText, setFocusMode, canvas, openNodeMenu, requestRename],
   )
 
   useEffect(() => {
@@ -1486,6 +1521,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     const dropped = drop.current.canvas?.target ?? drop.current.layer?.target ?? null
     resetDrag()
     if (!item || !dropped) return
+    // U3: a locked item stays where it is.
+    if (item.kind === 'node' && commands.held([item.id])) return
     // CB4: an own input among a checkout part's fields, the same on every device.
     if (dropped.kind === 'checkout-box') {
       if (item.kind === 'new') void commands.insert(item.type, dropped, item.fieldKind, item.part).then((ok) => ok && hideAfterInsert())
@@ -2022,6 +2059,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
               hover={hover}
               errorIds={errorIds}
               device={device}
+              laptop={designView === 'laptop'}
               dragging={dragged !== null && pointerDrag}
               indicator={canvasDrop?.indicator ?? null}
               onSelect={(id, gesture, item) => {
@@ -2092,7 +2130,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                 onChange={(next, options) => store.getState().apply((c) => setNode(c, next), { coalesceKey: options?.coalesceKey, media: options?.media })}
                 nodes={inspectorNodes && inspectorNodes.length > 1 ? inspectorNodes : undefined}
                 onChangeMany={(next, options) => store.getState().apply((c) => next.reduce((acc, node) => setNode(acc, node), c), { coalesceKey: options?.coalesceKey, media: options?.media })}
-                device={device}
+                device={designView}
                 theme={inspectorTheme}
                 canCustomHtml={canCustomHtml}
                 focus={focus}
@@ -2162,6 +2200,8 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
                       return void commands.placeCheckoutField(command.nodeId, command.place)
                     case 'set-checkout-field':
                       return void commands.setCheckoutField(command.nodeId, command.field, command.hidden)
+                    case 'set-locked':
+                      return commands.setLocked(command.nodeIds, command.locked)
                     case 'delete-element':
                       return commands.requestDelete(command.nodeId)
                     case 'menu-edited':
@@ -2205,7 +2245,7 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
             flush={() => autosave.flush()}
             onApply={(proposals) => {
               // B24b: every translation in one change: one undo step.
-              if (store.getState().apply((c) => applyPageTranslations(c, proposals))) {
+              if (store.getState().apply((c) => applyPageTranslations(c, proposals), { locks: 'keep' })) {
                 toast.success(translate('builderInspector.ai.done', { count: proposals.length, action: translate('builderInspector.ai.done.bn') }))
               }
             }}

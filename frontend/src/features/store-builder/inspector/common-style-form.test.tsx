@@ -7,6 +7,7 @@ import type { BuilderDocument, Column, Device, Element } from '@/storefront/buil
 import { renderWithQuery } from '@/test/utils'
 import { findNode, setNode } from '../tree'
 import { Inspector, type BuilderNode, type ElementsMetadata, type InspectorCommand } from './index'
+import type { View } from './style-model'
 
 vi.mock('@/features/content/components/rich-text-editor', () => ({
   RichTextEditor: ({ id, label, value, onChange }: { id?: string; label: string; value: string; onChange: (html: string) => void }) => (
@@ -24,7 +25,7 @@ function setup(ids: string[], device: Device = 'desktop', prepare?: (content: Bu
   let latest = start
   function Harness() {
     const [content, setContent] = useState(start)
-    const [current, setDevice] = useState<Device>(device)
+    const [current, setDevice] = useState<View>(device)
     const nodes = ids.map((id) => findNode(content, id)!.node)
     return (
       <Inspector

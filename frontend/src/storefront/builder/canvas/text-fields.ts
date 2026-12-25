@@ -1,6 +1,7 @@
 import { stripTextEffects } from '../text-effect'
 import { elementMeta, isWrappedSectionType, NODE_ID } from '../registry'
 import type { RenderColumn, RenderElement, RenderPageSection } from '../types'
+import { BREAKPOINTS } from '../validate'
 import type { ImageDropTarget, TextFieldKind } from './protocol'
 import { sanitizeHtml } from './sanitize'
 
@@ -150,8 +151,6 @@ export function indexNodes(sections: readonly RenderPageSection[]): Map<string, 
   }
   return map
 }
-
-const BREAKPOINTS = ['base', 'tablet', 'mobile'] as const
 
 /** A node with a background image on any device. */
 function hasBackgroundImage(style: unknown): boolean {

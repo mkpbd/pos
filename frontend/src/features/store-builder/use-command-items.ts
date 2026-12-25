@@ -8,10 +8,12 @@ import { partTiles } from './app-parts-edit'
 import { ELEMENT_HINTS } from './catalogue'
 import { ACTION_WORDS, elementWords } from './command-words'
 import type { CommandItem } from './command-model'
-import { customHtmlDenied, nodeName, useCommands, useEditorUi } from './commands'
+import { autoName, customHtmlDenied, nodeName, useCommands, useEditorUi } from './commands'
 import { allowedIn, kindInfo } from './document-kind'
 import { useGlobalsQuery } from './global-api'
+import { ownName } from './item-marks'
 import { flattenLayers } from './layers'
+import { viewOf } from './inspector/style-model'
 import { useEditor, useEditorStoreApi } from './store'
 import { usableIn } from './templates/model'
 import { useTemplatesQuery } from './templates/api'
@@ -56,7 +58,7 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
   const content = useEditor((s) => s.content)
   const documentId = useEditor((s) => s.document.id)
   const documentTitle = useEditor((s) => s.document.title)
-  const device = useEditor((s) => s.device)
+  const device = useEditor(viewOf)
   const canUndo = useEditor((s) => s.history.past.length > 0)
   const canRedo = useEditor((s) => s.history.future.length > 0)
   // U1: an application page's design has nothing to do with the store's documents.
@@ -78,7 +80,7 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
     action('save-copy', t('builderEditor.cmd.saveCopy'), actions.history, { hint: t('builderEditor.cmd.saveCopyHint'), words: ACTION_WORDS['save-copy'] })
     if (actions.styles) action('styles', t('builderEditor.cmd.styles'), actions.styles, { hint: t('builderEditor.cmd.stylesHint') })
     if (actions.motion) action('motion', t('builderEditor.cmd.motion'), actions.motion, { hint: t('builderEditor.cmd.motionHint') })
-    for (const value of ['desktop', 'tablet', 'mobile'] as const) {
+    for (const value of ['desktop', 'laptop', 'tablet', 'mobile'] as const) {
       if (value !== device) items.push({ id: `action:device-${value}`, group: 'action', label: t(`builderEditor.cmd.device.${value}`), words: ACTION_WORDS.device, run: () => store.getState().setDevice(value) })
     }
     action('undo', t('builderEditor.cmd.undo'), () => store.getState().undo(), { disabled: canUndo ? null : t('builderEditor.cmd.undoNone') })
@@ -126,6 +128,8 @@ export function useCommandItems(open: boolean, actions: CommandActions, inserter
         id: `goto:${id}`,
         group: 'goto',
         label: nodeName(row.node, registry, globals),
+        // U3: an item with a name of its own is found by what it is too.
+        ...(ownName(row.node) ? { hint: autoName(row.node, registry, globals) } : {}),
         run: () => {
           store.getState().select(id)
           commands.reveal(id)

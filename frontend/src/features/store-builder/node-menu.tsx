@@ -10,11 +10,12 @@ import { nodeLabel, nodeName, useCommands, useEditorUi } from './commands'
 import { globalRefOf } from './global-sections'
 import { NodeClipboardItems } from './clipboard-menu'
 import { firstInlineField } from './inline-edit'
-import { BREAKPOINT } from './inspector/style-model'
+import { BREAKPOINT, viewOf } from './inspector/style-model'
 import { canStepOwnField } from './checkout-fields-edit'
 import { canMoveInDeviceOrder } from './device-order-edit'
 import { moveLabels } from './group-ops'
 import { GroupMenuItems } from './group-menu'
+import { MarkMenuItems } from './item-mark-ui'
 import { useEditor, useEditorStoreApi } from './store'
 import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { findNode, setNode } from './tree'
@@ -97,6 +98,7 @@ export function NodeMenuItems({ id, full = false, onEditText, onReplacePicture, 
           <ArrowUpLeftIcon /> {t('builderEditor.mini.selectParent', { parent: parentLabel })}
         </DropdownMenuItem>
       )}
+      <MarkMenuItems id={id} />
       {(info.kind !== 'column' || parentLabel) && <DropdownMenuSeparator />}
       <NodeClipboardItems id={id} kind={info.kind} />
       {full && <DeleteItem id={id} />}
@@ -109,11 +111,12 @@ function FullTopItems({ id, onEditText, onReplacePicture }: { id: string; onEdit
   const t = useT()
   const content = useEditor((s) => s.content)
   const device = useEditor((s) => s.device)
+  const view = useEditor(viewOf)
   const commands = useCommands()
   const info = findNode(content, id)
   if (!info) return null
   const editText = onEditText && info.kind === 'element' && firstInlineField(content, id) !== null
-  const replace = onReplacePicture && dropTargetOf(info.node, BREAKPOINT[device])
+  const replace = onReplacePicture && dropTargetOf(info.node, BREAKPOINT[view])
   const columnRow = info.kind === 'column' && info.parentId ? ((findNode(content, info.parentId)?.node ?? null) as { id: string; columns: unknown[] } | null) : null
   const siblings = info.kind === 'section' ? content.sections.length : info.kind === 'element' ? ((findNode(content, info.parentId)?.node as { elements?: unknown[] } | undefined)?.elements?.length ?? 1) : 1
   const moves = moveLabels(content, device, [id])

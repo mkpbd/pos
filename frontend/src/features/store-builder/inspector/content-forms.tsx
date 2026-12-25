@@ -500,16 +500,23 @@ export function withColumnDirection(node: Column, direction: 'column' | 'row'): 
 export function ColumnInfo({ node, parent, onCommand, onChange }: { node: Column; parent: BuilderNode | null; onCommand: (cmd: InspectorCommand) => void; onChange?: (next: BuilderNode) => void }) {
   const t = useT()
   const desktop = pct(node.width.base) ?? '100 %'
-  const tablet = pct(node.width.tablet) ?? t('builderInspector.form.asDesktop', { width: desktop })
+  const laptop = pct(node.width.laptop)
+  const tablet = pct(node.width.tablet) ?? (laptop ? t('builderInspector.form.asLaptop', { width: laptop }) : t('builderInspector.form.asDesktop', { width: desktop }))
   // RP: phones stack a column without a phone width (the header's phone layout keeps the tablet width).
   const phoneStacks = usePhoneStacks()
-  const mobile = pct(node.width.mobile) ?? (phoneStacks ? t('builderInspector.form.phoneAuto', { width: '100 %' }) : t('builderInspector.form.asTablet', { width: pct(node.width.tablet) ?? desktop }))
+  const mobile = pct(node.width.mobile) ?? (phoneStacks ? t('builderInspector.form.phoneAuto', { width: '100 %' }) : t('builderInspector.form.asTablet', { width: pct(node.width.tablet) ?? laptop ?? desktop }))
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t('builderInspector.form.columnInfo')}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" aria-label={t('builderInspector.form.columnWidths')}>
         <dt className="text-muted-foreground">{t('builderInspector.device.desktop')}</dt>
         <dd>{desktop}</dd>
+        {laptop && (
+          <>
+            <dt className="text-muted-foreground">{t('builderInspector.device.laptop')}</dt>
+            <dd>{laptop}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">{t('builderInspector.device.tablet')}</dt>
         <dd>{tablet}</dd>
         <dt className="text-muted-foreground">{t('builderInspector.device.mobile')}</dt>

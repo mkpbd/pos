@@ -10,11 +10,12 @@ import type { BuilderMedia, DocumentContext } from '@/storefront/builder/types'
 import { editPageBanner, type PageBannerEdit } from './api'
 import type { NodeUpload } from './canvas-frame'
 import { noteBlocked } from './collab/use-presence'
+import { lockOf } from './item-marks'
 import { altFromFileName, applyDroppedPictures, type DroppedPicture } from './file-drop'
-import { BREAKPOINT } from './inspector/style-model'
+import { BREAKPOINT, viewOf } from './inspector/style-model'
 import type { ElementsMetadata } from './inspector/types'
 import { pictureFileProblem, uploadErrorMessage, uploadPicture } from './media-upload'
-import type { EditorStore } from './store'
+import { noteLocked, type EditorStore } from './store'
 
 /*
  * B21: picture files dropped on the canvas (`drop-files`). Each usable file goes to the media
@@ -73,6 +74,9 @@ export function useFileDrop({ store, registry, context, setUploads, documentId, 
   return useCallback(
     async (target: FileDropTarget, files: readonly File[]) => {
       if (store.getState().readOnly) return void noteBlocked(store)
+      // U3: a picture for a locked item isn't uploaded at all.
+      const lock = lockOf(store.getState().content, target.node_id)
+      if (lock) return void noteLocked(store, lock)
       if (files.length > MAX_DROP_FILES) toast.info(translate('builderEditor.ufd.max', { max: MAX_DROP_FILES }))
       const usable: File[] = []
       for (const file of files.slice(0, MAX_DROP_FILES)) {
@@ -125,7 +129,7 @@ export function useFileDrop({ store, registry, context, setUploads, documentId, 
       const state = store.getState()
       if (state.readOnly) return void toast.info(translate('builderEditor.ufd.readOnly'))
       if (target.kind === 'banner') return void (target.banner_id && (await saveBannerPicture(target.banner_id, pictures[0]!.mediaId)))
-      const outcome = applyDroppedPictures(state.content, target, pictures, { breakpoint: BREAKPOINT[state.device], registry, context })
+      const outcome = applyDroppedPictures(state.content, target, pictures, { breakpoint: BREAKPOINT[viewOf(state)], registry, context })
       if (outcome.placed === 0 || !state.apply(() => outcome.content, { select: outcome.select, media })) {
         toast.error(`${outcome.note ?? translate('builderEditor.ufd.unchanged')} ${translate('builderEditor.ufd.inLibrary', { count: pictures.length })}`)
         return

@@ -228,7 +228,7 @@ export function usePresence({ store, autosave, org, canManage, canPublish, inter
   const putBack = useCallback(() => {
     if (!stash) return
     const content = stash
-    if (store.getState().apply(() => content)) {
+    if (store.getState().apply(() => content, { locks: 'ignore' })) {
       keepStash(null)
       toast.success(translate('builderPanels.presence.putBackDone'))
     }

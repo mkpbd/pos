@@ -8,6 +8,7 @@ import { useT } from '@/i18n/use-i18n'
 import { useAppDesign, useDesignT } from './app-design-context'
 import { cn } from '@/lib/utils'
 import { CANVAS_URL, DEVICE_WIDTHS } from './canvas-config'
+import { viewOf } from './inspector/style-model'
 import { designNote, previewWidth, usePreviewPrefs } from './preview-size'
 import { ColumnHandles, type ResizePhase, type ResizeRow } from './column-handles'
 import { leafRects, toolbarPosition } from './toolbar-position'
@@ -102,6 +103,8 @@ export type CanvasFrameProps = {
   hover: string | null
   errorIds: string[]
   device: Device
+  /** U3: the computer drawn at laptop width. */
+  laptop?: boolean
   dragging: boolean
   indicator: DropIndicator | null
   /** `item`: the list item or checkout field clicked inside the node. */
@@ -185,7 +188,7 @@ const BEZEL = 10
 const STATUS_BAR = 24
 
 export function CanvasFrame(props: CanvasFrameProps) {
-  const { src = CANVAS_URL, bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, deviceHidden, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
+  const { src = CANVAS_URL, bootstrap, locale, sections, data, media, pending, selection, selectedIds, deviceOrder, hover, errorIds, device, laptop = false, dragging, indicator, onSelect, onHover, onKey, toolbar, hoverLabel, handleRef, theme, resizeRow, onResize, onContextMenu, surroundings = 'page', emptyText, popup, product, previewProduct = null, scrollProgress = null, onEdit, spacing, uploads, fonts, heat, previewAs = null, audienceBadges, deviceHidden, arms, pageContext, pageSample = null, pins = null, onCommentAt = null, previewMotion = false, nextStrip = null, onSmallTargets, chrome = null, onOpenPart } = props
   const t = useDesignT()
   const picked = usePickedItem(selection)
   const areaRef = useRef<HTMLDivElement>(null)
@@ -218,7 +221,7 @@ export function CanvasFrame(props: CanvasFrameProps) {
 
   // B22c: Mobile and Tablet draw at the chosen width, optionally in a device frame (a status bar on top, none sideways).
   const prefs = usePreviewPrefs()
-  const width = previewWidth(device, prefs)
+  const width = previewWidth(viewOf({ device, laptop }), prefs)
   const framed = device !== 'desktop' && prefs.frame[device]
   const bezel = framed ? BEZEL : 0
   const scale = area.w > 0 ? Math.min(1, (area.w - 32 - 2 * bezel) / width) : 1

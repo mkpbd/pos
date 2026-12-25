@@ -39,6 +39,7 @@ import {
   parseVideoUrl,
   plainTextOf,
   safeUrl,
+  BREAKPOINTS,
 } from '@/storefront/builder/validate'
 import type { AdminMessageKey } from '@/i18n/types'
 import { translate } from '@/i18n/use-i18n'
@@ -713,7 +714,7 @@ function validateTranslations(node: Section | Element, add: (path: string, messa
 }
 
 function validateColumn(node: Column, add: (path: string, message: string) => void) {
-  for (const device of ['base', 'tablet', 'mobile'] as const) {
+  for (const device of BREAKPOINTS) {
     const width = node.width[device]
     if (width === undefined && device !== 'base') continue
     if (normalizeWidthValue(width) === undefined) add(`width.${device}`, translate('builderInspector.v.columnWidth'))

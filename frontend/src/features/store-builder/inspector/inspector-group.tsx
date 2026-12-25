@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
@@ -14,7 +14,10 @@ import { hasErrorIn, rememberedGroups } from './group-memory'
  * session (group-memory.ts: kept across selections, not across a reload).
  */
 
-export function InspectorGroup({ id, title, defaultOpen = false, setHere = false, tip, invalid = false, testId, formGroup = false, children }: {
+/** U3: every group shows its fields, whatever is remembered (while a setting is looked for; see setting-search.ts). */
+export const AllGroupsOpen = createContext(false)
+
+export function InspectorGroup({ id, title, defaultOpen = false, setHere = false, tip, actions, invalid = false, testId, formGroup = false, words, children }: {
   /** Remembered per id (e.g. `style:spacing`, `content:items`). */
   id: string
   title: string
@@ -22,15 +25,20 @@ export function InspectorGroup({ id, title, defaultOpen = false, setHere = false
   /** A value inside is set for the device being styled (a dot after the title). */
   setHere?: boolean
   tip?: string
+  /** U3: buttons at the end of the title row (the Style tab's reset). */
+  actions?: ReactNode
   /** A field inside has a problem: the group opens (once per change). */
   invalid?: boolean
   testId?: string
   /** A Content tab group (the page check's "Fix it" opens these to find a field). */
   formGroup?: boolean
+  /** U3: other words this group is found by ("margin" for Spacing). */
+  words?: string
   children: ReactNode
 }) {
   const t = useT()
   const panelId = useId()
+  const all = useContext(AllGroupsOpen)
   const [open, setOpen] = useState(() => rememberedGroups.get(id) ?? (defaultOpen || invalid))
   const [seenInvalid, setSeenInvalid] = useState(invalid)
   if (invalid !== seenInvalid) {
@@ -42,7 +50,7 @@ export function InspectorGroup({ id, title, defaultOpen = false, setHere = false
     setOpen(!open)
   }
   return (
-    <section className="border-b last:border-b-0" data-testid={testId} data-form-group={formGroup || undefined} aria-label={title}>
+    <section className="border-b last:border-b-0" data-testid={testId} data-form-group={formGroup || undefined} data-setting-group={title} data-setting-words={words} aria-label={title}>
       <SectionTitle className="flex h-9 items-center gap-1">
         <button
           type="button"
@@ -56,9 +64,10 @@ export function InspectorGroup({ id, title, defaultOpen = false, setHere = false
           {setHere && <span role="img" className="size-1.5 shrink-0 rounded-full bg-primary" aria-label={t('builderInspector.style.hasValues')} />}
           {invalid && <span role="img" className="size-1.5 shrink-0 rounded-full bg-destructive" aria-label={t('builderInspector.tab.hasProblems')} />}
         </button>
+        {actions}
         {tip && <HelpTip label={title} text={tip} />}
       </SectionTitle>
-      {open && (
+      {(open || all) && (
         <div id={panelId} className="flex flex-col gap-4 pb-4">
           {children}
         </div>

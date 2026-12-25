@@ -2,10 +2,12 @@ import { createContext, useContext } from 'react'
 import { useStore } from 'zustand'
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { BuilderContent, BuilderMedia, Device } from '@/storefront/builder/types'
+import { deviceOf, type View } from './inspector/style-model'
 import { documentPath, type CmsPageRef, type DocumentDetail, type DocumentKind, type GlobalUsage, type PreviewProduct, type Problem, type PublishedRef, type ZoneTarget } from './api'
 import type { DocumentReview, DocumentSchedule } from './publishing-api'
 import { many, pruned, ranged, single, toggled, type SelectionState } from './selection'
 import type { PreviewSettings } from './audience/preview'
+import { keepLocked, lockRefusal } from './item-marks'
 
 /*
  * The editor's state (one store per open document). Content edits go through `apply` with a pure
@@ -70,6 +72,8 @@ export type EditorState = {
   selectedIds: string[]
   hover: string | null
   device: Device
+  /** U3: the computer is drawn at laptop width, and its styles are written for laptops (only with `device: 'desktop'`; see viewOf). */
+  laptop: boolean
   /** B10: the language texts are edited in on the canvas ("Edit in: English | বাংলা"). */
   editLocale: 'en' | 'bn'
   /** B13: "Preview as" — the shopper the canvas pretends to be (null = "Show everything"). Not saved. */
@@ -90,6 +94,8 @@ export type EditorState = {
   readOnly: boolean
   /** B16: edits refused while read-only (the editor says why once per attempt). */
   blockedEdits: number
+  /** U3: the locked item the last refused edit would have changed (a new object each time; the editor names it). */
+  lockedEdit: { id: string } | null
 }
 
 export type ApplyOptions = {
@@ -101,6 +107,12 @@ export type ApplyOptions = {
   coalesceKey?: string
   /** How long the coalesce key joins edits (ms; default 800). A drag gesture uses a key of its own and Infinity. */
   coalesceWindow?: number
+  /**
+   * U3: what an edit that would change a locked item does. Default: nothing at all (`lockedEdit`
+   * says which item). `keep`: everything else changes (translations, a motion theme). `ignore`: a
+   * whole draft put back.
+   */
+  locks?: 'keep' | 'ignore'
   media?: Record<string, BuilderMedia & { id?: string }>
 }
 
@@ -115,7 +127,7 @@ export type EditorActions = {
   selectMany: (ids: string[], primary?: string) => void
   clearSelection: () => void
   setHover: (id: string | null) => void
-  setDevice: (device: Device) => void
+  setDevice: (view: View) => void
   setEditLocale: (locale: 'en' | 'bn') => void
   /** B13: "Preview as" a shopper, or null for "Show everything". */
   setPreviewAs: (previewAs: PreviewSettings | null) => void
@@ -188,6 +200,7 @@ export function createEditorStore(detail: DocumentDetail, now: () => number = Da
       selectedIds: [],
       hover: null,
       device: 'desktop',
+      laptop: false,
       editLocale,
       previewAs: null,
       previewMotion: false,
@@ -198,10 +211,11 @@ export function createEditorStore(detail: DocumentDetail, now: () => number = Da
       lastEdit: null,
       readOnly: false,
       blockedEdits: 0,
+      lockedEdit: null,
 
       apply: (edit, options = {}) => {
         const state = get()
-        const next = edit(state.content)
+        let next = edit(state.content)
         const wanted: SelectionState | null = options.selectMany !== undefined ? many(options.selectMany) : options.select !== undefined ? single(options.select) : null
         if (next === state.content) {
           if (wanted && (wanted.selection !== state.selection || !sameIds(wanted.selectedIds, state.selectedIds))) set({ selection: wanted.selection, selectedIds: wanted.selectedIds })
@@ -209,6 +223,15 @@ export function createEditorStore(detail: DocumentDetail, now: () => number = Da
         }
         if (state.readOnly) {
           set({ blockedEdits: state.blockedEdits + 1 })
+          return false
+        }
+        if (options.locks === 'keep') {
+          next = keepLocked(state.content, next)
+          if (next === state.content) return false
+        }
+        const locked = options.locks === 'ignore' ? null : lockRefusal(state.content, next)
+        if (locked) {
+          set({ lockedEdit: { id: locked } })
           return false
         }
         const at = now()
@@ -235,7 +258,7 @@ export function createEditorStore(detail: DocumentDetail, now: () => number = Da
       setHover: (id) => {
         if (get().hover !== id) set({ hover: id })
       },
-      setDevice: (device) => set({ device }),
+      setDevice: (view) => set({ device: deviceOf(view), laptop: view === 'laptop' }),
       setEditLocale: (editLocale) => set({ editLocale }),
       setPreviewAs: (previewAs) => set({ previewAs }),
       setPreviewMotion: (previewMotion) => set({ previewMotion }),
@@ -342,6 +365,11 @@ const NONE: string[] = []
 /** B12: every selected id (pick order; the last is the primary). */
 export function useSelectedIds(): string[] {
   return useEditor((s) => (s.selectedIds.length === 0 ? NONE : s.selectedIds))
+}
+
+/** U3: says that nothing changed because the item is locked (an action the editor stops before it is an edit). */
+export function noteLocked(store: EditorStore, id: string) {
+  store.setState({ lockedEdit: { id } })
 }
 
 export function isDirty(state: Pick<EditorState, 'content' | 'savedContent'>): boolean {

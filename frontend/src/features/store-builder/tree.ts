@@ -1,5 +1,6 @@
 import { BUILDER_LIMITS, isWrappedSectionType } from '@/storefront/builder/registry'
-import type { BuilderContent, BuilderNode, Column, Device, Element, InnerRowElement, Schedule, Section } from '@/storefront/builder/types'
+import { BREAKPOINTS } from '@/storefront/builder/validate'
+import type { Breakpoint, BuilderContent, BuilderNode, Column, Device, Element, InnerRowElement, Schedule, Section } from '@/storefront/builder/types'
 
 /*
  * Pure edits of a builder draft (B2). Every function returns a new document (structural
@@ -283,7 +284,7 @@ export function newSectionFor(element: Element | null, existing: Set<string>): S
   }
 }
 
-/** A deep copy with fresh ids for the node and everything in it; a section's anchor is cleared (anchors are unique). */
+/** A deep copy with fresh ids for the node and everything in it; a section's anchor is cleared (anchors are unique) and nothing in it is locked (U3). */
 export function cloneWithFreshIds<N extends BuilderNode>(node: N, existing: Set<string>): N {
   const prefix = (id: string, fallback: string) => {
     const match = /^([a-z][a-z0-9]*)_/.exec(id)
@@ -292,6 +293,7 @@ export function cloneWithFreshIds<N extends BuilderNode>(node: N, existing: Set<
   const copy = structuredClone(node) as BuilderNode
   const refresh = (n: BuilderNode) => {
     n.id = newId(prefix(n.id, n.type === 'section' ? 's' : n.type === 'column' ? 'c' : 'e'), existing)
+    delete (n as { locked?: boolean }).locked
     if (n.type === 'column') (n as Column).elements.forEach(refresh)
     else if ('columns' in n) (n.columns as Column[]).forEach(refresh)
   }
@@ -526,8 +528,10 @@ const round2 = (value: number) => Math.round(value * 100) / 100
 /** A column's width on a device as written (tablet and phone fall back to the wider device). */
 function widthOn(width: Width, key: keyof Width): number {
   if (key === 'base') return width.base
-  if (key === 'tablet') return width.tablet ?? width.base
-  return width.mobile ?? width.tablet ?? width.base
+  const wider = width.laptop ?? width.base
+  if (key === 'laptop') return wider
+  if (key === 'tablet') return width.tablet ?? wider
+  return width.mobile ?? width.tablet ?? wider
 }
 
 /**
@@ -554,7 +558,7 @@ export function insertColumnAt(content: BuilderContent, rowId: string, index: nu
   const place = clamp(index, 0, columns.length)
   const at = Math.max(0, place - 1)
   const width: Width = { base: 100 }
-  for (const key of ['base', 'tablet', 'mobile'] as const) {
+  for (const key of BREAKPOINTS) {
     if (key !== 'base' && columns.every((column) => column.width[key] === undefined)) continue
     const own = widthOn(columns[at]!.width, key)
     if (own >= 100 && key !== 'base') {
@@ -608,7 +612,7 @@ export function deleteColumn(content: BuilderContent, columnId: string): Builder
   const receiver = Math.max(0, info.index - 1)
   const target = columns[receiver]!
   const width: Width = { ...target.width }
-  for (const key of ['base', 'tablet', 'mobile'] as const) {
+  for (const key of BREAKPOINTS) {
     if (key !== 'base' && gone!.width[key] === undefined && target.width[key] === undefined) continue
     const lost = widthOn(gone!.width, key)
     const own = widthOn(target.width, key)
@@ -676,7 +680,7 @@ export { nodeCount }
  * Sets column widths of one row at one breakpoint (`base` = desktop): `widths` maps column ids to
  * percent (5–100, ≤ 2 decimals); other columns and breakpoints are untouched.
  */
-export function setColumnWidths(content: BuilderContent, rowId: string, breakpoint: 'base' | 'tablet' | 'mobile', widths: Record<string, number>): BuilderContent {
+export function setColumnWidths(content: BuilderContent, rowId: string, breakpoint: Breakpoint, widths: Record<string, number>): BuilderContent {
   const row = rowOf(content, rowId)
   if (!row) return content
   let changed = false
@@ -691,8 +695,8 @@ export function setColumnWidths(content: BuilderContent, rowId: string, breakpoi
   return replaceById(content, rowId, (node) => ({ ...node, columns }) as BuilderNode)
 }
 
-/** Removes a column's tablet or mobile width (it falls back to the wider device's width again). */
-export function clearColumnWidth(content: BuilderContent, columnId: string, breakpoint: 'tablet' | 'mobile'): BuilderContent {
+/** Removes a column's laptop, tablet or mobile width (it falls back to the wider device's width again). */
+export function clearColumnWidth(content: BuilderContent, columnId: string, breakpoint: Exclude<Breakpoint, 'base'>): BuilderContent {
   const info = findNode(content, columnId)
   if (!info || info.kind !== 'column') return content
   const column = info.node as Column

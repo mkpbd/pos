@@ -11,7 +11,12 @@ import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from 
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
 import type { CatalogImage, FaqGroup, MediaRef, PaymentMethodCode, ProductCard, ProductDetail, ShippingMethod, StoreSection, StorefrontMenu, ThemeColors } from '../types'
 
-export type Breakpoint = 'base' | 'tablet' | 'mobile'
+/**
+ * Where a style or a column width applies: `base` everywhere, the others from their width down, unless a
+ * narrower one says otherwise. U3 `laptop` (≤ 1279 px) is optional: a laptop counts as the computer for
+ * everything else (what is shown where, the order, audiences, visitor counts).
+ */
+export type Breakpoint = 'base' | 'laptop' | 'tablet' | 'mobile'
 export type Device = 'desktop' | 'tablet' | 'mobile'
 
 /** B13: audiences and A/B tests (shapes in ./audience/types.ts). */
@@ -144,6 +149,9 @@ export type Style = {
     text_shadow?: Shadow[]
     opacity?: number
     hover?: { color?: Color; background_color?: Color; shadow?: Shadow[]; transform?: 'none' | 'lift' | 'grow' }
+    /** U3: how a button looks while pressed, and how buttons and fields look while they can't be used (elements of ./control-states.ts only). */
+    pressed?: { color?: Color; background_color?: Color; transform?: 'none' | 'down' | 'shrink' }
+    disabled?: { color?: Color; background_color?: Color; opacity?: number }
   }
   /** B6: `base` breakpoint only (normalize drops it from tablet / mobile). */
   motion?: Motion
@@ -202,7 +210,10 @@ export type Schedule = null | { starts_at: string | null; ends_at: string | null
 export type Link = null | { url: string }
 
 /** Common to sections and elements. */
-type NodeCommon = {
+/** U3: the editor's own notes on a section, column or element: the name people gave it, and its lock. Never in a published page. */
+type EditorMarks = { name?: string; locked?: boolean }
+
+type NodeCommon = EditorMarks & {
   id: string
   style: ResponsiveStyle
   visibility: Visibility
@@ -213,11 +224,11 @@ type NodeCommon = {
   audience?: Audience | null
 }
 
-export type Column<E = Element> = {
+export type Column<E = Element> = EditorMarks & {
   id: string
   type: 'column'
   /** Percent of the row (5–100, ≤ 2 decimals); tablet and mobile fall back to the wider breakpoint. */
-  width: { base: number; tablet?: number; mobile?: number }
+  width: { base: number; laptop?: number; tablet?: number; mobile?: number }
   style: ResponsiveStyle
   elements: E[]
 }
@@ -1154,9 +1165,9 @@ export type BuilderNode = Section | Column | Element
 export type NodeState = 'hidden' | 'scheduled' | 'expired' | 'empty'
 
 /** A document node as rendered: translations resolved and removed; `state` only in draft previews. */
-type Rendered<N> = N extends unknown ? Omit<N, 'translations' | 'hidden' | 'schedule'> & { hidden?: boolean; schedule?: Schedule; state?: NodeState } : never
+type Rendered<N> = N extends unknown ? Omit<N, 'translations' | 'hidden' | 'schedule' | keyof EditorMarks> & { hidden?: boolean; schedule?: Schedule; state?: NodeState } : never
 
-export type RenderColumn = Omit<Column, 'elements'> & { elements: RenderElement[] }
+export type RenderColumn = Omit<Column, 'elements' | keyof EditorMarks> & { elements: RenderElement[] }
 export type RenderInnerRow = Rendered<Omit<InnerRowElement, 'columns'>> & { columns: RenderColumn[] }
 export type RenderElement = Rendered<Exclude<Element, InnerRowElement>> | RenderInnerRow
 /**

@@ -82,7 +82,7 @@ describe('Page builder inspector in Bangla (BN3c)', () => {
 
     await user.click(screen.getByRole('tab', { name: 'স্টাইল' }))
     const style = screen.getByTestId('style-tab')
-    expect(within(style).getByText('ডেস্কটপ-এর জন্য স্টাইল করছেন')).toBeInTheDocument()
+    expect(within(style).getByText('ডেস্কটপ-এর স্টাইল')).toBeInTheDocument()
     expect(within(style).getByRole('button', { name: 'রং' })).toBeInTheDocument()
     expect(englishLeftovers(screenText(style))).toEqual([])
 

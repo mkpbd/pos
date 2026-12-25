@@ -56,9 +56,10 @@ function canvas(device: 'desktop' | 'tablet' | 'mobile', onSmallTargets?: (t: Sm
 
 describe('preview size', () => {
   it('widths per device, sideways and the breakpoint note (the store: phones < 640 px, tablets < 1024 px)', () => {
-    const prefs = { phone: 390, tablet: 820, turned: false, frame: { mobile: true, tablet: false }, touch: false }
+    const prefs = { phone: 390, tablet: 820, laptop: 1180, turned: false, frame: { mobile: true, tablet: false }, touch: false }
     expect(previewWidth('mobile', prefs)).toBe(390)
     expect(previewWidth('tablet', prefs)).toBe(820)
+    expect(previewWidth('laptop', prefs)).toBe(1180)
     expect(previewWidth('desktop', prefs)).toBe(1366)
     expect(previewWidth('mobile', { ...prefs, turned: true })).toBe(740)
     expect(previewWidth('mobile', { ...prefs, phone: 375, turned: true })).toBe(667)

@@ -1,5 +1,6 @@
 import { documentContext } from '@/storefront/builder/registry'
 import type { Column } from '@/storefront/builder/types'
+import { BREAKPOINTS } from '@/storefront/builder/validate'
 import { DEFAULT_BANGLA_BODY, DEFAULT_BANGLA_HEADING, FONT_INFO, isBuiltInFont, isCustomFontKey } from '@/storefront/fonts'
 import type { CheckMedia, PageCheckFix, PageCheckInput, PageCheckIssue, PageCheckSeverity } from './page-check'
 import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
@@ -239,7 +240,7 @@ function backgroundsOf(node: StyledNode): { media_ids: string[]; video: Obj | nu
   const style = isObj(node.style) ? (node.style as Obj) : {}
   const media_ids: string[] = []
   let video: Obj | null = null
-  for (const bp of ['base', 'tablet', 'mobile']) {
+  for (const bp of BREAKPOINTS) {
     const background = isObj(style[bp]) && isObj((style[bp] as Obj).background) ? ((style[bp] as Obj).background as Obj) : null
     if (!background) continue
     if (background.type === 'image' && isObj(background.image) && typeof background.image.media_id === 'string' && background.image.media_id !== '') media_ids.push(background.image.media_id)

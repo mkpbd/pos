@@ -11,14 +11,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
-import type { Background, Device, Shadow, Sides, Typography } from '@/storefront/builder/types'
+import type { Background, Shadow, Sides, Typography } from '@/storefront/builder/types'
 import type { MediaRef } from '@/storefront/types'
 import { BackgroundControl, BorderControl, ColorControl, LengthControl, Segmented, ShadowControl, SpacingBox, TypographyControl, type Border, type BorderKey, type LengthUnit, type SpacingBoxName, type TypographyKey } from '../controls'
 import { NOT_SIBLINGS_REASON, siblingGroup } from '../selection'
 import { usePhoneStacks } from '../phone-stacks'
 import { ALIGN_LABELS, alignBlocks, alignText, blockAlignOf, blockAlignTargets, canEqualSpacing, equalSpacing, sameWidth, sameWidthPlan, suggestedSpacing, textAlignTargets, type TextAlign } from './arrange'
 import { COMMON_PART_TITLES, commonGroup, commonParts, commonSizeFields, commonValue, resetForAll, writeToAll, type CommonPart, type CommonValue, type SizeKey, type WriteResult } from './common-style'
-import { BREAKPOINT, DEVICE_KEY, sameJson, type StylePath } from './style-model'
+import { BREAKPOINT, DEVICE_KEY, sameJson, type StylePath, type View } from './style-model'
 import { DeviceBanner, OpacityControl, type StyleTheme } from './style-tab'
 import { InspectorGroup } from './inspector-group'
 import { PanelHeader, SectionTitle } from '../panel-header'
@@ -31,7 +31,7 @@ export type MultiInspectorProps = {
   nodes: BuilderNode[]
   /** The item picked last (Same width copies its width). */
   primaryId: string | null
-  device: Device
+  device: View
   theme?: StyleTheme
   labelOf: (node: BuilderNode) => string
   onChangeMany: (next: BuilderNode[], opts?: InspectorChangeOptions) => void
@@ -58,7 +58,7 @@ const TYPOGRAPHY_LABELS: Record<TypographyKey, AdminMessageKey> = {
 const BORDER_LABELS: Record<BorderKey, AdminMessageKey> = { width: 'builderInspector.border.width', style: 'builderInspector.border.style', color: 'builderInspector.border.color', radius: 'builderInspector.border.radius' }
 
 /** "Mixed" and a reset for all items (when any sets the value for this device). */
-function MixedStatus({ common, label, device, onReset }: { common: Pick<CommonValue, 'mixed' | 'setHere'>; label: string; device: Device; onReset: () => void }) {
+function MixedStatus({ common, label, device, onReset }: { common: Pick<CommonValue, 'mixed' | 'setHere'>; label: string; device: View; onReset: () => void }) {
   const t = useT()
   const name = t(DEVICE_KEY[device])
   return (
@@ -294,7 +294,7 @@ function LineUp({ content, nodes, primaryId, device, commit }: {
   content: BuilderContent
   nodes: BuilderNode[]
   primaryId: string | null
-  device: Device
+  device: View
   commit: (result: WriteResult | null, key: string) => void
 }) {
   const t = useT()

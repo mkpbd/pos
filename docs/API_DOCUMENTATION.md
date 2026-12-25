@@ -2609,6 +2609,14 @@ The page builder also designs pages of the admin itself. Such a design is a buil
 - **Element `app_part`:** `{part: "<page>:<part>", fields: [{id, label ✱ ≤ 200, hidden, width: 40–1200|null}]}`. Translations use the keys `fields.<id>.label`. Other elements allowed: heading, text, image, button, icon, divider, spacer, inner_row, icon_box, icon_list, notice, accordion, tabs. A link that starts with `/` is a page of the admin (`/customers` opens `/admin/customers`).
 - **Checks when publishing** (`422`, also in `POST …/check`): `APP_PART_MISSING`, `APP_PART_HIDDEN`, `APP_PART_CONDITIONAL` for a part the page needs, and `APP_PART_DUPLICATE`. `APP_PAGE_GONE` when the page is no longer in the application, `APP_NOT_ALLOWED` for an element these pages cannot hold.
 
+### Editor items of the page builder (U3)
+
+All values are optional, kept only when set, and valid in every builder document (store and admin). No new endpoint.
+
+- **`name`** (text, at most 60 characters) and **`locked`** (`true`) on sections, columns and elements, not on references to a global section. Wrong values: `422 DOCUMENT_INVALID` with the path. They are part of the draft and of a version's `content`, and are never in a render payload (published, preview or canvas). The server does not enforce a lock; the editor does. Compare labels a named item with its name and lists `name` and `locked` among the changed fields.
+- **`style.laptop`** and a column's **`width.laptop`**: between `base` and `tablet`, for screens up to 1279 px. Same groups and limits as `tablet`; motion and hover effects stay in `base`.
+- **`style.<device>.effects.pressed`** `{color, background_color, transform: none|down|shrink}` and **`effects.disabled`** `{color, background_color, opacity: 0–1}`. The registry adds the enum `pressed_transforms`.
+
 ### Visual store builder — engine (B1)
 
 Plan and as-built notes: [STORE_BUILDER_PLAN.md](ecommerce/STORE_BUILDER_PLAN.md) (§4 document format, §11). Documents are validated JSON trees: section → columns → elements, with sparse per-breakpoint styles. They are never stored as HTML.

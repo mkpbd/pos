@@ -37,6 +37,7 @@ const SHORTCUT_GROUPS: { title: AdminMessageKey; items: Shortcut[] }[] = [
     title: 'builderEditor.sc.g.changing',
     items: [
       { keys: [['Enter']], what: 'builderEditor.sc.editText' },
+      { keys: [['F2']], what: 'builderEditor.name.rename' },
       { keys: [['mod', 'D']], what: 'builderEditor.layers.duplicate' },
       { keys: [['Delete'], ['Backspace']], what: 'builderEditor.sc.delete' },
       { keys: [['mod', 'C']], what: 'builderEditor.mini.copy' },

@@ -59,13 +59,29 @@ export function normalizePlain(text: string, kind: TextFieldKind): string {
   return kind === 'line' ? value.replace(/\s*\n\s*/g, ' ').trim() : value.replace(/[ \t]+\n/g, '\n').trim()
 }
 
+/** What an element holds, all the way down: every node's children and every text. */
+type Held = { children: [ParentNode & Node, Node[]][]; texts: [CharacterData, string][] }
+
+function heldBy(element: HTMLElement): Held {
+  const held: Held = { children: [], texts: [] }
+  const walk = (node: ParentNode & Node) => {
+    held.children.push([node, Array.from(node.childNodes)])
+    for (const child of Array.from(node.childNodes)) {
+      if (child instanceof CharacterData) held.texts.push([child, child.data])
+      else if (child instanceof Element) walk(child)
+    }
+  }
+  walk(element)
+  return held
+}
+
 export class TextEditSession {
   readonly id: string
   readonly field: string
   readonly kind: TextFieldKind
   readonly locale: string
   readonly element: HTMLElement
-  private readonly originals: Node[]
+  private readonly originals: Held
   private readonly original: string
   private readonly attributes: Record<string, string | null>
   private range: Range | null = null
@@ -77,7 +93,7 @@ export class TextEditSession {
     this.kind = target.kind
     this.locale = locale
     this.element = target.element
-    this.originals = Array.from(target.element.childNodes)
+    this.originals = heldBy(target.element)
     this.original = target.html ? sanitizeRichText(sanitizeHtml(target.value)) : normalizePlain(target.value, target.kind)
     this.attributes = Object.fromEntries(['contenteditable', 'spellcheck', 'role', 'aria-multiline', 'aria-label', 'tabindex'].map((name) => [name, target.element.getAttribute(name)]))
   }
@@ -136,7 +152,10 @@ export class TextEditSession {
       if (value === null) el.removeAttribute(name)
       else el.setAttribute(name, value)
     }
-    el.replaceChildren(...this.originals)
+    // U3: typing changes the element's own text nodes in place, so their words go back too (a
+    // refused or cancelled edit would stay on the page: nothing is drawn again when nothing changed).
+    for (const [node, children] of this.originals.children) node.replaceChildren(...children)
+    for (const [text, data] of this.originals.texts) if (text.data !== data) text.data = data
     if (document.activeElement === el) el.blur()
   }
 

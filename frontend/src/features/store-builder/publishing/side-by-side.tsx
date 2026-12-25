@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowRightLeftIcon, EyeIcon, Loader2Icon, MinusIcon, MonitorIcon, PencilIcon, PlusIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
+import { ArrowRightLeftIcon, EyeIcon, LaptopIcon, Loader2Icon, MinusIcon, MonitorIcon, PencilIcon, PlusIcon, SmartphoneIcon, TabletIcon } from 'lucide-react'
 import { ErrorState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -9,8 +9,9 @@ import { useT } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 import type { CanvasSurroundings } from '@/storefront/builder/canvas/protocol'
 import type { CanvasThemeSettings } from '@/storefront/builder/canvas/theme-override'
-import type { Device, RenderPageSection } from '@/storefront/builder/types'
+import type { RenderPageSection } from '@/storefront/builder/types'
 import type { StorefrontBootstrap } from '@/storefront/types'
+import type { View } from '../inspector/style-model'
 import type { CompareNode, CompareResult, RenderPayload } from '../publishing-api'
 import { CHANGE_KIND_LABEL, changeCountText, changeItems, type ChangeItem, type ChangeKind } from './changes'
 import { ReadOnlyCanvas, type ReadOnlyCanvasHandle } from './read-only-canvas'
@@ -44,8 +45,9 @@ type Props = {
   typeLabel: (type: string) => string
 }
 
-const DEVICES: { device: Device; icon: typeof MonitorIcon }[] = [
+const DEVICES: { device: View; icon: typeof MonitorIcon }[] = [
   { device: 'desktop', icon: MonitorIcon },
+  { device: 'laptop', icon: LaptopIcon },
   { device: 'tablet', icon: TabletIcon },
   { device: 'mobile', icon: SmartphoneIcon },
 ]
@@ -149,7 +151,7 @@ export function ChangeList({ changes, typeLabel, lookup, shown, onShow }: { chan
 }
 
 export function SideBySide({ src, bootstrap, surroundings = 'page', emptyText, theme, left, right, changes, typeLabel }: Props) {
-  const [device, setDevice] = useState<Device>('desktop')
+  const [device, setDevice] = useState<View>('desktop')
   const [together, setTogether] = useState(true)
   const [shown, setShown] = useState<{ id: string; title: string } | null>(null)
   const leftRef = useRef<ReadOnlyCanvasHandle>(null)

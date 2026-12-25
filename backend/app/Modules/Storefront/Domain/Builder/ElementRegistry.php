@@ -2120,6 +2120,7 @@ final class ElementRegistry
                 'layout_justify' => StyleSchema::LAYOUT_JUSTIFY,
                 'border_styles' => StyleSchema::BORDER_STYLES,
                 'hover_transforms' => StyleSchema::HOVER_TRANSFORMS,
+                'pressed_transforms' => StyleSchema::PRESSED_TRANSFORMS,
                 'image_aspects' => self::IMAGE_ASPECTS,
                 'image_fits' => self::IMAGE_FITS,
                 'button_variants' => self::BUTTON_VARIANTS,

@@ -77,6 +77,17 @@ export default async ({ page, canvas, shot, expect }) => {
     await expect(canvas.locator('.b-app-part')).toHaveCSS('width', '700px')
   })
 
+  await step('a-laptop-width-of-its-own', async () => {
+    const devices = page.getByRole('group', { name: 'Canvas width' })
+    await devices.getByRole('button', { name: 'Laptop view' }).click()
+    await expect.poll(() => canvas.locator('html').evaluate(() => window.innerWidth)).toBe(1152)
+    await page.getByRole('textbox', { name: 'Maximum width' }).or(page.getByRole('spinbutton', { name: 'Maximum width' })).fill('600')
+    await page.keyboard.press('Tab')
+    await expect(canvas.locator('.b-app-part')).toHaveCSS('width', '600px')
+    await devices.getByRole('button', { name: 'Desktop view' }).click()
+    await expect(canvas.locator('.b-app-part')).toHaveCSS('width', '700px')
+  })
+
   await step('add-around-it', async () => {
     await page.getByRole('button', { name: 'Add Notice', exact: true }).click()
     await expect.poll(() => draftOrder(backend).join()).toBe('page,notice')
@@ -108,6 +119,11 @@ export default async ({ page, canvas, shot, expect }) => {
       await expect(page.locator('.app-design .b-app-part')).toHaveCSS('width', '700px')
     }
     await shot('05-live')
+    // The laptop's own width, on the real page.
+    const wide = page.viewportSize()
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await expect(page.locator('.app-design .b-app-part')).toHaveCSS('width', '600px')
+    await page.setViewportSize(wide)
     await page.goto('/admin/suppliers')
     await expect(heading(page, 'Suppliers')).toBeVisible()
     await expect(page.locator('.app-design')).toHaveCount(0)

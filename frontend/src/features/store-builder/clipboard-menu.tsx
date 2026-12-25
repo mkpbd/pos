@@ -1,4 +1,4 @@
-import { ClipboardCopyIcon, ClipboardPasteIcon, CopyPlusIcon, GlobeIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, UnlinkIcon } from 'lucide-react'
+import { ClipboardCopyIcon, ClipboardPasteIcon, CopyPlusIcon, GlobeIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, RotateCcwIcon, UnlinkIcon } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { useT } from '@/i18n/use-i18n'
 import { useCommands, useEditorUi } from './commands'
@@ -7,6 +7,7 @@ import { globalRefOf } from './global-sections'
 import { useEditorStoreApi } from './store'
 import type { NodeKind } from './tree'
 import { findNode } from './tree'
+import { hasStyle } from './inspector/style-reset'
 
 /*
  * B9: the copy & paste and global section items of a node's menu (the canvas mini toolbar's ⋯ and
@@ -56,6 +57,11 @@ export function NodeClipboardItems({ id, kind }: { id: string; kind: NodeKind })
               {pasteReason && <span className="text-xs text-muted-foreground">{pasteReason}</span>}
             </span>
           </DropdownMenuItem>
+          {node && hasStyle(node) && (
+            <DropdownMenuItem onSelect={() => commands.resetStyleOf([id])}>
+              <RotateCcwIcon /> {t('builderEditor.clip.resetStyle')}
+            </DropdownMenuItem>
+          )}
         </>
       )}
       {kind === 'section' && requestCopyToPages && (

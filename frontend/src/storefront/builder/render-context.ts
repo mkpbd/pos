@@ -46,7 +46,7 @@ export const DeviceOrderCtx = createContext<DeviceOrderContext>({ device: 'deskt
 export const PhoneHeaderCtx = createContext(false)
 
 /** The column an element sits in (image `sizes`). */
-export const ColumnWidthCtx = createContext<{ base: number; tablet?: number; mobile?: number }>({ base: 100 })
+export const ColumnWidthCtx = createContext<{ base: number; laptop?: number; tablet?: number; mobile?: number }>({ base: 100 })
 
 /** The resolved data of an element (`data[id]`), or undefined. */
 export function useElementData(id: string): BuilderData | undefined {

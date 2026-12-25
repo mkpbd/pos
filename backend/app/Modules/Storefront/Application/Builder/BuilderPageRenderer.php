@@ -331,7 +331,8 @@ class BuilderPageRenderer
         }
 
         $translations = $node['translations'] ?? [];
-        unset($node['translations']);
+        // U3: names and locks are the editor's own.
+        $node = array_diff_key($node, ['translations' => true], array_flip(BuilderDocumentSchema::MARKS));
         $locale = $this->locale->current();
 
         if ($node['type'] !== 'section') {
@@ -377,7 +378,7 @@ class BuilderPageRenderer
                         $elements[] = $rendered;
                     }
                 }
-                $node['columns'][$c]['elements'] = $elements;
+                $node['columns'][$c] = [...array_diff_key($column, array_flip(BuilderDocumentSchema::MARKS)), 'elements' => $elements];
             }
         }
 

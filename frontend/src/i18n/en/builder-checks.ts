@@ -39,6 +39,7 @@ export const builderChecks = {
   'builderChecks.what.link': 'link',
   'builderChecks.what.iconLink': 'icon link',
   'builderChecks.where.tablet': ' on tablets',
+  'builderChecks.where.laptop': ' on laptops',
   'builderChecks.where.mobile': ' on phones',
   'builderChecks.role.text': 'text',
   'builderChecks.role.heading': 'heading',

@@ -1,7 +1,8 @@
 /*
  * Per-device style editing (B3). A node's style is sparse: `base` (desktop and everything below),
- * `tablet` (≤ 1023 px) and `mobile` (≤ 639 px) hold only overrides, and the media queries nest, so
- * on a phone the mobile value wins, then the tablet value, then the desktop one. The Style tab
+ * `laptop` (U3, ≤ 1279 px), `tablet` (≤ 1023 px) and `mobile` (≤ 639 px) hold only overrides, and the
+ * media queries nest, so on a phone the mobile value wins, then the tablet value, the laptop value and
+ * the desktop one. The Style tab
  * shows the value that applies on the toolbar's device and writes to that device's breakpoint
  * only; "reset" removes the override so the wider device's value shows through again.
  */
@@ -11,14 +12,27 @@ import { normalizeStyle } from '@/storefront/builder/validate'
 import type { AdminMessageKey } from '@/i18n/types'
 import { translate } from '@/i18n/use-i18n'
 
-export const BREAKPOINT: Record<Device, Breakpoint> = { desktop: 'base', tablet: 'tablet', mobile: 'mobile' }
-export const DEVICE_OF: Record<Breakpoint, Device> = { base: 'desktop', tablet: 'tablet', mobile: 'mobile' }
+/**
+ * U3: what the canvas shows and the Style tab edits: a device, or the computer at laptop width. For
+ * everything else a laptop is a computer (what is shown where, the order, audiences, visitor counts), so
+ * the editor keeps the device and, beside it, whether the computer is drawn as a laptop (store.ts).
+ */
+export type View = Device | 'laptop'
+
+export const viewOf = (state: { device: Device; laptop: boolean }): View => (state.laptop && state.device === 'desktop' ? 'laptop' : state.device)
+export const deviceOf = (view: View): Device => (view === 'laptop' ? 'desktop' : view)
+
+export const BREAKPOINT: Record<View, Breakpoint> = { desktop: 'base', laptop: 'laptop', tablet: 'tablet', mobile: 'mobile' }
+export const DEVICE_OF: Record<Breakpoint, View> = { base: 'desktop', laptop: 'laptop', tablet: 'tablet', mobile: 'mobile' }
 /** The admin message key of a device's name ("Desktop"). */
-export const DEVICE_KEY: Record<Device, AdminMessageKey> = { desktop: 'builderInspector.device.desktop', tablet: 'builderInspector.device.tablet', mobile: 'builderInspector.device.mobile' }
+export const DEVICE_KEY: Record<View, AdminMessageKey> = { desktop: 'builderInspector.device.desktop', laptop: 'builderInspector.device.laptop', tablet: 'builderInspector.device.tablet', mobile: 'builderInspector.device.mobile' }
 /** A device's name in the admin's language (read when shown, never cached). */
-export const DEVICE_LABEL: Readonly<Record<Device, string>> = {
+export const DEVICE_LABEL: Readonly<Record<View, string>> = {
   get desktop() {
     return translate(DEVICE_KEY.desktop)
+  },
+  get laptop() {
+    return translate(DEVICE_KEY.laptop)
   },
   get tablet() {
     return translate(DEVICE_KEY.tablet)
@@ -29,7 +43,7 @@ export const DEVICE_LABEL: Readonly<Record<Device, string>> = {
 }
 
 /** The breakpoints that apply on a breakpoint, narrowest first. */
-export const CASCADE: Record<Breakpoint, readonly Breakpoint[]> = { base: ['base'], tablet: ['tablet', 'base'], mobile: ['mobile', 'tablet', 'base'] }
+export const CASCADE: Record<Breakpoint, readonly Breakpoint[]> = { base: ['base'], laptop: ['laptop', 'base'], tablet: ['tablet', 'laptop', 'base'], mobile: ['mobile', 'tablet', 'laptop', 'base'] }
 
 export type StylePath = readonly string[]
 
@@ -110,7 +124,7 @@ export function styleIsValid(style: ResponsiveStyle): boolean {
 }
 
 /* ----------------------------------------------------------------------------------------------
- * Column widths per device (tablet falls back to desktop; phones stack, see widthAt)
+ * Column widths per device (each falls back to the wider one; phones stack, see widthAt)
  * -------------------------------------------------------------------------------------------- */
 
 /**

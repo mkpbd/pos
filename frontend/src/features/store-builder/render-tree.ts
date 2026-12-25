@@ -81,14 +81,14 @@ function revealed(id: string, reveal: RenderTreeOptions['reveal']): boolean {
 function renderNode(node: AnyNode, options: RenderTreeOptions): Record<string, unknown> | null {
   const state: NodeState | null = node.hidden ? 'hidden' : scheduleState(node.schedule, options.now)
   if (state === 'hidden' && !revealed(node.id, options.reveal)) return null
-  const { translations: _translations, ...rest } = node
+  const { translations: _translations, name: _name, locked: _locked, ...rest } = node
   const out: Record<string, unknown> = { ...rest, props: translated(node, options.locale) }
   if (state) out.state = state
   if ('columns' in node) out.columns = (node.columns as Column[]).map((column) => renderColumn(column, options))
   return out
 }
 
-function renderColumn(column: Column, options: RenderTreeOptions): RenderColumn {
+function renderColumn({ name: _name, locked: _locked, ...column }: Column, options: RenderTreeOptions): RenderColumn {
   return {
     ...column,
     elements: column.elements.map((element) => renderNode(element, options)).filter((element): element is Record<string, unknown> => element !== null) as unknown as RenderElement[],

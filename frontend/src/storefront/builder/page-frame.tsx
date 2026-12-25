@@ -276,16 +276,16 @@ function TextElement({ id, html, effect }: { id: string; html: string; effect: u
 }
 
 /** RP: a column's widths with the phone width that applies (see phoneColumnWidth). */
-function shownWidths(raw: unknown, stack: boolean): { base: number; tablet?: number; mobile?: number } {
+function shownWidths(raw: unknown, stack: boolean): ReturnType<typeof normalizeWidth> {
   const width = normalizeWidth(raw)
-  return { ...width, mobile: phoneColumnWidth(width, stack) ?? width.tablet ?? width.base }
+  return { ...width, mobile: phoneColumnWidth(width, stack) ?? width.tablet ?? width.laptop ?? width.base }
 }
 
-function imageSizes(width: { base: number; tablet?: number; mobile?: number }): string {
-  const tablet = width.tablet ?? width.base
+function imageSizes(width: ReturnType<typeof normalizeWidth>): string {
+  const tablet = width.tablet ?? width.laptop ?? width.base
   // RP: columns stack on phones unless they have a phone width.
   const mobile = width.mobile ?? 100
-  return `(max-width: 639px) ${mobile}vw, (max-width: 1023px) ${tablet}vw, ${width.base}vw`
+  return `(max-width: 639px) ${mobile}vw, (max-width: 1023px) ${tablet}vw, ${width.laptop === undefined ? '' : `(max-width: 1279px) ${width.laptop}vw, `}${width.base}vw`
 }
 
 function Image({ element }: { element: Extract<RenderElement, { type: 'image' }> }) {

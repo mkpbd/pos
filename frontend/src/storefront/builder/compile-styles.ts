@@ -14,11 +14,14 @@
 
 import { relativeLuminance } from '../color'
 import { DARK_COLOR_VARS } from '../dark-palette'
+import { controlStates, disabledSelector, pressedSelector, type ControlStates } from './control-states'
 import { NODE_ID } from './node-types'
 import type { Background, Breakpoint, Gradient, HoverStyle, Motion, MotionEasing, ResponsiveStyle, ScrollRange, Shadow, Style } from './types'
-import { B9_DEFAULTS, B9_LIMITS, normalizeColor, normalizeGradient, normalizeStyle, normalizeWidth, oneOf } from './validate'
+import { B9_DEFAULTS, B9_LIMITS, BREAKPOINTS, normalizeColor, normalizeGradient, normalizeStyle, normalizeWidth, oneOf } from './validate'
 import { scrollCss, type ScrollCombo, type ScrollRule } from './scroll-css'
 
+/** U3: optional values for small computers. */
+export const LAPTOP_QUERY = '(max-width: 1279px)'
 export const TABLET_QUERY = '(max-width: 1023px)'
 export const MOBILE_QUERY = '(max-width: 639px)'
 const DESKTOP_ONLY = '(min-width: 1024px)'
@@ -212,11 +215,18 @@ function layoutDeclarations(layout: NonNullable<Style['layout']>, kind: Kind): s
   ]
 }
 
-/** The declarations of one breakpoint's style: for the node itself, for its row (sections) and on hover. */
-function styleDeclarations(style: Style, kind: Kind, options: CompileOptions, fxScrim = false): { self: string[]; row: string[]; hover: string[] } {
+/** U3: what a button does while it is pressed. */
+const PRESSED_TRANSFORMS = { none: 'none', down: 'translateY(1px)', shrink: 'scale(0.97)' } as const
+
+type NodeDeclarations = { self: string[]; row: string[]; hover: string[]; pressed: string[]; disabled: string[] }
+
+/** The declarations of one breakpoint's style: for the node itself, for its row (sections), on hover and (U3) for its buttons while pressed and what can't be used. */
+function styleDeclarations(style: Style, kind: Kind, options: CompileOptions, fxScrim = false): NodeDeclarations {
   const self: string[] = []
   const row: string[] = []
   const hover: string[] = []
+  const pressed: string[] = []
+  const disabled: string[] = []
 
   if (style.background) self.push(...backgroundDeclarations(style.background, options, fxScrim))
   self.push(...declaration('color', colorCss(style.color)))
@@ -275,9 +285,21 @@ function styleDeclarations(style: Style, kind: Kind, options: CompileOptions, fx
       if (h.shadow) hover.push(...declaration('box-shadow', h.shadow.length > 0 ? h.shadow.map((s) => shadowCss(s)).join(', ') : 'none'))
       hover.push(...declaration('transform', h.transform ? HOVER_TRANSFORMS[h.transform] : undefined))
     }
+    const p = effects.pressed
+    if (p) {
+      pressed.push(...declaration('color', colorCss(p.color)))
+      pressed.push(...declaration('background-color', colorCss(p.background_color)))
+      pressed.push(...declaration('transform', p.transform ? PRESSED_TRANSFORMS[p.transform] : undefined))
+    }
+    const off = effects.disabled
+    if (off) {
+      disabled.push(...declaration('color', colorCss(off.color)))
+      disabled.push(...declaration('background-color', colorCss(off.background_color)))
+      disabled.push(...declaration('opacity', off.opacity === undefined ? undefined : num(off.opacity)))
+    }
   }
 
-  return { self, row, hover }
+  return { self, row, hover, pressed, disabled }
 }
 
 /** `flex-basis` for a width: the share of the row minus its share of the gaps (`--b-gap`), so 50 % + 50 % fit beside one gap. */
@@ -301,7 +323,7 @@ function lightGroundDeclarations(style: ResponsiveStyle): string[] {
   const luminance = color && !color.startsWith('theme:') ? relativeLuminance(color) : null
   // Above ~0.18 dark text reads better on it than light text.
   if (luminance === null || luminance <= 0.18) return []
-  const ownText = Boolean(style.base?.color || style.tablet?.color || style.mobile?.color)
+  const ownText = BREAKPOINTS.some((bp) => style[bp]?.color)
   return [...DARK_COLOR_VARS.map((name) => `--sf-${name}:var(--sf-light-${name})`), ...(ownText ? [] : ['color:var(--sf-text)']), 'color-scheme:light']
 }
 
@@ -360,7 +382,7 @@ export function phoneSpacing(value: unknown): string | undefined {
 /** Whether a section / inner row has a background picture, video or moving background on any device (its height frames it). */
 function hasPictureBackground(style: ResponsiveStyle): boolean {
   if (style.base?.background_fx) return true
-  return (['base', 'tablet', 'mobile'] as const).some((bp) => {
+  return BREAKPOINTS.some((bp) => {
     const background = style[bp]?.background
     return background?.type === 'image' || background?.video !== undefined
   })
@@ -368,17 +390,17 @@ function hasPictureBackground(style: ResponsiveStyle): boolean {
 
 /** RP: the automatic phone declarations of one node (text, spacing, and a section's minimum height). */
 function phoneAutoDeclarations(style: ResponsiveStyle, kind: Kind): string[] {
-  const { base, tablet, mobile } = style
+  const { base, laptop, tablet, mobile } = style
   const out: string[] = []
-  if (mobile?.typography?.size === undefined) out.push(...declaration('font-size', phoneFontSize(tablet?.typography?.size ?? base?.typography?.size)))
+  if (mobile?.typography?.size === undefined) out.push(...declaration('font-size', phoneFontSize(tablet?.typography?.size ?? laptop?.typography?.size ?? base?.typography?.size)))
   for (const box of ['margin', 'padding'] as const) {
     for (const side of ['top', 'right', 'bottom', 'left'] as const) {
       if (mobile?.spacing?.[box]?.[side] !== undefined) continue
-      out.push(...declaration(`${box}-${side}`, phoneSpacing(tablet?.spacing?.[box]?.[side] ?? base?.spacing?.[box]?.[side])))
+      out.push(...declaration(`${box}-${side}`, phoneSpacing(tablet?.spacing?.[box]?.[side] ?? laptop?.spacing?.[box]?.[side] ?? base?.spacing?.[box]?.[side])))
     }
   }
   if (kind === 'section' && mobile?.size?.min_height === undefined && !hasPictureBackground(style)) {
-    const minHeight = tablet?.size?.min_height ?? base?.size?.min_height
+    const minHeight = tablet?.size?.min_height ?? laptop?.size?.min_height ?? base?.size?.min_height
     const px = lengthPx(minHeight)
     // Browsers without svh drop this and keep the wider value.
     if (px !== null && px > PHONE_MIN_HEIGHT) out.push(...declaration('min-height', `min(${minHeight}, 100svh)`))
@@ -394,34 +416,39 @@ function compileNodeStyle(
   options: CompileOptions,
   extra: Partial<Record<Breakpoint, string[]>> = {},
   isSection = false,
+  states: ControlStates | null = null,
 ) {
   const style: ResponsiveStyle = normalizeStyle(rawStyle)
   const selector = selectorFor(id, options)
   // RP: big text, spacing and section heights shrink on phones unless the owner set a phone value.
   const extras: Partial<Record<Breakpoint, string[]>> = { ...extra, mobile: [...(extra.mobile ?? []), ...phoneAutoDeclarations(style, kind)] }
-  const breakpoints = ['base', 'tablet', 'mobile'] as const
   // B20: sections and inner rows with a moving background hand their overlay to that layer (every breakpoint).
   const fxScrim = kind === 'section' && style.base?.background_fx !== undefined
-  const compiled = breakpoints.map((breakpoint) => {
+  const compiled = BREAKPOINTS.map((breakpoint) => {
     const value = style[breakpoint]
-    return value ? styleDeclarations(value, kind, options, fxScrim) : { self: [], row: [], hover: [] }
+    return value ? styleDeclarations(value, kind, options, fxScrim) : { self: [], row: [], hover: [], pressed: [], disabled: [] }
   })
   // Transitions only when hover changes something; none (and no movement) for reduced motion.
   const hasHover = compiled.some((declarations) => declarations.hover.length > 0)
-  const transition = hasHover ? ['transition:color 0.2s ease,background-color 0.2s ease,box-shadow 0.2s ease,transform 0.2s ease'] : []
+  const hasPressed = states !== null && compiled.some((declarations) => declarations.pressed.length > 0)
+  const transition = hasHover || (hasPressed && states === 'self') ? ['transition:color 0.2s ease,background-color 0.2s ease,box-shadow 0.2s ease,transform 0.2s ease'] : []
 
   // No background of its own: its layer's scrim stays empty (not an outer moving background's overlay).
   const scrimReset = fxScrim && !style.base?.background ? declaration(FX_SCRIM_VAR, 'none') : []
 
-  breakpoints.forEach((breakpoint, index) => {
+  BREAKPOINTS.forEach((breakpoint, index) => {
     const declarations = compiled[index]!
     addRule(out[breakpoint], selector, [...(extras[breakpoint] ?? []), ...(breakpoint === 'base' ? scrimReset : []), ...declarations.self, ...(breakpoint === 'base' ? transition : [])])
     addRule(out[breakpoint], `${scopePrefix(options.scope)}[data-b-row="${id}"]`, declarations.row)
     addRule(out[breakpoint], `${selector}:hover,${selector}:focus-visible`, declarations.hover)
+    if (states === null) return
+    // U3: a pressed button (over its hover look), and buttons and fields that can't be used (a builder button is a link: always usable).
+    addRule(out[breakpoint], pressedSelector(selector, states), declarations.pressed)
+    if (states === 'inside') addRule(out[breakpoint], disabledSelector(selector), declarations.disabled)
   })
-  if (hasHover) {
-    out.reducedMotion.push({ selector, declarations: ['transition:none'] }, { selector: `${selector}:hover,${selector}:focus-visible`, declarations: ['transform:none'] })
-  }
+  if (transition.length > 0) out.reducedMotion.push({ selector, declarations: ['transition:none'] })
+  if (hasHover) out.reducedMotion.push({ selector: `${selector}:hover,${selector}:focus-visible`, declarations: ['transform:none'] })
+  if (hasPressed) out.reducedMotion.push({ selector: pressedSelector(selector, states), declarations: ['transform:none'] })
   addRule(out.dark, selector, lightGroundDeclarations(style))
   const motion = motionOf(style)
   if (motion) out.motion.push(...motionRules(selector, motion, options.staggered?.has(id) === true))
@@ -767,9 +794,10 @@ function compileColumns(out: Output, columns: unknown, options: CompileOptions) 
     const width = normalizeWidth(column.width)
     const phone = phoneColumnWidth(width, options.keepPhoneColumns !== true)
     // An automatic full row is written only where the wider width isn't already the full row.
-    const mobile = width.mobile === undefined && phone === (width.tablet ?? width.base) ? undefined : phone
+    const mobile = width.mobile === undefined && phone === (width.tablet ?? width.laptop ?? width.base) ? undefined : phone
     const widths: Partial<Record<Breakpoint, string[]>> = {
       base: [`flex:0 1 ${columnBasis(width.base)}`],
+      laptop: width.laptop === undefined ? [] : [`flex:0 1 ${columnBasis(width.laptop)}`],
       tablet: width.tablet === undefined ? [] : [`flex:0 1 ${columnBasis(width.tablet)}`],
       mobile: mobile === undefined ? [] : [`flex:0 1 ${columnBasis(mobile)}`],
     }
@@ -784,7 +812,7 @@ const PICTURE_ELEMENTS: ReadonlySet<unknown> = new Set(['image', 'gallery', 'ima
 /** R1: whether a node's style sets a height on any device. */
 export function hasStyleHeight(rawStyle: unknown): boolean {
   const style = normalizeStyle(rawStyle)
-  return Boolean(style.base?.size?.height || style.tablet?.size?.height || style.mobile?.size?.height)
+  return BREAKPOINTS.some((bp) => style[bp]?.size?.height)
 }
 
 /**
@@ -795,14 +823,14 @@ export function hasStyleHeight(rawStyle: unknown): boolean {
 function phonePictureHeight(element: NodeLike): Partial<Record<Breakpoint, string[]>> {
   if (!PICTURE_ELEMENTS.has(element.type)) return {}
   const style = normalizeStyle(element.style)
-  const wider = style.base?.size?.height ?? style.tablet?.size?.height
+  const wider = style.base?.size?.height ?? style.laptop?.size?.height ?? style.tablet?.size?.height
   return wider && !style.mobile?.size?.height ? { mobile: ['height:auto'] } : {}
 }
 
 function compileElement(out: Output, element: NodeLike, options: CompileOptions) {
   if (typeof element !== 'object' || element === null || !validId(element.id)) return
   const isRow = element.type === 'inner_row'
-  compileNodeStyle(out, element.id, isRow ? 'section' : 'element', element.style, options, phonePictureHeight(element))
+  compileNodeStyle(out, element.id, isRow ? 'section' : 'element', element.style, options, phonePictureHeight(element), false, controlStates(element.type))
   compileVisibility(out, element.id, element.visibility, options)
   if (isRow) compileColumns(out, element.columns, options)
 }
@@ -821,7 +849,7 @@ function hideCss(selectors: string[], mark = false): string[] {
 }
 
 function emptyOutput(): Output {
-  return { base: [], tablet: [], mobile: [], hideDesktop: [], hideTablet: [], hideMobile: [], reducedMotion: [], motion: [], pointer: [], scroll: [], dark: [] }
+  return { base: [], laptop: [], tablet: [], mobile: [], hideDesktop: [], hideTablet: [], hideMobile: [], reducedMotion: [], motion: [], pointer: [], scroll: [], dark: [] }
 }
 
 /**
@@ -862,6 +890,7 @@ export function compileStyles(sections: readonly unknown[], compileOptions: Comp
 
   return [
     ...rulesCss(out.base),
+    ...block(LAPTOP_QUERY, rulesCss(out.laptop)),
     ...block(TABLET_QUERY, rulesCss(out.tablet)),
     ...block(MOBILE_QUERY, [...rulesCss(out.mobile), ...hideCss(out.hideMobile, compileOptions.markHidden)]),
     ...block(DESKTOP_ONLY, hideCss(out.hideDesktop, compileOptions.markHidden)),

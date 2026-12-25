@@ -18,13 +18,14 @@ import {
 } from 'lucide-react'
 import type { AdminMessageKey, AdminTranslate } from '@/i18n/types'
 import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
+import { controlStates } from '@/storefront/builder/control-states'
 import { isWrappedSectionType } from '@/storefront/builder/registry'
 import { CHECKOUT_TYPES } from './checkout-model'
 import { ORDER_TYPES } from './order-model'
 import type { BuilderNode } from './types'
 import { B6_TYPES, B8A_TYPES, P2A_TYPES } from './validate'
 
-export type GroupId = 'background' | 'button-colors' | 'color' | 'typography' | 'spacing' | 'size' | 'layout' | 'border' | 'shadow' | 'effects' | 'text-effects' | 'hover' | 'motion' | 'scroll' | 'background-video'
+export type GroupId = 'background' | 'button-colors' | 'color' | 'typography' | 'spacing' | 'size' | 'layout' | 'border' | 'shadow' | 'effects' | 'text-effects' | 'hover' | 'pressed' | 'disabled' | 'motion' | 'scroll' | 'background-video'
 
 export type GroupSpec = { id: GroupId; open?: boolean }
 
@@ -42,6 +43,8 @@ export const GROUP_TITLES: Record<GroupId, AdminMessageKey> = {
   effects: 'builderInspector.group.effects',
   'text-effects': 'builderInspector.group.effects',
   hover: 'builderInspector.group.hover',
+  pressed: 'builderInspector.group.pressed',
+  disabled: 'builderInspector.group.disabled',
   motion: 'builderInspector.group.motion',
   scroll: 'builderInspector.group.scroll',
   'background-video': 'builderInspector.group.backgroundVideo',
@@ -51,9 +54,32 @@ export const GROUP_TIPS: Partial<Record<GroupId, AdminMessageKey>> = {
   spacing: 'builderInspector.groupTip.spacing',
   layout: 'builderInspector.groupTip.layout',
   hover: 'builderInspector.groupTip.hover',
+  pressed: 'builderInspector.groupTip.pressed',
+  disabled: 'builderInspector.groupTip.disabled',
   effects: 'builderInspector.groupTip.effects',
   motion: 'builderInspector.groupTip.motion',
   scroll: 'builderInspector.groupTip.scroll',
+}
+
+/** U3: other words "Find a setting" finds a group by. */
+export const GROUP_WORDS: Partial<Record<GroupId, AdminMessageKey>> = {
+  background: 'builderInspector.find.words.background',
+  'button-colors': 'builderInspector.find.words.color',
+  color: 'builderInspector.find.words.color',
+  typography: 'builderInspector.find.words.typography',
+  spacing: 'builderInspector.find.words.spacing',
+  size: 'builderInspector.find.words.size',
+  layout: 'builderInspector.find.words.layout',
+  border: 'builderInspector.find.words.border',
+  shadow: 'builderInspector.find.words.shadow',
+  effects: 'builderInspector.find.words.effects',
+  'text-effects': 'builderInspector.find.words.effects',
+  hover: 'builderInspector.find.words.hover',
+  pressed: 'builderInspector.find.words.pressed',
+  disabled: 'builderInspector.find.words.disabled',
+  motion: 'builderInspector.find.words.motion',
+  scroll: 'builderInspector.find.words.scroll',
+  'background-video': 'builderInspector.find.words.video',
 }
 
 const B6_MEDIA = new Set(['gallery', 'image_carousel', 'logo_carousel', 'map', 'category_card', 'product_spotlight', 'shop_the_look'])
@@ -63,9 +89,12 @@ const B8A_MEDIA = new Set(['before_after', 'photo_grid', 'bundle', 'comparison_t
 /**
  * The style groups of a node type, most used first (open); B6: every node ends with Animation; B19:
  * then Scroll. U1: on an application page (`still`) nothing moves, so what only moves is not there.
+ * U3: a button also has its pressed look, and what holds buttons and fields a pressed and a disabled one.
  */
 export function groupsFor(node: BuilderNode, still = false): GroupSpec[] {
-  return still ? baseGroups(node).filter((group) => group.id !== 'background-video') : [...baseGroups(node), { id: 'motion' }, { id: 'scroll' }]
+  const states = controlStates(node.type)
+  const groups: GroupSpec[] = [...baseGroups(node), ...(states ? [{ id: 'pressed' } as const] : []), ...(states === 'inside' ? [{ id: 'disabled' } as const] : [])]
+  return still ? groups.filter((group) => group.id !== 'background-video') : [...groups, { id: 'motion' }, { id: 'scroll' }]
 }
 
 function baseGroups(node: BuilderNode): GroupSpec[] {

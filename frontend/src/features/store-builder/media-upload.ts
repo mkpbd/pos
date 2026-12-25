@@ -3,7 +3,7 @@ import { translate } from '@/i18n/use-i18n'
 import { API_BASE, ApiError } from '@/lib/api/client'
 import { MEDIA_ACCEPT, MEDIA_MAX_BYTES, type MediaItem } from '@/features/media/api'
 import { useSessionStore } from '@/stores/session-store'
-import type { Background, BuilderContent, BuilderNode, ResponsiveStyle } from '@/storefront/builder/types'
+import type { Background, Breakpoint, BuilderContent, BuilderNode, ResponsiveStyle } from '@/storefront/builder/types'
 import { CASCADE } from './inspector/style-model'
 import { findNode, setNode } from './tree'
 
@@ -82,7 +82,7 @@ export function uploadErrorMessage(error: unknown, fileName: string): string {
 }
 
 /** Where a node's background picture is set for a device (the narrowest breakpoint that sets one), or null. */
-function backgroundBreakpoint(style: ResponsiveStyle | undefined, breakpoint: 'base' | 'tablet' | 'mobile'): 'base' | 'tablet' | 'mobile' | null {
+function backgroundBreakpoint(style: ResponsiveStyle | undefined, breakpoint: Breakpoint): Breakpoint | null {
   for (const bp of CASCADE[breakpoint]) {
     const background = style?.[bp]?.background
     if (background?.type === 'image' && background.image) return bp
@@ -91,7 +91,7 @@ function backgroundBreakpoint(style: ResponsiveStyle | undefined, breakpoint: 'b
 }
 
 /** What a dropped picture would replace on a node: its image, its background picture, or nothing. */
-export function dropTargetOf(node: BuilderNode | null | undefined, breakpoint: 'base' | 'tablet' | 'mobile' = 'base'): DropTarget | null {
+export function dropTargetOf(node: BuilderNode | null | undefined, breakpoint: Breakpoint = 'base'): DropTarget | null {
   if (!node) return null
   if (node.type === 'image') return 'image'
   if (node.type === 'column' || 'style' in node) return backgroundBreakpoint((node as { style?: ResponsiveStyle }).style, breakpoint) ? 'background' : null
@@ -102,7 +102,7 @@ export function dropTargetOf(node: BuilderNode | null | undefined, breakpoint: '
  * The content with the node's picture replaced by `mediaId`: an image element's `media_id`, or
  * the background picture where it is set for the device. Unchanged when the node has neither.
  */
-export function setNodePicture(content: BuilderContent, id: string, mediaId: string, breakpoint: 'base' | 'tablet' | 'mobile' = 'base'): BuilderContent {
+export function setNodePicture(content: BuilderContent, id: string, mediaId: string, breakpoint: Breakpoint = 'base'): BuilderContent {
   const info = findNode(content, id)
   if (!info) return content
   const node = info.node

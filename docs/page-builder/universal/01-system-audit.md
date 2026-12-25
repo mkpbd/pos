@@ -14,6 +14,8 @@ Related documents: [page inventory](02-page-inventory.md), [technical design](03
 
 ## 2. What the builder has
 
+As it was before the first step. Renaming, locking, ungrouping, the search for a property, resetting, the laptop width, and the pressed and disabled looks were added in [U3](06-u3-editor-items.md).
+
 | Area | State | Notes |
 |---|---|---|
 | Canvas, click to select, inline text | Exists | Same-origin iframe, messages checked by origin and version |

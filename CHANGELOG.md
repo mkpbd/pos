@@ -4,6 +4,23 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: names, locks, reset, find a setting, laptop width (U3)
+
+#### Added
+- **Rename** an item (menu, `F2`, or a double-click in Layers). The name shows in the editor only.
+- **Lock** an item, or several: it cannot be changed, moved, hidden or deleted until it is unlocked. An aid against slips, not a permission.
+- **Ungroup** an inner row, and **Join with the section above** for a section.
+- **Find a setting** at the top of the side panel searches the Content, Style and Advanced tabs, also by other common words.
+- **Reset** for one style group, a whole element, or several items, each one undo step.
+- **Laptop** beside desktop, tablet and phone: own styles and column widths for screens narrower than 1280 px. Tablets and phones use them too unless they have their own.
+- **While pressed** and **Can't be used** looks for buttons and fields.
+
+#### Fixed
+- Words typed on the page into an item that may not be changed (someone else is editing it) no longer stay visible on the canvas. They were never saved.
+
+#### Notes
+- For store pages and admin pages alike. Designs saved earlier look exactly the same. No database change, no new permission. English and Bangla.
+
 ### Page builder: every admin page can be designed as a whole (U2)
 
 #### Added

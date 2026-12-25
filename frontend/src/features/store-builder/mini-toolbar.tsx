@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { BUILDER_LIMITS } from '@/storefront/builder/registry'
-import { ArrowDownIcon, ArrowUpIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, PlusIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ClipboardCopyIcon, CopyIcon, EllipsisIcon, EyeIcon, EyeOffIcon, GlobeIcon, GripVerticalIcon, ImageUpIcon, LockIcon, LockOpenIcon, PaintbrushIcon, PaintBucketIcon, PencilIcon, PlusIcon, RotateCcwIcon, RowsIcon, SquareDashedIcon, TypeIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -12,11 +12,12 @@ import { ShowUntilPanel } from './easy/show-on'
 import { nodeLabel, nodeName, useCommands, useEditorUi } from './commands'
 import type { Dragged } from './drop-targets'
 import { globalRefOf } from './global-sections'
+import { lockOf } from './item-marks'
 import { NodeMenuItems } from './node-menu'
 import { firstInlineField } from './inline-edit'
 import { QuickBar, type QuickTheme } from './quick-bar'
 import { QUICK_TEXT_TYPES, setNodeStyleValue } from './quick-style'
-import { BREAKPOINT } from './inspector/style-model'
+import { BREAKPOINT, viewOf } from './inspector/style-model'
 import { placePart, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
 import { elementName } from './builder-text'
@@ -68,6 +69,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const selection = useEditor((s) => s.selection)
   const content = useEditor((s) => s.content)
   const device = useEditor((s) => s.device)
+  const view = useEditor(viewOf)
   const { registry, globals } = useEditorUi()
   const commands = useCommands()
   const info = findNode(content, selection)
@@ -82,6 +84,9 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   const label = nodeLabel(info.node, registry)
   const siblings = info.kind === 'section' ? content.sections.length : info.kind === 'element' ? ((findNode(content, info.parentId)?.node as { elements?: unknown[] } | undefined)?.elements?.length ?? 1) : 1
   const name = nodeName(info.node, registry, globals)
+  // U3: a locked item (or one in a locked item) has only its name, Unlock and the menu.
+  const lock = lockOf(content, id)
+  if (lock) return <LockedBar id={id} lock={lock} name={name} label={label} />
   const ref = globalRefOf(info.node)
   const moves = moveLabels(content, device, [id])
   // CB4: an own input in a checkout box moves among the box's fields; a clicked standard field is what the bin removes.
@@ -126,7 +131,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
           <TypeIcon aria-hidden />
         </ToolButton>
       )}
-      {onReplacePicture && dropTargetOf(info.node, BREAKPOINT[device]) && (
+      {onReplacePicture && dropTargetOf(info.node, BREAKPOINT[view]) && (
         <ToolButton label={info.node.type === 'image' ? t('builderEditor.picture.replaceTitle') : t('builderEditor.picture.replaceBackground')} onClick={() => onReplacePicture(id)}>
           <ImageUpIcon aria-hidden />
         </ToolButton>
@@ -176,9 +181,9 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
       {QUICK_TEXT_TYPES.has(info.node.type) && (
         <QuickBar
           node={info.node}
-          device={device}
+          device={view}
           theme={theme}
-          onApply={(path, value) => store.getState().apply((c) => setNodeStyleValue(c, id, BREAKPOINT[device], path, value), { coalesceKey: `quick:${id}:${path.join('.')}` })}
+          onApply={(path, value) => store.getState().apply((c) => setNodeStyleValue(c, id, BREAKPOINT[view], path, value), { coalesceKey: `quick:${id}:${path.join('.')}` })}
         />
       )}
       <DropdownMenu>
@@ -216,13 +221,46 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   )
 }
 
+function LockedBar({ id, lock, name, label }: { id: string; lock: string; name: string; label: string }) {
+  const t = useT()
+  const commands = useCommands()
+  const { registry, globals } = useEditorUi()
+  const content = useEditor((s) => s.content)
+  const holder = lock === id ? null : findNode(content, lock)?.node
+  const why = holder ? t('builderInspector.lock.inside', { name: nodeName(holder, registry, globals) }) : t('builderEditor.lock.locked')
+  return (
+    <div role="group" aria-label={t('builderEditor.mini.actions', { label })} data-testid="mini-toolbar" className={BAR}>
+      <span className="flex size-7 items-center justify-center" title={why}>
+        <LockIcon className="size-3.5" aria-hidden />
+        <span className="sr-only">{why}</span>
+      </span>
+      <span className="max-w-28 truncate px-1.5 text-xs font-medium whitespace-nowrap" title={name}>
+        {name}
+      </span>
+      <button type="button" title={why} onClick={() => commands.setLocked([lock], false)} className={cn(MINI_BUTTON, 'w-auto gap-1 px-1.5 text-xs font-medium')}>
+        <LockOpenIcon aria-hidden /> {t('builderEditor.lock.unlock')}
+      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={t('builderEditor.layers.moreFor', { name })} title={t('builderEditor.layers.more')} className={MINI_BUTTON}>
+            <EllipsisIcon aria-hidden />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-max max-w-72">
+          <NodeMenuItems id={id} onOpenUntil={() => commands.held([id])} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
 /** B12: the toolbar of several selected items ("3 selected"): group actions, each one undo step. */
 function GroupToolbar({ ids }: { ids: string[] }) {
   const t = useT()
   const store = useEditorStoreApi()
   const commands = useCommands()
   const count = ids.length
-  const { moves, upReason, downReason, atEnd, siblingReason, deletable, hides, innerReason, sectionReason, pasteStyleReason } = useGroupChecks(ids)
+  const { moves, upReason, downReason, atEnd, siblingReason, deletable, hides, innerReason, sectionReason, pasteStyleReason, locks, styled } = useGroupChecks(ids)
   const primary = store.getState().selection
 
   return (
@@ -270,6 +308,11 @@ function GroupToolbar({ ids }: { ids: string[] }) {
               {pasteStyleReason && <span className="text-xs text-muted-foreground">{pasteStyleReason}</span>}
             </span>
           </DropdownMenuItem>
+          {styled && (
+            <DropdownMenuItem onSelect={() => commands.resetStyleOf(ids)}>
+              <RotateCcwIcon /> {t('builderEditor.groupbar.resetStyleAll')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={innerReason !== null} onSelect={() => commands.wrapInInnerRow(ids)}>
             <RowsIcon />
@@ -285,6 +328,11 @@ function GroupToolbar({ ids }: { ids: string[] }) {
               {sectionReason && <span className="text-xs text-muted-foreground">{sectionReason}</span>}
             </span>
           </DropdownMenuItem>
+          {locks !== null && (
+            <DropdownMenuItem onSelect={() => commands.setLocked(ids, locks)}>
+              {locks ? <LockIcon /> : <LockOpenIcon />} {t(locks ? 'builderEditor.lock.lockAll' : 'builderEditor.lock.unlockAll')}
+            </DropdownMenuItem>
+          )}
           {commands.requestMakeGlobal && (
             <DropdownMenuItem disabled>
               <GlobeIcon />

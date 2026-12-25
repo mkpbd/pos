@@ -5,7 +5,7 @@ namespace App\Modules\Storefront\Domain\Builder;
 use App\Modules\Storefront\Domain\ThemeSchema;
 
 /**
- * Structured style values of builder nodes (B1, plan §4): `style = {base?, tablet?, mobile?}`,
+ * Structured style values of builder nodes (B1, plan §4): `style = {base?, laptop?, tablet?, mobile?}`,
  * each a sparse set of groups (background, color, typography, spacing, size, layout, border,
  * effects). Normalizing keeps only known keys with valid, bounded values and never fills
  * defaults: anything unknown or invalid is dropped silently, as are groups and breakpoints
@@ -13,7 +13,11 @@ use App\Modules\Storefront\Domain\ThemeSchema;
  */
 final class StyleSchema
 {
-    public const BREAKPOINTS = ['base', 'tablet', 'mobile'];
+    /**
+     * Widest first; each applies from its width down unless a narrower one says otherwise. U3:
+     * `laptop` (up to 1279 px) is optional, so designs saved before it are unchanged.
+     */
+    public const BREAKPOINTS = ['base', 'laptop', 'tablet', 'mobile'];
 
     public const UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'];
 
@@ -48,6 +52,9 @@ final class StyleSchema
     public const BORDER_STYLES = ['none', 'solid', 'dashed', 'dotted'];
 
     public const HOVER_TRANSFORMS = ['none', 'lift', 'grow'];
+
+    /** U3: what a button does while it is pressed. */
+    public const PRESSED_TRANSFORMS = ['none', 'down', 'shrink'];
 
     /**
      * B6: entrance animations of the `motion` group (base only); B9 adds the flip, bounce, blur and
@@ -588,12 +595,31 @@ final class StyleSchema
                 'transform' => self::enum($value['hover']['transform'] ?? null, self::HOVER_TRANSFORMS),
             ]);
         }
+        // U3: a button while pressed, and buttons and fields while they can't be used.
+        $pressed = null;
+        if (is_array($value['pressed'] ?? null)) {
+            $pressed = self::compact([
+                'color' => self::color($value['pressed']['color'] ?? null),
+                'background_color' => self::color($value['pressed']['background_color'] ?? null),
+                'transform' => self::enum($value['pressed']['transform'] ?? null, self::PRESSED_TRANSFORMS),
+            ]);
+        }
+        $disabled = null;
+        if (is_array($value['disabled'] ?? null)) {
+            $disabled = self::compact([
+                'color' => self::color($value['disabled']['color'] ?? null),
+                'background_color' => self::color($value['disabled']['background_color'] ?? null),
+                'opacity' => self::number($value['disabled']['opacity'] ?? null, 0, 1),
+            ]);
+        }
 
         return self::compact([
             'shadow' => self::shadows($value['shadow'] ?? null, self::MAX_SHADOWS),
             'text_shadow' => self::shadows($value['text_shadow'] ?? null, self::MAX_TEXT_SHADOWS),
             'opacity' => self::number($value['opacity'] ?? null, 0, 1),
             'hover' => $hover,
+            'pressed' => $pressed,
+            'disabled' => $disabled,
         ]);
     }
 

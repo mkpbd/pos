@@ -19,13 +19,15 @@ import type { ElementsMetadata } from './api'
 import type { CanvasHandle } from './canvas-frame'
 import { clipSize, copyNode, copyNodes, copyStyle, parseClip, pasteClip, pasteStyle, readNodesClip, readStyleClip, rememberClip, stylesCompatible, writeSystemClipboard, type NodesClip } from './clipboard'
 import { deviceView } from './device-drop'
+import { lockOf, lockRefusal, ownName, setLocked as lockNodes } from './item-marks'
 import { isOrderDevice, moveInDeviceOrder, orderContainerOf } from './device-order-edit'
-import { canWrapInInnerRow, canWrapInSection, deleteGroup, duplicateGroup, deletableNodes, groupHides, moveGroup, setHiddenGroup, wrapInInnerRow as wrapInRow, wrapInSection as wrapInOwnSection } from './group-ops'
+import { canUngroup, canWrapInInnerRow, canWrapInSection, deleteGroup, duplicateGroup, deletableNodes, groupHides, moveGroup, setHiddenGroup, ungroup as takeApart, wrapInInnerRow as wrapInRow, wrapInSection as wrapInOwnSection } from './group-ops'
 import { editEach, selectedNodes, siblingGroup } from './selection'
 import { globalRefOf, isGlobalRef, type GlobalEntry } from './global-sections'
 import { createElement } from './inspector'
-import { useEditorStoreApi } from './store'
-import { collectIds, deleteNode, duplicateNode, findNode, insertColumn, insertElement, moveBy, moveNode, selectionAfterDelete, setHidden, type DropTarget } from './tree'
+import { hasStyle, resetStyle } from './inspector/style-reset'
+import { noteLocked, useEditorStoreApi } from './store'
+import { collectIds, deleteNode, duplicateNode, findNode, insertColumn, insertElement, moveBy, moveNode, selectionAfterDelete, setHidden, setNode, type DropTarget } from './tree'
 
 /*
  * The editor's actions on the draft, shared by the Add panel, Layers, the canvas mini toolbar and
@@ -64,6 +66,8 @@ export type EditorUi = {
   requestDetach?: (refId: string) => void
   /** B9: opens a global's document in the editor. */
   openGlobal?: (globalId: string) => void
+  /** U3: opens the name of an item (absent: not offered here). */
+  requestRename?: (id: string) => void
   /** R23: an element was just added (Add panel, command box, page check). */
   onInserted?: (id: string) => void
 }
@@ -138,8 +142,13 @@ export function nodeSummary(node: BuilderNode, registry?: ElementsMetadata, glob
   return text ? clip(text) : null
 }
 
-/** A node's name in Layers and on the canvas: "Section · Product grid: New arrivals", "Heading: Fresh today", "Column". */
+/** A node's name in Layers, on the canvas and in menus: the one people gave it (U3), else what it is. */
 export function nodeName(node: BuilderNode, registry?: ElementsMetadata, globals?: ReadonlyMap<string, GlobalEntry>): string {
+  return ownName(node) ?? autoName(node, registry, globals)
+}
+
+/** What a node is: "Section · Product grid: New arrivals", "Heading: Fresh today", "Column". */
+export function autoName(node: BuilderNode, registry?: ElementsMetadata, globals?: ReadonlyMap<string, GlobalEntry>): string {
   const label = nodeLabel(node, registry)
   const summary = nodeSummary(node, registry, globals)
   if (isGlobalRef(node)) return summary ? `${label} · ${summary}` : label
@@ -199,9 +208,24 @@ export function useCommands() {
     [canvas],
   )
 
-  /** U1: says why an application page's design cannot become `next` (true: refused). */
+  /** U3: the item is locked, or in a locked one: says so (true), and it stays where and as it is. */
+  const held = useCallback(
+    (ids: readonly string[]): boolean => {
+      const locked = ids.map((id) => lockOf(store.getState().content, id)).find((id) => id !== null)
+      if (locked) noteLocked(store, locked)
+      return Boolean(locked)
+    },
+    [store],
+  )
+
+  /** Says why the draft cannot become `next` (true: refused): a locked item would change (U3), or an application page would lose what it needs (U1). */
   const refused = useCallback(
     (next: BuilderContent): boolean => {
+      const locked = lockRefusal(store.getState().content, next)
+      if (locked) {
+        noteLocked(store, locked)
+        return true
+      }
       const reason = appPage && partsRefusal(store.getState().content, next, appPage)
       if (reason) toast.error(reason)
       return Boolean(reason)
@@ -292,6 +316,7 @@ export function useCommands() {
   /** `layers`: dropped in the Layers list (CB4: next to a box's own inputs an own input joins them). */
   const move = useCallback(
     (id: string, target: DropTarget | BoxTarget, layers = false) => {
+      if (held([id])) return false
       const state = store.getState()
       const own = findNode(state.content, id)?.node.type === 'checkout_field'
       const box = own && target.kind !== 'checkout-box' && layers ? layerBoxTarget(state.content, id, target) : target
@@ -302,12 +327,13 @@ export function useCommands() {
       const where = single && findNode(state.content, id)?.kind === 'element' ? singleSectionTarget(state.content, target) : target
       return state.apply((content) => moveNode(content, id, where), { select: id })
     },
-    [store, single],
+    [store, single, held],
   )
 
   /** One place up or down; B12: in tablet / phone view sections and elements move in that device's order only. */
   const step = useCallback(
     (id: string, direction: -1 | 1) => {
+      if (held([id])) return false
       const state = store.getState()
       const inOrder = isOrderDevice(state.device) && orderContainerOf(state.content, id)
       const once = (content: BuilderContent) => (inOrder ? moveInDeviceOrder(content, state.device, id, direction) : moveBy(content, id, direction))
@@ -319,7 +345,7 @@ export function useCommands() {
       if (ok) reveal(id)
       return ok
     },
-    [reveal, store],
+    [reveal, store, held],
   )
 
   const duplicate = useCallback(
@@ -576,11 +602,28 @@ export function useCommands() {
     [store, org, registry],
   )
 
+  /** U3: the items back in their default look, on every device (one undo step). A global section on the page keeps its own. */
+  const resetStyleOf = useCallback(
+    (ids: string[]): boolean => {
+      const state = store.getState()
+      const styled = selectedNodes(state.content, ids).filter((n) => !isGlobalRef(n.node) && hasStyle(n.node))
+      if (styled.length === 0) {
+        toast.info(translate('builderEditor.style.noneToReset'))
+        return false
+      }
+      const ok = state.apply((c) => editEach(c, styled.map((n) => n.node.id), (acc, id) => setNode(acc, resetStyle(findNode(acc, id)!.node))))
+      if (ok) toast.success(translate('builderEditor.style.reset', { count: styled.length }))
+      return ok
+    },
+    [store],
+  )
+
   /* ---------------------------------------------------------------- B12 several selected --- */
 
   /** Moves several siblings one place as a block (tablet / phone view: in that device's order). One undo step. */
   const stepMany = useCallback(
     (ids: string[], direction: -1 | 1): boolean => {
+      if (held(ids)) return false
       const state = store.getState()
       const primary = state.selection ?? ids[ids.length - 1] ?? null
       const deviceOnly = isOrderDevice(state.device) && ids.length > 0 && orderContainerOf(state.content, ids[0]!) !== null
@@ -589,7 +632,7 @@ export function useCommands() {
       if (ok && primary) reveal(primary)
       return ok
     },
-    [store, reveal],
+    [store, reveal, held],
   )
 
   const duplicateMany = useCallback(
@@ -739,16 +782,44 @@ export function useCommands() {
     [store, reveal, single],
   )
 
+  /* ---------------------------------------------------------------- U3 marks and ungroup --- */
+
+  const setLocked = useCallback((ids: string[], locked: boolean): boolean => store.getState().apply((c) => lockNodes(c, ids, locked)), [store])
+
+  /** Takes an inner row or a section apart; its elements stay, selected. */
+  const ungroup = useCallback(
+    (id: string): boolean => {
+      const state = store.getState()
+      const reason = canUngroup(state.content, id, single)
+      if (reason) {
+        toast.info(reason)
+        return false
+      }
+      const result = takeApart(state.content, id, single)
+      if (refused(result.content)) return false
+      const ok = state.apply(() => result.content, { selectMany: result.ids })
+      if (ok) {
+        reveal(result.ids[0]!)
+        toast.info(translate('builderEditor.ungroup.done'))
+      }
+      return ok
+    },
+    [store, reveal, single, refused],
+  )
+
+  /** U3: a locked section does not become a global one. */
+  const makeGlobal = useMemo(() => requestMakeGlobal && ((id: string) => void (held([id]) || refused(deleteNode(store.getState().content, id)) || requestMakeGlobal(id))), [requestMakeGlobal, held, refused, store])
+
   return useMemo(
     () => ({
       insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate, openParts, setCheckoutField, removePickedField, stepPickedLine, placeCheckoutField,
-      copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
-      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection,
+      copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, resetStyleOf, requestMakeGlobal: makeGlobal, requestDetach, openGlobal,
+      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection, setLocked, ungroup, held,
     }),
     [
       insert, move, step, duplicate, toggleHidden, remove, requestDelete, addColumn, selectParent, reveal, requestSaveTemplate, openParts, setCheckoutField, removePickedField, stepPickedLine, placeCheckoutField,
-      copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, requestMakeGlobal, requestDetach, openGlobal,
-      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection,
+      copy, paste, copyStyleOf, pasteStyleReason, pasteStyleTo, resetStyleOf, makeGlobal, requestDetach, openGlobal,
+      stepMany, duplicateMany, requestDeleteMany, removeMany, toggleHiddenMany, copyMany, pasteStyleToMany, pasteStyleManyReason, wrapInInnerRow, wrapInSection, setLocked, ungroup, held,
     ],
   )
 }

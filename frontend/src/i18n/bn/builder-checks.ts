@@ -32,6 +32,7 @@ export const builderChecks: Translations<typeof en> = {
   'builderChecks.what.link': 'লিংক',
   'builderChecks.what.iconLink': 'আইকন লিংক',
   'builderChecks.where.tablet': ' ট্যাবলেটে',
+  'builderChecks.where.laptop': ' ল্যাপটপে',
   'builderChecks.where.mobile': ' ফোনে',
   'builderChecks.role.text': 'লেখা',
   'builderChecks.role.heading': 'হেডিং',

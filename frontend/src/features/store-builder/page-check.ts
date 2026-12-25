@@ -1,7 +1,7 @@
 import { contrastRatio } from '@/storefront/color'
 import { documentContext } from '@/storefront/builder/registry'
 import type { Breakpoint, BuilderContent, Column, DocumentContext, Element } from '@/storefront/builder/types'
-import { safeUrl } from '@/storefront/builder/validate'
+import { BREAKPOINTS, safeUrl } from '@/storefront/builder/validate'
 import { hasSeo, readSeo } from './inspector/seo-panel-model'
 import { Collector, contentWidth, focus, isObj, label, list, megabytes, pictures, quotedTitle, str, visibleAnywhere, type Obj, type Place, type StyledNode } from './page-check-core'
 import { ct, ctFor } from './builder-text'
@@ -139,9 +139,8 @@ export const SEVERITY_LABELS: Record<PageCheckSeverity, string> = translatedReco
  * Small helpers
  * -------------------------------------------------------------------------------------------- */
 
-const BREAKPOINTS: readonly Breakpoint[] = ['base', 'tablet', 'mobile']
-/** ' on tablets' / ' on phones' (with the leading space) after "on its background"; nothing for computers. */
-const deviceWords = (bp: Breakpoint) => (bp === 'base' ? '' : ct(bp === 'tablet' ? 'where.tablet' : 'where.mobile'))
+/** ' on laptops' / ' on tablets' / ' on phones' (with the leading space) after "on its background"; nothing for computers. */
+const deviceWords = (bp: Breakpoint) => (bp === 'base' ? '' : ct(`where.${bp}`))
 
 /** Visible words of a bit of HTML. */
 export function plainText(html: string): string {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, ClipboardCopyIcon, CopyIcon, EyeIcon, EyeOffIcon, PaintbrushIcon, PaintBucketIcon, RowsIcon, SquareDashedIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ClipboardCopyIcon, CopyIcon, EyeIcon, EyeOffIcon, LockIcon, LockOpenIcon, PaintbrushIcon, PaintBucketIcon, RotateCcwIcon, RowsIcon, SquareDashedIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { useT } from '@/i18n/use-i18n'
 import { useCommands } from './commands'
@@ -40,9 +40,11 @@ export function GroupMenuItems({ ids }: { ids: string[] }) {
         label={checks.hides ? t('builderEditor.groupbar.hideAll') : t('builderEditor.groupbar.showAll')}
         onSelect={() => commands.toggleHiddenMany(ids)}
       />
+      {checks.locks !== null && <Item icon={checks.locks ? <LockIcon /> : <LockOpenIcon />} label={t(checks.locks ? 'builderEditor.lock.lockAll' : 'builderEditor.lock.unlockAll')} onSelect={() => commands.setLocked(ids, checks.locks === true)} />}
       <DropdownMenuSeparator />
       <Item icon={<PaintbrushIcon />} label={t('builderEditor.groupbar.copyStyleLast')} disabled={!primary} onSelect={() => primary && commands.copyStyleOf(primary)} />
       <Item icon={<PaintBucketIcon />} label={t('builderEditor.groupbar.pasteStyleAll')} reason={checks.pasteStyleReason} onSelect={() => commands.pasteStyleToMany(ids)} />
+      {checks.styled && <Item icon={<RotateCcwIcon />} label={t('builderEditor.groupbar.resetStyleAll')} onSelect={() => commands.resetStyleOf(ids)} />}
       <DropdownMenuSeparator />
       <Item icon={<RowsIcon />} label={t('builderEditor.groupbar.wrapRow')} reason={checks.innerReason} onSelect={() => commands.wrapInInnerRow(ids)} />
       <Item icon={<SquareDashedIcon />} label={t('builderEditor.groupbar.wrapSection')} reason={checks.sectionReason} onSelect={() => commands.wrapInSection(ids)} />

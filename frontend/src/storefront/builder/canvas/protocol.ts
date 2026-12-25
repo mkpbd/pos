@@ -386,7 +386,7 @@ export function isEditorShortcut(event: { key: string; ctrlKey: boolean; metaKey
   // B12: `?` opens the shortcut sheet (typed with Shift on most layouts, so Shift is not checked). B16: `c` comments on the selection.
   // PB3: the menu key and Shift+F10 open the selected node's actions menu.
   if (!mod && !event.altKey && (key === 'contextmenu' || (key === 'f10' && event.shiftKey === true))) return true
-  // R19: Alt+↑ / Alt+↓ move the selected item.
+  // R19: Alt+↑ / Alt+↓ move the selected item. U3: F2 renames it.
   if (!mod && event.altKey && (key === 'arrowup' || key === 'arrowdown')) return true
-  return !mod && !event.altKey && ['delete', 'backspace', 'escape', 'arrowup', 'arrowdown', '?', 'c'].includes(key)
+  return !mod && !event.altKey && ['delete', 'backspace', 'escape', 'arrowup', 'arrowdown', '?', 'c', 'f2'].includes(key)
 }
