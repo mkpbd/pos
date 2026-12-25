@@ -11,7 +11,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -278,8 +278,8 @@ export function AdjustmentPage() {
   const { adjustmentId } = useParams()
   const { data, error, isPending, refetch } = useAdjustmentQuery(adjustmentId)
 
-  if (isPending) return <LoadingState rows={5} label={t('inventory.adjustments.loadingOne')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={5} label={t('inventory.adjustments.loadingOne')} /></PagePart>
+  if (error) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   return <AdjustmentView adjustment={data} />
 }
@@ -318,14 +318,18 @@ function ApprovalActions({ adjustment }: { adjustment: Adjustment }) {
   return (
     <>
       {own ? (
-        <p className="text-sm text-muted-foreground">{t('inventory.adjustments.own')}</p>
+        <PageItem id="own">{(words) => <p className="text-sm text-muted-foreground">{words(t('inventory.adjustments.own'))}</p>}</PageItem>
       ) : (
-        <div className="flex gap-2">
-          <Button variant="outline" disabled={decide.isPending} onClick={() => setRejecting(true)}><BanIcon data-icon="inline-start" /> {t('inventory.reject')}</Button>
-          <Button disabled={decide.isPending} onClick={() => run('approve')}>
-            {decide.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} {t('inventory.approve')}
-          </Button>
-        </div>
+        <PageItems className="flex gap-2">
+          <PageItem id="reject">{(words) => <Button variant="outline" disabled={decide.isPending} onClick={() => setRejecting(true)}><BanIcon data-icon="inline-start" /> {words(t('inventory.reject'))}</Button>}</PageItem>
+          <PageItem id="approve">
+            {(words) => (
+              <Button disabled={decide.isPending} onClick={() => run('approve')}>
+                {decide.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />} {words(t('inventory.approve'))}
+              </Button>
+            )}
+          </PageItem>
+        </PageItems>
       )}
       <ReasonDialog
         key={rejecting ? 'reject' : 'closed'}
@@ -351,67 +355,77 @@ function AdjustmentView({ adjustment }: { adjustment: Adjustment }) {
   const status = adjustment.status ?? 'posted'
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('inventory.adjustments.back')}><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.adjustments.heading', { number: adjustment.number })}</h1>
-          <Badge variant="outline">{reasonLabel(t, adjustment.reason)}</Badge>
-          <StatusBadge status={adjustment.status} />
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('inventory.adjustments.back')}><Link to="/inventory/adjustments"><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.adjustments.heading', { number: adjustment.number })}</h1>
+            <PageItem id="reason"><Badge variant="outline">{reasonLabel(t, adjustment.reason)}</Badge></PageItem>
+            <PageItem id="status"><StatusBadge status={adjustment.status} /></PageItem>
+          </div>
+          {status === 'pending_approval' && can(APPROVE_WRITE_OFF_PERMISSION) && <ApprovalActions adjustment={adjustment} />}
         </div>
-        {status === 'pending_approval' && can(APPROVE_WRITE_OFF_PERMISSION) && <ApprovalActions adjustment={adjustment} />}
-      </div>
-      {status === 'pending_approval' && <p role="status" className="rounded-md bg-warning/18 p-3 text-sm text-warning-soft-foreground">{t('inventory.adjustments.pendingNotice')}</p>}
-      {status === 'rejected' && (
-        <p className="rounded-md bg-destructive/15 p-3 text-sm text-destructive-soft-foreground">
-          {personName(adjustment.rejected_by) ? t('inventory.adjustments.rejectedBy', { name: personName(adjustment.rejected_by) ?? '', reason: adjustment.rejection_reason ?? '—' }) : t('inventory.adjustments.rejectedNote', { reason: adjustment.rejection_reason ?? '—' })}
-        </p>
-      )}
-      <Card>
-        <CardContent className="pt-6">
-          <dl className="grid gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-muted-foreground">{t('inventory.col.store')}</dt><dd>{adjustment.store?.name ?? '—'}</dd></div>
-            <div><dt className="text-muted-foreground">{status === 'posted' ? t('inventory.col.posted') : t('inventory.saved')}</dt><dd>{dateTime(adjustment.created_at)}{personName(adjustment.created_by) && ` · ${personName(adjustment.created_by)}`}</dd></div>
-            {adjustment.value != null && <div><dt className="text-muted-foreground">{t('inventory.col.valueAtCost')}</dt><dd className="font-mono">{money(adjustment.value)}</dd></div>}
-            {adjustment.note && <div className="sm:col-span-3"><dt className="text-muted-foreground">{t('inventory.note')}</dt><dd className="whitespace-pre-line">{adjustment.note}</dd></div>}
-          </dl>
-        </CardContent>
-      </Card>
-      <div className="overflow-x-auto rounded-md border">
-        <Table aria-label={t('inventory.adjustments.lines')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('inventory.col.product')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('inventory.col.batch')}</TableHead>
-              {counted && <TableHead className="text-right">{t('inventory.adjustments.counted')}</TableHead>}
-              {counted && <TableHead className="text-right">{t('inventory.adjustments.system')}</TableHead>}
-              <TableHead className="text-right">{counted ? t('inventory.lines.difference') : t('inventory.col.change')}</TableHead>
-              {withCost && <TableHead className="hidden text-right md:table-cell">{t('inventory.lines.unitCost')}</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lines.map((l) => {
-              const negative = l.quantity.trim().startsWith('-')
-              return (
-                <TableRow key={l.id}>
-                  <TableCell>
-                    <div className="font-medium">{variantLabel(l.variant)}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
-                  </TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{l.batch ? <><BatchLink id={l.batch.id}>{l.batch.batch_number}</BatchLink>{l.batch.expires_on ? ` · ${t('inventory.lines.exp', { date: l.batch.expires_on })}` : ''}</> : '—'}</TableCell>
-                  {counted && <TableCell className="text-right font-mono">{l.counted_quantity != null ? trimDecimal(l.counted_quantity) : '—'}</TableCell>}
-                  {counted && <TableCell className="text-right font-mono">{l.system_quantity != null ? trimDecimal(l.system_quantity) : '—'}</TableCell>}
-                  <TableCell className={negative ? 'text-right font-mono text-destructive-soft-foreground' : 'text-right font-mono text-success-soft-foreground'}>
-                    {negative ? '−' : '+'}{trimDecimal(l.quantity.replace('-', ''))} {l.variant?.unit_code}
-                  </TableCell>
-                  {withCost && <TableCell className="hidden text-right font-mono md:table-cell">{l.unit_cost !== null ? money(l.unit_cost, undefined, 4) : '—'}</TableCell>}
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
-      {counted && <p className="text-xs text-muted-foreground">{t('inventory.adjustments.systemHint')}</p>}
-    </div>
+      </PagePart>
+      <PagePart id="notice">
+        {status === 'pending_approval' && <PageItem id="pending">{(words) => <p role="status" className="rounded-md bg-warning/18 p-3 text-sm text-warning-soft-foreground">{words(t('inventory.adjustments.pendingNotice'))}</p>}</PageItem>}
+        {status === 'rejected' && (
+          <PageItem id="rejected">
+            <p className="rounded-md bg-destructive/15 p-3 text-sm text-destructive-soft-foreground">
+              {personName(adjustment.rejected_by) ? t('inventory.adjustments.rejectedBy', { name: personName(adjustment.rejected_by) ?? '', reason: adjustment.rejection_reason ?? '—' }) : t('inventory.adjustments.rejectedNote', { reason: adjustment.rejection_reason ?? '—' })}
+            </p>
+          </PageItem>
+        )}
+      </PagePart>
+      <PagePart id="details">
+        <Card>
+          <CardContent className="pt-6">
+            <PageFields as="dl" className="grid gap-3 text-sm sm:grid-cols-3">
+              <PageItem id="store">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.col.store'))}</dt><dd>{adjustment.store?.name ?? '—'}</dd></div>}</PageItem>
+              <PageItem id="posted">{(words) => <div><dt className="text-muted-foreground">{status === 'posted' ? words(t('inventory.col.posted')) : t('inventory.saved')}</dt><dd>{dateTime(adjustment.created_at)}{personName(adjustment.created_by) && ` · ${personName(adjustment.created_by)}`}</dd></div>}</PageItem>
+              {adjustment.value != null && <PageItem id="value">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.col.valueAtCost'))}</dt><dd className="font-mono">{money(adjustment.value)}</dd></div>}</PageItem>}
+              {adjustment.note && <PageItem id="note">{(words) => <div className="sm:col-span-3"><dt className="text-muted-foreground">{words(t('inventory.note'))}</dt><dd className="whitespace-pre-line">{adjustment.note}</dd></div>}</PageItem>}
+            </PageFields>
+          </CardContent>
+        </Card>
+      </PagePart>
+      <PagePart id="lines">
+        <div className="overflow-x-auto rounded-md border">
+          <Table aria-label={t('inventory.adjustments.lines')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead column="product">{t('inventory.col.product')}</TableHead>
+                <TableHead column="batch" className="hidden sm:table-cell">{t('inventory.col.batch')}</TableHead>
+                {counted && <TableHead column="counted" className="text-right">{t('inventory.adjustments.counted')}</TableHead>}
+                {counted && <TableHead column="system" className="text-right">{t('inventory.adjustments.system')}</TableHead>}
+                <TableHead column={counted ? 'difference' : 'change'} className="text-right">{counted ? t('inventory.lines.difference') : t('inventory.col.change')}</TableHead>
+                {withCost && <TableHead column="unit_cost" className="hidden text-right md:table-cell">{t('inventory.lines.unitCost')}</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lines.map((l) => {
+                const negative = l.quantity.trim().startsWith('-')
+                return (
+                  <TableRow key={l.id}>
+                    <TableCell column="product">
+                      <div className="font-medium">{variantLabel(l.variant)}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
+                    </TableCell>
+                    <TableCell column="batch" className="hidden text-sm sm:table-cell">{l.batch ? <><BatchLink id={l.batch.id}>{l.batch.batch_number}</BatchLink>{l.batch.expires_on ? ` · ${t('inventory.lines.exp', { date: l.batch.expires_on })}` : ''}</> : '—'}</TableCell>
+                    {counted && <TableCell column="counted" className="text-right font-mono">{l.counted_quantity != null ? trimDecimal(l.counted_quantity) : '—'}</TableCell>}
+                    {counted && <TableCell column="system" className="text-right font-mono">{l.system_quantity != null ? trimDecimal(l.system_quantity) : '—'}</TableCell>}
+                    <TableCell column={counted ? 'difference' : 'change'} className={negative ? 'text-right font-mono text-destructive-soft-foreground' : 'text-right font-mono text-success-soft-foreground'}>
+                      {negative ? '−' : '+'}{trimDecimal(l.quantity.replace('-', ''))} {l.variant?.unit_code}
+                    </TableCell>
+                    {withCost && <TableCell column="unit_cost" className="hidden text-right font-mono md:table-cell">{l.unit_cost !== null ? money(l.unit_cost, undefined, 4) : '—'}</TableCell>}
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </div>
+        {counted && <PageItem id="system_hint">{(words) => <p className="text-xs text-muted-foreground">{words(t('inventory.adjustments.systemHint'))}</p>}</PageItem>}
+      </PagePart>
+    </PageLayout>
   )
 }

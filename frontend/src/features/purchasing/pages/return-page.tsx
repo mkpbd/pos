@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeftIcon, Loader2Icon, MailIcon, SendIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PdfButton } from '@/components/common/pdf-button'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
@@ -83,52 +84,64 @@ export function PurchaseReturnPage() {
   const [emailing, setEmailing] = useState(false)
   const { data, error, isPending, refetch } = usePurchaseReturnQuery(returnId)
 
-  if (isPending) return <LoadingState rows={6} label={t('purchasing.return.loading')} />
-  if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('purchasing.return.loading')} /></PagePart>
+  if (!data) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.return.back')}><Link to="/purchasing/returns"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.number}</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <PdfButton path={debitNotePdfPath(data.id)} filename={`${data.number}.pdf`} label={t('purchasing.return.printDebitNote')} />
-          {can('purchases.return') && <Button variant="outline" onClick={() => setEmailing(true)}><MailIcon data-icon="inline-start" /> {t('purchasing.emailSupplier')}</Button>}
-        </div>
-      </div>
-      {data.emailed_at && (
-        <p role="note" className="text-sm text-muted-foreground">
-          {rich(t('purchasing.emailedTo'), { to: <span className="text-foreground">{data.emailed_to}</span>, date: formatDateTime(data.emailed_at, me.organization?.timezone) })}
-        </p>
-      )}
-      <Card>
-        <CardContent className="grid gap-2 pt-6 text-sm sm:grid-cols-4">
-          <div><span className="text-muted-foreground">{t('purchasing.col.supplier')}</span><div className="font-medium">{data.supplier?.name}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.return.fromStore')}</span><div className="font-medium">{data.store?.name}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.col.date')}</span><div className="font-medium">{formatDateTime(data.created_at, me.organization?.timezone)}</div></div>
-          <div>
-            <span className="text-muted-foreground">{t('purchasing.col.receipt')}</span>
-            <div className="font-medium">
-              {data.goods_receipt_id
-                ? <Link to={`/purchasing/receipts/${data.goods_receipt_id}`} className="underline-offset-4 hover:underline">{t('purchasing.viewReceipt')}</Link>
-                : t('purchasing.withoutReceipt')}
-            </div>
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('purchasing.return.back')}><Link to="/purchasing/returns"><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.number}</h1>
           </div>
-          <div className="sm:col-span-4"><span className="text-muted-foreground">{t('purchasing.col.reason')}</span><div>{data.reason}</div></div>
-          {data.notes && <div className="sm:col-span-4"><span className="text-muted-foreground">{t('purchasing.return.notes')}</span><div>{data.notes}</div></div>}
-        </CardContent>
-      </Card>
-      <DocumentLinesTable
-        lines={data.lines ?? []}
-        currency={data.currency}
-        subtotal={data.subtotal}
-        taxTotal={data.tax_total}
-        total={data.total}
-        extra={(data.lines ?? []).some((l) => l.serials?.length) ? [{ header: t('purchasing.receipt.serials'), cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []}
-      />
+          <PageItems className="flex flex-wrap gap-2">
+            <PageItem id="print">{(words) => <PdfButton path={debitNotePdfPath(data.id)} filename={`${data.number}.pdf`} label={words(t('purchasing.return.printDebitNote'))} />}</PageItem>
+            {can('purchases.return') && <PageItem id="email">{(words) => <Button variant="outline" onClick={() => setEmailing(true)}><MailIcon data-icon="inline-start" /> {words(t('purchasing.emailSupplier'))}</Button>}</PageItem>}
+          </PageItems>
+        </div>
+      </PagePart>
+      {data.emailed_at && (
+        <PagePart id="emailed">
+          <p role="note" className="text-sm text-muted-foreground">
+            {rich(t('purchasing.emailedTo'), { to: <span className="text-foreground">{data.emailed_to}</span>, date: formatDateTime(data.emailed_at, me.organization?.timezone) })}
+          </p>
+        </PagePart>
+      )}
+      <PagePart id="info">
+        <Card>
+          <PageFields as={CardContent} className="grid gap-2 pt-6 text-sm sm:grid-cols-4">
+            <PageItem id="supplier">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.col.supplier'))}</span><div className="font-medium">{data.supplier?.name}</div></div>}</PageItem>
+            <PageItem id="store">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.return.fromStore'))}</span><div className="font-medium">{data.store?.name}</div></div>}</PageItem>
+            <PageItem id="date">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.col.date'))}</span><div className="font-medium">{formatDateTime(data.created_at, me.organization?.timezone)}</div></div>}</PageItem>
+            <PageItem id="receipt">
+              {(words) => (
+                <div>
+                  <span className="text-muted-foreground">{words(t('purchasing.col.receipt'))}</span>
+                  <div className="font-medium">
+                    {data.goods_receipt_id
+                      ? <Link to={`/purchasing/receipts/${data.goods_receipt_id}`} className="underline-offset-4 hover:underline">{t('purchasing.viewReceipt')}</Link>
+                      : t('purchasing.withoutReceipt')}
+                  </div>
+                </div>
+              )}
+            </PageItem>
+            <PageItem id="reason">{(words) => <div className="sm:col-span-4"><span className="text-muted-foreground">{words(t('purchasing.col.reason'))}</span><div>{data.reason}</div></div>}</PageItem>
+            {data.notes && <PageItem id="notes">{(words) => <div className="sm:col-span-4"><span className="text-muted-foreground">{words(t('purchasing.return.notes'))}</span><div>{data.notes}</div></div>}</PageItem>}
+          </PageFields>
+        </Card>
+      </PagePart>
+      <PagePart id="lines">
+        <DocumentLinesTable
+          lines={data.lines ?? []}
+          currency={data.currency}
+          subtotal={data.subtotal}
+          taxTotal={data.tax_total}
+          total={data.total}
+          extra={(data.lines ?? []).some((l) => l.serials?.length) ? [{ id: 'serials', header: t('purchasing.receipt.serials'), cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []}
+        />
+      </PagePart>
       {emailing && <EmailDebitNoteDialog purchaseReturn={data} onClose={() => setEmailing(false)} />}
-    </div>
+    </PageLayout>
   )
 }

@@ -77,7 +77,7 @@ New values are optional and saved only when set. No table, column, index, permis
 
 ## 6. Not part of this step
 
-Also described in section 9 of the design, and still open: headings for the 11 property groups, and a read-only view of what a part is bound to and which rules apply. The page picker inside the builder came with [U4](07-u4-list-pages.md).
+Also described in section 9 of the design: the page picker inside the builder came with [U4](07-u4-list-pages.md), the headings for the 11 property groups and the read-only view of what a part is bound to and which rules apply with [U5](08-u5-record-pages.md).
 
 ## 7. Next
 

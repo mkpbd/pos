@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { WalletIcon } from 'lucide-react'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,6 +20,7 @@ export function ReceiptPaymentStatus({ receipt }: { receipt: GoodsReceipt }) {
   // Older API responses carry no payment fields: show nothing rather than a guess.
   if (!receipt.payment_status) return null
   const status = BILL_STATUS[receipt.payment_status]
+  const statusLabel = billStatusLabel(receipt.payment_status)
   const open = receipt.open ?? '0.00'
   const allocations = receipt.allocations ?? []
   const canPay = can('purchases.pay') && !!receipt.supplier && compareDecimal(open, '0') > 0
@@ -27,31 +29,31 @@ export function ReceiptPaymentStatus({ receipt }: { receipt: GoodsReceipt }) {
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          {t('purchasing.paymentStatus.title')} <Badge variant={status.variant}>{billStatusLabel(receipt.payment_status)}</Badge>
+          <PageItem id="heading">{(words) => words(t('purchasing.paymentStatus.title'))}</PageItem> <Badge variant={status.variant}>{statusLabel}</Badge>
         </CardTitle>
-        {canPay && <Button size="sm" onClick={() => setPaying(true)}><WalletIcon data-icon="inline-start" /> {t('purchasing.paymentStatus.pay')}</Button>}
+        {canPay && <PageItem id="pay">{(words) => <Button size="sm" onClick={() => setPaying(true)}><WalletIcon data-icon="inline-start" /> {words(t('purchasing.paymentStatus.pay'))}</Button>}</PageItem>}
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
-        <dl className="grid grid-cols-3 gap-2">
-          <div><dt className="text-muted-foreground">{t('purchasing.paymentStatus.bill')}</dt><dd className="font-mono">{formatMoney(receipt.payable_total ?? receipt.total, receipt.currency)}</dd></div>
-          <div><dt className="text-muted-foreground">{t('purchasing.paymentStatus.paid')}</dt><dd className="font-mono">{formatMoney(receipt.paid ?? '0.00', receipt.currency)}</dd></div>
-          <div><dt className="text-muted-foreground">{t('purchasing.paymentStatus.open')}</dt><dd className="font-mono font-semibold">{formatMoney(open, receipt.currency)}</dd></div>
-        </dl>
+        <PageFields as="dl" className="grid grid-cols-3 gap-2">
+          <PageItem id="bill">{(words) => <div><dt className="text-muted-foreground">{words(t('purchasing.paymentStatus.bill'))}</dt><dd className="font-mono">{formatMoney(receipt.payable_total ?? receipt.total, receipt.currency)}</dd></div>}</PageItem>
+          <PageItem id="paid">{(words) => <div><dt className="text-muted-foreground">{words(t('purchasing.paymentStatus.paid'))}</dt><dd className="font-mono">{formatMoney(receipt.paid ?? '0.00', receipt.currency)}</dd></div>}</PageItem>
+          <PageItem id="open">{(words) => <div><dt className="text-muted-foreground">{words(t('purchasing.paymentStatus.open'))}</dt><dd className="font-mono font-semibold">{formatMoney(open, receipt.currency)}</dd></div>}</PageItem>
+        </PageFields>
         {allocations.length > 0 && (
           <Table aria-label={t('purchasing.paymentStatus.table')}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('purchasing.paymentStatus.applied')}</TableHead>
-                <TableHead>{t('purchasing.col.date')}</TableHead>
-                <TableHead className="text-right">{t('purchasing.col.amount')}</TableHead>
+                <TableHead column="applied">{t('purchasing.paymentStatus.applied')}</TableHead>
+                <TableHead column="date">{t('purchasing.col.date')}</TableHead>
+                <TableHead column="amount" className="text-right">{t('purchasing.col.amount')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {allocations.map((a, i) => (
                 <TableRow key={`${a.credit_type}-${a.credit_id ?? ''}-${i}`}>
-                  <TableCell>{creditTypeLabel(a.credit_type)} <span className="font-mono text-xs text-muted-foreground">{a.number}</span></TableCell>
-                  <TableCell>{a.date ?? '—'}</TableCell>
-                  <TableCell className="text-right font-mono">{formatMoney(a.amount)}</TableCell>
+                  <TableCell column="applied">{creditTypeLabel(a.credit_type)} <span className="font-mono text-xs text-muted-foreground">{a.number}</span></TableCell>
+                  <TableCell column="date">{a.date ?? '—'}</TableCell>
+                  <TableCell column="amount" className="text-right font-mono">{formatMoney(a.amount)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

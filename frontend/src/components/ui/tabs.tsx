@@ -75,17 +75,23 @@ function TabsTrigger({
 
 function TabsContent({
   className,
+  children,
+  forceMount,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  // U4: the page builder's canvas shows the parts of every tab.
-  const all = React.use(PagePlacesCtx)?.canvas || undefined
+  const places = React.use(PagePlacesCtx)
+  // U5: the parts of a tab that stand in a design keep the text size they have here.
+  const inTab = React.useMemo(() => places && { ...places, small: true }, [places])
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn("flex-1 text-sm outline-none", className)}
-      forceMount={all}
+      // U4: the page builder's canvas shows the parts of every tab.
+      forceMount={forceMount ?? (places?.canvas || undefined)}
       {...props}
-    />
+    >
+      {inTab ? <PagePlacesCtx value={inTab}>{children}</PagePlacesCtx> : children}
+    </TabsPrimitive.Content>
   )
 }
 

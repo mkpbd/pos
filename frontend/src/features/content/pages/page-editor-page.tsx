@@ -2,9 +2,11 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, CodeIcon, ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PenLineIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageFields, PageForm, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
@@ -166,185 +168,226 @@ function Editor({ page }: { page?: CmsPage }) {
   ]
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+    <PageForm errors={errors} noValidate onSubmit={submit} className="flex flex-col gap-6">
       <UnsavedGuard when={dirty} leavingRef={leavingRef} />
       <PageHeader
         title={page ? page.title : t('content.pages.new')}
         description={page ? `/pages/${page.slug}` : t('content.pages.newDescription')}
         actions={
           <>
-            <Button asChild variant="ghost">
-              <Link to={back}><ArrowLeftIcon data-icon="inline-start" /> {t('content.pages.all')}</Link>
-            </Button>
+            <PageItem id="back">
+              {(words) => (
+                <Button asChild variant="ghost">
+                  <Link to={back}><ArrowLeftIcon data-icon="inline-start" /> {words(t('content.pages.all'))}</Link>
+                </Button>
+              )}
+            </PageItem>
             {page?.is_visible && (
-              <Button asChild variant="outline">
-                <a href={`/pages/${page.slug}`} target="_blank" rel="noreferrer">
-                  <ExternalLinkIcon data-icon="inline-start" /> {t('content.viewInStore')}
-                </a>
-              </Button>
+              <PageItem id="view">
+                {(words) => (
+                  <Button asChild variant="outline">
+                    <a href={`/pages/${page.slug}`} target="_blank" rel="noreferrer">
+                      <ExternalLinkIcon data-icon="inline-start" /> {words(t('content.viewInStore'))}
+                    </a>
+                  </Button>
+                )}
+              </PageItem>
             )}
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {page ? t('content.pages.save') : t('content.pages.create')}
-            </Button>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" disabled={save.isPending}>
+                  {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {words(page ? t('content.pages.save') : t('content.pages.create'))}
+                </Button>
+              )}
+            </PageItem>
           </>
         }
       />
 
       {!page && (
-        <Card data-testid="page-starters">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><LayoutTemplateIcon className="size-4" aria-hidden /> {t('content.pages.starter.title')}</CardTitle>
-            <CardDescription>{t('content.pages.starter.hint')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {PAGE_STARTERS.map((key) => (
-              <Button key={key} type="button" variant="outline" size="sm" onClick={() => (hasText ? setStarting(key) : applyStarter(key))}>
-                {t(`content.pages.starter.${key}`)}
-              </Button>
-            ))}
-          </CardContent>
-        </Card>
+        <PagePart id="starters">
+          <Card data-testid="page-starters">
+            <CardHeader>
+              <PageItem id="heading">
+                {(words) => <CardTitle className="flex items-center gap-2"><LayoutTemplateIcon className="size-4" aria-hidden /> {words(t('content.pages.starter.title'))}</CardTitle>}
+              </PageItem>
+              <PageItem id="intro">{(words) => <CardDescription>{words(t('content.pages.starter.hint'))}</CardDescription>}</PageItem>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <InDesignOrder>
+                {PAGE_STARTERS.map((key) => (
+                  <PageItem key={key} id={key}>
+                    {(words) => (
+                      <Button type="button" variant="outline" size="sm" onClick={() => (hasText ? setStarting(key) : applyStarter(key))}>
+                        {words(t(`content.pages.starter.${key}`))}
+                      </Button>
+                    )}
+                  </PageItem>
+                ))}
+              </InDesignOrder>
+            </CardContent>
+          </Card>
+        </PagePart>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card>
-          <CardContent className="flex flex-col gap-4">
-            <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-            <FormField label={t('content.titleLabel')} error={errors.title} required>
-              <Input
-                maxLength={160}
-                value={draft.title}
-                onChange={(e) => set(slugTouched ? { title: e.target.value } : { title: e.target.value, slug: slugify(e.target.value) })}
-              />
-            </FormField>
-            <FormField label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: `/pages/${draft.slug || 'your-address'}` })} required>
-              <Input
-                maxLength={100}
-                spellCheck={false}
-                value={draft.slug}
-                onChange={(e) => {
-                  setSlugTouched(true)
-                  set({ slug: e.target.value.toLowerCase() })
-                }}
-              />
-            </FormField>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="page-body">{t('content.text')}</Label>
-                {canCode && (
-                  <div role="group" aria-label={t('content.pages.mode.label')} className="inline-flex rounded-md border p-0.5">
-                    <Button type="button" size="sm" variant={draft.htmlMode ? 'ghost' : 'secondary'} aria-pressed={!draft.htmlMode} onClick={() => draft.htmlMode && setToVisual(true)}>
-                      <PenLineIcon data-icon="inline-start" /> {t('content.pages.mode.visual')}
-                    </Button>
-                    <Button type="button" size="sm" variant={draft.htmlMode ? 'secondary' : 'ghost'} aria-pressed={draft.htmlMode} onClick={() => set({ htmlMode: true })}>
-                      <CodeIcon data-icon="inline-start" /> {t('content.pages.mode.code')}
-                    </Button>
+      <PageLayout className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <PagePart id="text">
+          <Card>
+            <PageFields as={CardContent} className="flex flex-col gap-4">
+              <PageItem id="required_note">{(words) => <p className="-mb-2 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+              <FormField name="title" label={t('content.titleLabel')} error={errors.title} required>
+                <Input
+                  maxLength={160}
+                  value={draft.title}
+                  onChange={(e) => set(slugTouched ? { title: e.target.value } : { title: e.target.value, slug: slugify(e.target.value) })}
+                />
+              </FormField>
+              <FormField name="slug" label={t('content.address')} error={errors.slug} hint={t('content.addressShownAt', { path: `/pages/${draft.slug || 'your-address'}` })} required>
+                <Input
+                  maxLength={100}
+                  spellCheck={false}
+                  value={draft.slug}
+                  onChange={(e) => {
+                    setSlugTouched(true)
+                    set({ slug: e.target.value.toLowerCase() })
+                  }}
+                />
+              </FormField>
+              <PageItem id="body_html">
+                {(words) => (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Label htmlFor="page-body">{words(t('content.text'))}</Label>
+                      {canCode && (
+                        <div role="group" aria-label={t('content.pages.mode.label')} className="inline-flex rounded-md border p-0.5">
+                          <Button type="button" size="sm" variant={draft.htmlMode ? 'ghost' : 'secondary'} aria-pressed={!draft.htmlMode} onClick={() => draft.htmlMode && setToVisual(true)}>
+                            <PenLineIcon data-icon="inline-start" /> {t('content.pages.mode.visual')}
+                          </Button>
+                          <Button type="button" size="sm" variant={draft.htmlMode ? 'secondary' : 'ghost'} aria-pressed={draft.htmlMode} onClick={() => set({ htmlMode: true })}>
+                            <CodeIcon data-icon="inline-start" /> {t('content.pages.mode.code')}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    {draft.htmlMode ? (
+                      <>
+                        <Textarea
+                          id="page-body"
+                          aria-label={words(t('content.pages.bodyLabel'))}
+                          aria-describedby="page-body-hint"
+                          aria-invalid={!!errors.body_html}
+                          className="min-h-80 font-mono text-sm"
+                          spellCheck={false}
+                          readOnly={codeLocked}
+                          value={draft.body}
+                          onChange={(e) => set({ body: e.target.value })}
+                        />
+                        <p id="page-body-hint" className="text-sm text-muted-foreground">{codeLocked ? t('content.pages.code.locked') : t('content.pages.code.hint')}</p>
+                      </>
+                    ) : (
+                      <RichTextEditor id="page-body" tall blocks ai={{ title: draft.title }} label={words(t('content.pages.bodyLabel'))} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
+                    )}
+                    {stats.words > 0 && (
+                      <p className="text-xs text-muted-foreground" data-testid="page-text-stats">{t('content.pages.textStats', { words: stats.words, minutes: stats.minutes })}</p>
+                    )}
+                    {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
                   </div>
                 )}
-              </div>
-              {draft.htmlMode ? (
-                <>
-                  <Textarea
-                    id="page-body"
-                    aria-label={t('content.pages.bodyLabel')}
-                    aria-describedby="page-body-hint"
-                    aria-invalid={!!errors.body_html}
-                    className="min-h-80 font-mono text-sm"
-                    spellCheck={false}
-                    readOnly={codeLocked}
-                    value={draft.body}
-                    onChange={(e) => set({ body: e.target.value })}
-                  />
-                  <p id="page-body-hint" className="text-sm text-muted-foreground">{codeLocked ? t('content.pages.code.locked') : t('content.pages.code.hint')}</p>
-                </>
-              ) : (
-                <RichTextEditor id="page-body" tall blocks ai={{ title: draft.title }} label={t('content.pages.bodyLabel')} value={draft.body} onChange={(body) => set({ body })} invalid={!!errors.body_html} />
-              )}
-              {stats.words > 0 && (
-                <p className="text-xs text-muted-foreground" data-testid="page-text-stats">{t('content.pages.textStats', { words: stats.words, minutes: stats.minutes })}</p>
-              )}
-              {errors.body_html && <p className="text-sm text-destructive">{errors.body_html}</p>}
-            </div>
-            <BanglaTranslations
-              fields={bnFields}
-              value={draft.bn}
-              onChange={(bn) => set({ bn })}
-              actions={<ContentAiTranslate fields={bnFields} value={draft.bn} onChange={(bn) => set({ bn })} />}
-              errors={bnErrors(errors)}
-              copyFromEnglish
-            />
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-2">{t('content.publishing')} {page && <PageStatusBadge page={page} />}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <FormField label={t('content.status')}>
-                <Select value={draft.status} onValueChange={(v) => set({ status: v as PageStatus })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">{t('content.pages.draftHidden')}</SelectItem>
-                    <SelectItem value="published">{t('content.status.published')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-              {draft.status === 'published' && (
-                <FormField label={t('content.publishAt')} error={errors.published_at} hint={t('content.pages.publishAtHint')}>
-                  <Input type="datetime-local" value={draft.publishAt} onChange={(e) => set({ publishAt: e.target.value })} />
-                </FormField>
-              )}
-              <FormField label={t('content.pages.layout')}>
-                <Select value={draft.template} onValueChange={(v) => set({ template: v as PageTemplate })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {PAGE_TEMPLATES.map((key) => <SelectItem key={key} value={key}>{t(PAGE_TEMPLATE_LABELS[key])}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </CardContent>
+              </PageItem>
+              <PageItem id="translations">
+                <BanglaTranslations
+                  fields={bnFields}
+                  value={draft.bn}
+                  onChange={(bn) => set({ bn })}
+                  actions={<ContentAiTranslate fields={bnFields} value={draft.bn} onChange={(bn) => set({ bn })} />}
+                  errors={bnErrors(errors)}
+                  copyFromEnglish
+                />
+              </PageItem>
+            </PageFields>
           </Card>
+        </PagePart>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('content.searchEngines')}</CardTitle>
-              <CardDescription>{t('content.pages.seoHint')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <FormField label={t('content.seoTitle')} error={errors.seo_title}>
-                <Input maxLength={160} value={draft.seoTitle} onChange={(e) => set({ seoTitle: e.target.value })} />
-              </FormField>
-              <FormField label={t('content.metaDescription')} error={errors.seo_description} hint={`${draft.seoDescription.length}/300`}>
-                <Textarea maxLength={300} rows={3} value={draft.seoDescription} onChange={(e) => set({ seoDescription: e.target.value })} />
-              </FormField>
-            </CardContent>
-          </Card>
-
-          {canCss && (
+        <PageLayout className="flex flex-col gap-6">
+          <PagePart id="publishing">
             <Card>
               <CardHeader>
-                <CardTitle>{t('content.pages.css.title')}</CardTitle>
-                <CardDescription>{t('content.pages.css.hint')}</CardDescription>
+                <CardTitle className="flex items-center justify-between gap-2">
+                  <PageItem id="heading">{(words) => `${words(t('content.publishing'))} `}</PageItem>
+                  {page && <PageStatusBadge page={page} />}
+                </CardTitle>
               </CardHeader>
-              <CardContent>
-                <FormField label={t('content.pages.css.label')} error={errors.custom_css}>
-                  <Textarea className="min-h-40 font-mono text-sm" spellCheck={false} placeholder=".my-box { padding: 2rem; }" value={draft.css} onChange={(e) => set({ css: e.target.value })} />
+              <PageFields as={CardContent} className="flex flex-col gap-4">
+                <FormField name="status" label={t('content.status')}>
+                  <Select value={draft.status} onValueChange={(v) => set({ status: v as PageStatus })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">{t('content.pages.draftHidden')}</SelectItem>
+                      <SelectItem value="published">{t('content.status.published')}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </FormField>
-              </CardContent>
+                {draft.status === 'published' && (
+                  <FormField name="published_at" label={t('content.publishAt')} error={errors.published_at} hint={t('content.pages.publishAtHint')}>
+                    <Input type="datetime-local" value={draft.publishAt} onChange={(e) => set({ publishAt: e.target.value })} />
+                  </FormField>
+                )}
+                <FormField name="template" label={t('content.pages.layout')}>
+                  <Select value={draft.template} onValueChange={(v) => set({ template: v as PageTemplate })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {PAGE_TEMPLATES.map((key) => <SelectItem key={key} value={key}>{t(PAGE_TEMPLATE_LABELS[key])}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </PageFields>
             </Card>
+          </PagePart>
+
+          <PagePart id="seo">
+            <Card>
+              <CardHead title={t('content.searchEngines')} description={t('content.pages.seoHint')} />
+              <PageFields as={CardContent} className="flex flex-col gap-4">
+                <FormField name="seo_title" label={t('content.seoTitle')} error={errors.seo_title}>
+                  <Input maxLength={160} value={draft.seoTitle} onChange={(e) => set({ seoTitle: e.target.value })} />
+                </FormField>
+                <FormField name="seo_description" label={t('content.metaDescription')} error={errors.seo_description} hint={`${draft.seoDescription.length}/300`}>
+                  <Textarea maxLength={300} rows={3} value={draft.seoDescription} onChange={(e) => set({ seoDescription: e.target.value })} />
+                </FormField>
+              </PageFields>
+            </Card>
+          </PagePart>
+
+          {canCss && (
+            <PagePart id="css">
+              <Card>
+                <CardHead title={t('content.pages.css.title')} description={t('content.pages.css.hint')} />
+                <PageFields as={CardContent}>
+                  <FormField name="custom_css" label={t('content.pages.css.label')} error={errors.custom_css}>
+                    <Textarea className="min-h-40 font-mono text-sm" spellCheck={false} placeholder=".my-box { padding: 2rem; }" value={draft.css} onChange={(e) => set({ css: e.target.value })} />
+                  </FormField>
+                </PageFields>
+              </Card>
+            </PagePart>
           )}
 
-          <PageDesignCard page={page} />
+          <PagePart id="design">
+            <PageDesignCard page={page} />
+          </PagePart>
 
           {page && (
-            <Button type="button" variant="ghost" className="self-start text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2Icon data-icon="inline-start" /> {t('content.pages.delete')}
-            </Button>
+            <PagePart id="delete">
+              <PageItem id="delete">
+                {(words) => (
+                  <Button type="button" variant="ghost" className="self-start text-destructive" onClick={() => setDeleting(true)}>
+                    <Trash2Icon data-icon="inline-start" /> {words(t('content.pages.delete'))}
+                  </Button>
+                )}
+              </PageItem>
+            </PagePart>
           )}
-        </div>
-      </div>
+        </PageLayout>
+      </PageLayout>
 
       <ConfirmDialog
         open={starting !== null}
@@ -392,7 +435,7 @@ function Editor({ page }: { page?: CmsPage }) {
           }
         />
       )}
-    </form>
+    </PageForm>
   )
 }
 
@@ -406,7 +449,9 @@ function PageDesignCard({ page }: { page?: CmsPage }) {
   return (
     <Card data-testid="page-design">
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center justify-between gap-2">{t('content.pages.design.title')} {design && <DesignedBadge />}</CardTitle>
+        <PageItem id="heading">
+          {(words) => <CardTitle className="flex flex-wrap items-center justify-between gap-2">{words(t('content.pages.design.title'))} {design && <DesignedBadge />}</CardTitle>}
+        </PageItem>
         <CardDescription>
           {!page ? t('content.pages.design.saveFirst') : !design ? t('content.pages.design.none') : design.published ? t('content.pages.design.shown') : t('content.pages.design.unpublished')}
         </CardDescription>
@@ -426,7 +471,7 @@ export function PageEditorPage() {
   const t = useT()
 
   if (!pageId) return <Editor />
-  if (query.isPending) return <LoadingState label={t('content.pages.loadingOne')} />
-  if (query.error) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
+  if (query.isPending) return <PagePart id="text"><LoadingState label={t('content.pages.loadingOne')} /></PagePart>
+  if (query.error) return <PagePart id="text"><ErrorState error={query.error} onRetry={() => query.refetch()} /></PagePart>
   return <Editor key={query.data.id} page={query.data} />
 }

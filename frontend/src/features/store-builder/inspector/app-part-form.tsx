@@ -8,17 +8,22 @@ import { useState } from 'react'
 import { EyeOffIcon, PlusIcon, RectangleHorizontalIcon, Trash2Icon } from 'lucide-react'
 import { FormField } from '@/components/common/form-field'
 import { Input } from '@/components/ui/input'
-import { useT } from '@/i18n/use-i18n'
-import { APP_PART_LABEL_MAX, APP_PART_WIDTH, type AppPartField, type AppPartProps } from '@/storefront/builder/app/app-parts'
+import { isNeeded } from '@/features/app-designs/define-page'
+import { useI18n, useT } from '@/i18n/use-i18n'
+import { APP_PART_HELP_MAX, APP_PART_LABEL_MAX, APP_PART_WIDTH, type AppFieldSpan, type AppPartField, type AppPartProps } from '@/storefront/builder/app/app-parts'
 import type { Element } from '@/storefront/builder/types'
-import { appPartOf, partEntries } from '../app-parts-edit'
+import { appPartOf, partEntries, type AppPart, type PartEntry } from '../app-parts-edit'
+import { FIELD_WIDTHS } from './checkout-model'
 import { ItemBangla, Note } from './form-kit'
 import { itemErrors, setList, type AnyElement, type ElementFormProps } from './form-model'
-import { FormGroup, FormGroups } from './inspector-group'
+import { FormGroup, FormGroups, InspectorGroup } from './inspector-group'
 import { ItemAction, ItemList } from './item-list'
 import { useItemReveal } from './item-reveal'
-import { TextField } from './pickers'
+import { ChoiceField, TextField } from './pickers'
 import { SplitButton } from './split-button'
+
+/** U5: how much of its row an input takes; first as on the page (a Select has no empty value). */
+const spans = (standard: string) => [{ value: 'page', label: standard }, ...FIELD_WIDTHS] as { value: AppFieldSpan | 'page'; label: string }[]
 
 const range = { min: String(APP_PART_WIDTH.min), max: String(APP_PART_WIDTH.max) }
 
@@ -54,6 +59,20 @@ function WidthField({ value, onChange }: { value: number | null; onChange: (widt
         }}
       />
     </FormField>
+  )
+}
+
+/** U5: what the part is bound to and which rules apply. To read only: they are the page's. */
+function Rules({ part: { page, definition }, entries }: { part: AppPart; entries: readonly PartEntry[] }) {
+  const { t, locale } = useI18n()
+  const names = entries.filter((entry) => entry.definition.required).map((entry) => entry.name)
+  return (
+    <InspectorGroup id="content:rules" title={t('appDesigns.rules.title')} testId="form-group-rules" formGroup>
+      <Note>{t('appDesigns.rules.data', { page: typeof page.title === 'string' ? t(page.title) : page.title[locale], address: page.route })}</Note>
+      <Note>{t(isNeeded(definition) ? 'appDesigns.form.always' : 'appDesigns.rules.optional')}</Note>
+      {names.length > 0 && <Note>{t('appDesigns.rules.needs', { names: names.join(', ') })}</Note>}
+      {entries.some((entry) => entry.definition.help) && <Note>{t('appDesigns.rules.inputs')}</Note>}
+    </InspectorGroup>
   )
 }
 
@@ -116,25 +135,28 @@ export function AppPartForm({ onSplit, ...given }: ElementFormProps<Element> & {
             {(field, i, update) => {
               const { definition, name } = entryOf(field)
               const own = field.label.trim() !== ''
+              const texts = [
+                ...(definition.words === false ? [] : [{ name: 'label' as const, label: t('appDesigns.form.words'), hint: t('builderForms.cb.standardWords'), max: APP_PART_LABEL_MAX }]),
+                ...(definition.help ? [{ name: 'help' as const, label: t('appDesigns.form.help'), hint: t('appDesigns.form.helpHint'), max: APP_PART_HELP_MAX }] : []),
+              ]
               return (
                 <>
                   {/* What it is, once its card is titled by its own words. */}
                   {own && <Note>{name}</Note>}
                   {definition.required && <Note>{t('appDesigns.field.needed', { name })}</Note>}
-                  {definition.words === false ? (
-                    <Note>{t('appDesigns.form.wordless')}</Note>
-                  ) : (
-                    <>
-                      <TextField
-                        label={t('appDesigns.form.words')}
-                        hint={t('builderForms.cb.standardWords')}
-                        value={field.label}
-                        max={APP_PART_LABEL_MAX}
-                        error={itemErrors(errors, 'fields', i).label}
-                        onChange={(label) => update({ label }, 'label')}
-                      />
-                      <ItemBangla {...props} list="fields" itemId={field.id} fields={[{ name: 'label', label: t('appDesigns.form.words'), base: field.label }]} />
-                    </>
+                  {texts.length === 0 && <Note>{t('appDesigns.form.wordless')}</Note>}
+                  {texts.map(({ name, label, hint, max }) => (
+                    <TextField key={name} label={label} hint={hint} value={field[name] ?? ''} max={max} error={itemErrors(errors, 'fields', i)[name]} onChange={(text) => update({ [name]: text }, name)} />
+                  ))}
+                  {texts.length > 0 && <ItemBangla {...props} list="fields" itemId={field.id} fields={texts.map(({ name, label }) => ({ name, label, base: field[name] ?? '' }))} />}
+                  {definition.span && (
+                    <ChoiceField
+                      label={t('builderForms.cb.widthLabel')}
+                      hint={t('appDesigns.form.spanHint')}
+                      value={field.span ?? 'page'}
+                      options={spans(t('appDesigns.form.spanStandard'))}
+                      onChange={(span) => update({ span: span === 'page' ? undefined : span })}
+                    />
                   )}
                   {definition.width && <WidthField key={field.id} value={field.width} onChange={(width) => update({ width }, 'width')} />}
                 </>
@@ -144,6 +166,7 @@ export function AppPartForm({ onSplit, ...given }: ElementFormProps<Element> & {
           <Note>{t('appDesigns.form.looksOnly')}</Note>
         </FormGroup>
       )}
+      <Rules part={part} entries={[...entries.values()]} />
     </FormGroups>
   )
 }

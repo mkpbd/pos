@@ -24,24 +24,25 @@ vi.mock('sonner', async (importOriginal) => {
   return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, ...toasts }) }
 })
 
-const page = appPage('customers.list')!
+const customersPage = appPage('customers.list')!
 const DOC = '/storefront/builder/documents/doc-1'
 const common = { style: {}, visibility: { desktop: true, tablet: true, mobile: true }, hidden: false, schedule: null, translations: {} }
-const part = (id: string) => ({ id: `p_${id}`, type: 'app_part', props: newPartProps(page, id), ...common })
-const design = (...without: string[]): BuilderContent =>
+const part = (id: string, page = customersPage) => ({ id: `p_${id}`, type: 'app_part', props: newPartProps(page, id), ...common })
+const designOf = (page: typeof customersPage, ...without: string[]): BuilderContent =>
   ({
     schema_version: 1,
-    sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, ...common, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements: Object.keys(page.parts).filter((id) => id !== 'page' && !without.includes(id)).map(part) }] }],
+    sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, ...common, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements: Object.keys(page.parts).filter((id) => id !== 'page' && !without.includes(id)).map((id) => part(id, page)) }] }],
   }) as unknown as BuilderContent
-const detail = (content: BuilderContent, revision = 1): DocumentDetail =>
+const design = (...without: string[]) => designOf(customersPage, ...without)
+const detail = (content: BuilderContent, revision = 1, page = customersPage): DocumentDetail =>
   ({ id: 'doc-1', kind: 'app', key: `app:${page.id}`, title: 'Customers', schema_version: 1, draft_revision: revision, has_unpublished_changes: true, draft_updated_at: null, published: null, path: '/customers', preview_url: null, content }) as DocumentDetail
 
-async function open(content = design(), permissions = ['app_design.manage', 'app_design.publish', 'customers.view'], more: Parameters<typeof mockApi>[0] = {}) {
+async function open(content = design(), permissions = ['app_design.manage', 'app_design.publish', 'customers.view'], more: Parameters<typeof mockApi>[0] = {}, page = customersPage) {
   const user = userEvent.setup()
   let saved = content
   const allowed: Parameters<typeof mockApi>[0] = {
     'GET /auth/me': ok({ ...makeCurrentUser({ permissions }), app_designs: {} }),
-    [`GET ${DOC}`]: ok(detail(content)),
+    [`GET ${DOC}`]: ok(detail(content, 1, page)),
     'GET /storefront/builder/elements': ok({ types: ELEMENT_REGISTRY, limits: {}, enums: {} }),
     'POST /storefront/builder/resolve': ok({ data: {}, media: {}, errors: {} }),
     [`POST ${DOC}/presence`]: ok({ viewers: [], lock: null, mine: true, draft_revision: 1, comments: { open: 0, updated_at: null } }),
@@ -50,7 +51,7 @@ async function open(content = design(), permissions = ['app_design.manage', 'app
     [`PUT ${DOC}/draft`]: (init) => {
       const body = JSON.parse(String(init.body)) as { revision: number; content: BuilderContent }
       saved = body.content
-      return ok(detail(body.content, body.revision + 1))
+      return ok(detail(body.content, body.revision + 1, page))
     },
     'GET /notifications/unread-count': ok({ count: 0 }),
     ...more,
@@ -146,6 +147,52 @@ describe('the editor on an admin page (U1)', () => {
     await user.keyboard('{Delete}')
     expect(toasts.info).toHaveBeenLastCalledWith('The page needs Customer, so it stays.')
     expect(fields('table').find((entry) => entry.field.id === 'customer')!.field.hidden).toBe(false)
+  })
+
+  it('gives an input a help text and another part of its row (U5)', async () => {
+    const form = appPage('content.pages.page')!
+    const { user, click, fields } = await open(designOf(form), undefined, {}, form)
+    const field = (id: string) => fields('text').find((entry) => entry.field.id === id)!.field
+    click('p_text', 'title')
+    expect(await screen.findByText('The page needs Title, so it stays.')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Help text' }), 'Short and clear')
+    await user.click(screen.getByRole('combobox', { name: 'Width' }))
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['As on the page', 'Whole row', 'Half', 'One third', 'Two thirds'])
+    await user.click(screen.getByRole('option', { name: 'Half' }))
+    await waitFor(() => expect(field('title')).toEqual({ id: 'title', label: '', hidden: false, width: null, help: 'Short and clear', span: 'half' }), { timeout: 4000 })
+    // Back to how the page has it: nothing of it stays in the design.
+    await user.clear(screen.getByRole('textbox', { name: 'Help text' }))
+    await user.click(screen.getByRole('combobox', { name: 'Width' }))
+    await user.click(screen.getByRole('option', { name: 'As on the page' }))
+    await waitFor(() => expect(field('title').span).toBeUndefined(), { timeout: 4000 })
+    expect(field('title').help ?? '').toBe('')
+    // The help text of the address is live, so there is none to write (the title's settings are still open).
+    click('p_text', 'slug')
+    expect(await screen.findByText('The page needs Address, so it stays.')).toBeInTheDocument()
+    expect(screen.getAllByRole('textbox', { name: 'Words' })).toHaveLength(2)
+    expect(screen.getAllByRole('textbox', { name: 'Help text' })).toHaveLength(1)
+    // A button has no width in a row.
+    click('p_header', 'save')
+    expect(await screen.findByText('The page needs Save page, so it stays.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Width' })).not.toBeInTheDocument()
+  })
+
+  it('says where a part has its data from and which rules apply, to read only (U5)', async () => {
+    const form = appPage('content.pages.page')!
+    const { user, click } = await open(designOf(form), undefined, {}, form)
+    click('p_text')
+    const rules = await screen.findByTestId('form-group-rules')
+    // Shut until it is asked for.
+    expect(within(rules).queryByText(/comes from the page/)).not.toBeInTheDocument()
+    await user.click(within(rules).getByRole('button', { name: 'Data and rules' }))
+    expect(rules).toHaveTextContent('/content/pages/:pageId')
+    expect(rules).toHaveTextContent('The page needs this part, so it always shows.')
+    expect(rules).toHaveTextContent('The page needs here: Title, Address, Bangla texts.')
+    expect(rules).toHaveTextContent('An input that is left out keeps its value when the form is saved.')
+    expect(within(rules).queryAllByRole('textbox')).toEqual([])
+    // One it can do without.
+    click('p_seo')
+    await waitFor(() => expect(screen.getByTestId('form-group-rules')).toHaveTextContent('The page can do without this part.'))
   })
 
   describe('on a page designed as a whole (U4)', () => {

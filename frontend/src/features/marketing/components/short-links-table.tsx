@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { CopyIcon, PencilIcon, QrCodeIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { useItemWords } from '@/components/common/page-part-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -19,6 +20,7 @@ import { useT } from '@/i18n/use-i18n'
 /** Short links with copy, QR, edit and delete; `showCampaign` off on a campaign's own page. */
 export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLink[]; showCampaign?: boolean }) {
   const t = useT()
+  const words = useItemWords()
   const me = useAuth()
   const canManage = useCan()('marketing.manage')
   const remove = useDeleteShortLinkMutation()
@@ -30,7 +32,7 @@ export function ShortLinksTable({ links, showCampaign = true }: { links: ShortLi
   return (
     <>
       <div className="overflow-x-auto rounded-md border">
-        <Table aria-label={t('marketing.links.table')}>
+        <Table aria-label={words('heading', t('marketing.links.table'))}>
           <TableHeader>
             <TableRow>
               <TableHead column="link">{t('marketing.links.link')}</TableHead>

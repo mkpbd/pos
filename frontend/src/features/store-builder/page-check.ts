@@ -820,10 +820,10 @@ function addPartIssue(out: Collector, code: string, message: string, id: string,
   out.add({ code, severity: 'error', message, node_id: id, field: null, fix: focus(ct('fix.selectIt'), id, null), details: { element } }, null)
 }
 
-/** CB1, OP1, CP1, LP1: a checkout, order, cart or listing page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
+/** CB1, OP1, CP1, LP1, PP1: a checkout, order, cart, listing, blog post or “page not found” page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
 function checkParts(input: PageCheckInput, out: Collector, template: StoreTemplateKey, parts: readonly string[]): void {
   const whole = coreElementOf(template)
-  const [mixed, message] = template === 'checkout' ? (['CHECKOUT_PARTS_MIXED', 'issue.checkoutMixed'] as const) : template === 'cart' ? (['CART_PARTS_MIXED', 'issue.cartMixed'] as const) : (LISTING_PART_TEMPLATES as readonly string[]).includes(template) ? (['LISTING_PARTS_MIXED', 'issue.listingMixed'] as const) : (['ORDER_PARTS_MIXED', 'issue.orderMixed'] as const)
+  const [mixed, message] = template === 'checkout' ? (['CHECKOUT_PARTS_MIXED', 'issue.checkoutMixed'] as const) : template === 'cart' ? (['CART_PARTS_MIXED', 'issue.cartMixed'] as const) : (LISTING_PART_TEMPLATES as readonly string[]).includes(template) ? (['LISTING_PARTS_MIXED', 'issue.listingMixed'] as const) : template === 'blog_post' ? (['POST_PARTS_MIXED', 'issue.postMixed'] as const) : template === 'not_found' ? (['NOT_FOUND_PARTS_MIXED', 'issue.notFoundMixed'] as const) : (['ORDER_PARTS_MIXED', 'issue.orderMixed'] as const)
   for (const id of elementsOfType(input.content, whole)) addPartIssue(out, mixed, ct(message), id, whole)
   const required = mainPartsOf(input.content, template)
   for (const type of parts) {

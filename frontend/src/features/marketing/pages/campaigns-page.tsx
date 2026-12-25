@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArchiveIcon, ArchiveRestoreIcon, ArrowLeftIcon, Link2Icon, PencilIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { InDesignOrder, PageItem, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -288,80 +288,94 @@ export function CampaignPage() {
   const [newLink, setNewLink] = useState(false)
   const back = useBackTo('/marketing/campaigns')
 
-  if (campaign.isPending) return <LoadingState rows={6} label={t('marketing.loadingCampaign')} />
-  if (campaign.error) return <ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} />
+  if (campaign.isPending) return <PagePart id="tiles"><LoadingState rows={6} label={t('marketing.loadingCampaign')} /></PagePart>
+  if (campaign.error) return <PagePart id="tiles"><ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} /></PagePart>
   const c = campaign.data
   const status = CAMPAIGN_STATUS[c.status] as (typeof CAMPAIGN_STATUS)[keyof typeof CAMPAIGN_STATUS] | undefined
   const badge = status ? { label: t(status.label), variant: status.variant } : { label: c.status, variant: 'outline' as const }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="ghost" size="icon" aria-label={t('marketing.campaigns.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">{c.name}</h1>
-            <Badge variant={badge.variant}>{badge.label}</Badge>
-          </div>
-          <dl className="flex flex-wrap gap-x-6 gap-y-1 pl-10 text-sm">
-            <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('marketing.linkTag')}</dt><dd className="font-mono">{c.utm_campaign}</dd></div>
-            <div className="flex gap-1.5">
-              <dt className="text-muted-foreground">{t('marketing.campaignPage')}</dt>
-              <dd>{c.landing_document ? <><span className="font-mono">{c.landing_document.path}</span>{!c.landing_document.published && <span className="text-muted-foreground"> {t('marketing.notPublished')}</span>}</> : '—'}</dd>
+    <PageLayout className="flex flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('marketing.campaigns.back')}><Link to={back}><ArrowLeftIcon /></Link></Button></PageItem>
+              <h1 className="font-heading text-2xl font-semibold tracking-tight">{c.name}</h1>
+              <PageItem id="status"><Badge variant={badge.variant}>{badge.label}</Badge></PageItem>
             </div>
-            <div className="flex gap-1.5"><dt className="text-muted-foreground">{t('marketing.dates')}</dt><dd>{campaignDates(c)}</dd></div>
-          </dl>
-        </div>
-        {canManage && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}><PencilIcon data-icon="inline-start" /> {t('marketing.edit')}</Button>
-            <Button variant="outline" disabled={archive.pending} onClick={() => archive.toggle(c)}>
-              {c.status === 'active' ? <><ArchiveIcon data-icon="inline-start" /> {t('marketing.archive')}</> : <><ArchiveRestoreIcon data-icon="inline-start" /> {t('marketing.restore')}</>}
-            </Button>
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 pl-10 text-sm">
+              <InDesignOrder>
+                <PageItem id="link_tag">{(words) => <div className="flex gap-1.5"><dt className="text-muted-foreground">{words(t('marketing.linkTag'))}</dt><dd className="font-mono">{c.utm_campaign}</dd></div>}</PageItem>
+                <PageItem id="campaign_page">
+                  {(words) => (
+                    <div className="flex gap-1.5">
+                      <dt className="text-muted-foreground">{words(t('marketing.campaignPage'))}</dt>
+                      <dd>{c.landing_document ? <><span className="font-mono">{c.landing_document.path}</span>{!c.landing_document.published && <span className="text-muted-foreground"> {t('marketing.notPublished')}</span>}</> : '—'}</dd>
+                    </div>
+                  )}
+                </PageItem>
+                <PageItem id="dates">{(words) => <div className="flex gap-1.5"><dt className="text-muted-foreground">{words(t('marketing.dates'))}</dt><dd>{campaignDates(c)}</dd></div>}</PageItem>
+              </InDesignOrder>
+            </dl>
           </div>
-        )}
-      </div>
+          {canManage && (
+            <div className="flex flex-wrap gap-2">
+              <PageItem id="edit">{(words) => <Button variant="outline" onClick={() => setEditing(true)}><PencilIcon data-icon="inline-start" /> {words(t('marketing.edit'))}</Button>}</PageItem>
+              <PageItem id="archive">
+                <Button variant="outline" disabled={archive.pending} onClick={() => archive.toggle(c)}>
+                  {c.status === 'active' ? <><ArchiveIcon data-icon="inline-start" /> {t('marketing.archive')}</> : <><ArchiveRestoreIcon data-icon="inline-start" /> {t('marketing.restore')}</>}
+                </Button>
+              </PageItem>
+            </div>
+          )}
+        </div>
+      </PagePart>
 
-      {filter}
+      <PagePart id="period">{filter}</PagePart>
 
       {stats.isPending ? (
-        <LoadingState rows={4} label={t('marketing.loadingResults')} />
+        <PagePart id="tiles"><LoadingState rows={4} label={t('marketing.loadingResults')} /></PagePart>
       ) : stats.error ? (
-        <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
+        <PagePart id="tiles"><ErrorState error={stats.error} onRetry={() => void stats.refetch()} /></PagePart>
       ) : (
         <>
-          <StatTiles stats={stats.data} />
-          <DayChart days={stats.data.by_day} currency={stats.data.currency} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <SourcesCard rows={stats.data.by_source} />
-            <LandingPagesCard rows={stats.data.top_landing_pages} />
-          </div>
+          <PagePart id="tiles"><StatTiles stats={stats.data} /></PagePart>
+          <PagePart id="by_day"><DayChart days={stats.data.by_day} currency={stats.data.currency} /></PagePart>
+          <PageLayout className="grid gap-6 lg:grid-cols-2">
+            <PagePart id="sources"><SourcesCard rows={stats.data.by_source} /></PagePart>
+            <PagePart id="landing_pages"><LandingPagesCard rows={stats.data.top_landing_pages} /></PagePart>
+          </PageLayout>
         </>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle><h2>{t('marketing.shortLinks')}</h2></CardTitle>
-          <CardDescription>{t('marketing.campaigns.linksDescription')}</CardDescription>
-          {canManage && (
-            <CardAction><Button size="sm" onClick={() => setNewLink(true)}><Link2Icon data-icon="inline-start" /> {t('marketing.newShortLink')}</Button></CardAction>
-          )}
-        </CardHeader>
-        <CardContent>
-          {links.isPending ? (
-            <LoadingState rows={2} label={t('marketing.loadingShortLinks')} />
-          ) : links.error ? (
-            <ErrorState error={links.error} onRetry={() => void links.refetch()} />
-          ) : links.data.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('marketing.campaigns.noLinks')}</p>
-          ) : (
-            <ShortLinksTable links={links.data.items} showCampaign={false} />
-          )}
-        </CardContent>
-      </Card>
+      <PagePart id="table">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('marketing.shortLinks'))}</h2></CardTitle>}</PageItem>
+            <PageItem id="intro">{(words) => <CardDescription>{words(t('marketing.campaigns.linksDescription'))}</CardDescription>}</PageItem>
+            {canManage && (
+              <PageItem id="create">
+                {(words) => <CardAction><Button size="sm" onClick={() => setNewLink(true)}><Link2Icon data-icon="inline-start" /> {words(t('marketing.newShortLink'))}</Button></CardAction>}
+              </PageItem>
+            )}
+          </CardHeader>
+          <CardContent>
+            {links.isPending ? (
+              <LoadingState rows={2} label={t('marketing.loadingShortLinks')} />
+            ) : links.error ? (
+              <ErrorState error={links.error} onRetry={() => void links.refetch()} />
+            ) : links.data.items.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('marketing.campaigns.noLinks')}</p>
+            ) : (
+              <ShortLinksTable links={links.data.items} showCampaign={false} />
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       {editing && <CampaignDialog key={c.id} campaign={c} onClose={() => setEditing(false)} />}
       {newLink && <ShortLinkDialog link={null} campaignId={c.id} defaultTarget={c.landing_document?.path ?? ''} onClose={() => setNewLink(false)} />}
-    </div>
+    </PageLayout>
   )
 }

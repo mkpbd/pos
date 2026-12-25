@@ -12,6 +12,7 @@ import { B14_TYPES } from './b14-model'
 import { CHECKOUT_TYPES } from './checkout-model'
 import { CART_TYPES } from './cart-model'
 import { LISTING_TYPES } from './listing-model'
+import { PAGE_PART_TYPE_SET } from './page-parts-model'
 import { ORDER_TYPES } from './order-model'
 import { B19_TYPES } from './b19-model'
 
@@ -84,6 +85,6 @@ export function isInlineProblem(node: BuilderNode, problem: Problem, bangla: boo
     return key === 'banner_ids' || key === 'item_ids' || key.startsWith('config.')
   }
   // B4 elements show every prop's problem next to its field.
-  if (B4_TYPES.has(node.type) || B6_TYPES.has(node.type) || B8A_TYPES.has(node.type) || P2A_TYPES.has(node.type) || B14_TYPES.has(node.type) || CHECKOUT_TYPES.has(node.type) || ORDER_TYPES.has(node.type) || CART_TYPES.has(node.type) || LISTING_TYPES.has(node.type) || node.type === APP_PART_TYPE) return key !== '' && key !== 'id' && key !== 'type'
+  if (B4_TYPES.has(node.type) || B6_TYPES.has(node.type) || B8A_TYPES.has(node.type) || P2A_TYPES.has(node.type) || B14_TYPES.has(node.type) || CHECKOUT_TYPES.has(node.type) || ORDER_TYPES.has(node.type) || CART_TYPES.has(node.type) || LISTING_TYPES.has(node.type) || PAGE_PART_TYPE_SET.has(node.type) || node.type === APP_PART_TYPE) return key !== '' && key !== 'id' && key !== 'type'
   return (BASIC_FIELDS[node.type] ?? []).includes(key)
 }

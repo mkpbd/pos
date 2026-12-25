@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Loader2Icon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { Button } from '@/components/ui/button'
@@ -50,22 +51,28 @@ export function KitComponentsCard({ product }: { product: Product }) {
   return (
     <Card className="mx-auto w-full max-w-5xl">
       <CardHeader>
-        <CardTitle>{t('products.kit.title')}</CardTitle>
-        <CardDescription>
-          {rich(t('products.kit.description'), { link: <Link to="/inventory/assemblies" className="underline underline-offset-4">{t('products.kit.assemblies')}</Link> })}
-        </CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('products.kit.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">
+          <CardDescription>
+            {rich(t('products.kit.description'), { link: <Link to="/inventory/assemblies" className="underline underline-offset-4">{t('products.kit.assemblies')}</Link> })}
+          </CardDescription>
+        </PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {variants.length > 1 && (
-          <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor="kit-variant">{t('products.kit.variant')}</Label>
-            <Select value={current.id} onValueChange={setVariantId}>
-              <SelectTrigger id="kit-variant" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {variants.map((v) => <SelectItem key={v.id} value={v.id}>{variantName(v) ?? v.sku} <span className="font-mono text-muted-foreground">({v.sku})</span></SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+          <PageItem id="variant">
+            {(words) => (
+              <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <Label htmlFor="kit-variant">{words(t('products.kit.variant'))}</Label>
+                <Select value={current.id} onValueChange={setVariantId}>
+                  <SelectTrigger id="kit-variant" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {variants.map((v) => <SelectItem key={v.id} value={v.id}>{variantName(v) ?? v.sku} <span className="font-mono text-muted-foreground">({v.sku})</span></SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </PageItem>
         )}
         {usedIn > 0 && <p className="text-sm" data-testid="used-in-kits">{t('products.kit.usedIn', { count: usedIn })}</p>}
         <Components key={current.id} variantId={current.id} productId={product.id} usedIn={usedIn} />
@@ -95,7 +102,11 @@ function CostEstimate({ estimate }: { estimate: string | null }) {
   const me = useAuth()
   const { t, money } = useI18n()
   if (estimate === null) return null
-  return <p className="text-sm">{t('products.kit.estimate')} <span className="font-mono" data-testid="kit-cost-estimate">{money(estimate, me.organization?.base_currency)}</span> <span className="text-muted-foreground">{t('products.kit.estimateNote')}</span></p>
+  return (
+    <PageItem id="estimate">
+      {(words) => <p className="text-sm">{words(t('products.kit.estimate'))} <span className="font-mono" data-testid="kit-cost-estimate">{money(estimate, me.organization?.base_currency)}</span> <span className="text-muted-foreground">{t('products.kit.estimateNote')}</span></p>}
+    </PageItem>
+  )
 }
 
 function ComponentsTable({ rows, estimate, edit }: {
@@ -112,11 +123,11 @@ function ComponentsTable({ rows, estimate, edit }: {
         <Table aria-label={t('products.kit.table')}>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('products.kit.product')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('products.kit.sku')}</TableHead>
-              <TableHead className="text-right">{t('products.kit.quantity')}</TableHead>
-              {showCost && <TableHead className="hidden text-right md:table-cell">{t('products.kit.avgCost')}</TableHead>}
-              {edit && <TableHead className="w-12"><span className="sr-only">{t('products.kit.remove')}</span></TableHead>}
+              <TableHead column="product">{t('products.kit.product')}</TableHead>
+              <TableHead column="sku" className="hidden sm:table-cell">{t('products.kit.sku')}</TableHead>
+              <TableHead column="quantity" className="text-right">{t('products.kit.quantity')}</TableHead>
+              {showCost && <TableHead column="avg_cost" className="hidden text-right md:table-cell">{t('products.kit.avgCost')}</TableHead>}
+              {edit && <TableHead column="remove" className="w-12"><span className="sr-only">{t('products.kit.remove')}</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -124,9 +135,9 @@ function ComponentsTable({ rows, estimate, edit }: {
               const invalid = !isPositiveQuantity(r.quantity)
               return (
                 <TableRow key={r.variant_id}>
-                  <TableCell className="font-medium">{r.label}</TableCell>
-                  <TableCell className="hidden font-mono text-xs sm:table-cell">{r.sku}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell column="product" className="font-medium">{r.label}</TableCell>
+                  <TableCell column="sku" className="hidden font-mono text-xs sm:table-cell">{r.sku}</TableCell>
+                  <TableCell column="quantity" className="text-right">
                     {edit ? (
                       <div className="flex items-center justify-end gap-1">
                         <Input
@@ -143,9 +154,9 @@ function ComponentsTable({ rows, estimate, edit }: {
                       <span className="font-mono">{r.quantity} {r.unit}</span>
                     )}
                   </TableCell>
-                  {showCost && <TableCell className="hidden text-right font-mono md:table-cell">{r.average_cost !== null ? money(r.average_cost, me.organization?.base_currency, 4) : '—'}</TableCell>}
+                  {showCost && <TableCell column="avg_cost" className="hidden text-right font-mono md:table-cell">{r.average_cost !== null ? money(r.average_cost, me.organization?.base_currency, 4) : '—'}</TableCell>}
                   {edit && (
-                    <TableCell>
+                    <TableCell column="remove">
                       <Button type="button" variant="ghost" size="icon" aria-label={t('products.kit.removeOne', { label: r.label })} onClick={() => edit.remove(r.variant_id)}><Trash2Icon /></Button>
                     </TableCell>
                   )}
@@ -205,9 +216,13 @@ function Editor({ variantId, productId, saved }: { variantId: string; productId:
       )}
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
       <div>
-        <Button type="button" onClick={submit} disabled={!dirty || !valid || save.isPending}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />} {t('products.kit.save')}
-        </Button>
+        <PageItem id="save">
+          {(words) => (
+            <Button type="button" onClick={submit} disabled={!dirty || !valid || save.isPending}>
+              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />} {words(t('products.kit.save'))}
+            </Button>
+          )}
+        </PageItem>
       </div>
     </div>
   )

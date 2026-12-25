@@ -1,108 +1,117 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { bn } from '@/i18n/bn'
 import { en } from '@/i18n/en'
-import { appPage, PARTS } from './registry'
+import { marksOf, pagesByRoute, textsOf, type Mark } from '@/test/page-marks'
+import type { AppPartDefinition } from './define-page'
+import { appPage, LAYOUTS, PARTS } from './registry'
 
 /*
- * U4: a page's definition (`<page>.design.ts`) and its marks (`PagePart`, `PageItem`, `column`) name
- * the same things. An id only the definition has would be a setting that does nothing; one only the
- * page has could never be changed. Read from the source: the page's file and the components it uses.
+ * U4, U5: a page's definition (`<page>.design.ts`) and its marks (`PagePart`, `PageItem`, `column`,
+ * a `FormField`'s `name`) name the same things. An id only the definition has would be a setting
+ * that does nothing; one only the page has could never be changed. Read from the source, part by
+ * part and through the components the page draws (test/page-marks.ts).
  */
 
-const SRC = resolve(process.cwd(), 'src')
-const definitions = import.meta.glob<Record<string, unknown>>('/src/features/**/*.design.ts', { eager: true })
+const pages = pagesByRoute()
+const ids = Object.keys(PARTS)
+const known = new Map<string, ReturnType<typeof marksOf>>()
 
-/** The file of the page that has these parts: it stands beside its definition. */
-function pageFile(id: string): string {
-  const found = Object.entries(definitions).find(([, exported]) => Object.values(exported).includes(PARTS[id]))
-  return resolve(process.cwd(), found![0].slice(1).replace(/\.design\.ts$/, '.tsx'))
+function marksFor(id: string) {
+  const found = known.get(id) ?? marksOf(pages.get(appPage(id)!.route)!.file, pages.get(appPage(id)!.route)!.component)
+  known.set(id, found)
+  return found
 }
 
-const all = (code: string, pattern: RegExp) => [...code.matchAll(pattern)].map((match) => match[1]!)
+/** The marks of a part by the ids the definition has; `also`: ids a list of the page may hold (`id={card.id}`). */
+function inPart(id: string, part: string, fields: NonNullable<AppPartDefinition['fields']>) {
+  const marks = marksFor(id).get(part) ?? []
+  const lists = marks.filter((mark) => mark.id === null).map((mark) => mark.file)
+  const also = new Set(lists.length > 0 ? [pages.get(appPage(id)!.route)!.file, ...lists].flatMap(textsOf) : [])
+  return { also, marks: marks.filter((mark): mark is Mark & { id: string } => mark.id !== null && Object.hasOwn(fields, mark.id)) }
+}
 
-function importsOf(file: string, code: string): string[] {
-  return all(code, /from '((?:@\/|\.\.?\/)[^']+)'/g).flatMap((from) => {
-    const base = from.startsWith('@/') ? resolve(SRC, from.slice(2)) : resolve(dirname(file), from)
-    return [`${base}.tsx`, `${base}.ts`].find((path) => existsSync(path)) ?? []
+/** The ids of each row, in the page's order. */
+function rowsOf(marks: readonly (Mark & { id: string })[]): string[][] {
+  const rows = new Map<number, Set<string>>()
+  for (const { id, row } of marks) if (row !== null) rows.set(row, (rows.get(row) ?? new Set()).add(id))
+  return [...rows.values()].map((row) => [...row])
+}
+
+function problemsOf(id: string): string[] {
+  return Object.entries(PARTS[id]!).flatMap(([part, { fields = {} }]) => {
+    if (!marksFor(id).has(part)) return [`${part}: the page does not mark it`]
+    const { marks, also } = inPart(id, part, fields)
+    const found = new Set(marks.map((mark) => mark.id))
+    const missing = Object.keys(fields).filter((field) => !found.has(field) && !also.has(field)).map((field) => `${part}.${field}: not marked in this part`)
+    const order = rowsOf(marks).flatMap((row) => {
+      const wanted = Object.keys(fields).filter((field) => row.includes(field))
+      return wanted.join() === row.join() ? [] : [`${part}: the page has ${row.join(', ')} – the definition ${wanted.join(', ')}`]
+    })
+    const wrong = marks.flatMap((mark) => {
+      const field = fields[mark.id]!
+      const name = `${part}.${mark.id}`
+      return [
+        mark.kind === 'item' && mark.words && field.words === false && `${name}: takes the design's words, the definition says it has none`,
+        mark.kind === 'item' && !mark.words && field.words !== false && `${name}: draws its own words, whatever the design has`,
+        mark.row === null && !field.fixed && Object.keys(fields).length > 1 && `${name}: stands in no row, so it is \`inPlace\``,
+        field.span && !mark.sized && `${name}: stands in no \`PageFields\`, so it has no width to choose`,
+        field.help && mark.help !== true && `${name}: ${mark.help === 'live' ? 'its help text is live' : 'it draws no help text of the design'}`,
+        mark.required && !field.required && `${name}: the page asks for it, so it is \`needed\``,
+      ].filter((problem) => problem !== false && problem !== undefined)
+    })
+    // One that can be moved is moved among the others: in one row, or in one table.
+    const apart = [['item', 'input'], ['heading']].flatMap((kinds) => {
+      const free = marks.filter((mark) => kinds.includes(mark.kind) && mark.row !== null && !fields[mark.id]!.fixed)
+      const rows = rowsOf(free)
+      return rows.length < 2 || rows.some((row) => row.length === new Set(free.map((mark) => mark.id)).size) ? [] : [`${part}: cannot be moved from one row to another: ${rows.map((row) => row.join(', ')).join(' | ')}`]
+    })
+    return [...missing, ...order, ...new Set(wrong), ...apart]
   })
 }
 
-/** `computed`: the file marks what a list says (`<PageItem id={card.id}>`); `words`: every text such a list, here or beside the file, could hold. */
-type Marks = { parts: string[]; items: string[]; heads: string[]; cells: string[]; computed: boolean; words: string[]; uses: string[] }
-const known = new Map<string, Marks>()
-
-function marksIn(file: string): Marks {
-  let marks = known.get(file)
-  if (!marks) {
-    const code = readFileSync(file, 'utf8')
-    const imports = importsOf(file, code)
-    const data = imports.filter((path) => path.endsWith('.ts')).map((path) => readFileSync(path, 'utf8'))
-    marks = {
-      parts: all(code, /<PagePart id="([^"]+)"/g),
-      items: all(code, /<PageItem(?: key=\{[^}]*\})? id="([^"]+)"/g),
-      heads: all(code, /<TableHead\b[^>]*? column="([^"]+)"/g),
-      cells: all(code, /<Table(?:Cell|Head scope="row")\b[^>]*? column="([^"]+)"/g),
-      computed: /<PageItem[^>]* id=\{|<Table(?:Head|Cell)[^>]* column=\{/.test(code),
-      words: [code, ...data].flatMap((text) => all(text, /'([a-z][a-z0-9_]*)'/g)),
-      uses: imports.filter((path) => /[\\/](?:components|pages)[\\/](?!ui[\\/]).*\.tsx$/.test(path)),
-    }
-    known.set(file, marks)
-  }
-  return marks
-}
-
-/** The page's file and the components it is made of. */
-function filesOf(id: string): string[] {
-  const files = new Set<string>()
-  const visit = (file: string) => {
-    if (files.has(file)) return
-    files.add(file)
-    marksIn(file).uses.forEach(visit)
-  }
-  visit(pageFile(id))
-  return [...files]
-}
-
-const fieldsOf = (id: string) => Object.values(PARTS[id]!).flatMap((part) => Object.keys(part.fields ?? {}))
-const ids = Object.keys(PARTS)
-
-describe('what a page marks and what its definition names (U4)', () => {
-  it.each(ids)('%s marks every part, column, input and button of its definition', (id) => {
-    const marks = filesOf(id).map(marksIn)
-    const parts = new Set(marks.flatMap((file) => file.parts))
-    const fields = new Set(marks.flatMap((file) => [...file.items, ...file.heads]))
-    // The list may be the page's own, handed to the component that marks it.
-    if (marks.some((file) => file.computed)) for (const file of [marks[0]!, ...marks.filter((other) => other.computed)]) file.words.forEach((word) => fields.add(word))
-    expect(Object.keys(PARTS[id]!).filter((part) => !parts.has(part))).toEqual([])
-    expect(fieldsOf(id).filter((field) => !fields.has(field))).toEqual([])
+describe('what a page marks and what its definition names (U4, U5)', () => {
+  it.each(ids)('%s has each part, and in it each column, input, value and button, as its definition says', (id) => {
+    expect(problemsOf(id)).toEqual([])
   })
 
   it('nothing is marked that no definition names', () => {
-    const named = new Map<string, { parts: Set<string>; fields: Set<string> }>()
-    for (const id of ids) {
-      for (const file of filesOf(id)) {
-        const names = named.get(file) ?? { parts: new Set(), fields: new Set() }
-        Object.keys(PARTS[id]!).forEach((part) => names.parts.add(part))
-        fieldsOf(id).forEach((field) => names.fields.add(field))
-        named.set(file, names)
-      }
-    }
-    const strangers = [...named].flatMap(([file, names]) => {
-      const { parts, items, heads, cells } = marksIn(file)
-      return [...parts.filter((part) => !names.parts.has(part)), ...[...items, ...heads, ...cells].filter((field) => !names.fields.has(field))].map((id) => `${file.slice(SRC.length)}: ${id}`)
-    })
-    expect(strangers).toEqual([])
+    // A component can belong to several pages (a new record and an existing one): one of them names it.
+    const named = new Set(ids.flatMap((id) => Object.entries(PARTS[id]!).flatMap(([part, { fields = {} }]) => [part, ...Object.keys(fields).map((field) => `${part}.${field}`)])))
+    const strangers = ids.flatMap((id) =>
+      [...marksFor(id)].flatMap(([part, marks]) => {
+        if (part === null) return marks.filter((mark) => mark.kind === 'item' || mark.kind === 'input').map((mark) => `${id}: ${mark.id} stands in no part`)
+        const own = PARTS[id]![part]
+        return [
+          ...(own || named.has(part) ? [] : [`${id}: ${part}`]),
+          ...marks.flatMap((mark) => (mark.id === null || Object.hasOwn(own?.fields ?? {}, mark.id) || named.has(`${part}.${mark.id}`) ? [] : [`${id}: ${part}.${mark.id}`])),
+        ]
+      }),
+    )
+    expect([...new Set(strangers)]).toEqual([])
   })
 
   it('a column is marked on its heading and on its cells', () => {
-    const files = new Set(ids.flatMap(filesOf))
-    const uneven = [...files].flatMap((file) => {
-      const { heads, cells } = marksIn(file)
-      return [...heads.filter((id) => !cells.includes(id)), ...cells.filter((id) => !heads.includes(id))].map((id) => `${file.slice(SRC.length)}: ${id}`)
-    })
+    const uneven = ids.flatMap((id) =>
+      [...marksFor(id)].flatMap(([part, marks]) => {
+        const of = (kind: Mark['kind']) => new Set(marks.filter((mark) => mark.kind === kind).map((mark) => mark.id))
+        const [heads, cells] = [of('heading'), of('cell')]
+        return [...heads, ...cells].filter((column) => !heads.has(column) || !cells.has(column)).map((column) => `${id}: ${part}.${column}`)
+      }),
+    )
     expect(uneven).toEqual([])
+  })
+
+  it('what stands side by side is named once, takes the whole row, and is on the page', () => {
+    for (const [id, { width, rows = [] }] of Object.entries(LAYOUTS)) {
+      const parts = Object.keys(PARTS[id]!)
+      const placed = rows.flatMap((row) => row.columns.flatMap((column) => column.parts))
+      expect(placed.filter((part, i) => !parts.includes(part) || placed.indexOf(part) !== i), id).toEqual([])
+      if (width !== undefined) expect(width, id).toMatch(/^\d+rem$/)
+      for (const { columns } of rows) {
+        expect(columns.length, id).toBeGreaterThan(1)
+        expect(columns.reduce((sum, column) => sum + column.width.base, 0), id).toBeCloseTo(100, 0)
+      }
+    }
   })
 
   it('the editor has a name for each, its own within the part, in both languages', () => {

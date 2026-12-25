@@ -8,10 +8,13 @@ import { Controller, useForm, useWatch, type UseFormReturn } from 'react-hook-fo
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArchiveIcon, ArrowLeftIcon, CopyIcon, ImagePlusIcon, Loader2Icon, MoreHorizontalIcon, PlusIcon, StarIcon, TagIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { JumpNav } from '@/components/common/jump-nav'
 import { PageTitle } from '@/components/common/page-head'
+import { PageFields, PageForm, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { usePartShows } from '@/components/common/page-part-context'
 import { jumpTo } from '@/lib/folds'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -119,7 +122,7 @@ function WithAdd({ label, onAdd, children }: { label: string; onAdd?: () => void
   )
 }
 
-function SwitchRow({ id, label, hint, checked, onChange, disabled }: { id: string; label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+function SwitchRow({ id, label, hint, checked, onChange, disabled }: { id: string; label: string; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border p-3">
       <div className="flex flex-col gap-1">
@@ -227,10 +230,14 @@ function AddImagesButton({ busy, disabled, onPick }: { busy: boolean; disabled: 
           e.target.value = ''
         }}
       />
-      <Button type="button" variant="outline" className="size-24 flex-col" disabled={busy || disabled} onClick={() => input.current?.click()}>
-        {busy ? <Loader2Icon className="animate-spin" /> : <ImagePlusIcon />}
-        <span className="text-xs">{t('products.images.add')}</span>
-      </Button>
+      <PageItem id="add">
+        {(words) => (
+          <Button type="button" variant="outline" className="size-24 flex-col" disabled={busy || disabled} onClick={() => input.current?.click()}>
+            {busy ? <Loader2Icon className="animate-spin" /> : <ImagePlusIcon />}
+            <span className="text-xs">{words(t('products.images.add'))}</span>
+          </Button>
+        )}
+      </PageItem>
     </>
   )
 }
@@ -289,8 +296,8 @@ function ImagesCard({ product }: { product: Product }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('products.images.title')}</CardTitle>
-        <CardDescription>{t('products.images.description')} {product.images.length > 1 && t('products.images.orderHint')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('products.images.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('products.images.description'))} {product.images.length > 1 && t('products.images.orderHint')}</CardDescription>}</PageItem>
       </CardHeader>
       <DropArea disabled={upload.isPending} onDrop={add}>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: t('products.images.dragHelp') } }}>
@@ -326,8 +333,8 @@ function NewImagesCard({ files, onChange, disabled }: { files: File[]; onChange:
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('products.images.title')}</CardTitle>
-        <CardDescription>{t('products.images.description')} {t('products.images.uploadOnCreate')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('products.images.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('products.images.description'))} {t('products.images.uploadOnCreate')}</CardDescription>}</PageItem>
       </CardHeader>
       <DropArea disabled={disabled} onDrop={add}>
         {files.map((file, i) => (
@@ -372,20 +379,30 @@ function OpeningStockCard({ form, allowDecimal }: { form: UseFormReturn<ProductF
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('products.opening.title')}</CardTitle>
-        <CardDescription>{t(simple ? 'products.opening.description' : 'products.opening.tracked')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('products.opening.title'))}</CardTitle>}</PageItem>
+        {simple ? (
+          <PageItem id="intro">{(words) => <CardDescription>{words(t('products.opening.description'))}</CardDescription>}</PageItem>
+        ) : (
+          <CardDescription>{t('products.opening.tracked')}</CardDescription>
+        )}
       </CardHeader>
       {simple && (
-        <CardContent className="grid items-start gap-4 sm:grid-cols-2">
-          <FormField label={t(variants > 1 ? 'products.opening.quantityEach' : 'products.opening.quantity')} error={errors.opening_stock?.message} hint={variants > 1 ? t('products.opening.eachHint', { count: variants }) : undefined}>
-            <Input inputMode={allowDecimal ? 'decimal' : 'numeric'} placeholder="0" {...form.register('opening_stock')} />
+        <PageFields as={CardContent} className="grid items-start gap-4 sm:grid-cols-2">
+          <PageItem id="opening_stock">
+            {(words) => (
+              <FormField label={variants > 1 ? t('products.opening.quantityEach') : words(t('products.opening.quantity'))} error={errors.opening_stock?.message} hint={variants > 1 ? t('products.opening.eachHint', { count: variants }) : undefined}>
+                <Input inputMode={allowDecimal ? 'decimal' : 'numeric'} placeholder="0" {...form.register('opening_stock')} />
+              </FormField>
+            )}
+          </PageItem>
+          <FormField name="stock_store_id" label={t('products.opening.store')} error={errors.stock_store_id?.message}>
+            {(label) => (
+              <Controller control={form.control} name="stock_store_id" render={({ field }) => (
+                <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={label} invalid={!!errors.stock_store_id} />
+              )} />
+            )}
           </FormField>
-          <FormField label={t('products.opening.store')} error={errors.stock_store_id?.message}>
-            <Controller control={form.control} name="stock_store_id" render={({ field }) => (
-              <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('products.opening.store')} invalid={!!errors.stock_store_id} />
-            )} />
-          </FormField>
-        </CardContent>
+        </PageFields>
       )}
     </Card>
   )
@@ -479,8 +496,11 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
     return () => window.removeEventListener('keydown', onKey)
   }, [formId])
 
-  /** Save is always in view, the wrong field may not be. */
-  const showFirstError = () => requestAnimationFrame(() => document.getElementById(formId)?.querySelector('[aria-invalid="true"], .text-destructive')?.scrollIntoView?.({ block: 'center' }))
+  /** Save is always in view, the wrong field may not be. Found by the form it belongs to: with a page design it stands outside the form's element. */
+  const showFirstError = () => requestAnimationFrame(() =>
+    [...document.querySelectorAll('[aria-invalid="true"], p.text-destructive')]
+      .find((el) => (el.closest('form') ?? el.closest('.b-app-place')?.querySelector<HTMLButtonElement>(`[form="${formId}"]`)?.form)?.id === formId)
+      ?.scrollIntoView?.({ block: 'center' }))
   // Where the list was: its filters and page came along in the link.
   const listPath = `/products${(location.state as { productList?: string } | null)?.productList ?? ''}`
   const busy = save.isPending || finishing
@@ -560,213 +580,286 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
   }, showFirstError)(event)
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <PageLayout className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <UnsavedGuard when={isDirty || newImages.length > 0 || othersUnsaved.length > 0} leavingRef={leavingRef} />
-      <div className="sticky top-topbar z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:-mt-6">
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('products.editor.back')}>
-            <Link to={listPath}><ArrowLeftIcon /></Link>
-          </Button>
-          <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight sm:text-2xl" title={product?.name}><PageTitle>{product ? product.name : t('products.new')}</PageTitle></h1>
-          {product && <Badge variant={product.is_active ? 'success' : 'outline'} className="max-sm:hidden">{t(product.is_active ? 'products.status.active' : 'products.status.inactive')}</Badge>}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            {product && can('products.view') && (
-              <Button asChild variant="outline">
-                <Link to={`/products/labels?variant_ids=${product.variants.map((v) => v.id).join(',')}`}><TagIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{t('products.printLabels')}</span></Link>
+      <PagePart id="header">
+        <div className="sticky top-topbar z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:-mt-6">
+          <div className="flex items-center gap-2">
+            <PageItem id="back">
+              <Button asChild variant="ghost" size="icon" aria-label={t('products.editor.back')}>
+                <Link to={listPath}><ArrowLeftIcon /></Link>
               </Button>
-            )}
-            {/* PE1: the rarer actions, Delete permanently last and apart, are one menu away from Save. */}
+            </PageItem>
+            <h1 className="min-w-0 truncate font-heading text-xl font-semibold tracking-tight sm:text-2xl" title={product?.name}><PageTitle>{product ? product.name : t('products.new')}</PageTitle></h1>
             {product && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" size="icon" aria-label={t('products.editor.more')} title={t('products.editor.more')}><MoreHorizontalIcon /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-max">
-                  <DropdownMenuItem asChild>
-                    <Link to={`/products/new?copy=${product.id}`} state={location.state}><CopyIcon /> {t('products.editor.copy')}</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setConfirmArchive(true)}><ArchiveIcon /> {t('products.editor.archive')}</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => setConfirmPurge(true)}><Trash2Icon /> {t('products.purge.button')}</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <PageItem id="status">
+                <Badge variant={product.is_active ? 'success' : 'outline'} className="max-sm:hidden">{t(product.is_active ? 'products.status.active' : 'products.status.inactive')}</Badge>
+              </PageItem>
             )}
-            {!product && (
-              <Button type="button" variant="outline" disabled={busy} title={t('products.editor.createAnother')} onClick={() => void submit(true)}>
-                <PlusIcon data-icon="inline-start" /> <span className="max-sm:sr-only">{t('products.editor.createAnother')}</span>
-              </Button>
-            )}
-            <Button type="submit" form={formId} disabled={busy || (!!product && !isDirty)}>
-              {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {product ? t('products.editor.saveDetails') : t('products.editor.create')}
-            </Button>
+            <PageItems className="ml-auto flex shrink-0 items-center gap-2">
+              {product && can('products.view') && (
+                <PageItem id="print_labels">
+                  {(words) => (
+                    <Button asChild variant="outline">
+                      <Link to={`/products/labels?variant_ids=${product.variants.map((v) => v.id).join(',')}`}><TagIcon data-icon="inline-start" /> <span className="max-lg:sr-only">{words(t('products.printLabels'))}</span></Link>
+                    </Button>
+                  )}
+                </PageItem>
+              )}
+              {/* PE1: the rarer actions, Delete permanently last and apart, are one menu away from Save. */}
+              {product && (
+                <PageItem id="more">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="outline" size="icon" aria-label={t('products.editor.more')} title={t('products.editor.more')}><MoreHorizontalIcon /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-max">
+                      <DropdownMenuItem asChild>
+                        <Link to={`/products/new?copy=${product.id}`} state={location.state}><CopyIcon /> {t('products.editor.copy')}</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setConfirmArchive(true)}><ArchiveIcon /> {t('products.editor.archive')}</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onSelect={() => setConfirmPurge(true)}><Trash2Icon /> {t('products.purge.button')}</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </PageItem>
+              )}
+              {!product && (
+                <PageItem id="create_another">
+                  {(words) => (
+                    <Button type="button" variant="outline" disabled={busy} title={words(t('products.editor.createAnother'))} onClick={() => void submit(true)}>
+                      <PlusIcon data-icon="inline-start" /> <span className="max-sm:sr-only">{words(t('products.editor.createAnother'))}</span>
+                    </Button>
+                  )}
+                </PageItem>
+              )}
+              <PageItem id="save">
+                {(words) => (
+                  <Button type="submit" form={formId} disabled={busy || (!!product && !isDirty)}>
+                    {busy && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(product ? t('products.editor.saveDetails') : t('products.editor.create'))}
+                  </Button>
+                )}
+              </PageItem>
+            </PageItems>
           </div>
-        </div>
-        {product && unsavedParts.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground" role="status">
-            <span>{t('products.editor.unsaved')}</span>
-            <span aria-hidden>:</span>
-            {unsavedParts.map((part) => (
-              <Button key={part.id} type="button" variant="link" size="sm" className="h-auto px-1 py-0" aria-label={t('products.editor.unsavedJump', { part: part.label })} onClick={() => jumpTo(part.id)}>
-                {part.label}
-              </Button>
-            ))}
-          </div>
-        )}
-        {sections.length > 0 && <JumpNav label={t('products.editor.sections')} sections={sections} />}
-      </div>
-
-      {product && <ProductSummary product={product} />}
-
-      <form id={formId} onSubmit={(e) => void submit(false, e)} noValidate>
-        <PageSection id="details">
-          {copyOf && (
-            <p className="rounded-md border bg-muted/40 p-3 text-sm" role="note">
-              {t(copiesVariants ? 'products.copy.noteVariants' : 'products.copy.note', { name: copyOf.name, count: copyOf.variants.length })}
-            </p>
+          {product && unsavedParts.length > 0 && (
+            <PageItem id="unsaved">
+              {(words) => (
+                <div className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground" role="status">
+                  <span>{words(t('products.editor.unsaved'))}</span>
+                  <span aria-hidden>:</span>
+                  {unsavedParts.map((part) => (
+                    <Button key={part.id} type="button" variant="link" size="sm" className="h-auto px-1 py-0" aria-label={t('products.editor.unsavedJump', { part: part.label })} onClick={() => jumpTo(part.id)}>
+                      {part.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </PageItem>
           )}
-          <p className="text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-          <Card>
-            <CardHeader><CardTitle>{t('products.editor.details')}</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField required label={t('products.form.name')} error={errors.name?.message} hint={sameName.length ? <ExistingProductHint matches={sameName} text="products.form.nameExists" /> : undefined} className="sm:col-span-2">
-                {/* A copy's name is there to be replaced. */}
-                <Input autoFocus={!product} onFocus={(e) => { if (copyOf && !form.formState.dirtyFields.name) e.currentTarget.select() }} {...form.register('name')} />
-              </FormField>
-              <FormField label={t('products.form.description')} error={errors.description?.message} className="sm:col-span-2">
-                <Textarea rows={2} {...form.register('description')} />
-              </FormField>
-              <FormField label={t('products.form.type')} error={errors.type?.message}>
-                <Controller control={form.control} name="type" render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full" aria-label={t('products.form.type')}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="standard">{t('products.form.typeStandard')}</SelectItem>
-                      <SelectItem value="service">{t('products.form.typeService')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )} />
-              </FormField>
-              <FormField required label={t('products.form.unit')} error={errors.unit_id?.message}>
-                <Controller control={form.control} name="unit_id" render={({ field }) => (
-                  <WithAdd label={t('catalog.units.new')} onAdd={can('units.manage') ? () => setQuickAdd({ kind: 'units', name: '' }) : undefined}>
-                    <Select value={field.value || undefined} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full" aria-label={t('products.form.unit')} aria-required aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
-                      <SelectContent>
-                        {activeOr(units.data, base?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </WithAdd>
-                )} />
-              </FormField>
-              <Controller control={form.control} name="category_id" render={({ field: main }) => (
-                <Controller control={form.control} name="extra_category_ids" render={({ field: extra }) => (
-                  <FormField label={t('products.form.category')} error={errors.category_id?.message ?? firstMessage(errors.extra_category_ids)} hint={t('products.form.categoryHint')}>
-                    <CategoryField
-                      value={main.value === null ? [] : [main.value, ...extra.value]}
-                      onChange={([first = null, ...rest]) => {
-                        main.onChange(first)
-                        extra.onChange(rest)
-                      }}
-                      options={tree.filter((c) => c.is_active || c.id === base?.category?.id || base?.extra_categories?.some((e) => e.id === c.id))}
-                      onCreate={can('categories.manage') ? (typed) => setQuickAdd({ kind: 'categories', name: typed }) : undefined}
-                    />
-                  </FormField>
-                )} />
-              )} />
-              <FormField label={t('products.form.brand')} error={errors.brand_id?.message}>
-                <Controller control={form.control} name="brand_id" render={({ field }) => (
-                  <WithAdd label={t('catalog.brands.new')} onAdd={can('brands.manage') ? () => setQuickAdd({ kind: 'brands', name: '' }) : undefined}>
-                    <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')} ariaLabel={t('products.form.brand')}
-                      options={activeOr(brands.data, base?.brand?.id).map((b) => ({ value: b.id, label: b.name }))} />
-                  </WithAdd>
-                )} />
-              </FormField>
-            </CardContent>
-          </Card>
+          {sections.length > 0 && <PageItem id="sections"><JumpNav label={t('products.editor.sections')} sections={sections} /></PageItem>}
+        </div>
+      </PagePart>
+
+      {product && <PagePart id="summary"><ProductSummary product={product} /></PagePart>}
+
+      <PageForm id={formId} errors={{ ...errors, category_id: errors.category_id ?? errors.extra_category_ids }} onSubmit={(e) => void submit(false, e)} noValidate>
+        <PageLayout className="flex flex-col gap-6">
+          <PagePart id="notes">
+            {copyOf && (
+              <PageItem id="copied">
+                <p className="rounded-md border bg-muted/40 p-3 text-sm" role="note">
+                  {t(copiesVariants ? 'products.copy.noteVariants' : 'products.copy.note', { name: copyOf.name, count: copyOf.variants.length })}
+                </p>
+              </PageItem>
+            )}
+            <PageItem id="required_note">{(words) => <p className="text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+          </PagePart>
+
+          <PagePart id="details">
+            {/* The menu's jump leaves room for the note above the card. */}
+            <Card id="details" className="scroll-mt-55">
+              <CardHead title={t('products.editor.details')} />
+              <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+                <FormField name="name" required label={t('products.form.name')} error={errors.name?.message} hint={sameName.length ? <ExistingProductHint matches={sameName} text="products.form.nameExists" /> : undefined} className="sm:col-span-2">
+                  {/* A copy's name is there to be replaced. */}
+                  <Input autoFocus={!product} onFocus={(e) => { if (copyOf && !form.formState.dirtyFields.name) e.currentTarget.select() }} {...form.register('name')} />
+                </FormField>
+                <FormField name="description" label={t('products.form.description')} error={errors.description?.message} className="sm:col-span-2">
+                  <Textarea rows={2} {...form.register('description')} />
+                </FormField>
+                <FormField name="type" label={t('products.form.type')} error={errors.type?.message}>
+                  {(label) => (
+                    <Controller control={form.control} name="type" render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="standard">{t('products.form.typeStandard')}</SelectItem>
+                          <SelectItem value="service">{t('products.form.typeService')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )} />
+                  )}
+                </FormField>
+                <FormField name="unit_id" required label={t('products.form.unit')} error={errors.unit_id?.message}>
+                  {(label) => (
+                    <Controller control={form.control} name="unit_id" render={({ field }) => (
+                      <WithAdd label={t('catalog.units.new')} onAdd={can('units.manage') ? () => setQuickAdd({ kind: 'units', name: '' }) : undefined}>
+                        <Select value={field.value || undefined} onValueChange={field.onChange}>
+                          <SelectTrigger className="w-full" aria-label={label} aria-required aria-invalid={errors.unit_id ? true : undefined}><SelectValue placeholder={t('products.form.unitPlaceholder')} /></SelectTrigger>
+                          <SelectContent>
+                            {activeOr(units.data, base?.unit?.id).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} ({u.code})</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </WithAdd>
+                    )} />
+                  )}
+                </FormField>
+                <PageItem id="category_id">
+                  {(words, help) => (
+                    <Controller control={form.control} name="category_id" render={({ field: main }) => (
+                      <Controller control={form.control} name="extra_category_ids" render={({ field: extra }) => (
+                        <FormField label={words(t('products.form.category'))} error={errors.category_id?.message ?? firstMessage(errors.extra_category_ids)} hint={help(t('products.form.categoryHint'))}>
+                          <CategoryField
+                            value={main.value === null ? [] : [main.value, ...extra.value]}
+                            onChange={([first = null, ...rest]) => {
+                              main.onChange(first)
+                              extra.onChange(rest)
+                            }}
+                            options={tree.filter((c) => c.is_active || c.id === base?.category?.id || base?.extra_categories?.some((e) => e.id === c.id))}
+                            onCreate={can('categories.manage') ? (typed) => setQuickAdd({ kind: 'categories', name: typed }) : undefined}
+                          />
+                        </FormField>
+                      )} />
+                    )} />
+                  )}
+                </PageItem>
+                <FormField name="brand_id" label={t('products.form.brand')} error={errors.brand_id?.message}>
+                  {(ariaLabel) => (
+                    <Controller control={form.control} name="brand_id" render={({ field }) => (
+                      <WithAdd label={t('catalog.brands.new')} onAdd={can('brands.manage') ? () => setQuickAdd({ kind: 'brands', name: '' }) : undefined}>
+                        <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.noBrand')} ariaLabel={ariaLabel}
+                          options={activeOr(brands.data, base?.brand?.id).map((b) => ({ value: b.id, label: b.name }))} />
+                      </WithAdd>
+                    )} />
+                  )}
+                </FormField>
+              </PageFields>
+            </Card>
+          </PagePart>
 
           {/* UX-PC-05: what the till does with it, apart from what it is. */}
-          <Card id="selling" className="scroll-mt-44">
-            <CardHeader><CardTitle>{t('products.editor.selling')}</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t('products.form.tax')} error={errors.tax_rate_id?.message}>
-                <Controller control={form.control} name="tax_rate_id" render={({ field }) => (
-                  <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.taxExempt')} ariaLabel={t('products.form.tax')}
-                    options={activeOr(taxRates.data, base?.tax_rate?.id).map((r) => ({ value: r.id, label: `${r.name} (${trimDecimal(r.rate)} %)` }))} />
-                )} />
-              </FormField>
-              <FormField label={t('products.form.maxDiscount')} error={errors.max_discount_percent?.message} hint={t('products.form.maxDiscountHint')}>
-                <Input inputMode="decimal" {...form.register('max_discount_percent')} />
-              </FormField>
-              <Controller control={form.control} name="is_active" render={({ field }) => (
-                <SwitchRow id="product-active" label={t('products.form.active')} hint={t('products.form.activeHint')} checked={field.value} onChange={field.onChange} />
-              )} />
-              {/* POS1a: open price. */}
-              <Controller control={form.control} name="open_price" render={({ field }) => (
-                <SwitchRow
-                  id="product-open-price"
-                  label={t('products.form.openPrice')}
-                  hint={t('products.form.openPriceHint')}
-                  checked={field.value}
-                  onChange={field.onChange}
-                />
-              )} />
-            </CardContent>
-          </Card>
+          <PagePart id="selling">
+            <Card id="selling" className="scroll-mt-44">
+              <CardHead title={t('products.editor.selling')} />
+              <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+                <FormField name="tax_rate_id" label={t('products.form.tax')} error={errors.tax_rate_id?.message}>
+                  {(ariaLabel) => (
+                    <Controller control={form.control} name="tax_rate_id" render={({ field }) => (
+                      <NullableSelect value={field.value} onChange={field.onChange} placeholder={t('products.form.taxExempt')} ariaLabel={ariaLabel}
+                        options={activeOr(taxRates.data, base?.tax_rate?.id).map((r) => ({ value: r.id, label: `${r.name} (${trimDecimal(r.rate)} %)` }))} />
+                    )} />
+                  )}
+                </FormField>
+                <FormField name="max_discount_percent" label={t('products.form.maxDiscount')} error={errors.max_discount_percent?.message} hint={t('products.form.maxDiscountHint')}>
+                  <Input inputMode="decimal" {...form.register('max_discount_percent')} />
+                </FormField>
+                <PageItem id="is_active">
+                  {(words, help) => (
+                    <Controller control={form.control} name="is_active" render={({ field }) => (
+                      <SwitchRow id="product-active" label={words(t('products.form.active'))} hint={help(t('products.form.activeHint'))} checked={field.value} onChange={field.onChange} />
+                    )} />
+                  )}
+                </PageItem>
+                {/* POS1a: open price. */}
+                <PageItem id="open_price">
+                  {(words, help) => (
+                    <Controller control={form.control} name="open_price" render={({ field }) => (
+                      <SwitchRow
+                        id="product-open-price"
+                        label={words(t('products.form.openPrice'))}
+                        hint={help(t('products.form.openPriceHint'))}
+                        checked={field.value}
+                        onChange={field.onChange}
+                      />
+                    )} />
+                  )}
+                </PageItem>
+              </PageFields>
+            </Card>
+          </PagePart>
 
-          {!product && !copiesVariants && <NewProductOptions form={form} />}
+          {!product && !copiesVariants && <PagePart id="options"><NewProductOptions form={form} /></PagePart>}
 
           {!product && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t(copiesVariants ? 'products.copy.variantsTitle' : 'products.price.title')}</CardTitle>
-                <CardDescription>{t(copiesVariants ? 'products.copy.variantsText' : 'products.price.description')}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                {copiesVariants ? (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {copyOf.options?.map((o) => <li key={o.name}><span className="font-medium">{o.name}:</span> {o.values.join(', ')}</li>)}
-                  </ul>
-                ) : (
-                  <VariantFields index={0} register={form.register} control={form.control} setValue={form.setValue} errors={errors} />
-                )}
-                {firstVariantError && <p className="text-sm text-destructive">{firstVariantError}</p>}
-                <Controller control={form.control} name="generate_barcode" render={({ field }) => (
-                  <SwitchRow id="generate-barcode" label={t('products.form.generateBarcode')} hint={t('products.form.generateBarcodeHint')} checked={field.value} onChange={field.onChange} />
-                )} />
-              </CardContent>
-            </Card>
+            <PagePart id="price">
+              <Card>
+                <CardHeader>
+                  <PageItem id="heading">{(words) => <CardTitle>{copiesVariants ? t('products.copy.variantsTitle') : words(t('products.price.title'))}</CardTitle>}</PageItem>
+                  <PageItem id="intro">{(words) => <CardDescription>{copiesVariants ? t('products.copy.variantsText') : words(t('products.price.description'))}</CardDescription>}</PageItem>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  {copiesVariants ? (
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {copyOf.options?.map((o) => <li key={o.name}><span className="font-medium">{o.name}:</span> {o.values.join(', ')}</li>)}
+                    </ul>
+                  ) : (
+                    <VariantFields index={0} register={form.register} control={form.control} setValue={form.setValue} errors={errors} />
+                  )}
+                  {firstVariantError && <p className="text-sm text-destructive">{firstVariantError}</p>}
+                  <PageItem id="generate_barcode">
+                    {(words, help) => (
+                      <Controller control={form.control} name="generate_barcode" render={({ field }) => (
+                        <SwitchRow id="generate-barcode" label={words(t('products.form.generateBarcode'))} hint={help(t('products.form.generateBarcodeHint'))} checked={field.value} onChange={field.onChange} />
+                      )} />
+                    )}
+                  </PageItem>
+                </CardContent>
+              </Card>
+            </PagePart>
           )}
 
           {/* UX-PC-01: tracking decides whether opening stock is asked for, so it comes first. */}
           {type === 'standard' && (
-            <Card id="tracking" className="scroll-mt-44">
-              <CardHeader>
-                <CardTitle>{t('products.tracking.title')}</CardTitle>
-                <CardDescription>{t('products.tracking.description')}</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-3">
-                <Controller control={form.control} name="track_stock" render={({ field }) => (
-                  <SwitchRow id="track-stock" label={t('products.tracking.stock')} checked={field.value} onChange={field.onChange} />
-                )} />
-                <Controller control={form.control} name="track_batches" render={({ field }) => (
-                  <SwitchRow id="track-batches" label={t('products.tracking.batches')} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
-                )} />
-                <Controller control={form.control} name="track_serials" render={({ field }) => (
-                  <SwitchRow id="track-serials" label={t('products.tracking.serials')} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
-                )} />
-                {errors.track_stock?.message && <p className="text-sm text-destructive sm:col-span-3">{errors.track_stock.message}</p>}
-              </CardContent>
-            </Card>
+            <PagePart id="tracking">
+              <Card id="tracking" className="scroll-mt-44">
+                <CardHead title={t('products.tracking.title')} description={t('products.tracking.description')} />
+                <PageFields as={CardContent} className="grid gap-3 sm:grid-cols-3">
+                  <PageItem id="track_stock">
+                    {(words, help) => (
+                      <Controller control={form.control} name="track_stock" render={({ field }) => (
+                        <SwitchRow id="track-stock" label={words(t('products.tracking.stock'))} hint={help()} checked={field.value} onChange={field.onChange} />
+                      )} />
+                    )}
+                  </PageItem>
+                  <PageItem id="track_batches">
+                    {(words, help) => (
+                      <Controller control={form.control} name="track_batches" render={({ field }) => (
+                        <SwitchRow id="track-batches" label={words(t('products.tracking.batches'))} hint={help()} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
+                      )} />
+                    )}
+                  </PageItem>
+                  <PageItem id="track_serials">
+                    {(words, help) => (
+                      <Controller control={form.control} name="track_serials" render={({ field }) => (
+                        <SwitchRow id="track-serials" label={words(t('products.tracking.serials'))} hint={help()} checked={field.value} onChange={field.onChange} disabled={!trackStock} />
+                      )} />
+                    )}
+                  </PageItem>
+                  {errors.track_stock?.message && <p className="text-sm text-destructive sm:col-span-3">{errors.track_stock.message}</p>}
+                </PageFields>
+              </Card>
+            </PagePart>
           )}
 
-          {!product && !copiesVariants && can('inventory.adjust') && <OpeningStockCard form={form} allowDecimal={allowDecimal} />}
+          {!product && !copiesVariants && can('inventory.adjust') && <PagePart id="opening_stock"><OpeningStockCard form={form} allowDecimal={allowDecimal} /></PagePart>}
 
-          {!product && <NewImagesCard files={newImages} onChange={setNewImages} disabled={busy} />}
+          {!product && <PagePart id="images"><NewImagesCard files={newImages} onChange={setNewImages} disabled={busy} /></PagePart>}
 
-          {!product && can('online_catalog.manage') && <NewProductSpecifications form={form} />}
-        </PageSection>
-      </form>
+          {!product && can('online_catalog.manage') && <PagePart id="specifications"><NewProductSpecifications form={form} /></PagePart>}
+        </PageLayout>
+      </PageForm>
 
       {children}
 
@@ -820,7 +913,7 @@ function ProductForm({ product, copyOf, sections = [], othersUnsaved = [], child
           }}
         />
       )}
-    </div>
+    </PageLayout>
   )
 }
 
@@ -832,9 +925,9 @@ export function ProductEditorPage() {
   const { data, error, isPending, refetch } = useProductQuery(productId ?? copyId ?? undefined)
 
   if (!productId && !copyId) return <ProductForm key="new" />
-  if (isPending) return <LoadingState rows={8} label={t('products.loadingOne')} />
+  if (isPending) return <PagePart id="details"><LoadingState rows={8} label={t('products.loadingOne')} /></PagePart>
   // Only without data: a failed background refetch keeps the open form (and what was typed).
-  if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (!data) return <PagePart id="details"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   if (copyId) return <ProductForm key={`copy-${data.id}`} copyOf={data} />
 
@@ -848,6 +941,7 @@ function SavedProduct({ product }: { product: Product }) {
   const { hash } = useLocation()
   const [gridUnsaved, setGridUnsaved] = useState(false)
   const [listingUnsaved, setListingUnsaved] = useState(false)
+  const shows = usePartShows()
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
   }, [hash])
@@ -868,26 +962,26 @@ function SavedProduct({ product }: { product: Product }) {
     ...(locations ? [{ id: 'locations', label: t('inventory.variantLocations.title') }] : []),
     ...(kit ? [{ id: 'kit', label: t('products.editor.nav.kit') }] : []),
     ...(canOnline ? [{ id: 'online', label: t('products.editor.nav.online') }] : []),
-  ]
+  ].filter((section) => shows(section.id))
 
   return (
     <ProductForm product={product} sections={sections} othersUnsaved={[
       ...(gridUnsaved ? [{ id: 'variants', label: t('products.editor.nav.variants') }] : []),
       ...(listingUnsaved ? [{ id: 'online', label: t('products.editor.nav.online') }] : []),
     ]}>
-      <PageSection id="variants"><VariantGrid product={product} onDirtyChange={setGridUnsaved} /></PageSection>
-      <PageSection id="images">
-        <ImagesCard product={product} />
-        {!!product.options?.length && product.images.length > 0 && (
-          // Remount when the options or photos change so every value and photo is listed.
+      <PagePart id="variants"><PageSection id="variants"><VariantGrid product={product} onDirtyChange={setGridUnsaved} /></PageSection></PagePart>
+      <PagePart id="images"><PageSection id="images"><ImagesCard product={product} /></PageSection></PagePart>
+      {!!product.options?.length && product.images.length > 0 && (
+        <PagePart id="option_photos">
+          {/* Remount when the options or photos change so every value and photo is listed. */}
           <OptionPhotosCard key={`${JSON.stringify(product.options)}|${product.images.map((i) => i.id).join(',')}`} product={product} />
-        )}
-        {canOnline && <BackInStockCard productId={product.id} />}
-      </PageSection>
-      {supply && <PageSection id="supply"><VariantSupplySection product={product} /></PageSection>}
-      {locations && <PageSection id="locations"><VariantLocationsSection product={product} /></PageSection>}
-      {kit && <PageSection id="kit"><KitComponentsCard product={product} /></PageSection>}
-      {canOnline && <PageSection id="online"><OnlineListingSection productId={product.id} onDirtyChange={setListingUnsaved} /></PageSection>}
+        </PagePart>
+      )}
+      {canOnline && <PagePart id="back_in_stock"><BackInStockCard productId={product.id} /></PagePart>}
+      {supply && <PagePart id="supply"><PageSection id="supply"><VariantSupplySection product={product} /></PageSection></PagePart>}
+      {locations && <PagePart id="locations"><PageSection id="locations"><VariantLocationsSection product={product} /></PageSection></PagePart>}
+      {kit && <PagePart id="kit"><PageSection id="kit"><KitComponentsCard product={product} /></PageSection></PagePart>}
+      {canOnline && <PagePart id="online"><PageSection id="online"><OnlineListingSection productId={product.id} onDirtyChange={setListingUnsaved} /></PageSection></PagePart>}
     </ProductForm>
   )
 }

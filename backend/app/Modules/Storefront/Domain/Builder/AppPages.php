@@ -8,11 +8,12 @@ namespace App\Modules\Storefront\Domain\Builder;
  * `app-pages.json` is written from the page definitions of the admin app
  * (`frontend/src/features/app-designs/registry.ts`; a test on each side fails when it is out of
  * date), so a design is checked here against the list the page itself uses. A page:
- * `{title, route, permissions, parts: {<part>: {label, class, required, whole?, gap, was, fields:
- * [{id, required, words, width, was}]}}}` in display order. `permissions`: what its route asks for —
- * every group must hold, any permission of a group will do; none: everyone who is signed in.
- * `was`: earlier ids, so a saved design keeps working after a part or a field got another name in
- * the code.
+ * `{title, route, permissions, layout?, parts: {<part>: {label, class, required, whole?, gap, was,
+ * fields: [{id, required, words, width, help?, span?, was}]}}}` in display order. `permissions`: what
+ * its route asks for — every group must hold, any permission of a group will do; none: everyone who
+ * is signed in. `was`: earlier ids, so a saved design keeps working after a part or a field got
+ * another name in the code. `layout` (U5): `{width, parts: [<part> | [{width, parts}]]}`, how a new
+ * design starts: the page's greatest width, and which parts stand side by side.
  *
  * Every page has the part `page` (`whole`): the page itself (U2). A page that has more parts (U4)
  * starts with those; a design holds either the page as a whole or its parts, never both.
@@ -125,23 +126,44 @@ final class AppPages
 
     /**
      * The design a page starts from: every part once in its usual place, spaced as the page is
-     * (the page as a whole only where it has no other part).
+     * (the page as a whole only where it has no other part). U5: as wide as the page, with its
+     * columns. The editor takes a page apart the same way (frontend app-parts-edit.ts, `openPage`).
      *
      * @return array<string, mixed>
      */
     public static function starter(string $page): array
     {
-        $parts = self::find($page)['parts'] ?? [];
+        $definition = self::find($page) ?? [];
+        $parts = $definition['parts'] ?? [];
         $single = array_filter($parts, fn (array $part) => ! ($part['whole'] ?? false));
+        $below = fn (int $gap): array => $gap > 0 ? ['base' => ['spacing' => ['margin' => ['bottom' => $gap.'px']]]] : [];
+        $element = fn (string $id, int $gap): array => [
+            'id' => 'p-'.str_replace('_', '-', $id),
+            'type' => 'app_part',
+            'props' => ['part' => "{$page}:{$id}", 'fields' => self::fields($parts[$id])],
+            'style' => $below($gap),
+        ];
+
         $elements = [];
-        foreach ($single === [] ? $parts : $single as $id => $part) {
-            $elements[] = [
-                'id' => 'p-'.str_replace('_', '-', (string) $id),
-                'type' => 'app_part',
-                'props' => ['part' => "{$page}:{$id}", 'fields' => self::fields($part)],
-                'style' => ($part['gap'] ?? 0) > 0 ? ['base' => ['spacing' => ['margin' => ['bottom' => $part['gap'].'px']]]] : [],
-            ];
+        foreach ($definition['layout']['parts'] ?? array_keys($single === [] ? $parts : $single) as $i => $entry) {
+            if (is_string($entry)) {
+                $elements[] = $element($entry, $parts[$entry]['gap'] ?? 0);
+
+                continue;
+            }
+            // Side by side: nothing stands below the last part of a column.
+            $columns = [];
+            foreach ($entry as $n => $column) {
+                $last = array_key_last($column['parts']);
+                $columns[] = [
+                    'id' => "c-{$i}-{$n}",
+                    'width' => $column['width'],
+                    'elements' => array_map(fn (int $at, string $id) => $element($id, $at === $last ? 0 : ($parts[$id]['gap'] ?? 0)), array_keys($column['parts']), $column['parts']),
+                ];
+            }
+            $elements[] = ['id' => "r-{$i}", 'type' => 'inner_row', 'props' => [], 'style' => $below(8), 'columns' => $columns];
         }
+        $width = $definition['layout']['width'] ?? null;
 
         return [
             'schema_version' => BuilderDocumentSchema::SCHEMA_VERSION,
@@ -149,7 +171,12 @@ final class AppPages
                 'id' => 's_page',
                 'type' => 'section',
                 'props' => ['layout' => 'full-bleed', 'anchor' => null],
-                'columns' => [['id' => 'c_page', 'width' => ['base' => 100], 'elements' => $elements]],
+                'columns' => [[
+                    'id' => 'c_page',
+                    'width' => ['base' => 100],
+                    'style' => $width === null ? [] : ['base' => ['size' => ['max_width' => $width], 'spacing' => ['margin' => ['left' => 'auto', 'right' => 'auto']]]],
+                    'elements' => $elements,
+                ]],
             ]],
         ];
     }

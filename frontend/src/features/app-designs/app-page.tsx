@@ -5,7 +5,8 @@ import { PagePlacesCtx, type PagePlaces, type PartPlace } from '@/components/com
 import { LoadingState } from '@/components/common/state-views'
 import { useI18n } from '@/i18n/use-i18n'
 import { AppPartsCtx } from '@/storefront/builder/app/app-parts'
-import type { BuilderPage, RenderElement } from '@/storefront/builder/types'
+import type { BuilderPage, RenderElement, Visibility } from '@/storefront/builder/types'
+import { useViewportDevice } from '@/storefront/builder/use-viewport-device'
 import { useAppDesignQuery } from './api'
 import { needsOf, wholePart, type AppPageDefinition, type AppPartDefinition } from './define-page'
 import { designedView, partOf } from './part-view'
@@ -52,9 +53,10 @@ export function AppPage({ page, children }: { page: AppPageDefinition; children:
 
 type Places = ReadonlyMap<string, PartPlace>
 type Put = (id: string, place: PartPlace | null) => void
+const none: ReadonlySet<string> = new Set()
 
-/** The page inside a drawn design: each part goes where the design has its element. */
-function PlacedPage({ page, design, canvas = false, children }: { page: AppPageDefinition; design: ReactNode; canvas?: boolean; children: ReactNode }) {
+/** The page inside a drawn design: each part goes where the design has its element. `hidden`: the parts it hides on the device in use. */
+function PlacedPage({ page, design, hidden = none, canvas = false, children }: { page: AppPageDefinition; design: ReactNode; hidden?: ReadonlySet<string>; canvas?: boolean; children: ReactNode }) {
   const [places, setPlaces] = useState<Places>(() => new Map())
   const put = useCallback<Put>((id, place) => {
     setPlaces((now) => {
@@ -73,7 +75,16 @@ function PlacedPage({ page, design, canvas = false, children }: { page: AppPageD
     [page, canvas, put],
   )
   const whole = places.get(wholePart(page) ?? '')
-  const parts = useMemo<PagePlaces>(() => ({ canvas, knows: (id) => Object.hasOwn(page.parts, id), at: (id) => places.get(id) }), [page, canvas, places])
+  const parts = useMemo<PagePlaces>(
+    () => ({
+      canvas,
+      knows: (id) => Object.hasOwn(page.parts, id),
+      at: (id) => places.get(id),
+      hidden,
+      shows: (id, inputs) => inputs.has(id) || Object.keys(page.parts[id]?.fields ?? {}).some((field) => inputs.has(field)),
+    }),
+    [page, canvas, hidden, places],
+  )
 
   return (
     <>
@@ -108,30 +119,55 @@ function Place({ id, part, fields, canvas, put }: { id: string; part: AppPartDef
   )
 }
 
-/** Whether the design holds the page as a whole, or every part it cannot do without. */
-export function isComplete(page: AppPageDefinition, design: BuilderPage): boolean {
-  const drawn = new Set<string>()
-  const visit = (node: unknown) => {
+/** The parts a design has, each with the devices it shows on: its own setting and those of the rows around it. */
+function partsIn(page: AppPageDefinition, design: BuilderPage): ReadonlyMap<string, Partial<Visibility>[]> {
+  const parts = new Map<string, Partial<Visibility>[]>()
+  const visit = (node: unknown, around: Partial<Visibility>[]) => {
     if (typeof node !== 'object' || node === null) return
-    const { type, props, columns, elements } = node as { type?: unknown; props?: { part?: unknown }; columns?: unknown; elements?: unknown }
+    const { type, props, visibility, columns, elements } = node as { type?: unknown; props?: { part?: unknown }; visibility?: Partial<Visibility>; columns?: unknown; elements?: unknown }
+    const shows = visibility ? [...around, visibility] : around
     const id = type === 'app_part' ? partOf(page, props?.part) : null
-    if (id !== null) drawn.add(id)
-    for (const list of [columns, elements]) if (Array.isArray(list)) list.forEach(visit)
+    if (id !== null) parts.set(id, shows)
+    for (const list of [columns, elements]) if (Array.isArray(list)) list.forEach((inner) => visit(inner, shows))
   }
-  if (Array.isArray(design.sections)) design.sections.forEach(visit)
-  return needsOf(page, (id) => drawn.has(id)).every((id) => drawn.has(id))
+  if (Array.isArray(design.sections)) design.sections.forEach((section) => visit(section, []))
+  return parts
 }
 
+/** Whether the design holds the page as a whole, or every part it cannot do without. */
+export function isComplete(page: AppPageDefinition, design: BuilderPage): boolean {
+  const parts = partsIn(page, design)
+  return needsOf(page, (id) => parts.has(id)).every((id) => parts.has(id))
+}
+
+/** U5: the parts the design hides on the device in use. */
+function useHiddenParts(page: AppPageDefinition, design: BuilderPage | undefined): ReadonlySet<string> {
+  const device = useViewportDevice()
+  return useMemo(() => {
+    const parts = design ? [...partsIn(page, design)] : []
+    return new Set(parts.flatMap(([id, shows]) => (shows.some((on) => on[device] === false) ? [id] : [])))
+  }, [page, design, device])
+}
+
+/**
+ * Decided once, when the page is opened: the design, or the page as it was built when no design came.
+ * To change between them opens the page anew, and what a person has typed on it would be lost. Later
+ * only the same version in another language is taken in; another version shows the next time.
+ */
 function PublishedDesign({ page, version, children }: { page: AppPageDefinition; version: number; children: ReactNode }) {
   const { locale } = useI18n()
   const { data, isError } = useAppDesignQuery(page.id, version, locale)
-  if (isError || (data && !isComplete(page, data))) return children
-  if (!data) return <LoadingState rows={5} />
+  const [opened, setOpened] = useState<BuilderPage | 'original'>()
+  const hidden = useHiddenParts(page, opened === 'original' ? undefined : opened)
+  if (opened === undefined && (data || isError)) setOpened(data && isComplete(page, data) ? data : 'original')
+  if (typeof opened === 'object' && data && data !== opened && data.document.version === opened.document.version) setOpened(data)
+  if (opened === 'original') return children
+  if (!opened) return <LoadingState rows={5} />
 
   return (
-    <DesignBoundary design={data} page={page.id} fallback={children}>
+    <DesignBoundary design={opened} page={page.id} fallback={children}>
       <Suspense fallback={<LoadingState rows={5} />}>
-        <PlacedPage page={page} design={<DesignedPage design={data} locale={locale} />}>
+        <PlacedPage page={page} design={<DesignedPage design={opened} locale={locale} />} hidden={hidden}>
           {children}
         </PlacedPage>
       </Suspense>

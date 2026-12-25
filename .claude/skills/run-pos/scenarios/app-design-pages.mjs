@@ -1,26 +1,31 @@
 // Page builder on the admin's own pages (U2): a page designed as a whole. A page of one record
-// ("One supplier"), the list of pages, and the till on the canvas. Run with app-design-customers.mjs:
+// ("One stock transfer", which
+// stays in one piece until its protected parts are done), the list of pages, and the till on the canvas. Run with app-design-customers.mjs:
 //   node .claude/skills/run-pos/driver.mjs .claude/skills/run-pos/scenarios/app-design-pages.mjs
 // Every step runs even if an earlier one failed; the scenario fails at the end with the list.
 import { APP_DOC_ID, draftOrder, mockAppDesigns } from '../app-design-mock.mjs'
 
 const reply = (data, pagination) => () => ({ success: true, data, meta: { request_id: 'run', ...(pagination ? { pagination: { current_page: 1, per_page: 25, total: data.length, last_page: 1 } } : {}) } })
-const supplier = (id, code, name) => ({ id, code, name, contact_person: 'Kamal Hossain', email: null, phone: '01700000001', address: null, tax_number: null, payment_terms_days: 30, opening_balance: '0.00', notes: null, is_active: true, archived_at: null, created_at: '2026-12-25T01:06:10+00:00', updated_at: '2026-12-25T01:06:10+00:00' })
-const PRAN = supplier('s-1', 'SUP-0001', 'Pran Distribution Ltd')
-const MILLS = supplier('s-2', 'SUP-0002', 'Local Mills Wholesale')
+const store = (id, name, branch) => ({ id, code: name.slice(0, 4).toUpperCase(), name, branch_id: branch, branch_name: branch === 'b-1' ? 'Main Branch' : 'Uttara Branch' })
+const transfer = (id, number) => ({
+  id, number, status: 'requested', from_store: store('st-1', 'Main Store', 'b-1'), to_store: store('st-2', 'Uttara Store', 'b-2'), note: null, lines_count: 1,
+  lines: [{ id: `${id}-l`, variant: { id: 'v-1', name: null, sku: 'RICE-5', product: { id: 'p-1', name: 'Miniket Rice 5 kg' } }, batch: null, requested_quantity: '4.000', quantity: '4.000', received_quantity: null, damaged_quantity: null, short_quantity: null, receive_note: null }],
+  can_receive: false, can_cancel: true, can_dispatch: true, can_reject: true, dispatched_at: null, dispatched_by: null, completed_at: null, completed_by: null, loss_total: null, has_discrepancy: false,
+  requested_by: { id: 'u-2', name: 'Kamal Hossain' }, requested_at: '2026-12-25T01:06:10+00:00', rejected_by: null, rejected_at: null, rejection_reason: null, created_at: '2026-12-25T01:06:10+00:00',
+})
+const RICE = transfer('t-1', 'TRF-000001')
+const OIL = transfer('t-2', 'TRF-000002')
 const ANSWERS = {
-  'GET /suppliers': reply([PRAN, MILLS], true),
-  'GET /suppliers/s-1': reply(PRAN),
-  'GET /suppliers/s-2': reply(MILLS),
-  'GET /purchasing/supplier-balances': reply({ 's-1': '9637.50', 's-2': '0.00' }),
-  'GET /purchasing/supplier-products': reply([], true),
+  'GET /inventory/transfers': reply([RICE, OIL], true),
+  'GET /inventory/transfers/t-1': reply(RICE),
+  'GET /inventory/transfers/t-2': reply(OIL),
   'GET /branches': reply([{ id: 'b-1', code: 'MAIN', name: 'Main Branch', email: null, phone: null, address: null, timezone: null, is_active: true, allow_negative_stock: false, settings: {}, stores: [{ id: 'st-1', code: 'MAIN', name: 'Main Store', is_active: true, is_default: true }] }], true),
 }
-const PERMISSIONS = ['suppliers.view', 'suppliers.manage', 'purchases.view', 'pos.sell']
+const PERMISSIONS = ['inventory.view', 'inventory.transfer', 'pos.sell']
 
 export default async ({ page, canvas, shot, expect }) => {
   page.setDefaultTimeout(8_000)
-  const backend = await mockAppDesigns(page, { target: 'suppliers.supplier', also: ['suppliers', 'sales', 'sales.sale', 'pos'], answers: ANSWERS, permissions: PERMISSIONS })
+  const backend = await mockAppDesigns(page, { target: 'inventory.transfers.transfer', also: ['inventory.transfers', 'sales', 'sales.sale', 'pos'], answers: ANSWERS, permissions: PERMISSIONS })
   const failed = []
   const step = async (name, fn) => {
     try {
@@ -39,31 +44,31 @@ export default async ({ page, canvas, shot, expect }) => {
 
   await step('list-finds-a-page', async () => {
     await expect(page.getByTestId(/^page-design-/)).toHaveCount(5)
-    await page.getByRole('searchbox').fill('supplier')
+    await page.getByRole('searchbox').fill('transfer')
     await expect(page.getByTestId(/^page-design-/)).toHaveCount(2)
     await shot('01-list')
   })
 
   await step('a-page-of-one-record-asks-for-one', async () => {
-    const row = page.getByTestId('page-design-suppliers.supplier')
+    const row = page.getByTestId('page-design-inventory.transfers.transfer')
     await expect(row.getByRole('button', { name: /Design/ })).toHaveCount(0)
     await row.getByRole('link', { name: /Find a record/ }).click()
-    await expect(heading(page, 'Suppliers')).toBeVisible()
-    await page.getByRole('link', { name: 'Pran Distribution Ltd' }).click()
-    await expect(heading(page, 'Pran Distribution Ltd')).toBeVisible()
+    await expect(heading(page, 'Inventory')).toBeVisible()
+    await page.getByRole('link', { name: 'TRF-000001' }).click()
+    await expect(heading(page, 'TRF-000001')).toBeVisible()
     await shot('02-original')
   })
 
   await step('design-this-page', async () => {
     await page.getByRole('button', { name: 'Account menu' }).click()
     await page.getByRole('menuitem', { name: 'Design this page' }).click()
-    await expect(heading(canvas, 'Pran Distribution Ltd')).toBeVisible({ timeout: 40_000 })
-    if (backend.created[0]?.key !== 'app:suppliers.supplier') throw new Error(JSON.stringify(backend.created))
-    await expect(page.getByRole('link', { name: 'Open the page' })).toHaveAttribute('href', '/admin/suppliers/s-1')
+    await expect(heading(canvas, 'TRF-000001')).toBeVisible({ timeout: 40_000 })
+    if (backend.created[0]?.key !== 'app:inventory.transfers.transfer') throw new Error(JSON.stringify(backend.created))
+    await expect(page.getByRole('link', { name: 'Open the page' })).toHaveAttribute('href', '/admin/inventory/transfers/t-1')
   })
 
   await step('a-click-picks-the-page-itself', async () => {
-    await heading(canvas, 'Pran Distribution Ltd').click()
+    await heading(canvas, 'TRF-000001').click()
     await expect(page.getByTestId('mini-toolbar').getByText('The page itself', { exact: true })).toBeVisible()
     await page.keyboard.press('Delete')
     await expect(page.getByText(/The page needs The page itself, so it cannot be deleted/).first()).toBeVisible()
@@ -103,7 +108,7 @@ export default async ({ page, canvas, shot, expect }) => {
     await shot('04-no-record')
     await page.evaluate((value) => localStorage.setItem('pos.page-designs.records', value), kept)
     await page.reload()
-    await expect(heading(canvas, 'Pran Distribution Ltd')).toBeVisible({ timeout: 40_000 })
+    await expect(heading(canvas, 'TRF-000001')).toBeVisible({ timeout: 40_000 })
   })
 
   await step('publish', async () => {
@@ -113,9 +118,9 @@ export default async ({ page, canvas, shot, expect }) => {
   })
 
   await step('live-on-every-record', async () => {
-    for (const { id, name } of [PRAN, MILLS]) {
-      await page.goto(`/admin/suppliers/${id}`)
-      await expect(heading(page, name)).toBeVisible()
+    for (const { id, number } of [RICE, OIL]) {
+      await page.goto(`/admin/inventory/transfers/${id}`)
+      await expect(heading(page, number)).toBeVisible()
       await expect(page.locator('.app-design .b-app-part')).toHaveCSS('width', '700px')
     }
     await shot('05-live')
@@ -124,20 +129,20 @@ export default async ({ page, canvas, shot, expect }) => {
     await page.setViewportSize({ width: 1200, height: 900 })
     await expect(page.locator('.app-design .b-app-part')).toHaveCSS('width', '600px')
     await page.setViewportSize(wide)
-    await page.goto('/admin/suppliers')
-    await expect(heading(page, 'Suppliers')).toBeVisible()
+    await page.goto('/admin/inventory/transfers')
+    await expect(heading(page, 'Inventory')).toBeVisible()
     await expect(page.locator('.app-design')).toHaveCount(0)
   })
 
   await step('typed-text-stays-when-the-design-changes', async () => {
-    await page.goto('/admin/suppliers/s-1')
-    await page.getByRole('button', { name: /Edit/ }).first().click()
-    await page.getByRole('dialog').getByLabel(/^Name/).fill('Pran Foods')
+    await page.goto('/admin/inventory/transfers/t-1')
+    await page.getByRole('button', { name: 'Reject', exact: true }).click()
+    await page.getByRole('dialog').getByRole('textbox').fill('Not enough on the shelf')
     backend.live = null
     // The signed-in user is asked for again when the window comes back into view.
     await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
     await page.waitForTimeout(500)
-    await expect(page.getByRole('dialog').getByLabel(/^Name/)).toHaveValue('Pran Foods')
+    await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('Not enough on the shelf')
     await page.keyboard.press('Escape')
   })
 
@@ -145,7 +150,7 @@ export default async ({ page, canvas, shot, expect }) => {
     // No store chosen yet: the till picks one as soon as it is drawn, and keeps its cart in the browser.
     const cart = JSON.stringify({ state: { carts: { 'b-1': { storeId: null, customer: null, soldBy: null, lines: [], notes: 'a sale in another tab', heldSaleId: null, pendingCheckout: null } } }, version: 0 })
     const till = await mockAppDesigns(page, { target: 'pos', answers: ANSWERS, permissions: PERMISSIONS })
-    till.content = { ...backend.content, sections: JSON.parse(JSON.stringify(backend.content.sections).replaceAll('suppliers.supplier:page', 'pos:page')) }
+    till.content = { ...backend.content, sections: JSON.parse(JSON.stringify(backend.content.sections).replaceAll('inventory.transfers.transfer:page', 'pos:page')) }
     await page.evaluate((value) => localStorage.setItem('pos-carts', value), cart)
     await page.goto(`/admin/storefront/builder/${APP_DOC_ID}`)
     await expect(canvas.locator('.b-app-part').getByText('Main Store').first()).toBeVisible({ timeout: 40_000 })

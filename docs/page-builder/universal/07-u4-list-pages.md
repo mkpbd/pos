@@ -146,7 +146,7 @@ The builder grew by the parts of 73 pages. The store's page list became smaller 
 
 **What cannot be changed on these pages yet:**
 
-- Windows and forms opened from a list, such as *New supplier*. They follow with the forms in U5.
+- Windows and forms opened from a list, such as *New supplier*. They are a step of their own, U5b ([U5](08-u5-record-pages.md), section 9).
 - Items inside a card, on pages that show cards and not a table (for example media). The media library and the answers of a form are one part each.
 - Headings with live data in them, such as "Leave balance 2026".
 - The two-line rows of products and web orders on a phone keep their form. The order of the columns applies inside it.
@@ -167,8 +167,8 @@ No migration, no new permission, no new setting. The usual cache steps and the f
 
 ## 8. Still open from the design
 
-Section 9 of the design also names headings for the 11 property groups and a read-only view of what a part is bound to and which rules apply. The page picker is done.
+Section 9 of the design also names headings for the 11 property groups and a read-only view of what a part is bound to and which rules apply. The page picker is done. The other two came with [U5](08-u5-record-pages.md).
 
 ## 9. Next
 
-U5: the pages for creating, editing and viewing one record (32), and the dashboards (2).
+U5: the pages for creating, editing and viewing one record (32), and the dashboards (2). Built, see [U5](08-u5-record-pages.md).

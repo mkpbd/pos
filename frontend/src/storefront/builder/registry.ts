@@ -8,6 +8,7 @@
 import { CHECKOUT_PART_TYPES, isCheckoutPartType, standardPartFields, type CheckoutPartType } from './templates/checkout-parts'
 import { CART_PART_DEFAULTS, CART_PART_TEXT_LIMITS, CART_PART_TYPES, isCartPartType, type CartPartType } from './templates/cart-parts'
 import { isListingPartType, LISTING_PART_DEFAULTS, LISTING_PART_TEMPLATES, LISTING_PART_TYPES, type ListingPartType } from './templates/listing-parts'
+import { isPagePartType, PAGE_PART_DEFAULTS, PAGE_PART_TEXT_LIMITS, PAGE_PART_TYPES, pagePartGroup, pagePartTemplate, type PagePartType } from './templates/page-parts'
 import { isOrderPartType, ORDER_PART_TEXT_LIMITS, ORDER_PART_TYPES, standardOrderFields, type OrderPartType } from './templates/order-parts'
 import { APP_PART_TYPE } from './app/app-parts'
 import { isWrappedSectionType, NODE_ID, WRAPPED_SECTION_TYPES } from './node-types'
@@ -17,7 +18,7 @@ import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from './templates/types'
 export { isWrappedSectionType, NODE_ID, WRAPPED_SECTION_TYPES }
 
 /** B4: `site` = header / footer parts (logo, menu, account, cart, social icons, …). B6: `media` (gallery, carousels, map). */
-export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order' | 'cart' | 'listing' | 'app'
+export type ElementGroup = 'layout' | 'content' | 'media' | 'commerce' | 'marketing' | 'site' | 'product' | 'checkout' | 'order' | 'cart' | 'listing' | 'post' | 'not_found' | 'app'
 
 export type ElementMeta = {
   type: ElementType
@@ -864,8 +865,22 @@ const LISTING_PART_LABELS: Record<ListingPartType, string> = {
 }
 const LISTING_PARTS: BaseMeta[] = LISTING_PART_TYPES.map((type) => ({ type, group: 'listing', label: LISTING_PART_LABELS[type], translatable: [], props: structuredClone(LISTING_PART_DEFAULTS[type]), children: null }))
 
+/** PP1: the blog post page's and the "page not found" page's own parts, only in their templates (instead of `blog_post_body` / `not_found_message`; ./elements/page-parts.tsx). */
+const PAGE_PART_LABELS: Record<PagePartType, string> = {
+  post_header: 'Post title and details',
+  post_cover: 'Cover picture',
+  post_content: 'Post text',
+  post_share: 'Share buttons',
+  post_navigation: 'Category and next posts',
+  post_related: 'Related posts',
+  not_found_text: 'Heading and message',
+  not_found_search: 'Search for products',
+  not_found_links: 'Buttons to the shop and home',
+}
+const PAGE_PARTS: BaseMeta[] = PAGE_PART_TYPES.map((type) => ({ type, group: pagePartGroup(type), label: PAGE_PART_LABELS[type], translatable: Object.keys(PAGE_PART_TEXT_LIMITS[type]), props: { ...PAGE_PART_DEFAULTS[type] }, children: null }))
+
 /** U1: a block of an application page, only in that page's own design (./app/app-part.tsx). */
-const APP_PART: BaseMeta = { type: APP_PART_TYPE, group: 'app', label: 'Part of this page', translatable: ['fields.*.label'], props: { part: '', fields: [] }, children: null }
+const APP_PART: BaseMeta = { type: APP_PART_TYPE, group: 'app', label: 'Part of this page', translatable: ['fields.*.label', 'fields.*.help'], props: { part: '', fields: [] }, children: null }
 
 /** U1: what else an application page's design may hold (backend ElementRegistry::APP_ELEMENTS): nothing of the store. */
 const APP_ELEMENTS: ReadonlySet<ElementType> = new Set(['heading', 'text', 'image', 'button', 'icon', 'divider', 'spacer', 'inner_row', 'icon_box', 'icon_list', 'notice', 'accordion', 'tabs'])
@@ -987,6 +1002,7 @@ const ALLOWED_IN: Record<ElementType, readonly DocumentContext[]> = {
   ...(Object.fromEntries(ORDER_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<OrderPartType, readonly DocumentContext[]>),
   ...(Object.fromEntries(CART_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<CartPartType, readonly DocumentContext[]>),
   ...(Object.fromEntries(LISTING_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<ListingPartType, readonly DocumentContext[]>),
+  ...(Object.fromEntries(PAGE_PART_TYPES.map((type) => [type, ['template'] as readonly DocumentContext[]])) as Record<PagePartType, readonly DocumentContext[]>),
   app_part: ['app'],
   // B22b: the product page's own blocks, in product layouts only.
   ...(Object.fromEntries(PRODUCT_PAGE.map((meta) => [meta.type, ['product'] as readonly DocumentContext[]])) as Record<ProductPageElement['type'], readonly DocumentContext[]>),
@@ -1023,6 +1039,7 @@ export const ELEMENT_REGISTRY: readonly ElementMeta[] = [
   ...ORDER_PARTS,
   ...CART_PARTS,
   ...LISTING_PARTS,
+  ...PAGE_PARTS,
   APP_PART,
 ].map((meta) => ({ ...meta, allowed_in: APP_ELEMENTS.has(meta.type) ? [...withTemplate(ALLOWED_IN[meta.type]), 'app'] : withTemplate(ALLOWED_IN[meta.type]) }))
 
@@ -1057,6 +1074,7 @@ export function isAllowedInTemplate(type: string, template: StoreTemplateKey): b
   if (isOrderPartType(type)) return template === 'order'
   if (isCartPartType(type)) return template === 'cart'
   if (isListingPartType(type)) return (LISTING_PART_TEMPLATES as readonly string[]).includes(template)
+  if (isPagePartType(type)) return pagePartTemplate(type) === template
   const cores = Object.entries(TEMPLATE_CORE_ELEMENT) as [StoreTemplateKey, string][]
   if (!cores.some(([, core]) => core === type)) return true
   return TEMPLATE_CORE_ELEMENT[template] === type

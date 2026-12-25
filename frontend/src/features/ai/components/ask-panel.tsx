@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowRightIcon, BotOffIcon, Loader2Icon, SendHorizontalIcon } from 'lucide-react'
+import { PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -34,7 +35,7 @@ export function AskPanel() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const id = useId()
 
-  if (!aiEnabledFor(me)) return <AskUnavailable />
+  if (!aiEnabledFor(me)) return <PagePart id="ask"><AskUnavailable /></PagePart>
 
   const submit = (text: string) => {
     const trimmed = text.trim()
@@ -71,73 +72,89 @@ export function AskPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle><h2>{t('ai.ask.title')}</h2></CardTitle>
-          <CardDescription>{t('ai.ask.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3" aria-label={t('ai.ask.form')}>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-question`}>{t('ai.ask.question')}</Label>
-              <Textarea
-                id={`${id}-question`}
-                ref={inputRef}
-                rows={3}
-                lang="mul"
-                dir="auto"
-                value={question}
-                maxLength={MAX_QUESTION_LENGTH}
-                placeholder={t('ai.ask.placeholder')}
-                aria-invalid={validation ? true : undefined}
-                aria-describedby={`${id}-hint`}
-                onChange={(e) => {
-                  setQuestion(e.target.value)
-                  if (validation) setValidation(null)
-                }}
-                onKeyDown={onKeyDown}
-              />
-              <p id={`${id}-hint`} className={validation ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'}>
-                {validation ?? t('ai.ask.hint')}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <AiBranchSelect id={`${id}-branch`} value={branchId} onChange={setBranchId} />
-              <Button type="submit" disabled={ask.isPending} className="ml-auto">
-                {ask.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendHorizontalIcon data-icon="inline-start" />}
-                {t('ai.ask.submit')}
-              </Button>
-            </div>
-          </form>
-          <div className="mt-4 flex flex-col gap-2">
-            <p className="text-xs font-medium text-muted-foreground" id={`${id}-examples`}>{t('ai.ask.examples')}</p>
-            <ul className="flex flex-wrap gap-2" aria-labelledby={`${id}-examples`}>
-              {EXAMPLE_QUESTIONS.map((key) => t(key)).map((q) => (
-                <li key={q}>
-                  <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 py-1 text-left whitespace-normal" disabled={ask.isPending} onClick={() => askExample(q)}>
-                    {q}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </CardContent>
-      </Card>
+    <PageLayout className="flex flex-col gap-6">
+      <PagePart id="ask">
+        <Card>
+          <CardHeader>
+            <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('ai.ask.title'))}</h2></CardTitle>}</PageItem>
+            <PageItem id="intro">{(words) => <CardDescription>{words(t('ai.ask.description'))}</CardDescription>}</PageItem>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3" aria-label={t('ai.ask.form')}>
+              <PageItem id="question">
+                {(words, help) => (
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`${id}-question`}>{words(t('ai.ask.question'))}</Label>
+                    <Textarea
+                      id={`${id}-question`}
+                      ref={inputRef}
+                      rows={3}
+                      lang="mul"
+                      dir="auto"
+                      value={question}
+                      maxLength={MAX_QUESTION_LENGTH}
+                      placeholder={t('ai.ask.placeholder')}
+                      aria-invalid={validation ? true : undefined}
+                      aria-describedby={`${id}-hint`}
+                      onChange={(e) => {
+                        setQuestion(e.target.value)
+                        if (validation) setValidation(null)
+                      }}
+                      onKeyDown={onKeyDown}
+                    />
+                    <p id={`${id}-hint`} className={validation ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'}>
+                      {validation ?? help(t('ai.ask.hint'))}
+                    </p>
+                  </div>
+                )}
+              </PageItem>
+              <PageItems className="flex flex-wrap items-end justify-between gap-3">
+                <PageItem id="branch_id">{(words) => <AiBranchSelect id={`${id}-branch`} label={words(t('ai.branch'))} value={branchId} onChange={setBranchId} />}</PageItem>
+                <PageItem id="submit">
+                  {(words) => (
+                    <Button type="submit" disabled={ask.isPending} className="ml-auto">
+                      {ask.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendHorizontalIcon data-icon="inline-start" />}
+                      {words(t('ai.ask.submit'))}
+                    </Button>
+                  )}
+                </PageItem>
+              </PageItems>
+            </form>
+            <PageItem id="examples">
+              {(words) => (
+                <div className="mt-4 flex flex-col gap-2">
+                  <p className="text-xs font-medium text-muted-foreground" id={`${id}-examples`}>{words(t('ai.ask.examples'))}</p>
+                  <ul className="flex flex-wrap gap-2" aria-labelledby={`${id}-examples`}>
+                    {EXAMPLE_QUESTIONS.map((key) => t(key)).map((q) => (
+                      <li key={q}>
+                        <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 py-1 text-left whitespace-normal" disabled={ask.isPending} onClick={() => askExample(q)}>
+                          {q}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </PageItem>
+          </CardContent>
+        </Card>
+      </PagePart>
 
       {/* Answers are announced to screen readers when they arrive. */}
-      <section aria-label={t('ai.ask.answerSection')} aria-live="polite" aria-busy={ask.isPending} className="flex flex-col gap-4">
-        {ask.isPending ? (
-          <div role="status" className="flex items-center gap-2 rounded-lg border p-4 text-sm text-muted-foreground">
-            <Loader2Icon className="size-4 animate-spin" aria-hidden /> {t('ai.ask.thinking')}
-          </div>
-        ) : ask.isError ? (
-          <AiErrorAlert error={ask.error} />
-        ) : answer && asked ? (
-          <AnswerCard question={asked} answer={answer} />
-        ) : null}
-      </section>
-    </div>
+      <PagePart id="answer">
+        <section aria-label={t('ai.ask.answerSection')} aria-live="polite" aria-busy={ask.isPending} className="flex flex-col gap-4">
+          {ask.isPending ? (
+            <div role="status" className="flex items-center gap-2 rounded-lg border p-4 text-sm text-muted-foreground">
+              <Loader2Icon className="size-4 animate-spin" aria-hidden /> {t('ai.ask.thinking')}
+            </div>
+          ) : ask.isError ? (
+            <AiErrorAlert error={ask.error} />
+          ) : answer && asked ? (
+            <AnswerCard question={asked} answer={answer} />
+          ) : null}
+        </section>
+      </PagePart>
+    </PageLayout>
   )
 }
 
@@ -162,18 +179,20 @@ function AnswerCard({ question, answer }: { question: string; answer: AskAnswer 
   return (
     <Card data-testid="ai-answer">
       <CardHeader>
-        <CardTitle><h2 className="text-base">{t('ai.answer.title')}</h2></CardTitle>
-        <CardDescription dir="auto">{t('ai.answer.youAsked', { question })}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle><h2 className="text-base">{words(t('ai.answer.title'))}</h2></CardTitle>}</PageItem>
+        <PageItem id="intro"><CardDescription dir="auto">{t('ai.answer.youAsked', { question })}</CardDescription></PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {answer.answer ? <SafeMarkdown text={answer.answer} /> : <p className="text-sm text-muted-foreground">{t('ai.answer.empty')}</p>}
         {answer.truncated && <p className="text-xs text-muted-foreground">{t('ai.answer.truncated')}</p>}
         {answer.report && <AnswerReportView report={answer.report} timeZone={me.organization?.timezone} currency={me.organization?.base_currency} />}
-        {answer.tools_used.length > 0 && <ToolsUsed tools={answer.tools_used} />}
+        {answer.tools_used.length > 0 && <PageItem id="tools"><ToolsUsed tools={answer.tools_used} /></PageItem>}
         {answer.usage && (
-          <p className="text-xs text-muted-foreground" data-testid="ai-usage">
-            {t('ai.answer.usage', { input: numberFormat.format(answer.usage.input_tokens), output: numberFormat.format(answer.usage.output_tokens) })}
-          </p>
+          <PageItem id="usage">
+            <p className="text-xs text-muted-foreground" data-testid="ai-usage">
+              {t('ai.answer.usage', { input: numberFormat.format(answer.usage.input_tokens), output: numberFormat.format(answer.usage.output_tokens) })}
+            </p>
+          </PageItem>
         )}
       </CardContent>
     </Card>
@@ -184,16 +203,21 @@ function AnswerReportView({ report, timeZone, currency }: { report: AnswerReport
   const can = useCan()
   const t = useT()
   const canOpen = can('reports.view') || can('reports.financial')
+  const { link } = report
   if (report.columns.length === 0) return null
   const more = report.total_rows !== null && report.total_rows > report.rows.length
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">{report.title}</h3>
-        {canOpen && report.link && (
-          <Button asChild variant="outline" size="sm">
-            <Link to={report.link}>{t('ai.answer.openReport')} <ArrowRightIcon data-icon="inline-end" /></Link>
-          </Button>
+        {canOpen && link && (
+          <PageItem id="open_report">
+            {(words) => (
+              <Button asChild variant="outline" size="sm">
+                <Link to={link}>{words(t('ai.answer.openReport'))} <ArrowRightIcon data-icon="inline-end" /></Link>
+              </Button>
+            )}
+          </PageItem>
         )}
       </div>
       {report.rows.length === 0 ? (

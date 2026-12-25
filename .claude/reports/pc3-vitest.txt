@@ -1,0 +1,9 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+
+ Test Files  3 passed (3)
+      Tests  52 passed (52)
+   Start at  19:22:13
+   Duration  5.27s (tests 36%, environment 27%, import 24%, transform 8%, setup 5%)
+

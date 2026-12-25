@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PagePanel, PagePart } from '@/components/common/page-part'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AI_PERMISSIONS } from '@/features/ai/api'
 import { AskPanel } from '@/features/ai/components/ask-panel'
@@ -36,14 +37,18 @@ export function AiInsightsPage() {
       <PageHeader title={t('ai.title')} description={t('ai.description')} />
       <Tabs value={active} onValueChange={select}>
         {tabs.length > 1 && (
-          <TabsList aria-label={t('ai.tabs')} className="max-w-full overflow-x-auto">
-            {tabs.map((tab) => <TabsTrigger key={tab.key} value={tab.key}>{t(`ai.tab.${tab.key}`)}</TabsTrigger>)}
-          </TabsList>
+          <PagePart id="tabs">
+            <TabsList aria-label={t('ai.tabs')} className="max-w-full overflow-x-auto">
+              <InDesignOrder>
+                {tabs.map((tab) => <PageItem key={tab.key} id={tab.key}>{(words) => <TabsTrigger value={tab.key}>{words(t(`ai.tab.${tab.key}`))}</TabsTrigger>}</PageItem>)}
+              </InDesignOrder>
+            </TabsList>
+          </PagePart>
         )}
         {tabs.map((tab) => (
           // Ask stays mounted so the last answer survives a look at the other tabs.
           <TabsContent key={tab.key} value={tab.key} className="pt-3 data-[state=inactive]:hidden" forceMount={tab.key === 'ask' ? true : undefined}>
-            {tab.key === 'ask' ? <AskPanel /> : tab.key === 'business' ? <BusinessInsights /> : <CustomerInsights />}
+            {tab.key === 'ask' ? <PagePanel hidden={active !== 'ask'}><AskPanel /></PagePanel> : tab.key === 'business' ? <BusinessInsights /> : <CustomerInsights />}
           </TabsContent>
         ))}
       </Tabs>

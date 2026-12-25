@@ -20,6 +20,10 @@ export type AppFieldDefinition = {
   words?: false
   /** A column whose width can be set. */
   width?: true
+  /** U5: an input whose help text can be written here. */
+  help?: true
+  /** U5: an input or a value that can take more or less of its row. */
+  span?: true
   /** It has one place in its part, so it cannot be moved. */
   fixed?: true
   /** Earlier ids, so saved designs keep working after a rename. */
@@ -40,6 +44,17 @@ export type AppPartDefinition = {
   fields?: Readonly<Record<string, AppFieldDefinition>>
 }
 
+/** U5: a column of a row: its part of the row in %, also per device where it is another, and its parts from top to bottom. */
+export type PartColumn = { readonly width: { readonly base: number; readonly laptop?: number; readonly tablet?: number }; readonly parts: readonly string[] }
+
+/** U5: how the parts stand on the page, beyond one below the other in its full width. */
+export type AppPageLayout = {
+  /** The greatest width of the page, which stands in the middle then (`64rem`). */
+  readonly width?: string
+  /** What stands side by side. */
+  readonly rows?: readonly { readonly columns: readonly PartColumn[] }[]
+}
+
 /** A page's name in the list of page designs: one the admin has already, or its own in both languages. */
 export type PageName = AdminMessageKey | { readonly en: string; readonly bn: string }
 
@@ -53,10 +68,18 @@ export type AppPageDefinition = {
   route: string
   /** In the order they stand on the page. */
   parts: Readonly<Record<string, AppPartDefinition>>
+  layout?: AppPageLayout
 }
 
 /** The part that is the page as a whole. */
 export const wholePart = (page: AppPageDefinition): string | undefined => Object.keys(page.parts).find((id) => page.parts[id]!.whole)
+
+/** U5: the page's own parts as they stand on it: each by itself, or the columns of the row it is in. */
+export function arrangementOf(page: AppPageDefinition): (string | readonly PartColumn[])[] {
+  const rowOf = (id: string) => page.layout?.rows?.find((row) => row.columns.some((column) => column.parts.includes(id)))
+  const single = Object.keys(page.parts).filter((id) => id !== wholePart(page))
+  return [...new Set(single.map((id) => rowOf(id)?.columns ?? id))]
+}
 
 /** Whether a design that has the part can never leave it out. */
 export const isNeeded = (part: AppPartDefinition): boolean => part.required === true || part.class === 'protected' || part.whole === true

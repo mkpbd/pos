@@ -1,9 +1,9 @@
-import { isNeeded, needsOf, wholePart, type AppFieldDefinition, type AppPageDefinition, type AppPartDefinition } from '@/features/app-designs/define-page'
+import { arrangementOf, isNeeded, needsOf, wholePart, type AppFieldDefinition, type AppPageDefinition, type AppPartDefinition } from '@/features/app-designs/define-page'
 import { designedFields, partOf } from '@/features/app-designs/part-view'
 import { appPage } from '@/features/app-designs/registry'
 import { translate } from '@/i18n/use-i18n'
 import { APP_PART_TYPE, type AppPartField, type AppPartProps } from '@/storefront/builder/app/app-parts'
-import type { BuilderContent, Column, Element, InnerRowElement } from '@/storefront/builder/types'
+import type { BuilderContent, Column, Element, InnerRowElement, ResponsiveStyle } from '@/storefront/builder/types'
 import { collectIds, findNode, newColumn, newId, setNode } from './tree'
 
 /*
@@ -108,10 +108,21 @@ export function partsRefusal(before: BuilderContent, after: BuilderContent, page
 
 const isEmpty = (value: unknown) => !isObj(value) || Object.keys(value).length === 0
 
+/** Pixels between two parts beyond a column's own 16. */
+const below = (gap: number | undefined): ResponsiveStyle => (gap ? { base: { spacing: { margin: { bottom: `${gap}px` } } } } : {})
+
+/** U5: as wide as the page has it at most, and in the middle then. */
+function inTheMiddle(style: ResponsiveStyle, width: string | undefined): ResponsiveStyle {
+  if (!width || style.base?.size?.max_width) return style
+  const { size, spacing } = style.base ?? {}
+  return { ...style, base: { ...style.base, size: { ...size, max_width: width }, spacing: { ...spacing, margin: { ...spacing?.margin, left: 'auto', right: 'auto' } } } }
+}
+
 /**
- * U4: the page as a whole taken apart: its own parts in its place, as they stand on the page and
- * with the words the design had. `id`: the part that was asked for, else the first. Null: the
- * design does not hold the page as a whole, or the page has no other parts.
+ * U4: the page as a whole taken apart: its own parts in its place, as they stand on the page (U5:
+ * side by side too, see `layout` of its definition) and with the words the design had. `id`: the
+ * part that was asked for, else the first. Null: the design does not hold the page as a whole, or
+ * the page has no other parts. A new design starts the same way (backend AppPages::starter).
  */
 export function openPage(content: BuilderContent, page: AppPageDefinition, wanted: string | null = null): { content: BuilderContent; id: string } | null {
   const whole = wholePart(page) ?? null
@@ -120,28 +131,42 @@ export function openPage(content: BuilderContent, page: AppPageDefinition, wante
   const parent = info?.kind === 'element' ? findNode(content, info.parentId) : null
   if (whole === null || parts.length === 0 || !info || parent?.kind !== 'column') return null
   const before = info.node as Element
-  const taken = collectIds(content)
-  const plain = () => ({ visibility: { desktop: true, tablet: true, mobile: true }, hidden: false, schedule: null, translations: {} })
-  const make = (id: string): Element => {
-    const { gap } = page.parts[id]!
-    return { id: newId('e', taken), type: APP_PART_TYPE, props: newPartProps(page, id), style: gap ? { base: { spacing: { margin: { bottom: `${gap}px` } } } } : {}, ...plain() } as unknown as Element
-  }
-  const elements = parts.map((id) => {
-    const element = make(id)
-    if (id !== 'header') return element
-    // The page's title and description, as the design had them.
-    const words = new Map(partEntries(before).map(({ field }) => [field.id, field]))
-    const props = element.props as unknown as AppPartProps
-    return { ...element, props: { ...props, fields: props.fields.map((field) => words.get(field.id) ?? field) }, translations: before.translations ?? {} } as unknown as Element
-  })
   const column = parent.node as Column
-  // What the design gave the page as a whole (a frame, a background) stays around its parts; rows don't nest.
-  const styled = !isEmpty(before.style) && !parent.inner
-  const row = () => ({ id: newId('e', taken), type: 'inner_row', props: {}, style: before.style, ...plain(), columns: [newColumn({ base: 100 }, taken, elements)] }) as unknown as InnerRowElement
-  const placed = styled ? [row() as unknown as Element] : elements
+  const taken = collectIds(content)
+  const element = (type: string, style: ResponsiveStyle, more: object) =>
+    ({ id: newId('e', taken), type, props: {}, style, visibility: { desktop: true, tablet: true, mobile: true }, hidden: false, schedule: null, translations: {}, ...more }) as unknown as Element
+  const made = new Map<string, Element>()
+  const make = (id: string, last = false): Element => {
+    const props = newPartProps(page, id)!
+    // The page's title and description, as the design had them.
+    const words = new Map(id === 'header' ? partEntries(before).map(({ field }) => [field.id, field]) : [])
+    const own = { props: { ...props, fields: props.fields.map((field) => words.get(field.id) ?? field) }, ...(id === 'header' && { translations: before.translations ?? {} }) }
+    made.set(id, element(APP_PART_TYPE, below(last ? 0 : page.parts[id]!.gap), own))
+    return made.get(id)!
+  }
+  const row = (style: ResponsiveStyle, columns: Column[]) => element('inner_row', style, { columns }) as unknown as InnerRowElement as unknown as Element
+
+  const { width, rows } = page.layout ?? {}
+  const alone = column.elements.length === 1
+  // What the design gave the page as a whole (a frame, a background) stays around its parts. Rows
+  // don't nest: around columns it goes to the column the page is in, or they stand below each other.
+  const framed = !isEmpty(before.style) && !parent.inner
+  const asColumn = framed && rows !== undefined && alone && isEmpty(column.style)
+  const flat = parent.inner || (framed && !asColumn)
+  const placed = (flat ? parts : arrangementOf(page)).map((entry) =>
+    typeof entry === 'string'
+      ? make(entry)
+      : row(below(8), entry.map((side) => newColumn({ ...side.width }, taken, side.parts.map((id, i) => make(id, i === side.parts.length - 1))))),
+  )
+  const inside = framed && !asColumn ? [row(before.style, [{ ...newColumn({ base: 100 }, taken, placed), style: inTheMiddle({}, width) }])] : alone ? placed : placed.map((node) => ({ ...node, style: inTheMiddle(node.style, width) }))
+  const around = asColumn ? before.style : column.style
   return {
-    content: setNode(content, { ...column, elements: column.elements.flatMap((element) => (element.id === before.id ? placed : [element])) }),
-    id: elements[Math.max(0, parts.indexOf(wanted ?? ''))]!.id,
+    content: setNode(content, {
+      ...column,
+      style: alone && (!framed || asColumn) ? inTheMiddle(around, width) : column.style,
+      elements: column.elements.flatMap((other) => (other.id === before.id ? inside : [other])),
+    }),
+    id: (made.get(wanted ?? '') ?? made.get(parts[0]!)!).id,
   }
 }
 

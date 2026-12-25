@@ -1,0 +1,715 @@
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 4430 modules transformed.
+rendering chunks...
+computing gzip size...
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/index.html                                                          2.44 kB │ gzip:   0.87 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-700-normal-cby-RkWa.woff2                  5.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-500-normal-CK-6C4Hw.woff2                  5.48 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-600-normal-CAhIAdZj.woff2                  5.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-400-normal-by3JarPu.woff2                  5.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-700-normal-AcGW2CvL.woff             5.79 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-500-normal-BnuUACUj.woff             5.87 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-400-normal-BPdlAeTO.woff             5.88 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-600-normal-Cohm2Dtr.woff             5.93 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/builder-canvas.html                                                 6.96 kB │ gzip:   1.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/storefront.html                                                     7.22 kB │ gzip:   1.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-700-normal-DctTR6Tg.woff                   7.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-500-normal-CgAe2rWW.woff                   7.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-600-normal-Df5ffKXP.woff                   7.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-ext-400-normal-DaBSavcJ.woff                   7.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-500-normal-C8OXljZJ.woff2                      7.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-700-normal-Qrb0O0WB.woff2                      7.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-400-normal-cpxAROuN.woff2                      7.88 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-600-normal-zEkxB9Mr.woff2                      8.00 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-400-normal-EIcpWxdl.woff2            8.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/plus-jakarta-sans-vietnamese-wght-normal-qRpaaN48.woff2      8.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-700-normal-DrXhL2wd.woff2            8.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-600-normal-BE5fbvrE.woff2            8.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-ext-500-normal-BzNTYs89.woff2            8.67 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/playfair-display-vietnamese-wght-normal-Cabi7G8-.woff2       9.11 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-da-2-vietnamese-wght-normal-NTZ67qUw.woff2             9.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-2-vietnamese-wght-normal-C4ZonJY6.woff2                9.88 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/jost-cyrillic-wght-normal-CjwCQKo9.woff2                    10.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-500-normal-DGXqpDMm.woff                      10.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-700-normal-BVuQR_eA.woff                      10.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-400-normal-BOb3E3N0.woff                      10.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-latin-600-normal-BJdTmd5m.woff                      10.60 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-700-normal-z30-k5TQ.woff                10.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tiro-bangla-latin-ext-400-normal-BBcU6JF0.woff              11.00 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-400-normal-B2m00w2e.woff                11.07 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-600-normal-Cgt-s7Wl.woff                11.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-500-normal-6-4w_u8d.woff                11.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tiro-bangla-latin-ext-400-normal-hEpVi6du.woff2             12.98 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/noto-sans-bengali-latin-ext-wght-normal-B4w0d5pX.woff2      13.61 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-400-normal-esES0U7a.woff2               14.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-700-normal-DO_14aHP.woff2               14.48 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-600-normal-DHrLfb92.woff2               14.72 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-latin-500-normal-S8HLIV69.woff2               14.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/jost-latin-ext-wght-normal-BDUtSsKd.woff2                   17.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/playfair-display-latin-ext-wght-normal-CT1r92Rl.woff2       21.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/playfair-display-cyrillic-wght-normal-5WvUvBgz.woff2        21.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/plus-jakarta-sans-latin-ext-wght-normal-DmpS2jIq.woff2      21.72 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tiro-bangla-latin-400-normal-DSiOXPjq.woff                  24.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/noto-sans-bengali-latin-wght-normal-BEfni1Yl.woff2          25.60 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/jost-latin-wght-normal-ObQm3Zd1.woff2                       26.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tiro-bangla-latin-400-normal-1lYSvEyl.woff2                 26.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-da-2-latin-ext-wght-normal-C5hsd_PU.woff2             26.93 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2          27.34 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-2-latin-ext-wght-normal-Dz43yst_.woff2                27.38 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-da-2-latin-wght-normal-DxYMBYBD.woff2                 32.59 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-2-latin-wght-normal-B_TVFhwJ.woff2                    33.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/playfair-display-latin-wght-normal-BOwq7MWX.woff2           38.40 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-500-normal-BIdkeU1p.woff2                39.08 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-700-normal-O-jipLrW.woff2                39.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-600-normal-STEjXBNN.woff2                39.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-400-normal-CJDn6rn8.woff2                39.66 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/anek-bangla-latin-wght-normal-SsiSBGyZ.woff2                42.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-700-normal-CeVCCB8W.woff              46.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-600-normal-D_VSXRuy.woff              50.70 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-500-normal-CDy0O77J.woff              51.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-400-normal-qtENw2Fc.woff              51.60 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-700-normal-fHs-vx92.woff                 52.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-500-normal-DMPDjHtT.woff                 52.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-600-normal-ClASKHrr.woff                 52.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/poppins-devanagari-400-normal-CqVvlrh5.woff                 52.98 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tiro-bangla-bengali-400-normal-CIbHCMPl.woff                67.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-400-normal-rHQ7AW0H.woff2             71.07 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-700-normal-FVd7rFqZ.woff2             72.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-500-normal-UuhTmLlo.woff2             73.68 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hind-siliguri-bengali-600-normal-DLZF4s8q.woff2             74.78 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tiro-bangla-bengali-400-normal-v3lAayBG.woff2               81.93 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-da-2-bengali-wght-normal-CMU5SuEh.woff2               90.06 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/noto-sans-bengali-bengali-wght-normal-DeF8kf4m.woff2       107.72 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-2-devanagari-wght-normal-B4j4n2PV.woff2              115.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/anek-bangla-bengali-wght-normal-fF1wxCIt.woff2             155.67 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bengali-400-LyF2C-CL.css                                     0.23 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bengali-400-CPwa9J60.css                                     0.24 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bengali-500-Bl6yV05d.css                                     0.24 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bengali-600-D9c1g1Q-.css                                     0.24 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bengali-700-DDJzrRs6.css                                     0.24 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-page-context-B2tsoQz6.css                            0.75 kB │ gzip:   0.34 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/jost-BexdPfsz.css                                            0.91 kB │ gzip:   0.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wght-BIA6UsYm.css                                            1.08 kB │ gzip:   0.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/400-jnyIcxFE.css                                             1.12 kB │ gzip:   0.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/500-BfPgJ4fO.css                                             1.12 kB │ gzip:   0.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/600-BiYhIEeZ.css                                             1.12 kB │ gzip:   0.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/700-BLcFxhBs.css                                             1.12 kB │ gzip:   0.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/400-Cf518M0g.css                                             1.19 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/400-DLwOSzJh.css                                             1.20 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/500-Bhyq_Q1U.css                                             1.20 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/600-EReOuQwn.css                                             1.20 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/700-DR2K7oH7.css                                             1.20 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/baloo-2-C3Jf6f6E.css                                         1.32 kB │ gzip:   0.50 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/playfair-display-CA0eDXNH.css                                1.32 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wght-BHO3OaGo.css                                            1.37 kB │ gzip:   0.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chart-figure-BfNZmyQB.css                                    1.65 kB │ gzip:   0.66 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wght-CH6ssk-W.css                                            4.79 kB │ gzip:   3.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/app-design-root-D-_WXX4N.css                                 5.49 kB │ gzip:   1.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/admin-B2G4D-RE.css                                         248.42 kB │ gzip:  39.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/storefront-ryikml4G.css                                    262.77 kB │ gzip:  41.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/rich-x0W0_JHJ.js                                             0.02 kB │ gzip:   0.04 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/zod-messages-Dlctw1_G.js                                     0.08 kB │ gzip:   0.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/minus-BI2huHO9.js                                            0.14 kB │ gzip:   0.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chevron-left-AZyQi7gM.js                                     0.16 kB │ gzip:   0.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chevron-right-BNZ0XAc2.js                                    0.16 kB │ gzip:   0.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/types-BP4xh3py.js                                            0.16 kB │ gzip:   0.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/slug-DCqRxrIy.js                                             0.17 kB │ gzip:   0.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-token-Kh3WflWd.js                                      0.17 kB │ gzip:   0.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-head-DvT6908r.js                                        0.18 kB │ gzip:   0.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/plus-Cr5ltYso.js                                             0.18 kB │ gzip:   0.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-left-C4kMbj02.js                                       0.19 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-right-D0dmCdvU.js                                      0.19 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-up-right-Cp9PuzHe.js                                   0.19 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-down-right-DhZk_aPc.js                                 0.20 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chevrons-up-down-s79XrmzL.js                                 0.20 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/search-DN9e-7Ju.js                                           0.20 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/trending-up-urxshvSl.js                                      0.20 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/gauge-B6MS-Szh.js                                            0.20 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ban-BFL8FDTx.js                                              0.21 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/undo-Mw4rdjzN.js                                             0.21 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-debounced-value-DJysDc3i.js                              0.22 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/play-eITyp67v.js                                             0.22 kB │ gzip:   0.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/user-DQ_OgHso.js                                             0.22 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/smartphone-BCf_iNNu.js                                       0.22 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/builder-notice-CWLc1Cbj.js                                   0.23 kB │ gzip:   0.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/rotate-ccw-BTlfz6Pc.js                                       0.23 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/user-round-B38We0ZI.js                                       0.23 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/lock-DRa2cIR0.js                                             0.23 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chart-line-C55dvM3C.js                                       0.23 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/redo-2-D97XEeeD.js                                           0.23 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pause-GsfyonC9.js                                            0.24 kB │ gzip:   0.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/mail-JV_XmiaN.js                                             0.24 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/rich-CQDPCw1E.js                                             0.24 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/clipboard-DpNtjW_D.js                                        0.24 kB │ gzip:   0.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/circle-x-DhmiEfXZ.js                                         0.26 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/folder-IzvjpOae.js                                           0.26 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/lock-open-DG_BFr65.js                                        0.26 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/upload-n4gmn8Eu.js                                           0.26 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/palette-DD7JK_jR.js                                          0.26 kB │ gzip:   0.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/download-Dz9qOYki.js                                         0.26 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/message-square-DvQOQ8zs.js                                   0.26 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-track-once-B0TyrqNs.js                                   0.26 kB │ gzip:   0.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/copy-sH0O1tn-.js                                             0.26 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/maximize-2-DC_AyMJ0.js                                       0.27 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/timer-Dc34EPXT.js                                            0.27 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/message-circle-DvRn_WPC.js                                   0.27 kB │ gzip:   0.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/link-2-9BrynWVp.js                                           0.27 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/percent-Bijg62PY.js                                          0.27 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/user-check-CyI8UcgY.js                                       0.27 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-up-down-Eb0RbbLq.js                                    0.27 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-left-right-u_JYEKt6.js                                 0.28 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-right-left-CaSQlu7d.js                                 0.28 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/external-link-B354bPvk.js                                    0.28 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/archive-CRZDk3A9.js                                          0.28 kB │ gzip:   0.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ellipsis-D3AqSOY1.js                                         0.28 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/eye-Cd5YMfL0.js                                              0.28 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/link-BztIXxcU.js                                             0.28 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/map-pin-B4o45pbb.js                                          0.29 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-active-in-view-BhA_T3Vn.js                               0.29 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/rotate-ccw-clock-YGqGRGeY.js                                 0.29 kB │ gzip:   0.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/image-CBXLCmIp.js                                            0.30 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/zap-6zZ4Ugjd.js                                              0.30 kB │ gzip:   0.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/award-D9WYQsay.js                                            0.30 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/circle-alert-BwdDQes5.js                                     0.30 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pencil-DXp4w66X.js                                           0.30 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/list-checks-C0_pUqK4.js                                      0.31 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/whatsapp-YP8NuPAv.js                                         0.31 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/mail-check-C6Eiib3-.js                                       0.31 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/circle-question-mark-C_nA9qcP.js                             0.31 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/lightbulb-DkNxjVZX.js                                        0.31 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/book-open-BAtaf_ma.js                                        0.32 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/send-14OP3dqu.js                                             0.32 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/app-design-context-DHAVUEL1.js                               0.32 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-part-context-C-2-kidz.js                                0.32 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/arrow-up-DSvEKHdk.js                                         0.33 kB │ gzip:   0.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/status-IC-zCAX6.js                                           0.33 kB │ gzip:   0.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/flask-conical-CsYumE-K.js                                    0.33 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/list-DyXrRWfD.js                                             0.33 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/clipboard-check-DgV06J9D.js                                  0.33 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/folder-plus-9mbJUOMn.js                                      0.33 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/message-square-plus-Cr8eo0rY.js                              0.34 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/user-plus-CWicL8tl.js                                        0.34 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/send-horizontal-Co18KPtG.js                                  0.34 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/batch-link-C_H10yr_.js                                       0.35 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/printer-CbFF5oFP.js                                          0.35 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/refresh-cw-BJ3BYj6s.js                                       0.35 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/phone-CA--TzrN.js                                            0.35 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tag-CEh045-1.js                                              0.35 kB │ gzip:   0.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ticket-percent-DQa-Plgk.js                                   0.36 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/camera-DRwTxz8L.js                                           0.36 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/jump-nav-ahUiHvYQ.js                                         0.37 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/message-square-text-B4HuON43.js                              0.37 kB │ gzip:   0.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/trash-BDiWnwAD.js                                            0.37 kB │ gzip:   0.24 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/layout-dashboard-Btn3IY5B.js                                 0.38 kB │ gzip:   0.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/card-head-CXHGDUql.js                                        0.39 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/image-plus-B73QXIPr.js                                       0.39 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/archive-arrow-up-CQN18QNQ.js                                 0.40 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/grip-vertical-C619TqMH.js                                    0.40 kB │ gzip:   0.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/dirty-parts-BjxiaQNI.js                                      0.40 kB │ gzip:   0.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/plug-zap-7cAU1kDG.js                                         0.40 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/links-bjv13kjQ.js                                            0.41 kB │ gzip:   0.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/calendar-clock-BPPv6i7G.js                                   0.41 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/clipboard-paste-CIjxH7ez.js                                  0.41 kB │ gzip:   0.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/own-accent-field-DWHUSs3M.js                                 0.42 kB │ gzip:   0.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bell-ring-DNXVLQrG.js                                        0.42 kB │ gzip:   0.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ruler-M0nQXma4.js                                            0.43 kB │ gzip:   0.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/import-button-BERG03aU.js                                    0.44 kB │ gzip:   0.31 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bot-off-B_8px4aF.js                                          0.45 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/phone-call-H4wkTvOu.js                                       0.45 kB │ gzip:   0.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sliders-horizontal-Bj5ktUX9.js                               0.45 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-JNmd7iTk.js                                              0.46 kB │ gzip:   0.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/eye-off-XhFGZi9L.js                                          0.46 kB │ gzip:   0.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/skeleton-4E3rPrNY.js                                         0.46 kB │ gzip:   0.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/unplug-BZ-KT5yX.js                                           0.47 kB │ gzip:   0.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/package-plus-DuCwl1-3.js                                     0.47 kB │ gzip:   0.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b8a-types-ChSDnsWa.js                                        0.48 kB │ gzip:   0.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/failure-reasons-D42RVIrk.js                                  0.49 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/package-search-DL2ob1As.js                                   0.50 kB │ gzip:   0.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/map-pin-off-Dtc7kFuQ.js                                      0.50 kB │ gzip:   0.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/folder-tree-BORoITIQ.js                                      0.51 kB │ gzip:   0.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/reviews-header-DtR6AAS3.js                                   0.51 kB │ gzip:   0.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/settings-0ci9cF6g.js                                         0.51 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payment-label-BzGojTap.js                                    0.52 kB │ gzip:   0.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/schedule-S5JPV1av.js                                         0.53 kB │ gzip:   0.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/trophy-oeSOIFLt.js                                           0.53 kB │ gzip:   0.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/palette-BFwvINSG.js                                          0.54 kB │ gzip:   0.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/record-address-DIuZZmiy.js                                   0.54 kB │ gzip:   0.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-media-query-DvpnCZxW.js                                  0.55 kB │ gzip:   0.34 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-words-IWWS0rH_.js                                      0.56 kB │ gzip:   0.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wand-sparkles-oyQ9nPSw.js                                    0.56 kB │ gzip:   0.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/paintbrush-Bk8QDLNx.js                                       0.57 kB │ gzip:   0.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/design-rows-CrBrYhgu.js                                      0.58 kB │ gzip:   0.38 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-url-filters-STVOOm7N.js                                  0.58 kB │ gzip:   0.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/item-reveal-8hYBa-fb.js                                      0.63 kB │ gzip:   0.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/confirm-dialog-DfGMcZwg.js                                   0.63 kB │ gzip:   0.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/badge-colors-fdMNNF6a.js                                     0.64 kB │ gzip:   0.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pdf-button-ovexv64o.js                                       0.65 kB │ gzip:   0.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-C5R_Lc2X.js                                              0.66 kB │ gzip:   0.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/list-filters-CWheDWM8.js                                     0.67 kB │ gzip:   0.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/scene-BB46-0D1.js                                            0.68 kB │ gzip:   0.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/qr-code-BtdPxEtY.js                                          0.68 kB │ gzip:   0.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/placement-attempt-B8FFj19b.js                                0.69 kB │ gzip:   0.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/roster-helpers-w4Q-HlDl.js                                   0.69 kB │ gzip:   0.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-design-page-Bzk6tOyn.js                                  0.69 kB │ gzip:   0.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/receipt-text-BBOlAxGA.js                                     0.69 kB │ gzip:   0.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/folds-D8t9y-cV.js                                            0.71 kB │ gzip:   0.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BQp1-r8F.js                                              0.71 kB │ gzip:   0.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/screen-ui-BtpZn-lI.js                                        0.72 kB │ gzip:   0.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/textarea-CI1uqIX3.js                                         0.72 kB │ gzip:   0.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/icon-box-BIDbpOBf.js                                         0.75 kB │ gzip:   0.50 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shield-off-BZu3xdIB.js                                       0.75 kB │ gzip:   0.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/party-popper-C2RHDyIk.js                                     0.76 kB │ gzip:   0.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/list-ordered-CZKIUZsm.js                                     0.77 kB │ gzip:   0.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/node-types-B5QwX9Om.js                                       0.78 kB │ gzip:   0.51 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-auth-DgWdTjfz.js                                         0.78 kB │ gzip:   0.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/app-parts-yRlBxzrN.js                                        0.78 kB │ gzip:   0.49 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/form-errors-Bef7Dcx8.js                                      0.79 kB │ gzip:   0.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/undo-2-CEpVkJ4H.js                                           0.79 kB │ gzip:   0.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/download-button-D-i9Fwhw.js                                  0.80 kB │ gzip:   0.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-dovMwirj.js                                              0.82 kB │ gzip:   0.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/content-header-ObZ3k9Ye.js                                   0.83 kB │ gzip:   0.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/app-design-root-OpjkqP-w.js                                  0.83 kB │ gzip:   0.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/builderCanvas-DmoGjurv.js                                    0.83 kB │ gzip:   0.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/design-this-page-GHA1gylh.js                                 0.84 kB │ gzip:   0.51 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/file-type-CCUyrJCO.js                                        0.85 kB │ gzip:   0.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BXjvrYKC.js                                              0.86 kB │ gzip:   0.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/report-CB3YkB0z.js                                           0.87 kB │ gzip:   0.49 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-image-BDEoAE20.js                                    0.88 kB │ gzip:   0.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/labels-BenY0YOx.js                                           0.89 kB │ gzip:   0.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/labels-Bl0KUFEf.js                                           0.90 kB │ gzip:   0.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/unsaved-guard-C8VVU1H8.js                                    0.91 kB │ gzip:   0.50 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/labels-DNSN3HKb.js                                           0.94 kB │ gzip:   0.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/color-field-CqF9mm-O.js                                      0.95 kB │ gzip:   0.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/errors-DODhz_Qm.js                                           0.98 kB │ gzip:   0.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-listing-page-CP6Rxnfu.js                             0.98 kB │ gzip:   0.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/color-CBlUZMDM.js                                            1.06 kB │ gzip:   0.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pagination-bar-BlLfqWte.js                                   1.09 kB │ gzip:   0.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/quality-BET6DWHx.js                                          1.11 kB │ gzip:   0.60 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/designed-page-DX0ahiRE.js                                    1.13 kB │ gzip:   0.61 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/store-select-B62if2Oy.js                                     1.14 kB │ gzip:   0.61 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/control-label-6uLGZnsR.js                                    1.17 kB │ gzip:   0.61 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/list-filters-BKHuvw4n.js                                     1.22 kB │ gzip:   0.63 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/table-aHcpCIV9.js                                            1.22 kB │ gzip:   0.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/cart-fly-BCxP6T8t.js                                         1.23 kB │ gzip:   0.76 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-CWASZym4.js                                              1.23 kB │ gzip:   0.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-start-document-D0XUFHJp.js                               1.23 kB │ gzip:   0.67 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/types-Dd8PE6F3.js                                            1.28 kB │ gzip:   0.60 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/popup-visuals-B-6FLRT0.js                                    1.30 kB │ gzip:   0.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/zoned-time-B6thYyv6.js                                       1.31 kB │ gzip:   0.71 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/fold-card-Dl8b-LUY.js                                        1.37 kB │ gzip:   0.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/roster-api-fOjpeMuU.js                                       1.38 kB │ gzip:   0.58 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/checkout-steps-L0h_kpgb.js                                   1.44 kB │ gzip:   0.68 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/play-B5y8dEQk.js                                             1.44 kB │ gzip:   0.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/template-view-sCl57Vrp.js                                    1.45 kB │ gzip:   0.76 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/quantity-Buc9H5hT.js                                         1.51 kB │ gzip:   0.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BEWYMazq.js                                              1.54 kB │ gzip:   0.58 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/table-BErW7wjV.js                                            1.55 kB │ gzip:   0.62 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-status-badge-DYRVfs4z.js                                1.57 kB │ gzip:   0.78 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/labels-B8M6mt56.js                                           1.65 kB │ gzip:   0.66 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/badge-CWPwEu0a.js                                            1.66 kB │ gzip:   0.72 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/performance-DKZ7nt-j.js                                      1.69 kB │ gzip:   0.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-helpers-BCtbgXSR.js                                     1.71 kB │ gzip:   0.92 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/date-range-filter-BgX64p0_.js                                1.71 kB │ gzip:   0.71 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/customer-search-BFQu0-KL.js                                  1.72 kB │ gzip:   0.85 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/scroll-kMXz1Z1y.js                                           1.74 kB │ gzip:   0.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/qr-dialog-BRJlf_0W.js                                        1.77 kB │ gzip:   0.88 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/command-model-HUg7V-1I.js                                    1.78 kB │ gzip:   0.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/forecast-CDcR3MS3.js                                         1.78 kB │ gzip:   0.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/two-factor-setup-page-C-tPQzHj.js                            1.81 kB │ gzip:   0.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BvauC7Ix.js                                              1.83 kB │ gzip:   0.86 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/quantities-Dcw-RRMP.js                                       1.84 kB │ gzip:   0.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/type-scale-CotRIRns.js                                       1.86 kB │ gzip:   0.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payroll-helpers-DnjPqi7_.js                                  1.90 kB │ gzip:   1.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/checkout-look-DmpEC9g_.js                                    1.90 kB │ gzip:   0.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chart-utils-96dy9AAw.js                                      1.90 kB │ gzip:   0.99 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-shortcuts-CAZcuOvF.js                                  1.91 kB │ gzip:   0.99 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/device-order-D6SV_Hlx.js                                     1.92 kB │ gzip:   0.90 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/translations-B7YBFxmm.js                                     1.96 kB │ gzip:   0.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/protocol-CD_YeILN.js                                         1.97 kB │ gzip:   0.93 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/enabled-CnkhXxlE.js                                          2.04 kB │ gzip:   0.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/session-store-BQfaYrxn.js                                    2.06 kB │ gzip:   1.05 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-CoPaCZ7D.js                                              2.08 kB │ gzip:   0.60 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/app-page-list-CEhabZDL.js                                    2.08 kB │ gzip:   1.05 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/store-pages-api-C_s2oDEy.js                                  2.08 kB │ gzip:   1.01 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-XGfQZb39.js                                              2.11 kB │ gzip:   0.91 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/batch-api-B8GPBvN4.js                                        2.14 kB │ gzip:   0.88 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/parcel-journey-DkEjevTd.js                                   2.18 kB │ gzip:   0.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/gift-unwrap-CXtfguWZ.js                                      2.18 kB │ gzip:   0.77 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/line-values-HaLghIIM.js                                      2.22 kB │ gzip:   0.92 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/supplier-select-xgTI-le-.js                                  2.23 kB │ gzip:   1.11 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sale-tag-swing-DGHxx2Oe.js                                   2.24 kB │ gzip:   0.78 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/account-returns-page-HbDvcbn2.js                             2.25 kB │ gzip:   1.07 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/account-api-BNrPA4NK.js                                      2.28 kB │ gzip:   1.01 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-DrpbcK1a.js                                              2.29 kB │ gzip:   0.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ai-writer-api-CNJIhd3E.js                                    2.32 kB │ gzip:   0.87 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-8rd-IG49.js                                              2.32 kB │ gzip:   0.75 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-M4EXnCYL.js                                              2.34 kB │ gzip:   0.85 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b8a-model-BC5XpJPx.js                                        2.35 kB │ gzip:   1.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/address-dialog-C2igM5vS.js                                   2.36 kB │ gzip:   1.12 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/short-links-page-9f5sl0uX.js                                 2.37 kB │ gzip:   1.11 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/download-BbUQCidq.js                                         2.38 kB │ gzip:   1.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/my-payslips-page-B-hZ56vC.js                                 2.39 kB │ gzip:   0.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/menu-items-dialog-ClNMlRxR.js                                2.43 kB │ gzip:   1.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/content-ai-translate-woQYIrF2.js                             2.44 kB │ gzip:   1.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/attendance-summary-page-b0LRPjR-.js                          2.47 kB │ gzip:   1.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-CZngo7RE.js                                              2.50 kB │ gzip:   0.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/banner-texts-D5fC4cIl.js                                     2.52 kB │ gzip:   1.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/risk-DPHDrAj6.js                                             2.53 kB │ gzip:   1.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payroll-api-tscGZouu.js                                      2.56 kB │ gzip:   0.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/phone-order-BC6FNDzv.js                                      2.56 kB │ gzip:   0.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-CIw67ebf.js                                              2.57 kB │ gzip:   0.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/inspector-group-Cop5jfaQ.js                                  2.61 kB │ gzip:   1.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/catalog-record-dialog-iS6LZrtk.js                            2.62 kB │ gzip:   1.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/variant-picker-rywrzTer.js                                   2.66 kB │ gzip:   1.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/happy-shopper-BjaZmKPk.js                                    2.69 kB │ gzip:   0.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wrapped-form-DEi0QJ7-.js                                     2.69 kB │ gzip:   1.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shopping-bag-pop-BQkxiVqY.js                                 2.69 kB │ gzip:   0.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/blog-state-badge-CSMl-Akv.js                                 2.70 kB │ gzip:   1.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/eid-lanterns-C7bV__4X.js                                     2.72 kB │ gzip:   0.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/schemas-BRgHGOq7.js                                          2.72 kB │ gzip:   0.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/locations-api-C5C65pwa.js                                    2.76 kB │ gzip:   1.12 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ai-writer-CB9aSf1v.js                                        2.77 kB │ gzip:   1.34 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-NvF8jE96.js                                              2.77 kB │ gzip:   0.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/social-api-ueqZ_IYc.js                                       2.80 kB │ gzip:   1.04 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/account-orders-page-ObuFhCKW.js                              2.80 kB │ gzip:   1.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shared-CfL66oG1.js                                           2.83 kB │ gzip:   1.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-ChC_8dUD.js                                              2.87 kB │ gzip:   1.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/marketing-header-BvFVluvm.js                                 2.89 kB │ gzip:   1.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/context-BqP0P-68.js                                          2.90 kB │ gzip:   1.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/newsletter-pages-JP41SGOF.js                                 2.93 kB │ gzip:   1.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/delivery-scene-QQkuUqSa.js                                   2.93 kB │ gzip:   1.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/inline-edit-BLtVvOe3.js                                      2.95 kB │ gzip:   1.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/allocation-CnOuleLV.js                                       2.98 kB │ gzip:   1.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/icons-BXayp4e5.js                                            3.01 kB │ gzip:   1.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/till-sign-in-page-C53cJmwr.js                                3.04 kB │ gzip:   1.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/recalls-page-CKJ2PZyD.js                                     3.05 kB │ gzip:   1.08 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-CbLT_nfk.js                                              3.09 kB │ gzip:   0.78 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ai-writer-page-dialog-Et54GadQ.js                            3.09 kB │ gzip:   1.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/serials-dialog-CfW3JToW.js                                   3.10 kB │ gzip:   1.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/cart-parts-BaP3jQJW.js                                       3.16 kB │ gzip:   1.40 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-part-EY0N18b4.js                                        3.18 kB │ gzip:   1.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/format-BRTIB6sx.js                                           3.20 kB │ gzip:   1.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/my-roster-page-DaNQaFGl.js                                   3.22 kB │ gzip:   1.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/reports-page-CShJ0jg2.js                                     3.23 kB │ gzip:   1.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/zod-CCe_sXAb.js                                              3.34 kB │ gzip:   1.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/commission-page-C5pRcXEa.js                                  3.38 kB │ gzip:   1.03 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/start-CNWj5Kr6.js                                            3.41 kB │ gzip:   1.66 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/useQueries-DxYdkP3n.js                                       3.43 kB │ gzip:   1.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/content-page-CwnFC2HX.js                                     3.43 kB │ gzip:   1.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/links-CwXBscsq.js                                            3.44 kB │ gzip:   1.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sections-Dry4au_J.js                                         3.45 kB │ gzip:   0.72 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/illustration-CunQPLP0.js                                     3.48 kB │ gzip:   1.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/theme-CPD1loH2.js                                            3.51 kB │ gzip:   1.48 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/new-items-bar-BDGxIpUw.js                                    3.52 kB │ gzip:   1.59 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/gateway-form-CHx5HZFZ.js                                     3.53 kB │ gzip:   1.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ease-context-Bgc3pha5.js                                     3.53 kB │ gzip:   1.69 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/form-controls-pZ0cF3gn.js                                    3.54 kB │ gzip:   1.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-DF_OPWBE.js                                              3.61 kB │ gzip:   1.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ai-states-BWNkP_jA.js                                        3.67 kB │ gzip:   1.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/params-CjV11SYe.js                                           3.68 kB │ gzip:   1.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/supplier-pickers-BNV-QKO_.js                                 3.76 kB │ gzip:   1.55 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/site-styles-Cw3JUn8o.js                                      3.78 kB │ gzip:   1.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/phone-preview-DOJgIDVQ.js                                    3.78 kB │ gzip:   1.50 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/global-dialogs-C4chsFj7.js                                   3.81 kB │ gzip:   1.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/my-reviews-page-DE0viFBC.js                                  3.82 kB │ gzip:   1.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/refund-pages-CtqEYHzF.js                                     3.91 kB │ gzip:   1.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/command-box-BLNbeo-E.js                                      3.95 kB │ gzip:   1.73 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-publish-when-BTeACNkA.js                                 3.95 kB │ gzip:   1.49 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BeapebWc.js                                              4.00 kB │ gzip:   1.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/collab-model-BQKsOpF3.js                                     4.00 kB │ gzip:   1.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/font-loader-CxHCGvgx.js                                      4.02 kB │ gzip:   1.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/report-table-NB8zMgqg.js                                     4.03 kB │ gzip:   1.77 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/storefront-header-BTKv0IQF.js                                4.09 kB │ gzip:   1.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/late-absence-page-B9R172bO.js                                4.10 kB │ gzip:   1.49 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/leave-tables-BxWzeGZC.js                                     4.12 kB │ gzip:   1.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wishlist-page-DjKnUIHz.js                                    4.15 kB │ gzip:   1.69 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/framed-page-Wm9mLT9W.js                                      4.16 kB │ gzip:   1.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/fonts-B6qTwGgD.js                                            4.19 kB │ gzip:   1.87 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/document-kind-DVCFYNAR.js                                    4.19 kB │ gzip:   1.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/score-badge-9njTQCqn.js                                      4.21 kB │ gzip:   1.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shortcut-sheet-CoRP6mkd.js                                   4.28 kB │ gzip:   1.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pages-page-oUyI45fU.js                                       4.28 kB │ gzip:   1.59 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/messages-page-Dnmse3J2.js                                    4.41 kB │ gzip:   1.65 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/cart-page-FPxrSkkS.js                                        4.46 kB │ gzip:   1.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/system-errors-page-DiRQ1PEF.js                               4.47 kB │ gzip:   1.70 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/text-effects-7IyDnhXB.js                                     4.47 kB │ gzip:   2.01 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/save-template-dialog-C0jH9ZcL.js                             4.49 kB │ gzip:   1.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/procurement-CroTrUPl.js                                      4.57 kB │ gzip:   1.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/guided-tour-BfkAH7D7.js                                      4.60 kB │ gzip:   2.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sign-ins-page-b7pceiEp.js                                    4.61 kB │ gzip:   1.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-M0YMxRHW.js                                              4.61 kB │ gzip:   1.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/newsletter-page-1etRshOh.js                                  4.61 kB │ gzip:   1.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/supplier-performance-page-B3lcQCQA.js                        4.62 kB │ gzip:   1.86 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/alert-dialog-bgP_T5HD.js                                     4.65 kB │ gzip:   1.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/template-thumbnail-B7sIXVoV.js                               4.67 kB │ gzip:   1.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/category-field-BsnQCUBR.js                                   4.69 kB │ gzip:   1.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ordered-picker-bt73PPQ0.js                                   4.73 kB │ gzip:   1.73 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BGu67ye4.js                                              4.76 kB │ gzip:   1.61 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/render-tree-BwTHceyL.js                                      4.81 kB │ gzip:   1.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/review-dialog-Czn1iZqw.js                                    4.82 kB │ gzip:   1.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/supplier-dialog-3T_zq0Ux.js                                  4.82 kB │ gzip:   1.75 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/banners-page-CCXa4ufa.js                                     4.87 kB │ gzip:   1.92 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-rows-CaajI4EN.js                                        4.88 kB │ gzip:   1.75 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-C6GznFuo.js                                              4.89 kB │ gzip:   1.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/qr-CH-p3gpJ.js                                               5.01 kB │ gzip:   2.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/switch-t7Aur6I7.js                                           5.04 kB │ gzip:   1.98 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-designs-page-63HG79k5.js                                5.08 kB │ gzip:   1.99 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/media-picker-DfCN0_E5.js                                     5.08 kB │ gzip:   2.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/gift-code-dialog-8HW0VCnA.js                                 5.09 kB │ gzip:   2.04 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/publishing-api-h_oYkUMK.js                                   5.13 kB │ gzip:   1.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-npRV-25t.js                                              5.17 kB │ gzip:   1.65 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/track-order-page-BRibC1ye.js                                 5.25 kB │ gzip:   2.12 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/promotions-C-rHdOIs.js                                       5.26 kB │ gzip:   2.00 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/labels-DNaOsdRj.js                                           5.26 kB │ gzip:   1.97 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tabs-CV8UyWQS.js                                             5.28 kB │ gzip:   2.05 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/model-AGCVs5FO.js                                            5.30 kB │ gzip:   2.07 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/remittances-CANQ9KBH.js                                      5.37 kB │ gzip:   2.28 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-DCyTNBC2.js                                              5.37 kB │ gzip:   2.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/charges-editor-BboeDapB.js                                   5.38 kB │ gzip:   1.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/section-draft-DsLivCkD.js                                    5.42 kB │ gzip:   1.91 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/size-guides-BiWVu8kM.js                                      5.44 kB │ gzip:   1.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tender-form-Brl7Jf8I.js                                      5.47 kB │ gzip:   1.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/audit-log-page-BeOgBrYw.js                                   5.49 kB │ gzip:   1.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/remittance-print-page-BeF3BoAK.js                            5.49 kB │ gzip:   1.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-DRA_IZlK.js                                              5.51 kB │ gzip:   2.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/safe-markdown-BWzpMSD7.js                                    5.53 kB │ gzip:   2.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/system-error-page-DAv1gh11.js                                5.59 kB │ gzip:   1.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/credit-note-dialog-L8i2TUJg.js                               5.60 kB │ gzip:   2.11 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/near-expiry-page-2G0FpNeg.js                                 5.61 kB │ gzip:   2.01 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/copy-to-pages-vPa0LDqC.js                                    5.69 kB │ gzip:   2.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/cart-store-4gdLs2Hl.js                                       5.72 kB │ gzip:   2.11 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/blocked-numbers-page-C8t3BAXk.js                             5.82 kB │ gzip:   2.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/account-mapping-page-ByrMeHEq.js                             5.90 kB │ gzip:   2.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/menu-tree-AVVfo_im.js                                        5.92 kB │ gzip:   2.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-Dskk3Li3.js                                              5.95 kB │ gzip:   1.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-page-y7XshbgR.js                                       6.01 kB │ gzip:   2.34 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/coupon-box-CYwGU-F0.js                                       6.03 kB │ gzip:   2.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ledger-page-BwLMgKCq.js                                      6.07 kB │ gzip:   2.09 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/check-panel-ChfuG6LL.js                                      6.12 kB │ gzip:   2.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/returns-view-By6YuvPi.js                                     6.12 kB │ gzip:   2.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/menus-page-CX4G8-WO.js                                       6.20 kB │ gzip:   2.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/layout-panel-DUnS_2Rf.js                                     6.27 kB │ gzip:   2.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-parts-CaS7aK_2.js                                      6.28 kB │ gzip:   2.67 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/part-view-DPCFbXnX.js                                        6.31 kB │ gzip:   2.69 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/trend-chart-BTnoppmK.js                                      6.33 kB │ gzip:   2.61 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payment-methods-page-LDHA4Zba.js                             6.37 kB │ gzip:   2.38 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/faq-page-5rS5rhJi.js                                         6.38 kB │ gzip:   2.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bangla-translations-C0nG2orz.js                              6.38 kB │ gzip:   2.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/promotions-page-BnsBlmy5.js                                  6.40 kB │ gzip:   2.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/collab-api-eVExxKvg.js                                       6.40 kB │ gzip:   2.67 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-forms-DpJy5XBx.js                                    6.41 kB │ gzip:   1.67 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/homepage-page-BZ0mO0Y5.js                                    6.46 kB │ gzip:   2.31 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/return-page-baWJXrg6.js                                      6.51 kB │ gzip:   2.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/approvals-page-BncYKv-a.js                                   6.51 kB │ gzip:   2.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sortable.esm-BcNa4cZn.js                                     6.56 kB │ gzip:   2.75 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/return-print-page-B27U9rKW.js                                6.56 kB │ gzip:   2.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/two-factor-setup-flow-B_7eiMw-.js                            6.67 kB │ gzip:   2.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-AQAuSOSc.js                                              6.72 kB │ gzip:   2.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tills-page-D4QncsH_.js                                       6.80 kB │ gzip:   2.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/opening-balances-page-xsd5gtW6.js                            6.82 kB │ gzip:   2.58 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shifts-page-Ddmncsnm.js                                      6.89 kB │ gzip:   2.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bills-page-BjVJTTUV.js                                       7.07 kB │ gzip:   2.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/platform-organizations-page-CEQ-tJVk.js                      7.09 kB │ gzip:   2.44 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/send-receipt-dialog-BuL0oM2-.js                              7.10 kB │ gzip:   2.91 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pickup-points-page-DO8OrVCm.js                               7.14 kB │ gzip:   2.48 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/export-menu-5uFgAGpP.js                                      7.20 kB │ gzip:   2.49 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/delivery-actions-NjBNLdeq.js                                 7.27 kB │ gzip:   2.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/touch-targets-BCH3oUzY.js                                    7.27 kB │ gzip:   3.03 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/accounting-settings-page-DP_RhK6-.js                         7.30 kB │ gzip:   2.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/holidays-page-Dy_plhsX.js                                    7.32 kB │ gzip:   2.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-BWI-y88f.js                                              7.45 kB │ gzip:   2.12 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b18-text-effect-form-BCbfIExN.js                             7.51 kB │ gzip:   2.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/demo-gallery-page-CaCEHpQN.js                                7.53 kB │ gzip:   2.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/blog-pages-svcVfNfv.js                                       7.59 kB │ gzip:   2.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-form-2csi6HTu.js                                       7.59 kB │ gzip:   2.36 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/serials-page-BeP-LA1q.js                                     7.59 kB │ gzip:   2.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shipping-CrC2rfdV.js                                         7.61 kB │ gzip:   2.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/expected-deliveries-page-fbt7-zNj.js                         7.66 kB │ gzip:   2.41 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/inventory-settings-page-Cey5QVIA.js                          7.67 kB │ gzip:   2.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/loyalty-page-DBpEifgo.js                                     7.73 kB │ gzip:   2.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/returns-D1D2ThLd.js                                          7.76 kB │ gzip:   2.97 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-lightbox-DB8GA1cs.js                                 7.77 kB │ gzip:   3.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/suppliers-page-uUvsif7B.js                                   7.80 kB │ gzip:   2.70 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/feeds-page-AZ1lAbsT.js                                       7.93 kB │ gzip:   2.65 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payroll-runs-page-Bb3cHBJY.js                                7.97 kB │ gzip:   2.68 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b19-forms-Ca_4djKj.js                                        8.04 kB │ gzip:   2.65 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/media-library-page-CIkAq6Ob.js                               8.19 kB │ gzip:   2.97 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/store-DmHtJ_vv.js                                            8.52 kB │ gzip:   3.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/employees-page-CLmwgOBv.js                                   8.55 kB │ gzip:   2.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/summary-totals-BqSxuRc0.js                                   8.73 kB │ gzip:   3.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/dialogs-BCwtsFSA.js                                          9.21 kB │ gzip:   2.93 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-Dzq8na25.js                                              9.25 kB │ gzip:   2.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-entry-AAN2sNd9.js                                      9.46 kB │ gzip:   3.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pickers-C5-wnRbv.js                                          9.53 kB │ gzip:   3.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/purchasing-settings-page-DY4v4qp8.js                         9.61 kB │ gzip:   2.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/free-delivery-progress-NPhIC8Mb.js                           9.70 kB │ gzip:   3.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b8b-forms-BRvMMaeP.js                                        9.73 kB │ gzip:   3.16 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/schedule-time-CRanOFp6.js                                    9.77 kB │ gzip:   3.69 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/print-page-CcsZDMZ7.js                                       9.85 kB │ gzip:   3.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/demand-events-page-HseeClaG.js                               9.88 kB │ gzip:   3.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/document-totals-lgXGCEVQ.js                                  9.89 kB │ gzip:   2.90 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/seo-panel-wD8N1KUC.js                                       10.00 kB │ gzip:   2.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/roster-page-CrZiXfeG.js                                     10.12 kB │ gzip:   3.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/reviews-page-jJEk7OhY.js                                    10.14 kB │ gzip:   3.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/short-links-table-pKo86uJb.js                               10.22 kB │ gzip:   3.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/theme-form-Z3APkqE4.js                                      10.30 kB │ gzip:   3.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/banner-form-CU4hz1RB.js                                     10.34 kB │ gzip:   3.07 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/leave-pages-C022rjjH.js                                     10.35 kB │ gzip:   3.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/motion-timeline-QtFs2Yki.js                                 10.35 kB │ gzip:   3.97 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/employee-form-BaiVSrUA.js                                   10.49 kB │ gzip:   3.27 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/animated-icon-Dwyc-bXg.js                                   10.56 kB │ gzip:   4.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/receipt-page-CN_hVHMg.js                                    10.59 kB │ gzip:   3.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/blog-post-editor-page-BWEDOmUB.js                           10.66 kB │ gzip:   3.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payment-pages-D3ODhtar.js                                   10.80 kB │ gzip:   2.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ornaments-CMjdwEMz.js                                       10.95 kB │ gzip:   3.90 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/addresses-page-D2THTzEj.js                                  11.17 kB │ gzip:   3.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/couriers-page-C0fEeRbg.js                                   11.23 kB │ gzip:   3.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/locations-page-D4nVIN6G.js                                  11.49 kB │ gzip:   3.63 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/logo-colours-ygHP5n0r.js                                    11.53 kB │ gzip:   4.65 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/blog-posts-page-COlg7P-B.js                                 11.68 kB │ gzip:   3.86 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-Cj3A307_.js                                             11.80 kB │ gzip:   4.34 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/newsletter-pages-BIUtFwUN.js                                12.22 kB │ gzip:   3.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/review-dialogs-CQU9K1UH.js                                  12.27 kB │ gzip:   3.97 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/checkout-parts-C9kHSidF.js                                  12.46 kB │ gzip:   4.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-view-nQGMqdPx.js                                      12.49 kB │ gzip:   4.03 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/tracking-page-Dbt197Iz.js                                   12.62 kB │ gzip:   3.56 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/advances-page-BjIuGScv.js                                   12.91 kB │ gzip:   3.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/supplier-product-dialog-C4PbgKsq.js                         12.91 kB │ gzip:   4.13 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/popup-settings-Cp5HR39n.js                                  13.05 kB │ gzip:   3.55 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/side-by-side-FXABHx_q.js                                    13.09 kB │ gzip:   4.70 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/branches-page-D6ch4gsk.js                                   13.11 kB │ gzip:   3.79 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/contrast-B5ouas05.js                                        13.13 kB │ gzip:   4.71 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/attendance-page-D39N-tC9.js                                 13.21 kB │ gzip:   4.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/checkout-fields-panel-uaZrLYXJ.js                           13.21 kB │ gzip:   3.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/api-Bq_RIcY1.js                                             13.79 kB │ gzip:   5.05 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/templates-panel-_GpFOJao.js                                 13.85 kB │ gzip:   4.31 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/session-dialogs-D5lvXiQW.js                                 13.91 kB │ gzip:   4.46 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/auth-pages-C8UH-Kbu.js                                      13.93 kB │ gzip:   3.91 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/reconcile-pages-BUplCQZU.js                                 14.12 kB │ gzip:   4.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/motion-themes-dialog-DazZpf87.js                            14.36 kB │ gzip:   5.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/account-order-page-m7r7zYO5.js                              14.60 kB │ gzip:   4.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/form-submissions-page-C3S-4CG5.js                           14.88 kB │ gzip:   4.85 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/batch-trace-page-DW6RYrqZ.js                                14.90 kB │ gzip:   4.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b17-forms-BAp02YiL.js                                       15.07 kB │ gzip:   4.55 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/web-taxonomy-pages-DAa3nGrx.js                              15.33 kB │ gzip:   3.87 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/questions-page-0LX4mZDV.js                                  15.36 kB │ gzip:   5.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/command-CQmLfzyI.js                                         15.92 kB │ gzip:   5.75 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/comments-panel-DwN69xnV.js                                  15.93 kB │ gzip:   5.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/gift-cards-page-C_QqEb-v.js                                 16.25 kB │ gzip:   4.59 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/catalogue-CyqgOywx.js                                       16.37 kB │ gzip:   5.98 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/orders-COJHNzsT.js                                          16.57 kB │ gzip:   5.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/webhooks-page-D1WKnDoA.js                                   16.62 kB │ gzip:   4.76 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/hr-settings-page-DXyfcWIw.js                                16.72 kB │ gzip:   4.37 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/adjustment-pages-eQb-vW9m.js                                16.96 kB │ gzip:   4.85 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/redirects-page-BlZqf3Zr.js                                  17.04 kB │ gzip:   5.38 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/account-pages-k3ZGSOo0.js                                   17.05 kB │ gzip:   4.59 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/listing-form-gej77Tz2.js                                    17.16 kB │ gzip:   5.57 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/versions-panel-P4Ed22rC.js                                  17.33 kB │ gzip:   5.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/assistant-panel-Ds5LsRmr.js                                 17.82 kB │ gzip:   5.85 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/insights-panel-DrG85aoG.js                                  18.17 kB │ gzip:   5.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/receipt-CxQaW8V2.js                                         18.27 kB │ gzip:   5.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/profile-page-Ch41_bN2.js                                    18.37 kB │ gzip:   4.58 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payroll-run-page-2NApR2d5.js                                18.63 kB │ gzip:   5.04 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/roles-page-DrOJi7YJ.js                                      19.09 kB │ gzip:   5.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/stock-page-BeSQ70c3.js                                      19.31 kB │ gzip:   5.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/users-page-DLvl5BM5.js                                      19.39 kB │ gzip:   5.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/layaways-page-CBHH62QS.js                                   19.67 kB │ gzip:   5.09 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/lines-editor-BfZjt8FD.js                                    19.88 kB │ gzip:   5.40 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/size-guides-page-BsWcomoy.js                                19.91 kB │ gzip:   5.71 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/employee-page-EW8Db6iq.js                                   20.01 kB │ gzip:   4.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/festivals-page-BEgfuR1S.js                                  20.67 kB │ gzip:   6.74 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/journal-pages-BEjo-xQy.js                                   21.01 kB │ gzip:   5.48 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/financial-reports-page--xpOeJyI.js                          21.08 kB │ gzip:   5.29 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/assembly-pages-ClCk1uHt.js                                  21.37 kB │ gzip:   5.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/expenses-page-hqlqbIc1.js                                   21.39 kB │ gzip:   5.96 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/dashboard-page-Ck8sWDMW.js                                  21.98 kB │ gzip:   6.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/menu-items-editor-B_CGppG2.js                               21.98 kB │ gzip:   6.96 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b14-forms-B5xxNpbJ.js                                       22.56 kB │ gzip:   5.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/shipping-page-BBdhDFg8.js                                   22.65 kB │ gzip:   5.95 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/import-pages-BDzMMH5h.js                                    22.66 kB │ gzip:   5.98 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/quick-editor-BV_TG_K1.js                                    22.78 kB │ gzip:   7.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b20-forms-7RSV1Sd9.js                                       22.87 kB │ gzip:   7.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/payment-pages-CrcMQN5H.js                                   22.95 kB │ gzip:   7.08 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/checkout-page-Bc1b9hKc.js                                   23.32 kB │ gzip:   7.78 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/register-pages-RLqK3wZF.js                                  23.58 kB │ gzip:   5.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-entry-pages-CgF1v8p9.js                               23.60 kB │ gzip:   6.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/system-status-page-C45IYW-L.js                              24.07 kB │ gzip:   6.51 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/catalog-page-CRoBbnAN.js                                    24.32 kB │ gzip:   6.48 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/report-page-DjQtQsVP.js                                     24.59 kB │ gzip:   8.02 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/products-page-kUjK4436.js                                   24.82 kB │ gzip:   7.10 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/online-listing-section-OtflSuOl.js                          25.00 kB │ gzip:   6.20 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/assistant-page-BRVKDdBU.js                                  25.03 kB │ gzip:   7.21 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/experiments-panel-sXU7Bte-.js                               25.10 kB │ gzip:   7.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/app-designs-CE_jB1cF.js                                     25.55 kB │ gzip:   5.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/labels-page-nbXddiDD.js                                     25.57 kB │ gzip:   8.98 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/organization-page-D6lw6PQl.js                               26.28 kB │ gzip:   6.32 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/form-kit-hjajtJGu.js                                        26.73 kB │ gzip:   9.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sales-pages-DUUaG6sj.js                                     27.14 kB │ gzip:   6.51 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/upload-zone-DZhswDr5.js                                     27.67 kB │ gzip:   8.85 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/campaigns-page-J4arMOI-.js                                  27.76 kB │ gzip:   6.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/voucher-pages-Dlmwh87l.js                                   27.89 kB │ gzip:   7.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/accounts-page-DTJkquKC.js                                   28.01 kB │ gzip:   7.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b4-forms-HlEyruFf.js                                        28.03 kB │ gzip:   6.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/return-pages-LfuTCmwK.js                                    29.12 kB │ gzip:   7.22 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/transfer-pages-aS_vsaNv.js                                  29.37 kB │ gzip:   7.42 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/order-pages-CTrIK4Da.js                                     29.43 kB │ gzip:   8.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/checkout-sections-CDopOz0u.js                               29.93 kB │ gzip:   8.26 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/reorder-page-DAg3xf3y.js                                    30.16 kB │ gzip:   8.01 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/page-editor-page-DLCvy23E.js                                30.17 kB │ gzip:   9.18 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ai-insights-page-B8PMj7ih.js                                30.64 kB │ gzip:   7.39 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/storefront-settings-page-CpML9iq_.js                        30.87 kB │ gzip:   7.19 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/validate-CWy3Cm4I.js                                        31.00 kB │ gzip:  11.06 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/supplier-page-DZJXQDSI.js                                   31.68 kB │ gzip:   7.30 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/section-editor-CkJNEFrB.js                                  31.98 kB │ gzip:   7.08 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/wizard-dialog-DtaBs36P.js                                   33.61 kB │ gzip:  10.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/registry-D-nCF25h.js                                        34.13 kB │ gzip:   9.84 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/sms-page-CLEmk8pL.js                                        34.24 kB │ gzip:   9.70 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/promotion-editor-page-DSNpgmWS.js                           34.50 kB │ gzip:   8.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/requisition-pages-D9dymatJ.js                               35.50 kB │ gzip:   8.91 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-viewport-device-DR3GtBHG.js                             36.80 kB │ gzip:  12.91 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/remittance-pages-DRJ35b9h.js                                37.48 kB │ gzip:   9.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/theme-page-DsI-hATm.js                                      38.40 kB │ gzip:  10.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b8a-forms-CXXT7y8f.js                                       40.42 kB │ gzip:   9.86 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/core.esm-DJh7OA2m.js                                        42.42 kB │ gzip:  13.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/web-return-pages-BPZn9JQJ.js                                43.05 kB │ gzip:  11.00 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/index.esm-K_h9jHLk.js                                       43.39 kB │ gzip:  14.83 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/stocktake-pages-lV6QRHwC.js                                 44.23 kB │ gzip:  10.80 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/canvas-app-BEfLTduh.js                                      44.67 kB │ gzip:  14.38 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/section-layer-utils-ktMO1czJ.js                             45.35 kB │ gzip:  16.25 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/ai-help-page-B7I07KC8.js                                    45.76 kB │ gzip:  11.73 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/rfq-pages-CrCIkIP7.js                                       47.23 kB │ gzip:  11.73 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/theme-dialogs-BBqUYMRu.js                                   48.61 kB │ gzip:  13.12 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/receipt-pages-BWXB5_K2.js                                   49.63 kB │ gzip:  11.53 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/social-page-DHRmNXej.js                                     49.94 kB │ gzip:  13.17 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/model-uABGHO4d.js                                           50.00 kB │ gzip:  15.47 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/customers-page-BKGCe7ly.js                                  52.14 kB │ gzip:  12.82 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/chart-figure-uY6wGP9f.js                                    63.19 kB │ gzip:  22.79 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/b6-forms-C8jTWNkx.js                                        63.87 kB │ gzip:  15.33 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/status-chips-BjnCsB8F.js                                    72.06 kB │ gzip:  20.07 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/storefront-DhlcvWuD.js                                      80.93 kB │ gzip:  23.81 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/screen-language-CpAAv4x8.js                                 88.90 kB │ gzip:  18.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/money-BPGSkiAa.js                                           92.83 kB │ gzip:  24.43 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/registry-9888ufgl.js                                        93.00 kB │ gzip:  20.23 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/web-order-pages-GFeGg36H.js                                112.13 kB │ gzip:  25.45 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pages-page-J2JUvGKZ.js                                     112.55 kB │ gzip:  28.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-editor-page-BvQnDE0h.js                            137.73 kB │ gzip:  34.68 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/surroundings-_z03l8sX.js                                   139.60 kB │ gzip:  43.94 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/pos-terminal-page-B-jHFs8p.js                              149.21 kB │ gzip:  42.89 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bn-CoFTo0EG.js                                             150.48 kB │ gzip:  26.14 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/queryClient-EKqkhy3-.js                                    213.55 kB │ gzip:  66.75 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/admin-Bj8LoJGz.js                                          225.70 kB │ gzip:  63.15 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/commands-DarXs7TS.js                                       228.32 kB │ gzip:  59.64 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/editor-page-DRovfgwD.js                                    312.31 kB │ gzip:  96.52 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/schemas-Dt5CkoGe.js                                        380.79 kB │ gzip: 121.87 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/product-page-context-DzIr_2ng.js                           456.46 kB │ gzip: 125.54 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/rich-text-editor-BeCBTIx0.js                               482.99 kB │ gzip: 150.90 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/use-i18n-3X9B-S46.js                                     1,183.08 kB │ gzip: 293.35 kB
+C:/Users/PC/AppData/Local/Temp/claude/s/370423691677/scratchpad/live-dist/assets/bn-DR72m1N7.js                                           1,984.73 kB │ gzip: 337.37 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.55s

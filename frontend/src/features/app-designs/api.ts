@@ -16,8 +16,9 @@ export function useAppDesignQuery(page: string, version: number, locale: Locale)
   return useQuery<BuilderPage>({
     queryKey: appDesignKeys.page(page, version, locale),
     queryFn: ({ signal }) => api.get<BuilderPage>(`/app-designs/${page}`, { query: { lang: locale }, signal }).then((r) => r.data),
-    // A published version never changes; a new one has another number (auth/me).
-    staleTime: Infinity,
+    // A published version never changes; a new one has another number (auth/me). So it is not asked for
+    // again when everything else is (another branch, the connection back).
+    staleTime: 'static',
     // The page keeps standing while another language loads.
     placeholderData: (previous) => previous,
     // Nobody waits long for a design: after one quick second try the original page shows.

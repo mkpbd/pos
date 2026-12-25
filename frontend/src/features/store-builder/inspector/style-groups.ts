@@ -23,6 +23,7 @@ import { isWrappedSectionType } from '@/storefront/builder/registry'
 import { CHECKOUT_TYPES } from './checkout-model'
 import { CART_TYPES } from './cart-model'
 import { LISTING_TYPES } from './listing-model'
+import { PAGE_PART_TYPE_SET } from './page-parts-model'
 import { ORDER_TYPES } from './order-model'
 import type { BuilderNode } from './types'
 import { B6_TYPES, B8A_TYPES, P2A_TYPES } from './validate'
@@ -103,7 +104,7 @@ function baseGroups(node: BuilderNode): GroupSpec[] {
   // P2a: the order form's fields and summary follow the theme; its box can be styled.
   if (P2A_TYPES.has(node.type)) return [{ id: 'spacing', open: true }, { id: 'background' }, { id: 'border' }, { id: 'effects' }]
   // CB1, OP1, U1: a checkout, order or application page part's box, words and spacing (what is in it: Content tab).
-  if (CHECKOUT_TYPES.has(node.type) || ORDER_TYPES.has(node.type) || CART_TYPES.has(node.type) || LISTING_TYPES.has(node.type) || node.type === APP_PART_TYPE) return [{ id: 'background', open: true }, { id: 'spacing', open: true }, { id: 'typography' }, { id: 'color' }, { id: 'size' }, { id: 'border' }, { id: 'effects' }]
+  if (CHECKOUT_TYPES.has(node.type) || ORDER_TYPES.has(node.type) || CART_TYPES.has(node.type) || LISTING_TYPES.has(node.type) || PAGE_PART_TYPE_SET.has(node.type) || node.type === APP_PART_TYPE) return [{ id: 'background', open: true }, { id: 'spacing', open: true }, { id: 'typography' }, { id: 'color' }, { id: 'size' }, { id: 'border' }, { id: 'effects' }]
   if (B8A_TYPES.has(node.type)) {
     if (B8A_MEDIA.has(node.type)) return [{ id: 'spacing', open: true }, { id: 'size' }, { id: 'background' }, { id: 'border' }, { id: 'effects' }]
     if (node.type === 'progress_bars') return [{ id: 'spacing', open: true }, { id: 'background' }, { id: 'border' }, { id: 'effects' }]

@@ -203,6 +203,41 @@ class StoreBuilderB23cTest extends TestCase
         $this->assertEquals(['sort_default' => 'featured', 'per_page' => 12, 'columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2], 'pagination' => 'load_more'], $elements[3]['props']);
     }
 
+    public function test_the_blog_post_and_not_found_pages_made_of_parts_need_their_main_part_to_go_live(): void
+    {
+        $post = $this->create('template:blog_post');
+        $lost = $this->create('template:not_found');
+        $part = fn (string $type, array $props = [], array $more = []) => ['id' => 'e_'.$type, 'type' => $type, 'props' => $props] + $more;
+
+        $mixed = $this->save($post, self::page([['id' => 'e_post', 'type' => 'blog_post_body', 'props' => []], $part('post_share')]))->assertUnprocessable();
+        $this->assertSame([['POST_PARTS_MIXED', 'e_post']], self::errors($mixed));
+        $mixed = $this->save($lost, self::page([['id' => 'e_nf', 'type' => 'not_found_message', 'props' => []], $part('not_found_links')]))->assertUnprocessable();
+        $this->assertSame([['NOT_FOUND_PARTS_MIXED', 'e_nf']], self::errors($mixed));
+        // Each page's parts only on that page.
+        $this->save($post, self::page([$part('post_content'), $part('not_found_search')]))->assertUnprocessable();
+        $this->save($lost, self::page([$part('not_found_text'), $part('post_cover')]))->assertUnprocessable();
+
+        $this->save($post, self::page([$part('post_header'), $part('post_share')]))->assertOk();
+        $this->postJson(self::DOCS."/{$post}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_MISSING')->assertJsonPath('error.details.element', 'post_content');
+        $this->save($lost, self::page([$part('not_found_search'), $part('not_found_links')]))->assertOk();
+        $this->postJson(self::DOCS."/{$lost}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_MISSING')->assertJsonPath('error.details.element', 'not_found_text');
+
+        $this->save($post, self::page([$part('post_header', ['show_meta' => false]), $part('post_content'), $part('post_related', ['title' => 'Keep reading'])]))->assertOk();
+        $this->postJson(self::DOCS."/{$post}/publish")->assertOk();
+        $this->save($lost, self::page([$part('not_found_text', ['heading' => 'Lost?', 'show_code' => false]), $part('not_found_links', ['shop_label' => 'See everything', 'show_home' => false])]))->assertOk();
+        $this->postJson(self::DOCS."/{$lost}/publish")->assertOk();
+
+        $this->asVisitor();
+        $elements = $this->getJson('http://berry.test/api/v1/store/builder/templates/blog_post')->assertOk()->json('data.sections.0.columns.0.elements');
+        $this->assertSame(['post_header', 'post_content', 'post_related'], array_column($elements, 'type'));
+        $this->assertEquals(['show_breadcrumbs' => true, 'show_category' => true, 'show_title' => true, 'show_meta' => false], $elements[0]['props']);
+        $this->assertSame('Keep reading', $elements[2]['props']['title']);
+        $elements = $this->getJson('http://berry.test/api/v1/store/builder/templates/not_found')->assertOk()->json('data.sections.0.columns.0.elements');
+        $this->assertSame(['not_found_text', 'not_found_links'], array_column($elements, 'type'));
+        $this->assertEquals(['show_code' => false, 'heading' => 'Lost?', 'text' => ''], $elements[0]['props']);
+        $this->assertEquals(['show_shop' => true, 'shop_label' => 'See everything', 'show_home' => false, 'home_label' => ''], $elements[1]['props']);
+    }
+
     public function test_the_main_part_is_held_once_only_in_its_own_template_with_layout_props(): void
     {
         $cart = $this->create('template:cart');

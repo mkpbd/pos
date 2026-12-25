@@ -183,6 +183,12 @@ final class BuilderDocumentSchema
     /** LP1: a listing page design holds the whole product listing in one piece and parts of it as well. */
     public const LISTING_PARTS_MIXED = 'LISTING_PARTS_MIXED';
 
+    /** PP1: a blog post design holds the whole post in one piece and parts of it as well. */
+    public const POST_PARTS_MIXED = 'POST_PARTS_MIXED';
+
+    /** PP1: a "page not found" design holds the whole message in one piece and parts of it as well. */
+    public const NOT_FOUND_PARTS_MIXED = 'NOT_FOUND_PARTS_MIXED';
+
     /** U1: the parts of an application page: placed twice; not there, hidden or shown only sometimes though the page needs it. */
     public const APP_PART_DUPLICATE = 'APP_PART_DUPLICATE';
 
@@ -1237,6 +1243,8 @@ final class BuilderDocumentSchema
             'checkout' => ['checkout form', 'The checkout', self::PARTS_MIXED],
             'cart' => ['cart', 'The cart page', self::CART_PARTS_MIXED],
             'shop', 'category', 'brand', 'search' => ['product listing', 'This page', self::LISTING_PARTS_MIXED],
+            'blog_post' => ['blog post', 'The blog post page', self::POST_PARTS_MIXED],
+            'not_found' => ['“page not found” message', 'This page', self::NOT_FOUND_PARTS_MIXED],
             default => ['order summary', 'The order page', self::ORDER_PARTS_MIXED],
         };
         foreach (self::coreElements($document, $template) as $whole) {
@@ -1748,6 +1756,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::LISTING, true)) {
             return (new ListingElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::POST, true) || in_array($type, ElementRegistry::NOT_FOUND, true)) {
+            return (new PagePartsElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::APP, true)) {
             return (new AppElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->on($this->page)->normalize($type, $props);

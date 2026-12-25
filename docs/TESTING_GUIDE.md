@@ -306,6 +306,22 @@ npm run typecheck
 - Mock the network at `fetch`, not at hooks, so the real API client and envelope handling are exercised.
 - Query by role/label (accessibility-first), not by class names.
 
+### Admin pages with a page design (U5)
+
+The tests of an admin page can run once more with the page drawn by a design of the page builder. No test changes for it: `src/test/designed.ts` gives every signed-in user a design of every page.
+
+```powershell
+cd frontend
+$env:DESIGNED = '1'; npx vitest run src/features/sales          # the design a page starts with
+$env:DESIGNED = 'reversed'; npx vitest run src/features/sales   # every part, button, input and column in the opposite order
+Remove-Item Env:DESIGNED
+```
+
+- What a page's tests say holds with a design too: the same is sent, errors show, permissions count. Run both after a change to a page or its `<page>.design.ts`.
+- Known to fail, and right to fail: tests of the order itself with `reversed` (which column comes first), a test that looks for a `<form>` around a button (`products-bangla`), and one that does not wait for the page (`accounting.test`).
+- `features/app-designs/page-marks.test.ts` reads every page's source: each part and item in `<page>.design.ts` must be marked in the page, and the other way round. `manifest.test.ts` keeps the server's list the same as the pages' (`UPDATE_APP_PAGES=1` writes it).
+- Backend: `AppPageDesignsU5Test` sends the forms empty and checks that every input the server then asks for is one a design cannot leave out.
+
 ## End-to-end (Playwright)
 
 ```powershell

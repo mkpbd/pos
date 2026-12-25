@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import type { Product } from '@/features/products/api'
 import { branchesWithStores, CATALOG_MANAGER_PERMISSIONS, catalogManager, counterCashier, makeCurrentUser } from '@/test/fixtures'
-import { mockApi, ok, renderRoutes } from '@/test/utils'
+import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 
 /** UI/UX review of Product & Catalog: UX-PC-01 … UX-PC-07 (docs/audit/modules/product-catalog-ui-ux-improvement.md). */
 
@@ -66,6 +66,28 @@ describe('product editor (UX-PC-01, 02, 05)', () => {
     expect(screen.getByLabelText('Cost price')).toHaveAttribute('aria-required', 'true')
     expect(screen.getByLabelText('Selling price')).toHaveAttribute('aria-required', 'true')
     expect(screen.getByLabelText('Description')).not.toHaveAttribute('aria-required')
+  })
+})
+
+describe('a refused save (U5)', () => {
+  it('goes to the input that is wrong, not to the first one or to a message of another part', async () => {
+    const user = userEvent.setup()
+    const scrolled: Element[] = []
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push(this)
+    })
+    mockApi({
+      'GET /auth/me': ok(catalogManager()),
+      ...catalog,
+      'GET /products/p-1': ok(product('p-1', 'Mango Juice', ['v-1'])),
+      'PUT /products/p-1': fail(422, 'VALIDATION_FAILED', 'Check the form.', { description: ['Too long.'] }),
+    })
+    renderRoutes(routes, '/products/p-1')
+    await user.type(await screen.findByLabelText('Name'), ' 2')
+    // In no form. With a page design (DESIGNED=reversed) it stands above the form's inputs.
+    document.getElementById('images')!.prepend(Object.assign(document.createElement('p'), { className: 'text-destructive' }))
+    await user.click(screen.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(scrolled).toEqual([screen.getByLabelText('Description')]))
   })
 })
 

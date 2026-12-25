@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { CopyIcon, Loader2Icon, PencilIcon, PlusIcon, SearchIcon, SparklesIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem } from '@/components/common/page-part'
+import { useItemWords } from '@/components/common/page-part-context'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -152,35 +155,48 @@ function AddCodes({ promotionId, onGenerated }: { promotionId: string; onGenerat
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <form noValidate onSubmit={addCode} className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('promotions.coupons.addForm')}>
-        <FormField label={t('promotions.coupons.newCode')} error={errors.code} hint={t('promotions.coupons.newCodeHint')}>
-          <Input value={code} maxLength={40} spellCheck={false} autoCapitalize="characters" className="font-mono uppercase" onChange={(e) => setCode(e.target.value.toUpperCase())} />
-        </FormField>
-        <Button type="submit" variant="outline" className="self-start" disabled={pending !== null}>
-          {pending === 'code' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />} {t('promotions.coupons.add')}
-        </Button>
-      </form>
-      <form noValidate onSubmit={generate} className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('promotions.coupons.generate')}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label={t('promotions.coupons.howMany')} error={errors.generate} hint={t('promotions.coupons.howManyHint', { max: MAX_GENERATE })}>
-            <Input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
+    <PageFields className="grid gap-6 lg:grid-cols-2">
+      <PageItem id="add_box">
+        <form noValidate onSubmit={addCode} className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('promotions.coupons.addForm')}>
+          <FormField name="code" label={t('promotions.coupons.newCode')} error={errors.code} hint={t('promotions.coupons.newCodeHint')}>
+            <Input value={code} maxLength={40} spellCheck={false} autoCapitalize="characters" className="font-mono uppercase" onChange={(e) => setCode(e.target.value.toUpperCase())} />
           </FormField>
-          <FormField label={t('promotions.coupons.prefix')} error={errors.prefix} hint={t('promotions.coupons.prefixHint')}>
-            <Input value={prefix} maxLength={20} spellCheck={false} className="font-mono uppercase" onChange={(e) => setPrefix(e.target.value.toUpperCase())} />
-          </FormField>
-        </div>
-        <Button type="submit" variant="outline" className="self-start" disabled={pending !== null}>
-          {pending === 'generate' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />} {t('promotions.coupons.generate')}
-        </Button>
-      </form>
-    </div>
+          <PageItem id="add">
+            {(words) => (
+              <Button type="submit" variant="outline" className="self-start" disabled={pending !== null}>
+                {pending === 'code' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />} {words(t('promotions.coupons.add'))}
+              </Button>
+            )}
+          </PageItem>
+        </form>
+      </PageItem>
+      <PageItem id="generate_box">
+        <form noValidate onSubmit={generate} className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('promotions.coupons.generate')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField name="generate" label={t('promotions.coupons.howMany')} error={errors.generate} hint={t('promotions.coupons.howManyHint', { max: MAX_GENERATE })}>
+              <Input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
+            </FormField>
+            <FormField name="prefix" label={t('promotions.coupons.prefix')} error={errors.prefix} hint={t('promotions.coupons.prefixHint')}>
+              <Input value={prefix} maxLength={20} spellCheck={false} className="font-mono uppercase" onChange={(e) => setPrefix(e.target.value.toUpperCase())} />
+            </FormField>
+          </div>
+          <PageItem id="generate_codes">
+            {(words) => (
+              <Button type="submit" variant="outline" className="self-start" disabled={pending !== null}>
+                {pending === 'generate' ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />} {words(t('promotions.coupons.generate'))}
+              </Button>
+            )}
+          </PageItem>
+        </form>
+      </PageItem>
+    </PageFields>
   )
 }
 
 /** Codes of a coupon promotion: add, generate, switch off, limit and delete unused ones. */
 export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; canManage: boolean }) {
   const t = useT()
+  const words = useItemWords()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim().toUpperCase(), 300)
@@ -193,26 +209,27 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('promotions.coupons.title')}</CardTitle>
-        <CardDescription>{t('promotions.coupons.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('promotions.coupons.title')} description={t('promotions.coupons.description')} />
       <CardContent className="flex flex-col gap-4">
         {canManage && <AddCodes promotionId={promotion.id} onGenerated={setGenerated} />}
 
-        <div className="relative max-w-sm">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-8"
-            placeholder={t('promotions.coupons.search')}
-            aria-label={t('promotions.coupons.search')}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
-            }}
-          />
-        </div>
+        <PageItem id="search">
+          {(words) => (
+            <div className="relative max-w-sm">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-8"
+                placeholder={words(t('promotions.coupons.search'))}
+                aria-label={words(t('promotions.coupons.search'))}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+              />
+            </div>
+          )}
+        </PageItem>
 
         {coupons.isPending ? (
           <LoadingState label={t('promotions.coupons.loading')} />
@@ -223,23 +240,23 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
         ) : (
           <>
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label={t('promotions.coupons.title')}>
+              <Table aria-label={words('heading', t('promotions.coupons.title'))}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('promotions.coupons.col.code')}</TableHead>
-                    <TableHead className="text-right">{t('promotions.col.used')}</TableHead>
-                    <TableHead>{t('promotions.coupons.col.limit')}</TableHead>
-                    <TableHead>{t('promotions.col.status')}</TableHead>
-                    {canManage && <TableHead><span className="sr-only">{t('promotions.coupons.col.actions')}</span></TableHead>}
+                    <TableHead column="coupon">{t('promotions.coupons.col.code')}</TableHead>
+                    <TableHead column="used" className="text-right">{t('promotions.col.used')}</TableHead>
+                    <TableHead column="limit">{t('promotions.coupons.col.limit')}</TableHead>
+                    <TableHead column="status">{t('promotions.col.status')}</TableHead>
+                    {canManage && <TableHead column="actions"><span className="sr-only">{t('promotions.coupons.col.actions')}</span></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {coupons.data.items.map((c) => (
                     <TableRow key={c.id}>
-                      <TableCell className="font-mono">{c.code}</TableCell>
-                      <TableCell className="text-right">{c.used_count}</TableCell>
-                      <TableCell className="text-sm">{c.usage_limit ?? t('promotions.coupons.noLimit')}</TableCell>
-                      <TableCell>
+                      <TableCell column="coupon" className="font-mono">{c.code}</TableCell>
+                      <TableCell column="used" className="text-right">{c.used_count}</TableCell>
+                      <TableCell column="limit" className="text-sm">{c.usage_limit ?? t('promotions.coupons.noLimit')}</TableCell>
+                      <TableCell column="status">
                         {canManage ? (
                           <Switch
                             aria-label={t('promotions.coupons.activeAria', { code: c.code })}
@@ -254,7 +271,7 @@ export function CouponsPanel({ promotion, canManage }: { promotion: Promotion; c
                         )}
                       </TableCell>
                       {canManage && (
-                        <TableCell className="text-right whitespace-nowrap">
+                        <TableCell column="actions" className="text-right whitespace-nowrap">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label={t('promotions.coupons.editLimit', { code: c.code })} onClick={() => setLimitOf(c)}><PencilIcon /></Button>
                           <Button type="button" variant="ghost" size="icon-sm" aria-label={t('promotions.coupons.deleteAria', { code: c.code })} disabled={c.used_count > 0} title={c.used_count > 0 ? t('promotions.coupons.usedNoDelete') : undefined} onClick={() => setDeleting(c)}><Trash2Icon /></Button>
                         </TableCell>

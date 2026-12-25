@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useWatch, type Control, type UseFormSetValue } from 'react-hook-form'
 import { AlertTriangleIcon, BookOpenIcon } from 'lucide-react'
 import { exactPackCount, inPack, packPrice, type LinesForm } from '@/components/common/line-values'
+import { PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { useCatalogLookupQuery, type CatalogTerms } from '@/features/supply-chain/api'
 import { catalogHint, normalizeQuantity } from '@/features/supply-chain/quantities'
@@ -14,6 +15,7 @@ type Form = LinesForm & { supplier_id: string }
  * Purchase order editor: once a supplier and products are chosen, fills each line's unit cost
  * from the supplier's catalog (unless the user typed their own) and lists pack-size and
  * minimum-order hints. The catalog is advisory — the server prices the order from the lines.
+ * A page design can leave the box out (`PageItem`), the costs are still filled in.
  */
 export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Control<T>; setValue: UseFormSetValue<T>; initialSupplierId?: string }) {
   // Only the supplier and lines of the parent form are touched.
@@ -64,43 +66,47 @@ export function PurchaseOrderCatalogHints<T extends Form>(props: { control: Cont
   if (rows.length === 0) return null
 
   return (
-    <div role="region" aria-label={t('supplyChain.poHints.aria')} className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 text-sm">
-      <div className="flex items-center gap-2 font-medium"><BookOpenIcon className="size-4" aria-hidden /> {t('supplyChain.poHints.title')}</div>
-      <ul className="flex flex-col gap-1.5">
-        {rows.map(({ line, i, terms }) => {
-          const hint = catalogHint(line.quantity, terms.pack_size, terms.min_order_qty)
-          // SC8: a line in packs takes the rounded quantity only as whole packs.
-          const roundedPacks = hint?.rounded && inPack(line) ? exactPackCount(hint.rounded, line.units_per_pack ?? '') : null
-          const applyRounded = (rounded: string) => {
-            if (roundedPacks) setValue(`lines.${i}.pack_quantity`, roundedPacks, { shouldDirty: true })
-            setValue(`lines.${i}.quantity`, rounded, { shouldDirty: true, shouldValidate: true })
-          }
-          const facts = [
-            terms.unit_cost && t('supplyChain.poHints.cost', { amount: money(terms.unit_cost, undefined, 2) }),
-            compareOne(terms.pack_size) && t('supplyChain.poHints.packsOf', { qty: normalizeQuantity(terms.pack_size) }),
-            terms.min_order_qty && t('supplyChain.hint.min', { qty: normalizeQuantity(terms.min_order_qty) }),
-            t('supplyChain.poHints.lead', { days: String(terms.lead_time_days) }),
-            terms.supplier_sku && t('supplyChain.poHints.sku', { sku: terms.supplier_sku }),
-          ].filter(Boolean)
-          return (
-            <li key={`${i}-${line.variant?.id}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-medium">{t('supplyChain.poHints.line', { n: String(i + 1), name: line.variant?.label ?? '' })}</span>
-              <span className="text-muted-foreground">{facts.join(' · ')}</span>
-              {hint && !hint.ok && (
-                <span className="inline-flex items-center gap-1 text-warning-soft-foreground">
-                  <AlertTriangleIcon className="size-3.5" aria-hidden /> {hint.text}
-                  {hint.rounded && (!inPack(line) || roundedPacks) && (
-                    <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => applyRounded(hint.rounded as string)}>
-                      {t('supplyChain.poHints.use', { qty: hint.rounded })}
-                    </Button>
+    <PageItem id="catalog_hints">
+      {(words) => (
+        <div role="region" aria-label={words(t('supplyChain.poHints.aria'))} className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 text-sm">
+          <div className="flex items-center gap-2 font-medium"><BookOpenIcon className="size-4" aria-hidden /> {words(t('supplyChain.poHints.title'))}</div>
+          <ul className="flex flex-col gap-1.5">
+            {rows.map(({ line, i, terms }) => {
+              const hint = catalogHint(line.quantity, terms.pack_size, terms.min_order_qty)
+              // SC8: a line in packs takes the rounded quantity only as whole packs.
+              const roundedPacks = hint?.rounded && inPack(line) ? exactPackCount(hint.rounded, line.units_per_pack ?? '') : null
+              const applyRounded = (rounded: string) => {
+                if (roundedPacks) setValue(`lines.${i}.pack_quantity`, roundedPacks, { shouldDirty: true })
+                setValue(`lines.${i}.quantity`, rounded, { shouldDirty: true, shouldValidate: true })
+              }
+              const facts = [
+                terms.unit_cost && t('supplyChain.poHints.cost', { amount: money(terms.unit_cost, undefined, 2) }),
+                compareOne(terms.pack_size) && t('supplyChain.poHints.packsOf', { qty: normalizeQuantity(terms.pack_size) }),
+                terms.min_order_qty && t('supplyChain.hint.min', { qty: normalizeQuantity(terms.min_order_qty) }),
+                t('supplyChain.poHints.lead', { days: String(terms.lead_time_days) }),
+                terms.supplier_sku && t('supplyChain.poHints.sku', { sku: terms.supplier_sku }),
+              ].filter(Boolean)
+              return (
+                <li key={`${i}-${line.variant?.id}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-medium">{t('supplyChain.poHints.line', { n: String(i + 1), name: line.variant?.label ?? '' })}</span>
+                  <span className="text-muted-foreground">{facts.join(' · ')}</span>
+                  {hint && !hint.ok && (
+                    <span className="inline-flex items-center gap-1 text-warning-soft-foreground">
+                      <AlertTriangleIcon className="size-3.5" aria-hidden /> {hint.text}
+                      {hint.rounded && (!inPack(line) || roundedPacks) && (
+                        <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => applyRounded(hint.rounded as string)}>
+                          {t('supplyChain.poHints.use', { qty: hint.rounded })}
+                        </Button>
+                      )}
+                    </span>
                   )}
-                </span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+    </PageItem>
   )
 }
 

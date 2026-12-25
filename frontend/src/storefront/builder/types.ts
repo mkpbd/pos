@@ -8,6 +8,7 @@ import type { CheckoutExtraProps, CheckoutFieldProps, CheckoutFieldsPartProps, C
 import type { AppPartProps } from './app/app-parts'
 import type { CartBoxProps, CartCheckoutProps, CartItemsProps, CartTotalsProps } from './templates/cart-parts'
 import type { ListingFiltersProps, ListingHeaderProps, ListingProductsProps, ListingToolbarProps } from './templates/listing-parts'
+import type { NoProps, NotFoundLinksProps, NotFoundTextProps, PostHeaderProps, PostNavigationProps, PostRelatedProps } from './templates/page-parts'
 import type { OrderAddressProps, OrderCardProps, OrderHeadingProps, OrderItemsProps, OrderTimelineProps, OrderTotalsProps } from './templates/order-parts'
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
@@ -950,6 +951,18 @@ export type ListingPartElement =
   | ElementOf<'listing_toolbar', ListingToolbarProps>
   | ElementOf<'listing_products', ListingProductsProps>
 
+/** PP1: the blog post page's and the "page not found" page's own parts (groups `post`, `not_found`; only in their templates). */
+export type PagePartElement =
+  | ElementOf<'post_header', PostHeaderProps>
+  | ElementOf<'post_cover', NoProps>
+  | ElementOf<'post_content', NoProps>
+  | ElementOf<'post_share', NoProps>
+  | ElementOf<'post_navigation', PostNavigationProps>
+  | ElementOf<'post_related', PostRelatedProps>
+  | ElementOf<'not_found_text', NotFoundTextProps>
+  | ElementOf<'not_found_search', NoProps>
+  | ElementOf<'not_found_links', NotFoundLinksProps>
+
 /** U1: a block of an application (admin) page (group `app`, only in documents `app:<page>`). Props: ./app/app-parts.ts. */
 export type AppPartElement = ElementOf<'app_part', AppPartProps>
 
@@ -1015,6 +1028,7 @@ export type Element =
   | OrderPartElement
   | CartPartElement
   | ListingPartElement
+  | PagePartElement
   | AppPartElement
 
 export type ElementType = Element['type']

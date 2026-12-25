@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon, BanknoteIcon, InfoIcon, MinusIcon, PackageXIcon, ReceiptTextIcon, ShoppingBagIcon, TrendingUpIcon, Undo2Icon, WalletIcon, type LucideIcon } from 'lucide-react'
 import { BarChart } from '@/components/common/charts/bar-chart'
 import { SERIES_COLORS } from '@/components/common/charts/chart-utils'
 import { TrendChart } from '@/components/common/charts/trend-chart'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { useItemWords } from '@/components/common/page-part-context'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -68,32 +71,40 @@ export function DashboardPage() {
       <PageHeader
         title={t('dashboard.title')}
         description={branchName ? t('dashboard.description.branch', { branch: branchName }) : me.branches.length > 1 ? t('dashboard.description.branches') : t('dashboard.description.glance')}
-        actions={canReports ? <Button asChild variant="outline"><Link to="/reports">{t('dashboard.allReports')} <ArrowRightIcon data-icon="inline-end" /></Link></Button> : undefined}
+        actions={canReports ? <PageItem id="reports">{(words) => <Button asChild variant="outline"><Link to="/reports">{words(t('dashboard.allReports'))} <ArrowRightIcon data-icon="inline-end" /></Link></Button>}</PageItem> : undefined}
       />
-      <div className="flex flex-wrap items-end gap-3" role="group" aria-label={t('dashboard.filters')}>
-        <DateRangeFilter key={`${from}|${to}`} idPrefix="dashboard" from={from} to={to} timeZone={timeZone} presets={DASHBOARD_PRESETS} onChange={(r) => update({ date_from: r.from, date_to: r.to })} />
-        {me.branches.length > 1 && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="dashboard-branch">{t('dashboard.branch')}</Label>
-            <Select value={branchId || ALL} onValueChange={(v) => update({ branch_id: v === ALL ? null : v })}>
-              <SelectTrigger id="dashboard-branch" className="w-48"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('dashboard.allBranches')}</SelectItem>
-                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3" role="group" aria-label={t('dashboard.filters')}>
+          <PageItem id="dates">
+            <DateRangeFilter key={`${from}|${to}`} idPrefix="dashboard" from={from} to={to} timeZone={timeZone} presets={DASHBOARD_PRESETS} onChange={(r) => update({ date_from: r.from, date_to: r.to })} />
+          </PageItem>
+          {me.branches.length > 1 && (
+            <PageItem id="branch">
+              {(words) => (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="dashboard-branch">{words(t('dashboard.branch'))}</Label>
+                  <Select value={branchId || ALL} onValueChange={(v) => update({ branch_id: v === ALL ? null : v })}>
+                    <SelectTrigger id="dashboard-branch" className="w-48"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>{t('dashboard.allBranches')}</SelectItem>
+                      {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </PageItem>
+          )}
+        </PageItems>
+      </PagePart>
 
       {isPending ? (
-        <LoadingState rows={6} label={t('dashboard.loading')} />
+        <PagePart id="figures"><LoadingState rows={6} label={t('dashboard.loading')} /></PagePart>
       ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
+        <PagePart id="figures"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
       ) : (
-        <div className={cn('flex flex-col gap-6 transition-opacity', isFetching && 'opacity-60')} aria-busy={isFetching}>
+        <PageLayout className={cn('flex flex-col gap-6 transition-opacity', isFetching && 'opacity-60')} aria-busy={isFetching}>
           <DashboardBody data={data} currency={data.currency ?? me.organization?.base_currency ?? null} reportQuery={new URLSearchParams(query).toString()} />
-        </div>
+        </PageLayout>
       )}
     </div>
   )
@@ -115,86 +126,111 @@ function DashboardBody({ data, currency, reportQuery }: { data: Dashboard; curre
 
   return (
     <>
-      <section aria-label={t('dashboard.keyFigures')}>
-        <ul className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
-          {kpis.map((spec) => {
-            const today = spec.key === 'today_revenue'
-            const previousLabel = today ? t('dashboard.kpi.yesterday') : previous ? t('dashboard.kpi.previousRange', { range: previous }) : t('dashboard.kpi.previous')
-            return <KpiCard key={spec.key} spec={spec} kpi={data.kpis[spec.key] as Kpi} currency={currency} previousLabel={previousLabel} versus={today ? t('dashboard.kpi.vsYesterday') : t('dashboard.kpi.vsPrevious')} />
-          })}
-        </ul>
-      </section>
+      <PagePart id="figures">
+        <section aria-label={t('dashboard.keyFigures')}>
+          <ul className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
+            <InDesignOrder>
+              {kpis.map((spec) => {
+                const today = spec.key === 'today_revenue'
+                const previousLabel = today ? t('dashboard.kpi.yesterday') : previous ? t('dashboard.kpi.previousRange', { range: previous }) : t('dashboard.kpi.previous')
+                return (
+                  <PageItem key={spec.key} id={spec.key}>
+                    {(words, help) => (
+                      <KpiCard
+                        spec={spec}
+                        label={words(t(`dashboard.kpi.${spec.key}`))}
+                        hint={help(t(`dashboard.kpi.${spec.key}.hint`))}
+                        kpi={data.kpis[spec.key] as Kpi}
+                        currency={currency}
+                        previousLabel={previousLabel}
+                        versus={today ? t('dashboard.kpi.vsYesterday') : t('dashboard.kpi.vsPrevious')}
+                      />
+                    )}
+                  </PageItem>
+                )
+              })}
+            </InDesignOrder>
+          </ul>
+        </section>
+      </PagePart>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle><h2>{t('dashboard.trend.title')}</h2></CardTitle>
-            <CardDescription>{hasSplit ? t('dashboard.trend.split') : t('dashboard.trend.plain')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <TrendChart
-              title={t('dashboard.trend.chart')}
-              variant="area"
-              stacked={hasSplit}
-              data={data.trend.map((p) => ({ key: p.date, label: shortAxisLabel(p.date), longLabel: longAxisLabel(p.date), values: { pos: p.pos, online: p.online, net_sales: p.net_sales, orders: p.orders } }))}
-              series={hasSplit ? [{ key: 'pos', label: t('dashboard.channel.pos') }, { key: 'online', label: t('dashboard.channel.online') }] : [{ key: 'net_sales', label: t('dashboard.netSales') }]}
-              total={hasSplit ? { key: 'net_sales', label: t('dashboard.netSales') } : undefined}
-              formatValue={money}
-              emptyText={t('dashboard.noSales')}
-            />
-          </CardContent>
-        </Card>
-        <div className="flex flex-col gap-6">
-          <Card>
+      <PageLayout className="grid gap-6 lg:grid-cols-3">
+        <PagePart id="trend">
+          <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle><h2>{t('dashboard.channel.title')}</h2></CardTitle>
+              <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('dashboard.trend.title'))}</h2></CardTitle>}</PageItem>
+              {/* Both channels come for every day, so the first text is the usual one: it takes a design's words. */}
+              <PageItem id="intro">{(words) => <CardDescription>{hasSplit ? words(t('dashboard.trend.split')) : t('dashboard.trend.plain')}</CardDescription>}</PageItem>
             </CardHeader>
             <CardContent>
-              <BarChart
-                title={t('dashboard.channel.chart')}
-                categoryHeader={t('dashboard.channel.header')}
-                valueHeader={t('dashboard.netSales')}
+              <TrendChart
+                title={t('dashboard.trend.chart')}
+                variant="area"
+                stacked={hasSplit}
+                data={data.trend.map((p) => ({ key: p.date, label: shortAxisLabel(p.date), longLabel: longAxisLabel(p.date), values: { pos: p.pos, online: p.online, net_sales: p.net_sales, orders: p.orders } }))}
+                series={hasSplit ? [{ key: 'pos', label: t('dashboard.channel.pos') }, { key: 'online', label: t('dashboard.channel.online') }] : [{ key: 'net_sales', label: t('dashboard.netSales') }]}
+                total={hasSplit ? { key: 'net_sales', label: t('dashboard.netSales') } : undefined}
                 formatValue={money}
-                data={data.byChannel.map((c, i) => ({
-                  key: c.channel,
-                  label: locale === 'en' ? c.label : enumLabel(t, 'dashboard.channel', c.channel, c.label),
-                  value: c.net_sales,
-                  color: c.channel === 'pos' ? SERIES_COLORS[0] : c.channel === 'online' ? SERIES_COLORS[1] : SERIES_COLORS[i % SERIES_COLORS.length],
-                  details: c.orders !== null ? [{ label: t('dashboard.orders'), value: c.orders.toLocaleString('en-US') }] : undefined,
-                }))}
                 emptyText={t('dashboard.noSales')}
               />
             </CardContent>
           </Card>
-          {data.byBranch && data.byBranch.length > 1 && (
+        </PagePart>
+        <PageLayout className="flex flex-col gap-6">
+          <PagePart id="channels">
             <Card>
               <CardHeader>
-                <CardTitle><h2>{t('dashboard.byBranch.title')}</h2></CardTitle>
+                <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('dashboard.channel.title'))}</h2></CardTitle>}</PageItem>
               </CardHeader>
               <CardContent>
                 <BarChart
-                  title={t('dashboard.byBranch.chart')}
-                  categoryHeader={t('dashboard.branch')}
+                  title={t('dashboard.channel.chart')}
+                  categoryHeader={t('dashboard.channel.header')}
                   valueHeader={t('dashboard.netSales')}
                   formatValue={money}
-                  data={data.byBranch.map((b) => ({ key: b.id, label: b.name, value: b.net_sales, details: b.orders !== null ? [{ label: t('dashboard.orders'), value: b.orders.toLocaleString('en-US') }] : undefined }))}
+                  data={data.byChannel.map((c, i) => ({
+                    key: c.channel,
+                    label: locale === 'en' ? c.label : enumLabel(t, 'dashboard.channel', c.channel, c.label),
+                    value: c.net_sales,
+                    color: c.channel === 'pos' ? SERIES_COLORS[0] : c.channel === 'online' ? SERIES_COLORS[1] : SERIES_COLORS[i % SERIES_COLORS.length],
+                    details: c.orders !== null ? [{ label: t('dashboard.orders'), value: c.orders.toLocaleString('en-US') }] : undefined,
+                  }))}
+                  emptyText={t('dashboard.noSales')}
                 />
               </CardContent>
             </Card>
+          </PagePart>
+          {data.byBranch && data.byBranch.length > 1 && (
+            <PagePart id="branches">
+              <Card>
+                <CardHeader>
+                  <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('dashboard.byBranch.title'))}</h2></CardTitle>}</PageItem>
+                </CardHeader>
+                <CardContent>
+                  <BarChart
+                    title={t('dashboard.byBranch.chart')}
+                    categoryHeader={t('dashboard.branch')}
+                    valueHeader={t('dashboard.netSales')}
+                    formatValue={money}
+                    data={data.byBranch.map((b) => ({ key: b.id, label: b.name, value: b.net_sales, details: b.orders !== null ? [{ label: t('dashboard.orders'), value: b.orders.toLocaleString('en-US') }] : undefined }))}
+                  />
+                </CardContent>
+              </Card>
+            </PagePart>
           )}
-        </div>
-      </div>
+        </PageLayout>
+      </PageLayout>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <TopProductsCard data={data} money={money} reportQuery={reportQuery} />
-        <LowStockCard data={data} />
-        <RecentCard data={data} currency={currency} />
-      </div>
+      <PageLayout className="grid gap-6 lg:grid-cols-3">
+        <PagePart id="top_products"><TopProductsCard data={data} money={money} reportQuery={reportQuery} /></PagePart>
+        <PagePart id="low_stock"><LowStockCard data={data} /></PagePart>
+        <PagePart id="recent"><RecentCard data={data} currency={currency} /></PagePart>
+      </PageLayout>
     </>
   )
 }
 
-function KpiCard({ spec, kpi, currency, previousLabel, versus }: { spec: KpiSpec; kpi: Kpi; currency: string | null; previousLabel: string; versus: string }) {
+function KpiCard({ spec, label, hint, kpi, currency, previousLabel, versus }: { spec: KpiSpec; label: string; hint: ReactNode; kpi: Kpi; currency: string | null; previousLabel: string; versus: string }) {
   const { t, money: formatMoney } = useI18n()
   const format = (v: string | null) => (spec.kind === 'money' ? formatMoney(v, currency ?? undefined) : v === null ? '—' : formatQuantity(v))
   const figure = spec.kind === 'money' ? formatMoney(kpi.value) : format(kpi.value)
@@ -210,15 +246,15 @@ function KpiCard({ spec, kpi, currency, previousLabel, versus }: { spec: KpiSpec
         <CardContent className="flex h-full flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
             <span className="flex min-w-0 items-center gap-1">
-              <h3 className="text-xs font-bold tracking-[0.08rem] text-heading uppercase" title={t(`dashboard.kpi.${spec.key}.hint`)}>{t(`dashboard.kpi.${spec.key}`)}</h3>
+              <h3 className="text-xs font-bold tracking-[0.08rem] text-heading uppercase" title={typeof hint === 'string' ? hint : undefined}>{label}</h3>
               {/* UX-RD-04: the definition by tap or keyboard, not only on mouse hover. */}
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('dashboard.kpi.about', { figure: t(`dashboard.kpi.${spec.key}`) })}>
+                  <button type="button" className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-label={t('dashboard.kpi.about', { figure: label })}>
                     <InfoIcon className="size-3.5" aria-hidden />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent className="w-64 text-sm" data-testid={`kpi-hint-${spec.key}`}>{t(`dashboard.kpi.${spec.key}.hint`)}</PopoverContent>
+                <PopoverContent className="w-64 text-sm" data-testid={`kpi-hint-${spec.key}`}>{hint}</PopoverContent>
               </Popover>
             </span>
             <spec.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -251,10 +287,12 @@ function TopProductsCard({ data, money, reportQuery }: { data: Dashboard; money:
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>{t('dashboard.top.title')}</h2></CardTitle>
-        <CardDescription>{t('dashboard.top.description')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('dashboard.top.title'))}</h2></CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('dashboard.top.description'))}</CardDescription>}</PageItem>
         {(can('reports.view') || can('reports.financial')) && (
-          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to={`/reports/sales_by_product?${reportQuery}`}>{t('dashboard.top.fullReport')}</Link></Button></CardAction>
+          <PageItem id="full_report">
+            {(words) => <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to={`/reports/sales_by_product?${reportQuery}`}>{words(t('dashboard.top.fullReport'))}</Link></Button></CardAction>}
+          </PageItem>
         )}
       </CardHeader>
       <CardContent>
@@ -279,10 +317,12 @@ function LowStockCard({ data }: { data: Dashboard }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>{t('dashboard.lowStock.title')}</h2></CardTitle>
-        <CardDescription>{count === 0 ? t('dashboard.lowStock.none') : t('dashboard.lowStock.count', { count })}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('dashboard.lowStock.title'))}</h2></CardTitle>}</PageItem>
+        <PageItem id="intro" stays={count > items.length}><CardDescription>{count === 0 ? t('dashboard.lowStock.none') : t('dashboard.lowStock.count', { count })}</CardDescription></PageItem>
         {canReorder && count > 0 && (
-          <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/purchasing/reorder">{t('dashboard.lowStock.reorder')}</Link></Button></CardAction>
+          <PageItem id="reorder">
+            {(words) => <CardAction><Button asChild variant="link" size="sm" className="px-0"><Link to="/purchasing/reorder">{words(t('dashboard.lowStock.reorder'))}</Link></Button></CardAction>}
+          </PageItem>
         )}
       </CardHeader>
       <CardContent>
@@ -305,7 +345,9 @@ function LowStockCard({ data }: { data: Dashboard }) {
           </ul>
         )}
         {canReorder && count > 0 && (
-          <Button asChild variant="outline" size="sm" className="mt-4 w-full"><Link to="/purchasing/reorder">{t('dashboard.lowStock.open')}</Link></Button>
+          <PageItem id="open_reorder">
+            {(words) => <Button asChild variant="outline" size="sm" className="mt-4 w-full"><Link to="/purchasing/reorder">{words(t('dashboard.lowStock.open'))}</Link></Button>}
+          </PageItem>
         )}
       </CardContent>
     </Card>
@@ -316,17 +358,18 @@ function RecentCard({ data, currency }: { data: Dashboard; currency: string | nu
   const me = useAuth()
   const can = useCan()
   const { t, locale, money: formatMoney } = useI18n()
+  const words = useItemWords()
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>{t('dashboard.recent.title')}</h2></CardTitle>
-        <CardDescription>{t('dashboard.recent.description')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('dashboard.recent.title'))}</h2></CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('dashboard.recent.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent>
         {data.recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('dashboard.recent.empty')}</p>
         ) : (
-          <ul className="flex flex-col divide-y" aria-label={t('dashboard.recent.title')}>
+          <ul className="flex flex-col divide-y" aria-label={words('heading', t('dashboard.recent.title'))}>
             {data.recent.map((x) => {
               const href = x.kind === 'sale' ? (can('sales.view') && x.id ? `/sales/${x.id}` : null) : can('web_orders.view') && x.id ? `/web-orders/${x.id}` : null
               const label = x.kind === 'sale' ? t('dashboard.recent.sale') : t('dashboard.recent.webOrder')

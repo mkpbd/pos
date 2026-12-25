@@ -52,8 +52,11 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   )
 }
 
-/** U4: a page design can move, name or leave out columns: `column` is the same id on a heading and its cells. */
-type Column = { column?: string }
+/**
+ * U4: a page design can move, name or leave out columns: `column` is the same id on a heading and its
+ * cells. U5: `columns`: those a cell with a `colSpan` stands under (the words before a total).
+ */
+type Column = { column?: string; columns?: readonly string[] }
 
 function TableRow({ className, children, ...props }: React.ComponentProps<"tr">) {
   const view = React.use(PartViewCtx)
@@ -84,7 +87,7 @@ function TableHead({ className, column: _column, ...props }: React.ComponentProp
   )
 }
 
-function TableCell({ className, column: _column, ...props }: React.ComponentProps<"td"> & Column) {
+function TableCell({ className, column: _column, columns: _columns, ...props }: React.ComponentProps<"td"> & Column) {
   return (
     <td
       data-slot="table-cell"

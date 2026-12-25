@@ -16,7 +16,7 @@ const label = (s: Pick<Supplier, 'name' | 'code'>) => `${s.name} (${s.code})`
  * Chooses an active supplier. UX-SU-01: the server is searched as the user types (code, name,
  * phone, e-mail), so every supplier can be chosen, not only the first page of the list.
  */
-export function SupplierSelect({ value, onChange, invalid, disabled }: { value: string | null; onChange: (id: string) => void; invalid?: boolean; disabled?: boolean }) {
+export function SupplierSelect({ value, onChange, invalid, disabled, ...props }: { value: string | null; onChange: (id: string) => void; invalid?: boolean; disabled?: boolean; 'aria-label'?: string }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -47,7 +47,7 @@ export function SupplierSelect({ value, onChange, invalid, disabled }: { value: 
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          aria-label={t('purchasing.supplierSelect.label')}
+          aria-label={props['aria-label'] ?? t('purchasing.supplierSelect.label')}
           aria-invalid={invalid || undefined}
           disabled={disabled}
           className={cn('w-full justify-between font-normal', !current && 'text-muted-foreground')}

@@ -1,3 +1,4 @@
+import { useItemWords } from '@/components/common/page-part-context'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { PROMOTION_CHANNELS, type PromotionChannel } from '@/features/promotions/api'
@@ -17,12 +18,13 @@ export function ChannelsField({ value, onChange, freeShipping, disabled, tillLoc
   error?: string
 }) {
   const t = useT()
+  const words = useItemWords()
   const toggle = (channel: PromotionChannel, on: boolean) =>
     onChange(PROMOTION_CHANNELS.filter((c) => (c === channel ? on : value.includes(c))))
 
   return (
     <fieldset className="flex flex-col gap-3" aria-describedby={error ? 'promotion-channels-error' : undefined}>
-      <legend className="sr-only">{t('promotions.editor.where')}</legend>
+      <legend className="sr-only">{words('heading', t('promotions.editor.where'))}</legend>
       {PROMOTION_CHANNELS.map((channel) => {
         const off = channel === 'till' && freeShipping
         const locked = channel === 'till' && !!tillLocked && !off

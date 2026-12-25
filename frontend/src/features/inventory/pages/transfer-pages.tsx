@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeftIcon, ArrowRightIcon, BanIcon, InboxIcon, Loader2Icon, PackageCheckIcon, PlusIcon, TruckIcon, XCircleIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { emptyLine } from '@/components/common/line-values'
@@ -12,7 +13,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageForm, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -20,7 +21,7 @@ import { StoreSelect } from '@/components/common/store-select'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
@@ -240,57 +241,73 @@ function TransferForm({ request = false }: { request?: boolean }) {
   })(event)
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('inventory.transfers.back')}><Link to="/inventory/transfers"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{request ? t('inventory.transfers.requestStock') : t('inventory.transfers.newTitle')}</PageTitle></h1>
-      </div>
+    <PageForm errors={errors} onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex items-center gap-2">
+          <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('inventory.transfers.back')}><Link to="/inventory/transfers"><ArrowLeftIcon /></Link></Button></PageItem>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{request ? t('inventory.transfers.requestStock') : t('inventory.transfers.newTitle')}</PageTitle></h1>
+        </div>
+      </PagePart>
       <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
-      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-      <Card>
-        <CardHeader><CardTitle>{t('inventory.transfers.route')}</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('inventory.transfers.fromStore')} error={errors.from_store_id?.message} hint={request ? t('inventory.transfers.fromHint') : undefined} required>
-            <Controller
-              control={form.control}
-              name="from_store_id"
-              render={({ field }) =>
-                request ? (
-                  // Any active store of the organization, e.g. a central warehouse of a branch the user cannot access.
-                  <Select value={field.value || undefined} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full" aria-label={t('inventory.transfers.fromStore')} aria-invalid={!!errors.from_store_id || undefined}>
-                      <SelectValue placeholder={sources.isPending ? t('common.store.loading') : t('common.store.placeholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(sources.data ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name} · {s.branch.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={t('inventory.transfers.fromStore')} invalid={!!errors.from_store_id} />
-                )
-              }
-            />
-          </FormField>
-          <FormField label={t('inventory.transfers.toStore')} error={errors.to_store_id?.message} hint={request ? t('inventory.transfers.toHintRequest') : t('inventory.transfers.toHint')} required>
-            <Controller control={form.control} name="to_store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} exclude={fromStore || null} aria-label={t('inventory.transfers.toStore')} invalid={!!errors.to_store_id} />} />
-          </FormField>
-          <FormField label={t('inventory.note')} error={errors.note?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('note')} /></FormField>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><CardTitle>{t('inventory.transfers.goods')}</CardTitle></CardHeader>
-        <CardContent>
-          <LinesEditor control={form.control} register={form.register} setValue={form.setValue} errors={errors} config={request ? {} : { ...DISPATCH_LINES, storeId: fromStore || null, stockedOnly: true }} />
-        </CardContent>
-      </Card>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => navigate('/inventory/transfers')}>{t('common.cancel')}</Button>
-        <Button type="submit" disabled={pending}>
-          {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {request ? t('inventory.transfers.sendRequest') : t('inventory.transfers.dispatch')}
-        </Button>
-      </div>
-    </form>
+      <PagePart id="required_note">
+        <PageItem id="text">{(words) => <p className="-mb-3 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+      </PagePart>
+      <PagePart id="route">
+        <Card>
+          <CardHead title={t('inventory.transfers.route')} />
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <FormField name="from_store_id" label={t('inventory.transfers.fromStore')} error={errors.from_store_id?.message} hint={request ? t('inventory.transfers.fromHint') : undefined} required>
+              {(label) => (
+                <Controller
+                  control={form.control}
+                  name="from_store_id"
+                  render={({ field }) =>
+                    request ? (
+                      // Any active store of the organization, e.g. a central warehouse of a branch the user cannot access.
+                      <Select value={field.value || undefined} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full" aria-label={label} aria-invalid={!!errors.from_store_id || undefined}>
+                          <SelectValue placeholder={sources.isPending ? t('common.store.loading') : t('common.store.placeholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(sources.data ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name} · {s.branch.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <StoreSelect value={field.value || null} onChange={field.onChange} aria-label={label} invalid={!!errors.from_store_id} />
+                    )
+                  }
+                />
+              )}
+            </FormField>
+            <FormField name="to_store_id" label={t('inventory.transfers.toStore')} error={errors.to_store_id?.message} hint={request ? t('inventory.transfers.toHintRequest') : t('inventory.transfers.toHint')} required>
+              {(label) => <Controller control={form.control} name="to_store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} exclude={fromStore || null} aria-label={label} invalid={!!errors.to_store_id} />} />}
+            </FormField>
+            <FormField name="note" label={t('inventory.note')} error={errors.note?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('note')} /></FormField>
+          </PageFields>
+        </Card>
+      </PagePart>
+      <PagePart id="goods">
+        <Card>
+          <CardHead title={t('inventory.transfers.goods')} />
+          <CardContent>
+            <LinesEditor control={form.control} register={form.register} setValue={form.setValue} errors={errors} config={request ? {} : { ...DISPATCH_LINES, storeId: fromStore || null, stockedOnly: true }} />
+          </CardContent>
+        </Card>
+      </PagePart>
+      <PagePart id="actions">
+        <PageItems className="flex justify-end gap-2">
+          <PageItem id="cancel">{(words) => <Button type="button" variant="outline" onClick={() => navigate('/inventory/transfers')}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">
+            {(words) => (
+              <Button type="submit" disabled={pending}>
+                {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(request ? t('inventory.transfers.sendRequest') : t('inventory.transfers.dispatch'))}
+              </Button>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+    </PageForm>
   )
 }
 

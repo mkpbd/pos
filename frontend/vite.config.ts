@@ -62,7 +62,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
-      setupFiles: ['./src/test/setup.ts'],
+      // DESIGNED=1: the admin pages drawn by a design of the page builder (src/test/designed.ts).
+      setupFiles: ['./src/test/setup.ts', ...(process.env.DESIGNED ? ['./src/test/designed.ts'] : [])],
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
       // Form-heavy page tests drive many user-event steps; 5 s is too tight on a busy machine.

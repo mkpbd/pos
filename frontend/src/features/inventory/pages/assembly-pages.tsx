@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { StoreSelect } from '@/components/common/store-select'
@@ -180,8 +180,8 @@ export function AssemblyPage() {
   const { assemblyId } = useParams()
   const { data, error, isPending, refetch } = useAssemblyQuery(assemblyId)
 
-  if (isPending) return <LoadingState rows={5} label={t('inventory.assemblies.loadingOne')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={5} label={t('inventory.assemblies.loadingOne')} /></PagePart>
+  if (error) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
   return <AssemblyView assembly={data} />
 }
 
@@ -193,86 +193,106 @@ function AssemblyView({ assembly }: { assembly: Assembly }) {
   const withCost = lines.some((l) => l.unit_cost !== null)
   // Assembling takes components out; breaking down puts them back.
   const sign = assembly.kind === 'assemble' ? '−' : '+'
+  const kitBatch = assembly.kit_batch
+  const kitAllocations = assembly.kit_allocations
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('inventory.assemblies.back')}><Link to="/inventory/assemblies"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.assemblies.heading', { number: assembly.number })}</h1>
-        <KindBadge kind={assembly.kind} />
-      </div>
-      <Card>
-        <CardContent className="pt-6">
-          <dl className="grid gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-muted-foreground">{t('inventory.assemblies.kit')}</dt><dd>{variantLabel(assembly.kit_variant)} <span className="font-mono text-xs text-muted-foreground">{assembly.kit_variant?.sku}</span></dd></div>
-            <div>
-              <dt className="text-muted-foreground">{assembly.kind === 'assemble' ? t('inventory.assemblies.kitsMade') : t('inventory.assemblies.kitsBroken')}</dt>
-              <dd className="font-mono">{trimDecimal(assembly.quantity)} {assembly.kit_variant?.unit_code}</dd>
-            </div>
-            <div><dt className="text-muted-foreground">{t('inventory.col.store')}</dt><dd>{assembly.store?.name ?? '—'}</dd></div>
-            <div><dt className="text-muted-foreground">{t('inventory.col.posted')}</dt><dd>{dateTime(assembly.posted_at ?? assembly.created_at)}{personName(assembly.created_by) && ` · ${personName(assembly.created_by)}`}</dd></div>
-            {assembly.kit_batch && (
-              <div>
-                <dt className="text-muted-foreground">{t('inventory.assemblies.kitBatch')}</dt>
-                <dd><BatchLink id={assembly.kit_batch.id} className="font-mono">{assembly.kit_batch.batch_number}</BatchLink>{assembly.kit_batch.expires_on ? ` · ${t('inventory.lines.exp', { date: assembly.kit_batch.expires_on })}` : ''}</dd>
-              </div>
-            )}
-            {assembly.kind === 'disassemble' && !!assembly.kit_allocations?.some((k) => k.batch_id) && (
-              <div>
-                <dt className="text-muted-foreground">{t('inventory.assemblies.kitBatches')}</dt>
-                <dd>{assembly.kit_allocations.filter((k) => k.batch_id).map((k, i) => (
-                  <span key={k.batch_id ?? i}>{i > 0 && ', '}<BatchLink id={k.batch_id} className="font-mono">{k.batch_number ?? t('inventory.col.batch')}</BatchLink> × {trimDecimal(k.quantity)}</span>
-                ))}</dd>
-              </div>
-            )}
-            {assembly.kit_unit_cost !== null && <div><dt className="text-muted-foreground">{t('inventory.assemblies.kitUnitCost')}</dt><dd className="font-mono">{money(assembly.kit_unit_cost, currency, 4)}</dd></div>}
-            {assembly.total_cost !== null && <div><dt className="text-muted-foreground">{t('inventory.assemblies.totalCost')}</dt><dd className="font-mono" data-testid="assembly-total">{money(assembly.total_cost, currency)}</dd></div>}
-            {assembly.notes && <div className="sm:col-span-3"><dt className="text-muted-foreground">{t('inventory.notes')}</dt><dd className="whitespace-pre-line">{assembly.notes}</dd></div>}
-          </dl>
-        </CardContent>
-      </Card>
-      <div className="overflow-x-auto rounded-md border">
-        <Table aria-label={t('inventory.assemblies.lines')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('inventory.assemblies.component')}</TableHead>
-              <TableHead className="text-right">{assembly.kind === 'assemble' ? t('inventory.assemblies.used') : t('inventory.assemblies.returned')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('inventory.assemblies.batches')}</TableHead>
-              {withCost && <TableHead className="hidden text-right md:table-cell">{t('inventory.lines.unitCost')}</TableHead>}
-              {withCost && <TableHead className="text-right">{t('inventory.total')}</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lines.map((l) => (
-              <TableRow key={l.id}>
-                <TableCell>
-                  <div className="font-medium">{variantLabel(l.component_variant)}</div>
-                  <div className="font-mono text-xs text-muted-foreground">{l.component_variant?.sku}</div>
-                </TableCell>
-                <TableCell className={`text-right font-mono ${assembly.kind === 'assemble' ? 'text-destructive-soft-foreground' : 'text-success-soft-foreground'}`}>
-                  {sign}{trimDecimal(l.quantity)} {l.component_variant?.unit_code}
-                </TableCell>
-                <TableCell className="hidden text-sm sm:table-cell">
-                  {l.allocations?.some((b) => b.batch_id) ? (
-                    <ul className="flex flex-col gap-0.5">
-                      {l.allocations.filter((b) => b.batch_id).map((b, i) => (
-                        <li key={b.batch_id ?? i}>
-                          <BatchLink id={b.batch_id} className="font-mono">{b.batch_number ?? t('inventory.col.batch')}</BatchLink> × {trimDecimal(b.quantity)}
-                          {b.expires_on ? <span className="text-muted-foreground"> · {t('inventory.lines.exp', { date: b.expires_on })}</span> : null}
-                          {b.unit_cost ? <span className="text-muted-foreground"> @ {money(b.unit_cost, undefined, 4)}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : '—'}
-                </TableCell>
-                {withCost && <TableCell className="hidden text-right font-mono md:table-cell">{l.unit_cost !== null ? money(l.unit_cost, undefined, 4) : '—'}</TableCell>}
-                {withCost && <TableCell className="text-right font-mono">{l.total_cost !== null ? money(l.total_cost, currency) : '—'}</TableCell>}
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <PageItems className="flex flex-wrap items-center gap-2">
+          <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('inventory.assemblies.back')}><Link to="/inventory/assemblies"><ArrowLeftIcon /></Link></Button></PageItem>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.assemblies.heading', { number: assembly.number })}</h1>
+          <PageItem id="kind"><KindBadge kind={assembly.kind} /></PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="details">
+        <Card>
+          <CardContent className="pt-6">
+            <PageFields as="dl" className="grid gap-3 text-sm sm:grid-cols-3">
+              <PageItem id="kit">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.assemblies.kit'))}</dt><dd>{variantLabel(assembly.kit_variant)} <span className="font-mono text-xs text-muted-foreground">{assembly.kit_variant?.sku}</span></dd></div>}</PageItem>
+              <PageItem id="quantity">
+                {(words) => (
+                  <div>
+                    <dt className="text-muted-foreground">{assembly.kind === 'assemble' ? words(t('inventory.assemblies.kitsMade')) : t('inventory.assemblies.kitsBroken')}</dt>
+                    <dd className="font-mono">{trimDecimal(assembly.quantity)} {assembly.kit_variant?.unit_code}</dd>
+                  </div>
+                )}
+              </PageItem>
+              <PageItem id="store">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.col.store'))}</dt><dd>{assembly.store?.name ?? '—'}</dd></div>}</PageItem>
+              <PageItem id="posted">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.col.posted'))}</dt><dd>{dateTime(assembly.posted_at ?? assembly.created_at)}{personName(assembly.created_by) && ` · ${personName(assembly.created_by)}`}</dd></div>}</PageItem>
+              {kitBatch && (
+                <PageItem id="kit_batch">
+                  {(words) => (
+                    <div>
+                      <dt className="text-muted-foreground">{words(t('inventory.assemblies.kitBatch'))}</dt>
+                      <dd><BatchLink id={kitBatch.id} className="font-mono">{kitBatch.batch_number}</BatchLink>{kitBatch.expires_on ? ` · ${t('inventory.lines.exp', { date: kitBatch.expires_on })}` : ''}</dd>
+                    </div>
+                  )}
+                </PageItem>
+              )}
+              {assembly.kind === 'disassemble' && !!kitAllocations?.some((k) => k.batch_id) && (
+                <PageItem id="kit_batches">
+                  {(words) => (
+                    <div>
+                      <dt className="text-muted-foreground">{words(t('inventory.assemblies.kitBatches'))}</dt>
+                      <dd>{kitAllocations.filter((k) => k.batch_id).map((k, i) => (
+                        <span key={k.batch_id ?? i}>{i > 0 && ', '}<BatchLink id={k.batch_id} className="font-mono">{k.batch_number ?? t('inventory.col.batch')}</BatchLink> × {trimDecimal(k.quantity)}</span>
+                      ))}</dd>
+                    </div>
+                  )}
+                </PageItem>
+              )}
+              {assembly.kit_unit_cost !== null && <PageItem id="kit_unit_cost">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.assemblies.kitUnitCost'))}</dt><dd className="font-mono">{money(assembly.kit_unit_cost, currency, 4)}</dd></div>}</PageItem>}
+              {assembly.total_cost !== null && <PageItem id="total_cost">{(words) => <div><dt className="text-muted-foreground">{words(t('inventory.assemblies.totalCost'))}</dt><dd className="font-mono" data-testid="assembly-total">{money(assembly.total_cost, currency)}</dd></div>}</PageItem>}
+              {assembly.notes && <PageItem id="notes">{(words) => <div className="sm:col-span-3"><dt className="text-muted-foreground">{words(t('inventory.notes'))}</dt><dd className="whitespace-pre-line">{assembly.notes}</dd></div>}</PageItem>}
+            </PageFields>
+          </CardContent>
+        </Card>
+      </PagePart>
+      <PagePart id="lines">
+        <div className="overflow-x-auto rounded-md border">
+          <Table aria-label={t('inventory.assemblies.lines')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead column="component">{t('inventory.assemblies.component')}</TableHead>
+                <TableHead column={assembly.kind === 'assemble' ? 'used' : 'returned'} className="text-right">{assembly.kind === 'assemble' ? t('inventory.assemblies.used') : t('inventory.assemblies.returned')}</TableHead>
+                <TableHead column="batches" className="hidden sm:table-cell">{t('inventory.assemblies.batches')}</TableHead>
+                {withCost && <TableHead column="unit_cost" className="hidden text-right md:table-cell">{t('inventory.lines.unitCost')}</TableHead>}
+                {withCost && <TableHead column="total" className="text-right">{t('inventory.total')}</TableHead>}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
+            </TableHeader>
+            <TableBody>
+              {lines.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell column="component">
+                    <div className="font-medium">{variantLabel(l.component_variant)}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{l.component_variant?.sku}</div>
+                  </TableCell>
+                  <TableCell column={assembly.kind === 'assemble' ? 'used' : 'returned'} className={`text-right font-mono ${assembly.kind === 'assemble' ? 'text-destructive-soft-foreground' : 'text-success-soft-foreground'}`}>
+                    {sign}{trimDecimal(l.quantity)} {l.component_variant?.unit_code}
+                  </TableCell>
+                  <TableCell column="batches" className="hidden text-sm sm:table-cell">
+                    {l.allocations?.some((b) => b.batch_id) ? (
+                      <ul className="flex flex-col gap-0.5">
+                        {l.allocations.filter((b) => b.batch_id).map((b, i) => (
+                          <li key={b.batch_id ?? i}>
+                            <BatchLink id={b.batch_id} className="font-mono">{b.batch_number ?? t('inventory.col.batch')}</BatchLink> × {trimDecimal(b.quantity)}
+                            {b.expires_on ? <span className="text-muted-foreground"> · {t('inventory.lines.exp', { date: b.expires_on })}</span> : null}
+                            {b.unit_cost ? <span className="text-muted-foreground"> @ {money(b.unit_cost, undefined, 4)}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : '—'}
+                  </TableCell>
+                  {withCost && <TableCell column="unit_cost" className="hidden text-right font-mono md:table-cell">{l.unit_cost !== null ? money(l.unit_cost, undefined, 4) : '—'}</TableCell>}
+                  {withCost && <TableCell column="total" className="text-right font-mono">{l.total_cost !== null ? money(l.total_cost, currency) : '—'}</TableCell>}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </PagePart>
+    </PageLayout>
   )
 }
 

@@ -1,7 +1,10 @@
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
+import { CardHead } from '@/components/common/card-head'
+import { PageItem } from '@/components/common/page-part'
+import { useItemWords } from '@/components/common/page-part-context'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { MAX_SPECIFICATIONS } from '@/features/online-catalog/listing-form'
 import type { ProductFormValues } from '@/features/products/product-form'
@@ -17,16 +20,14 @@ export function NewProductSpecifications({ form }: { form: UseFormReturn<Product
   const { message } = useI18n()
   const rows = useFieldArray({ control: form.control, name: 'specifications' })
   const errors = form.formState.errors.specifications
+  const words = useItemWords()
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('onlineCatalog.listing.specifications')}</CardTitle>
-        <CardDescription>{t('products.newSpecs.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('onlineCatalog.listing.specifications')} description={t('products.newSpecs.description')} />
       <CardContent className="flex flex-col gap-3">
         {rows.fields.length > 0 && (
-          <ol className="flex flex-col gap-2" aria-label={t('onlineCatalog.listing.specifications')}>
+          <ol className="flex flex-col gap-2" aria-label={words('heading', t('onlineCatalog.listing.specifications'))}>
             {rows.fields.map((row, i) => (
               <li key={row.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start" data-testid="new-specification">
                 <div className="flex flex-col gap-1">
@@ -46,15 +47,19 @@ export function NewProductSpecifications({ form }: { form: UseFormReturn<Product
         )}
         {errors?.message && <p className="text-sm text-destructive">{message(errors.message)}</p>}
         {rows.fields.length < MAX_SPECIFICATIONS && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onClick={() => rows.append({ label: '', value: '' }, { focusName: `specifications.${rows.fields.length}.label` })}
-          >
-            <PlusIcon data-icon="inline-start" /> {t('onlineCatalog.listing.addSpecification')}
-          </Button>
+          <PageItem id="add">
+            {(words) => (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => rows.append({ label: '', value: '' }, { focusName: `specifications.${rows.fields.length}.label` })}
+              >
+                <PlusIcon data-icon="inline-start" /> {words(t('onlineCatalog.listing.addSpecification'))}
+              </Button>
+            )}
+          </PageItem>
         )}
       </CardContent>
     </Card>

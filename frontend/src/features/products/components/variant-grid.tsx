@@ -3,6 +3,8 @@ import { Controller, useFieldArray, useForm, useWatch, type Control, type Path }
 import { zodResolver } from '@hookform/resolvers/zod'
 import { BellIcon, ChevronDownIcon, ChevronRightIcon, Loader2Icon, PackagePlusIcon, PlusIcon, Trash2Icon, Undo2Icon, WandSparklesIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem, PageItems } from '@/components/common/page-part'
+import { usePartShows } from '@/components/common/page-part-context'
 import { StoreSelect } from '@/components/common/store-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -112,6 +114,18 @@ function ReportUnsaved({ dirty, quantities, onChange }: { dirty: boolean; quanti
   const unsaved = dirty || Object.values(add ?? {}).some((v) => v?.trim())
   useEffect(() => onChange(unsaved), [unsaved, onChange])
   return null
+}
+
+/** How many shoppers wait for a variant: leads to their list, unless a page design leaves that out. */
+function Waiting({ count }: { count: number }) {
+  const t = useT()
+  const shows = usePartShows()
+  const text = <><BellIcon className="size-3" aria-hidden /> {t('products.grid.waiting', { count })}</>
+  return shows('back_in_stock') ? (
+    <a href="#back-in-stock" className="mt-0.5 flex items-center gap-1 text-xs font-normal text-primary underline-offset-2 hover:underline">{text}</a>
+  ) : (
+    <span className="mt-0.5 flex items-center gap-1 text-xs font-normal">{text}</span>
+  )
 }
 
 /**
@@ -500,64 +514,72 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
     <Card role="region" aria-labelledby={`${ids}-title`}>
       {onDirtyChange && <ReportUnsaved dirty={isDirty} quantities={quantities.control} onChange={onDirtyChange} />}
       <CardHeader>
-        <CardTitle id={`${ids}-title`}>{t('products.grid.title')}</CardTitle>
-        <CardDescription>{t('products.grid.description')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle id={`${ids}-title`}>{words(t('products.grid.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('products.grid.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} noValidate aria-label={t('products.grid.form')} className="flex flex-col gap-5">
-          <section aria-labelledby={`${ids}-options`} className="flex flex-col gap-3 rounded-md border p-3">
-            <h3 id={`${ids}-options`} className="text-sm font-semibold">{t('products.grid.options')}</h3>
-            {options.fields.length === 0 && <p className="text-sm text-muted-foreground">{t('products.grid.noOptions')}</p>}
-            {options.fields.map((option, i) => {
-              const nameError = errors.options?.[i]?.name?.message
-              const valuesError = errors.options?.[i]?.values?.message
-              return (
-                <div key={option.id} className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-start">
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${ids}-o${i}-name`}>{t('products.grid.option', { n: i + 1 })}</Label>
-                    <Input id={`${ids}-o${i}-name`} placeholder={t('products.grid.optionPlaceholder')} list={`${ids}-attributes`} aria-invalid={nameError ? true : undefined} {...form.register(`options.${i}.name`)} />
-                    {nameError && <p className="text-sm text-destructive">{nameError}</p>}
+          <PageItem id="options">
+            {(words) => (
+              <section aria-labelledby={`${ids}-options`} className="flex flex-col gap-3 rounded-md border p-3">
+                <h3 id={`${ids}-options`} className="text-sm font-semibold">{words(t('products.grid.options'))}</h3>
+                {options.fields.length === 0 && <p className="text-sm text-muted-foreground">{t('products.grid.noOptions')}</p>}
+                {options.fields.map((option, i) => {
+                  const nameError = errors.options?.[i]?.name?.message
+                  const valuesError = errors.options?.[i]?.values?.message
+                  return (
+                    <div key={option.id} className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-start">
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={`${ids}-o${i}-name`}>{t('products.grid.option', { n: i + 1 })}</Label>
+                        <Input id={`${ids}-o${i}-name`} placeholder={t('products.grid.optionPlaceholder')} list={`${ids}-attributes`} aria-invalid={nameError ? true : undefined} {...form.register(`options.${i}.name`)} />
+                        {nameError && <p className="text-sm text-destructive">{nameError}</p>}
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Label htmlFor={`${ids}-o${i}-values`}>{t('products.grid.optionValues', { n: i + 1 })}</Label>
+                        <Input id={`${ids}-o${i}-values`} placeholder={t('products.grid.optionValuesPlaceholder')} aria-invalid={valuesError ? true : undefined} {...form.register(`options.${i}.values`)} />
+                        {valuesError && <p className="text-sm text-destructive">{valuesError}</p>}
+                        <AttributeValuePicks
+                          attributes={attributes.data}
+                          name={watchedOptions?.[i]?.name}
+                          values={watchedOptions?.[i]?.values}
+                          onPick={(values) => form.setValue(`options.${i}.values`, values, { shouldDirty: true })}
+                        />
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" className="sm:mt-6" aria-label={t('products.grid.removeOption', { n: i + 1 })} onClick={() => options.remove(i)}>
+                        <Trash2Icon />
+                      </Button>
+                    </div>
+                  )
+                })}
+                <AttributeNameList id={`${ids}-attributes`} attributes={attributes.data} />
+                <div className="flex flex-wrap items-end gap-3">
+                  <PageItem id="add_option">
+                    {(words) => (
+                      <Button type="button" variant="outline" size="sm" disabled={options.fields.length >= MAX_OPTIONS} onClick={() => options.append({ name: '', values: '' })}>
+                        <PlusIcon data-icon="inline-start" /> {words(t('products.grid.addOption'))}
+                      </Button>
+                    )}
+                  </PageItem>
+                  <div className="flex items-end gap-2">
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor={`${ids}-sku-base`} className="text-xs">{t('products.grid.skuStart')}</Label>
+                      <Input id={`${ids}-sku-base`} className="h-7 w-32 font-mono text-xs" value={skuBase} maxLength={20} onChange={(e) => setSkuBase(e.target.value.replace(/[^A-Za-z0-9\-_]/g, '').toUpperCase())} />
+                    </div>
+                    {hasNewRows && optionList.length > 0 && (
+                      <Button type="button" variant="ghost" size="sm" onClick={applySkuBase}>{t('products.grid.useSkuStart')}</Button>
+                    )}
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor={`${ids}-o${i}-values`}>{t('products.grid.optionValues', { n: i + 1 })}</Label>
-                    <Input id={`${ids}-o${i}-values`} placeholder={t('products.grid.optionValuesPlaceholder')} aria-invalid={valuesError ? true : undefined} {...form.register(`options.${i}.values`)} />
-                    {valuesError && <p className="text-sm text-destructive">{valuesError}</p>}
-                    <AttributeValuePicks
-                      attributes={attributes.data}
-                      name={watchedOptions?.[i]?.name}
-                      values={watchedOptions?.[i]?.values}
-                      onPick={(values) => form.setValue(`options.${i}.values`, values, { shouldDirty: true })}
-                    />
-                  </div>
-                  <Button type="button" variant="ghost" size="icon" className="sm:mt-6" aria-label={t('products.grid.removeOption', { n: i + 1 })} onClick={() => options.remove(i)}>
-                    <Trash2Icon />
+                  <Button type="button" size="sm" onClick={generate} disabled={count > MAX_VARIANTS}>
+                    <WandSparklesIcon data-icon="inline-start" /> {t('products.grid.generate', { count: String(count) })}
                   </Button>
                 </div>
-              )
-            })}
-            <AttributeNameList id={`${ids}-attributes`} attributes={attributes.data} />
-            <div className="flex flex-wrap items-end gap-3">
-              <Button type="button" variant="outline" size="sm" disabled={options.fields.length >= MAX_OPTIONS} onClick={() => options.append({ name: '', values: '' })}>
-                <PlusIcon data-icon="inline-start" /> {t('products.grid.addOption')}
-              </Button>
-              <div className="flex items-end gap-2">
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor={`${ids}-sku-base`} className="text-xs">{t('products.grid.skuStart')}</Label>
-                  <Input id={`${ids}-sku-base`} className="h-7 w-32 font-mono text-xs" value={skuBase} maxLength={20} onChange={(e) => setSkuBase(e.target.value.replace(/[^A-Za-z0-9\-_]/g, '').toUpperCase())} />
-                </div>
-                {hasNewRows && optionList.length > 0 && (
-                  <Button type="button" variant="ghost" size="sm" onClick={applySkuBase}>{t('products.grid.useSkuStart')}</Button>
-                )}
-              </div>
-              <Button type="button" size="sm" onClick={generate} disabled={count > MAX_VARIANTS}>
-                <WandSparklesIcon data-icon="inline-start" /> {t('products.grid.generate', { count: String(count) })}
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t('products.grid.skuHint', { base: skuBase || 'SKU', max: MAX_VARIANTS })}
-            </p>
-            {(generateError || count > MAX_VARIANTS) && <p role="alert" className="text-sm text-destructive">{generateError ?? t('products.grid.overLimit', { count: String(count), max: MAX_VARIANTS })}</p>}
-          </section>
+                <p className="text-xs text-muted-foreground">
+                  {t('products.grid.skuHint', { base: skuBase || 'SKU', max: MAX_VARIANTS })}
+                </p>
+                {(generateError || count > MAX_VARIANTS) && <p role="alert" className="text-sm text-destructive">{generateError ?? t('products.grid.overLimit', { count: String(count), max: MAX_VARIANTS })}</p>}
+              </section>
+            )}
+          </PageItem>
 
           <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t('products.grid.selectToolbar')}>
             {optionList.length > 0 && (
@@ -592,9 +614,13 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
             )}
             {/* ST3: stock for every saved variant at once; a selection uses the bulk bar's button. */}
             {selected.size === 0 && canAdjustStock && (
-              <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setAdjusting({ targets: stockTargets(liveRows) })}>
-                <PackagePlusIcon data-icon="inline-start" /> {t('products.grid.adjustStock')}
-              </Button>
+              <PageItem id="adjust_stock">
+                {(words) => (
+                  <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setAdjusting({ targets: stockTargets(liveRows) })}>
+                    <PackagePlusIcon data-icon="inline-start" /> {words(t('products.grid.adjustStock'))}
+                  </Button>
+                )}
+              </PageItem>
             )}
           </div>
 
@@ -633,9 +659,13 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
               )}
               <Button type="button" size="sm" onClick={applyBulkEdit}>{countingStock && bulkValue.trim() === '' ? t('products.grid.countStock') : t('products.grid.applyTo', { count: selected.size })}</Button>
               {canAdjustSelected && !stockChoice && (
-                <Button type="button" size="sm" variant="outline" onClick={() => setAdjusting({ targets: stockTargets(selected) })}>
-                  <PackagePlusIcon data-icon="inline-start" /> {t('products.grid.adjustStock')}
-                </Button>
+                <PageItem id="adjust_stock">
+                  {(words) => (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setAdjusting({ targets: stockTargets(selected) })}>
+                      <PackagePlusIcon data-icon="inline-start" /> {words(t('products.grid.adjustStock'))}
+                    </Button>
+                  )}
+                </PageItem>
               )}
               <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>{t('products.grid.clearSelection')}</Button>
             </div>
@@ -709,11 +739,7 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
                       <th scope="row" className="sticky left-9 z-[1] bg-card px-2 py-2 text-left font-medium">
                         <span className="block whitespace-nowrap">{label}</span>
                         {!row.id && <Badge variant="info" className="mt-0.5">{t('products.grid.new')}</Badge>}
-                        {(saved?.back_in_stock_open ?? 0) > 0 && (
-                          <a href="#back-in-stock" className="mt-0.5 flex items-center gap-1 text-xs font-normal text-primary underline-offset-2 hover:underline">
-                            <BellIcon className="size-3" aria-hidden /> {t('products.grid.waiting', { count: saved!.back_in_stock_open ?? 0 })}
-                          </a>
-                        )}
+                        {(saved?.back_in_stock_open ?? 0) > 0 && <Waiting count={saved!.back_in_stock_open ?? 0} />}
                         {comboError && <p className="text-xs font-normal text-destructive">{comboError}</p>}
                       </th>
                       {columns.map((c) => {
@@ -848,18 +874,26 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
 
           {canTypeQuantity && (
             <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-              <div className="flex w-full max-w-md flex-col gap-1.5">
-                <Label>{t('products.grid.openingStockTo')}</Label>
-                <Controller control={form.control} name="stock_store_id" render={({ field }) => (
-                  <StoreSelect value={field.value || null} onChange={setStockTo} aria-label={t('products.grid.openingStockTo')} invalid={!!errors.stock_store_id} />
-                )} />
-                {errors.stock_store_id?.message ? <p className="text-sm text-destructive">{errors.stock_store_id.message}</p> : <p className="text-xs text-muted-foreground">{t('products.grid.openingStockHint')}</p>}
-              </div>
+              <PageItem id="stock_store_id">
+                {(words, help) => (
+                  <div className="flex w-full max-w-md flex-col gap-1.5">
+                    <Label>{words(t('products.grid.openingStockTo'))}</Label>
+                    <Controller control={form.control} name="stock_store_id" render={({ field }) => (
+                      <StoreSelect value={field.value || null} onChange={setStockTo} aria-label={words(t('products.grid.openingStockTo'))} invalid={!!errors.stock_store_id} />
+                    )} />
+                    {errors.stock_store_id?.message ? <p className="text-sm text-destructive">{errors.stock_store_id.message}</p> : <p className="text-xs text-muted-foreground">{help(t('products.grid.openingStockHint'))}</p>}
+                  </div>
+                )}
+              </PageItem>
               <div className="flex flex-col items-start gap-2 sm:pt-5">
-                <Button type="button" variant="outline" disabled={addStock.isPending || save.isPending} onClick={() => (hasQuantities() ? saveTyped() : toast.error(t('products.adjust.noLines')))}>
-                  {addStock.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackagePlusIcon data-icon="inline-start" />}
-                  {t('products.grid.saveQty')}
-                </Button>
+                <PageItem id="save_quantities">
+                  {(words) => (
+                    <Button type="button" variant="outline" disabled={addStock.isPending || save.isPending} onClick={() => (hasQuantities() ? saveTyped() : toast.error(t('products.adjust.noLines')))}>
+                      {addStock.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PackagePlusIcon data-icon="inline-start" />}
+                      {words(t('products.grid.saveQty'))}
+                    </Button>
+                  )}
+                </PageItem>
                 <QuantitySummary grid={form.control} quantities={quantities.control} inStock={stockStore && stockStore !== stockTo ? null : totalStock} />
               </div>
             </div>
@@ -867,18 +901,26 @@ export function VariantGrid({ product, onDirtyChange }: Props) {
 
           {rootError && <p role="alert" className="text-sm text-destructive">{rootError}</p>}
 
-          <div className={cn('flex flex-wrap items-center justify-end gap-3 border-t pt-4', isDirty && 'sticky bottom-0 z-20 -mx-4 bg-card/95 px-4 pb-3 backdrop-blur')}>
+          <PageItems className={cn('flex flex-wrap items-center justify-end gap-3 border-t pt-4', isDirty && 'sticky bottom-0 z-20 -mx-4 bg-card/95 px-4 pb-3 backdrop-blur')}>
             {isDirty && <span className="text-sm text-muted-foreground">{t('products.grid.unsaved')}</span>}
             {isDirty && (
-              <Button type="button" variant="ghost" onClick={() => { form.reset({ ...toGridValues(product), stock_store_id: stockTo }); setSelected(new Set()) }}>
-                <Undo2Icon data-icon="inline-start" /> {t('products.grid.undo')}
-              </Button>
+              <PageItem id="undo">
+                {(words) => (
+                  <Button type="button" variant="ghost" onClick={() => { form.reset({ ...toGridValues(product), stock_store_id: stockTo }); setSelected(new Set()) }}>
+                    <Undo2Icon data-icon="inline-start" /> {words(t('products.grid.undo'))}
+                  </Button>
+                )}
+              </PageItem>
             )}
-            <Button type="submit" disabled={save.isPending || !isDirty}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('products.grid.save')}
-            </Button>
-          </div>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" disabled={save.isPending || !isDirty}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('products.grid.save'))}
+                </Button>
+              )}
+            </PageItem>
+          </PageItems>
         </form>
         {adjusting && <StockAdjustDialog productId={product.id} targets={adjusting.targets} initialMode={adjusting.mode} initialQuantity={adjusting.quantity} initialSplit={adjusting.split} trackBatches={product.track_batches} trackSerials={product.track_serials} allowDecimal={allowDecimal} onClose={() => setAdjusting(null)} />}
       </CardContent>

@@ -10,12 +10,13 @@ import { useI18n } from '@/i18n/use-i18n'
 import type { AdminTranslate } from '@/i18n/types'
 import { isZeroDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
 
-type ExtraColumn = { header: string; cell: (line: PurchaseLine) => string }
+/** `id`: what a page design calls the column (../pages/order-pages.design.ts, receipt-pages.design.ts, return-page.design.ts). */
+type ExtraColumn = { id: string; header: string; cell: (line: PurchaseLine) => string }
 
 /** ST2a: free quantity and discount columns of order / receipt lines. */
 const discountColumns = (t: AdminTranslate): ExtraColumn[] => [
-  { header: t('purchasing.lines.freeQty'), cell: (l) => trimDecimal(l.bonus_quantity ?? '0') || '0' },
-  { header: t('purchasing.lines.discountPercent'), cell: (l) => trimDecimal(l.discount_percent ?? '0') || '0' },
+  { id: 'free_quantity', header: t('purchasing.lines.freeQty'), cell: (l) => trimDecimal(l.bonus_quantity ?? '0') || '0' },
+  { id: 'discount', header: t('purchasing.lines.discountPercent'), cell: (l) => trimDecimal(l.discount_percent ?? '0') || '0' },
 ]
 
 /** SC8: "10 Carton × 24 = 240 pcs" for a line entered in a pack; null in pieces. */
@@ -40,50 +41,52 @@ export function DocumentLinesTable({ lines, currency, subtotal, taxTotal, total,
   const { t, money: formatMoney } = useI18n()
   const extras = [...(discounts ? discountColumns(t) : []), ...(extra === undefined ? [] : Array.isArray(extra) ? extra : [extra])]
   const span = 4 + extras.length
+  // The columns the words before a total stand under.
+  const across = ['product', 'quantity', ...extras.map((x) => x.id), 'unit_cost', 'tax']
   return (
     <div className="overflow-x-auto rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('purchasing.lines.product')}</TableHead>
-            <TableHead className="text-right">{t('purchasing.lines.qty')}</TableHead>
-            {extras.map((x) => <TableHead key={x.header} className="text-right">{x.header}</TableHead>)}
-            <TableHead className="text-right">{t('purchasing.lines.unitCost')}</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">{t('purchasing.lines.tax')}</TableHead>
-            <TableHead className="text-right">{t('purchasing.lines.total')}</TableHead>
+            <TableHead column="product">{t('purchasing.lines.product')}</TableHead>
+            <TableHead column="quantity" className="text-right">{t('purchasing.lines.qty')}</TableHead>
+            {extras.map((x) => <TableHead key={x.header} column={x.id} className="text-right">{x.header}</TableHead>)}
+            <TableHead column="unit_cost" className="text-right">{t('purchasing.lines.unitCost')}</TableHead>
+            <TableHead column="tax" className="hidden text-right sm:table-cell">{t('purchasing.lines.tax')}</TableHead>
+            <TableHead column="total" className="text-right">{t('purchasing.lines.total')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {lines.map((l) => (
             <TableRow key={l.id}>
-              <TableCell>
+              <TableCell column="product">
                 <div className="font-medium">{variantLabel(l.variant)}</div>
                 <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}{l.batch && t('purchasing.lines.batch', { batch: l.batch.batch_number })}</div>
               </TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell column="quantity" className="text-right font-mono">
                 {trimDecimal(l.quantity)} {l.variant?.unit_code}
                 {packSummary(t, l) && <div className="text-xs text-muted-foreground">{packSummary(t, l)}</div>}
               </TableCell>
-              {extras.map((x) => <TableCell key={x.header} className="text-right font-mono">{x.cell(l)}</TableCell>)}
-              <TableCell className="text-right font-mono">
+              {extras.map((x) => <TableCell key={x.header} column={x.id} className="text-right font-mono">{x.cell(l)}</TableCell>)}
+              <TableCell column="unit_cost" className="text-right font-mono">
                 {formatMoney(l.unit_cost, undefined, 2)}
                 {l.pack_unit_cost && l.units_per_pack && <div className="text-xs text-muted-foreground">{formatMoney(l.pack_unit_cost, undefined, 2)} / {(l.pack_name || t('purchasing.lines.pack')).toLowerCase()}</div>}
               </TableCell>
-              <TableCell className="hidden text-right font-mono sm:table-cell">{formatMoney(l.line_tax)} <span className="text-xs text-muted-foreground">({trimDecimal(l.tax_rate)}%)</span></TableCell>
-              <TableCell className="text-right font-mono">{formatMoney(l.line_total)}</TableCell>
+              <TableCell column="tax" className="hidden text-right font-mono sm:table-cell">{formatMoney(l.line_tax)} <span className="text-xs text-muted-foreground">({trimDecimal(l.tax_rate)}%)</span></TableCell>
+              <TableCell column="total" className="text-right font-mono">{formatMoney(l.line_total)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
         <TableFooter>
           {billDiscount && (
             <TableRow aria-label={t('purchasing.lines.billDiscount')}>
-              <TableCell colSpan={span} className="text-right">{billDiscount.label} <span className="text-xs text-muted-foreground">{t('purchasing.lines.spread')}</span></TableCell>
-              <TableCell className="text-right font-mono">−{formatMoney(billDiscount.amount)}</TableCell>
+              <TableCell colSpan={span} columns={across} className="text-right">{billDiscount.label} <span className="text-xs text-muted-foreground">{t('purchasing.lines.spread')}</span></TableCell>
+              <TableCell column="total" className="text-right font-mono">−{formatMoney(billDiscount.amount)}</TableCell>
             </TableRow>
           )}
-          <TableRow><TableCell colSpan={span} className="text-right">{t('purchasing.lines.subtotal')}</TableCell><TableCell className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
-          <TableRow><TableCell colSpan={span} className="text-right">{t('purchasing.lines.tax')}</TableCell><TableCell className="text-right font-mono">{formatMoney(taxTotal)}</TableCell></TableRow>
-          <TableRow><TableCell colSpan={span} className="text-right font-semibold">{t('purchasing.lines.total')}</TableCell><TableCell className="text-right font-mono font-semibold">{formatMoney(total, currency)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={span} columns={across} className="text-right">{t('purchasing.lines.subtotal')}</TableCell><TableCell column="total" className="text-right font-mono">{formatMoney(subtotal)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={span} columns={across} className="text-right">{t('purchasing.lines.tax')}</TableCell><TableCell column="total" className="text-right font-mono">{formatMoney(taxTotal)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={span} columns={across} className="text-right font-semibold">{t('purchasing.lines.total')}</TableCell><TableCell column="total" className="text-right font-mono font-semibold">{formatMoney(total, currency)}</TableCell></TableRow>
         </TableFooter>
       </Table>
     </div>

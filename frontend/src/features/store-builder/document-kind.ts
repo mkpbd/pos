@@ -3,6 +3,7 @@ import { isCheckoutPartType } from '@/storefront/builder/templates/checkout-part
 import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
 import { isListingPartType, LISTING_PART_TEMPLATES } from '@/storefront/builder/templates/listing-parts'
 import { isOrderPartType } from '@/storefront/builder/templates/order-parts'
+import { isPagePartType, pagePartTemplate } from '@/storefront/builder/templates/page-parts'
 import { isSafeTemplate, SAFE_TEMPLATE_BLOCKED, TEMPLATE_CORE_ELEMENT, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { DocumentContext } from '@/storefront/builder/types'
 import type { DocumentKind, ProductLayoutKey, ProductZoneKey, TargetedZoneKey, ZoneDocumentKey as ZoneKey, ZoneTarget } from './api'
@@ -97,6 +98,8 @@ export function allowedIn(meta: { type: string; allowed_in?: readonly string[] }
   if (isCartPartType(meta.type)) return template === 'cart'
   // LP1: a listing page's parts only on the pages that list products.
   if (isListingPartType(meta.type)) return template !== null && (LISTING_PART_TEMPLATES as readonly string[]).includes(template)
+  // PP1: the blog post page's and the "page not found" page's parts only there.
+  if (isPagePartType(meta.type)) return template === pagePartTemplate(meta.type)
   // B14: a store page's main part only in its own templates (the product listing also on normal pages).
   return context !== 'template' || !isCoreElement(meta.type) || (template !== null && TEMPLATE_CORE_ELEMENT[template] === meta.type)
 }

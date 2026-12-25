@@ -94,11 +94,14 @@
     --radius-sf-card: var(--sf-radius-card);
 }
 
+:root {
+    --topbar-height: 4.375rem;
+    --sidebar-width: 15.25rem;
+}
+
 /* U1: `data-light-ground`: a block of a page design painted in a light colour of its own; what stands on it keeps the light colours in the dark admin. */
 :root,
 [data-light-ground] {
-    --topbar-height: 4.375rem;
-    --sidebar-width: 15.25rem;
     --canvas: #f3f3f3;
     --background: #ffffff;
     --foreground: #424e5a;

@@ -1,0 +1,15 @@
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\7a-whole.png
+ok   whole cart drawn
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\7b-parts.png
+ok   click twice opens the parts at the total
+ok   rename the heading
+ok   checkout button words
+ok   delete the coupon box
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\7c-added.png
+ok   add the coupon box again
+ok   style tab opens
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\7d-phone.png
+ok   phone view
+ok   undo puts the cart back together
+page errors 0 
+[driver] scenario passed

@@ -797,6 +797,13 @@ export const builderEditor: Translations<typeof en> = {
   'builderEditor.listing.opened': 'পণ্যের তালিকাটি এখন আলাদা অংশে: যেকোনো অংশে ক্লিক করে বদলান। আনডু করলে আবার জোড়া লাগে।',
   'builderEditor.listing.partsThere': 'এই পেজ আগেই আলাদা অংশে সাজানো। এক পণ্যের তালিকায় ফিরতে চাইলে আগে অংশগুলো মুছুন।',
   'builderEditor.listing.partTaken': 'এই পেজে “{name}” আগেই আছে। প্রতিটি অংশ একবারই থাকে — যেটি আছে সেটিই সরান।',
+  // PP1: the blog post page and the “page not found” page, part by part.
+  'builderEditor.post.opened': 'পোস্টটি এখন আলাদা অংশে: যেকোনো অংশে ক্লিক করে বদলান। আনডু করলে আবার জোড়া লাগে।',
+  'builderEditor.post.partsThere': 'এই পেজ আগেই আলাদা অংশে সাজানো। এক ব্লগ পোস্টে ফিরতে চাইলে আগে অংশগুলো মুছুন।',
+  'builderEditor.post.partTaken': 'এই পেজে “{name}” আগেই আছে। প্রতিটি অংশ একবারই থাকে — যেটি আছে সেটিই সরান।',
+  'builderEditor.notFound.opened': 'বার্তাটি এখন আলাদা অংশে: যেকোনো অংশে ক্লিক করে বদলান। আনডু করলে আবার জোড়া লাগে।',
+  'builderEditor.notFound.partsThere': 'এই পেজ আগেই আলাদা অংশে সাজানো। এক বার্তায় ফিরতে চাইলে আগে অংশগুলো মুছুন।',
+  'builderEditor.notFound.partTaken': 'এই পেজে “{name}” আগেই আছে। প্রতিটি অংশ একবারই থাকে — যেটি আছে সেটিই সরান।',
   'builderEditor.size.noteTablet': '{width} px-এ আপনার দোকানে ট্যাবলেটের ডিজাইন দেখায় (640 px-এর নিচে ফোনে ফোনের ডিজাইন)। এখানে যা বদলাবেন, তা ফোনের ডিজাইনেই যাবে।',
   'builderEditor.size.noteComputer': '{width} px-এ আপনার দোকানে কম্পিউটারের ডিজাইন দেখায় (1024 px-এর নিচে ট্যাবলেটে ট্যাবলেটের ডিজাইন)। এখানে যা বদলাবেন, তা ট্যাবলেটের ডিজাইনেই যাবে।',
   'builderEditor.undo.reset': 'পেজটি অন্য কোথাও বদলানোয় আনডুর ইতিহাস নতুন করে শুরু হয়েছে।',

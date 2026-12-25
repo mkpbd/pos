@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, BanIcon, CheckIcon, GitBranchPlusIcon, PlusIcon, SendIcon, XCircleIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -204,122 +205,139 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
   }
 
   const lines = req.lines ?? []
+  const approvedBy = req.approved_by
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('procurement.requisitions.back')}><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{req.number}</h1>
-          <Badge variant={status.variant}>{status.label}</Badge>
-          <ApprovalLevelBadge level={req.approval_level} />
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('procurement.requisitions.back')}><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{req.number}</h1>
+            <PageItem id="status"><Badge variant={status.variant}>{status.label}</Badge></PageItem>
+            <PageItem id="approval_level"><ApprovalLevelBadge level={req.approval_level} /></PageItem>
+          </div>
+          <PageItems className="flex flex-wrap gap-2">
+            {canCancel && <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => setDialog('cancel')}><XCircleIcon data-icon="inline-start" /> {words(t('procurement.requisitions.cancel'))}</Button>}</PageItem>}
+            {canSubmit && <PageItem id="submit">{(words) => <Button onClick={() => setDialog('submit')}><SendIcon data-icon="inline-start" /> {words(t('procurement.requisitions.submitForApproval'))}</Button>}</PageItem>}
+            {approver && (
+              <>
+                <PageItem id="reject">{(words) => <Button variant="outline" onClick={() => { setRejectError(null); setDialog('reject') }}><BanIcon data-icon="inline-start" /> {words(t('procurement.approvals.reject'))}</Button>}</PageItem>
+                <PageItem id="approve">{(words) => <Button onClick={() => setDialog('approve')}><CheckIcon data-icon="inline-start" /> {words(t('procurement.approvals.approve'))}</Button>}</PageItem>
+              </>
+            )}
+            {canConvert && <PageItem id="convert">{(words) => <Button onClick={() => setDialog('convert')}><GitBranchPlusIcon data-icon="inline-start" /> {words(t('procurement.convert.submit'))}</Button>}</PageItem>}
+          </PageItems>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {canCancel && <Button variant="outline" onClick={() => setDialog('cancel')}><XCircleIcon data-icon="inline-start" /> {t('procurement.requisitions.cancel')}</Button>}
-          {canSubmit && <Button onClick={() => setDialog('submit')}><SendIcon data-icon="inline-start" /> {t('procurement.requisitions.submitForApproval')}</Button>}
-          {approver && (
-            <>
-              <Button variant="outline" onClick={() => { setRejectError(null); setDialog('reject') }}><BanIcon data-icon="inline-start" /> {t('procurement.approvals.reject')}</Button>
-              <Button onClick={() => setDialog('approve')}><CheckIcon data-icon="inline-start" /> {t('procurement.approvals.approve')}</Button>
-            </>
-          )}
-          {canConvert && <Button onClick={() => setDialog('convert')}><GitBranchPlusIcon data-icon="inline-start" /> {t('procurement.convert.submit')}</Button>}
-        </div>
-      </div>
+      </PagePart>
 
       {req.status === 'submitted' && req.approval_level && (
-        <div role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          <div className="font-medium">{t('procurement.requisitions.waitingFor', { level: APPROVAL_LEVEL[req.approval_level].label.toLowerCase() })}</div>
-          <p className="text-muted-foreground">{APPROVAL_LEVEL[req.approval_level].who}</p>
-          {own && !approver && <p className="text-muted-foreground">{t('procurement.requisitions.ownNote')}</p>}
-        </div>
+        <PagePart id="note">
+          <div role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+            <div className="font-medium">{t('procurement.requisitions.waitingFor', { level: APPROVAL_LEVEL[req.approval_level].label.toLowerCase() })}</div>
+            <p className="text-muted-foreground">{APPROVAL_LEVEL[req.approval_level].who}</p>
+            {own && !approver && <PageItem id="own_note">{(words) => <p className="text-muted-foreground">{words(t('procurement.requisitions.ownNote'))}</p>}</PageItem>}
+          </div>
+        </PagePart>
       )}
       {req.status === 'rejected' && req.rejection_reason && (
-        <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <span className="font-medium">{req.rejected_by ? t('procurement.requisitions.rejectedBy', { name: req.rejected_by.name }) : t('procurement.requisitions.rejected')}</span> {req.rejection_reason}
-        </div>
+        <PagePart id="note">
+          <PageItem id="rejection">
+            <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <span className="font-medium">{req.rejected_by ? t('procurement.requisitions.rejectedBy', { name: req.rejected_by.name }) : t('procurement.requisitions.rejected')}</span> {req.rejection_reason}
+            </div>
+          </PageItem>
+        </PagePart>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <Card>
-            <CardContent className="pt-6">
-              <dl className="grid gap-3 text-sm sm:grid-cols-3">
-                <Field label={t('procurement.field.forStore')}>{req.store?.name ?? '—'}{req.store?.branch_name && <span className="font-normal text-muted-foreground"> · {req.store.branch_name}</span>}</Field>
-                <Field label={t('procurement.field.requestedBy')}>{req.requested_by?.name ?? '—'}</Field>
-                <Field label={t('procurement.field.neededBy')}>{req.needed_by ?? '—'}</Field>
-                {showCost && <Field label={t('procurement.requisitions.totalInclTax')}>{money(req.estimated_total, currency)}</Field>}
-                {req.approved_by && <Field label={t('procurement.requisitions.approvedBy')}>{req.approved_by.name}</Field>}
-                {req.notes && <Field label={t('procurement.field.notes')} className="sm:col-span-3">{req.notes}</Field>}
-              </dl>
-            </CardContent>
-          </Card>
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('procurement.requestedItems')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('procurement.col.product')}</TableHead>
-                  <TableHead className="text-right">{t('procurement.col.qty')}</TableHead>
-                  {showCost && <TableHead className="hidden text-right sm:table-cell">{t('procurement.requisitions.col.estCost')}</TableHead>}
-                  <TableHead className="hidden md:table-cell">{t('procurement.col.supplier')}</TableHead>
-                  <TableHead className="text-right">{t('procurement.requisitions.col.converted')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lines.map((l) => (
-                  <TableRow key={l.id}>
-                    <TableCell>
-                      <div className="font-medium">{variantDisplayName(l.variant)}</div>
-                      <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
-                      {l.notes && <div className="text-xs text-muted-foreground">{l.notes}</div>}
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{trimDecimal(l.quantity)} {l.variant?.unit_code ?? l.variant?.unit}</TableCell>
-                    {showCost && <TableCell className="hidden text-right font-mono sm:table-cell">{l.estimated_unit_cost ? money(l.estimated_unit_cost, undefined, 2) : '—'}</TableCell>}
-                    <TableCell className="hidden text-sm md:table-cell">{l.suggested_supplier?.name ?? '—'}</TableCell>
-                    <TableCell className="text-right font-mono">{isZeroDecimal(l.converted_quantity) ? '—' : trimDecimal(l.converted_quantity)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              {showCost && (
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-right font-semibold">{t('procurement.estimatedTotal')}</TableCell>
-                    <TableCell className="text-right font-mono font-semibold">{money(req.estimated_total, currency)}</TableCell>
-                  </TableRow>
-                </TableFooter>
-              )}
-            </Table>
-          </div>
-        </div>
-        <div className="flex flex-col gap-6">
-          {((req.purchase_orders ?? []).length > 0 || (req.rfqs ?? []).length > 0) && (
+      <PageLayout className="grid gap-6 lg:grid-cols-3">
+        <PageLayout className="flex flex-col gap-6 lg:col-span-2">
+          <PagePart id="details">
             <Card>
-              <CardHeader><CardTitle>{t('procurement.requisitions.convertedTo')}</CardTitle></CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-2 text-sm" aria-label={t('procurement.requisitions.convertedAria')}>
-                  {(req.purchase_orders ?? []).map((po) => (
-                    <li key={po.id} className="flex flex-wrap items-center gap-2">
-                      {can(PROCUREMENT_PERMISSIONS.view) ? <Link to={`/purchasing/orders/${po.id}`} className="font-mono underline-offset-4 hover:underline">{po.number}</Link> : <span className="font-mono">{po.number}</span>}
-                      {po.supplier && <span className="text-muted-foreground">{po.supplier.name}</span>}
-                      {po.status && <Badge variant={statusBadge(PO_STATUS, po.status).variant}>{poStatusLabel(po.status)}</Badge>}
-                    </li>
-                  ))}
-                  {(req.rfqs ?? []).map((rfq) => (
-                    <li key={rfq.id} className="flex flex-wrap items-center gap-2">
-                      {can(PROCUREMENT_PERMISSIONS.view) ? <Link to={`/purchasing/rfqs/${rfq.id}`} className="font-mono underline-offset-4 hover:underline">{rfq.number}</Link> : <span className="font-mono">{rfq.number}</span>}
-                      {rfq.status && <Badge variant={statusBadge(RFQ_STATUS, rfq.status).variant}>{statusBadge(RFQ_STATUS, rfq.status).label}</Badge>}
-                    </li>
-                  ))}
-                </ul>
+              <CardContent className="pt-6">
+                <PageFields as="dl" className="grid gap-3 text-sm sm:grid-cols-3">
+                  <PageItem id="store">{(words) => <Field label={words(t('procurement.field.forStore'))}>{req.store?.name ?? '—'}{req.store?.branch_name && <span className="font-normal text-muted-foreground"> · {req.store.branch_name}</span>}</Field>}</PageItem>
+                  <PageItem id="requested_by">{(words) => <Field label={words(t('procurement.field.requestedBy'))}>{req.requested_by?.name ?? '—'}</Field>}</PageItem>
+                  <PageItem id="needed_by">{(words) => <Field label={words(t('procurement.field.neededBy'))}>{req.needed_by ?? '—'}</Field>}</PageItem>
+                  {showCost && <PageItem id="estimated_total">{(words) => <Field label={words(t('procurement.requisitions.totalInclTax'))}>{money(req.estimated_total, currency)}</Field>}</PageItem>}
+                  {approvedBy && <PageItem id="approved_by">{(words) => <Field label={words(t('procurement.requisitions.approvedBy'))}>{approvedBy.name}</Field>}</PageItem>}
+                  {req.notes && <PageItem id="notes">{(words) => <Field label={words(t('procurement.field.notes'))} className="sm:col-span-3">{req.notes}</Field>}</PageItem>}
+                </PageFields>
               </CardContent>
             </Card>
+          </PagePart>
+          <PagePart id="lines">
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('procurement.requestedItems')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="product">{t('procurement.col.product')}</TableHead>
+                    <TableHead column="quantity" className="text-right">{t('procurement.col.qty')}</TableHead>
+                    {showCost && <TableHead column="estimated_unit_cost" className="hidden text-right sm:table-cell">{t('procurement.requisitions.col.estCost')}</TableHead>}
+                    <TableHead column="supplier" className="hidden md:table-cell">{t('procurement.col.supplier')}</TableHead>
+                    <TableHead column="converted" className="text-right">{t('procurement.requisitions.col.converted')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {lines.map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell column="product">
+                        <div className="font-medium">{variantDisplayName(l.variant)}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
+                        {l.notes && <div className="text-xs text-muted-foreground">{l.notes}</div>}
+                      </TableCell>
+                      <TableCell column="quantity" className="text-right font-mono">{trimDecimal(l.quantity)} {l.variant?.unit_code ?? l.variant?.unit}</TableCell>
+                      {showCost && <TableCell column="estimated_unit_cost" className="hidden text-right font-mono sm:table-cell">{l.estimated_unit_cost ? money(l.estimated_unit_cost, undefined, 2) : '—'}</TableCell>}
+                      <TableCell column="supplier" className="hidden text-sm md:table-cell">{l.suggested_supplier?.name ?? '—'}</TableCell>
+                      <TableCell column="converted" className="text-right font-mono">{isZeroDecimal(l.converted_quantity) ? '—' : trimDecimal(l.converted_quantity)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                {showCost && (
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell colSpan={4} columns={['product', 'quantity', 'estimated_unit_cost', 'supplier']} className="text-right font-semibold">{t('procurement.estimatedTotal')}</TableCell>
+                      <TableCell column="converted" className="text-right font-mono font-semibold">{money(req.estimated_total, currency)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
+            </div>
+          </PagePart>
+        </PageLayout>
+        <PageLayout className="flex flex-col gap-6">
+          {((req.purchase_orders ?? []).length > 0 || (req.rfqs ?? []).length > 0) && (
+            <PagePart id="converted">
+              <Card>
+                <CardHead title={t('procurement.requisitions.convertedTo')} />
+                <CardContent>
+                  <ul className="flex flex-col gap-2 text-sm" aria-label={t('procurement.requisitions.convertedAria')}>
+                    {(req.purchase_orders ?? []).map((po) => (
+                      <li key={po.id} className="flex flex-wrap items-center gap-2">
+                        {can(PROCUREMENT_PERMISSIONS.view) ? <Link to={`/purchasing/orders/${po.id}`} className="font-mono underline-offset-4 hover:underline">{po.number}</Link> : <span className="font-mono">{po.number}</span>}
+                        {po.supplier && <span className="text-muted-foreground">{po.supplier.name}</span>}
+                        {po.status && <Badge variant={statusBadge(PO_STATUS, po.status).variant}>{poStatusLabel(po.status)}</Badge>}
+                      </li>
+                    ))}
+                    {(req.rfqs ?? []).map((rfq) => (
+                      <li key={rfq.id} className="flex flex-wrap items-center gap-2">
+                        {can(PROCUREMENT_PERMISSIONS.view) ? <Link to={`/purchasing/rfqs/${rfq.id}`} className="font-mono underline-offset-4 hover:underline">{rfq.number}</Link> : <span className="font-mono">{rfq.number}</span>}
+                        {rfq.status && <Badge variant={statusBadge(RFQ_STATUS, rfq.status).variant}>{statusBadge(RFQ_STATUS, rfq.status).label}</Badge>}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </PagePart>
           )}
-          <Card>
-            <CardHeader><CardTitle>{t('procurement.requisitions.history')}</CardTitle></CardHeader>
-            <CardContent><Timeline entries={requisitionTimeline(req)} timeZone={timeZone} label={t('procurement.requisitions.historyAria')} /></CardContent>
-          </Card>
-        </div>
-      </div>
+          <PagePart id="history">
+            <Card>
+              <CardHead title={t('procurement.requisitions.history')} />
+              <CardContent><Timeline entries={requisitionTimeline(req)} timeZone={timeZone} label={t('procurement.requisitions.historyAria')} /></CardContent>
+            </Card>
+          </PagePart>
+        </PageLayout>
+      </PageLayout>
 
       <ConfirmDialog
         open={dialog === 'submit' || dialog === 'approve' || dialog === 'cancel'}
@@ -353,7 +371,7 @@ function RequisitionView({ requisition: req }: { requisition: Requisition }) {
       {/* Not gated on canConvert: after a full conversion the refreshed requisition can no longer be
           converted, but the dialog must stay open to show the documents it created. */}
       {dialog === 'convert' && <ConvertDialog requisition={req} open onOpenChange={(open) => !open && setDialog(null)} />}
-      <p className="text-xs text-muted-foreground">{t('procurement.requisitions.created', { time: formatDateTime(req.created_at, timeZone) })}</p>
+      <PagePart id="created"><p className="text-xs text-muted-foreground">{t('procurement.requisitions.created', { time: formatDateTime(req.created_at, timeZone) })}</p></PagePart>
     </div>
   )
 }
@@ -367,8 +385,8 @@ export function RequisitionPage() {
   const { data, error, isPending, refetch } = useRequisitionQuery(requisitionId)
 
   if (!requisitionId) return <RequisitionForm key="new" />
-  if (isPending) return <LoadingState rows={6} label={t('procurement.requisitions.loadingOne')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('procurement.requisitions.loadingOne')} /></PagePart>
+  if (error) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   return mayEditRequisition(data, me, can) ? <RequisitionForm key={data.id} requisition={data} /> : <RequisitionView requisition={data} />
 }

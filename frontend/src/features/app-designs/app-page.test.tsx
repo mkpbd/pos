@@ -3,15 +3,16 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PageHeader } from '@/components/common/page-header'
 import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
-import { PartViewCtx } from '@/components/common/page-part-context'
+import { PartViewCtx, usePartShows } from '@/components/common/page-part-context'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { authKeys } from '@/features/auth/api'
 import { RequireAuth } from '@/features/auth/components/route-guards'
 import { resetAdminLocale, setAdminLocale } from '@/i18n/runtime'
 import { AppPartsCtx } from '@/storefront/builder/app/app-parts'
 import type { BuilderPage, RenderElement } from '@/storefront/builder/types'
 import { catalogManager } from '@/test/fixtures'
-import { mockApi, ok, renderRoutes } from '@/test/utils'
+import { fail, mockApi, ok, renderRoutes } from '@/test/utils'
 import { AppCanvasCtx, AppPage, isComplete } from './app-page'
 import { needsOf, type AppPageDefinition } from './define-page'
 import { lightGrounds } from './light-grounds'
@@ -195,6 +196,99 @@ describe('a page and its marks (U4)', () => {
     expect(input).toHaveValue('Rice')
   })
 
+  describe('once it is open, it keeps the design or the page it was opened with', () => {
+    /** `reply`: what comes for a language, by the number of the version that is asked for. */
+    function openLive(reply: (lang: string | null, version: number) => ReturnType<typeof ok>) {
+      const live = { version: 1 }
+      const asked = mockApi({
+        'GET /auth/me': () => me({ 'test.page': live.version }),
+        'GET /app-designs/test.page': (_init: RequestInit, url: URL) => reply(url.searchParams.get('lang'), live.version),
+      })
+      const opened = renderRoutes(at(<AppPage page={testPage}><TestPage /></AppPage>), '/test')
+      return { ...opened, live, designsAsked: () => asked.mock.calls.filter(([input]) => String(input).includes('/app-designs/')).length }
+    }
+    const titled = (label: string, version = 1) => {
+      const page = design(el('test.page:header', stored({ id: 'title', label })), el('test.page:list'))
+      return ok({ ...page, document: { ...page.document, version } })
+    }
+    const note = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' })
+    async function type() {
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Note' }), { target: { value: 'Rice' } })
+      return note()
+    }
+
+    it('when the design does not come in the other language', async () => {
+      const { designsAsked } = openLive((lang) => (lang === 'bn' ? fail(500, 'SERVER_ERROR') : titled('My page')))
+      const input = await type()
+      await act(() => setAdminLocale('bn', { remember: false }))
+      // Asked for twice in Bangla, then given up.
+      await waitFor(() => expect(designsAsked()).toBe(3), { timeout: 5000 })
+      await act(() => new Promise((done) => setTimeout(done, 50)))
+      expect(screen.getByRole('heading', { name: 'My page' })).toBeInTheDocument()
+      expect(note()).toBe(input)
+      expect(input).toHaveValue('Rice')
+    })
+
+    it('when the design came only in the other language', async () => {
+      openLive((lang) => (lang === 'bn' ? titled('আমার পেজ') : fail(500, 'SERVER_ERROR')))
+      const input = await type()
+      expect(screen.getByRole('heading', { name: 'Test page' })).toBeInTheDocument()
+      await act(() => setAdminLocale('bn', { remember: false }))
+      await act(() => new Promise((done) => setTimeout(done, 200)))
+      expect(screen.queryByTestId('app-design')).not.toBeInTheDocument()
+      expect(note()).toBe(input)
+      expect(input).toHaveValue('Rice')
+    })
+
+    it('when another version goes live: it shows the next time the page is opened', async () => {
+      const { live, queryClient, designsAsked } = openLive((_lang, version) => titled(`Version ${version}`, version))
+      const input = await type()
+      live.version = 2
+      await act(() => queryClient.invalidateQueries({ queryKey: authKeys.me }))
+      expect(designsAsked()).toBe(1)
+      // In another language the server has only the new one.
+      await act(() => setAdminLocale('bn', { remember: false }))
+      await waitFor(() => expect(designsAsked()).toBe(2))
+      await act(() => new Promise((done) => setTimeout(done, 50)))
+      expect(screen.getByRole('heading', { name: 'Version 1' })).toBeInTheDocument()
+      expect(note()).toBe(input)
+      expect(input).toHaveValue('Rice')
+    })
+
+    it('when everything is loaded once more, as for another branch: the design is not', async () => {
+      const { queryClient, designsAsked } = openLive(() => titled('My page'))
+      const input = await type()
+      await act(() => queryClient.invalidateQueries())
+      expect(designsAsked()).toBe(1)
+      expect(note()).toBe(input)
+      expect(input).toHaveValue('Rice')
+    })
+  })
+
+  it('what leads to a part knows whether it shows', async () => {
+    const Menu = () => {
+      const shows = usePartShows()
+      return <p data-testid="menu">{['header', 'list', 'extra', 'unlisted'].filter(shows).join(' ')}</p>
+    }
+    const { unmount } = render(<Menu />)
+    expect(screen.getByTestId('menu')).toHaveTextContent('header list extra unlisted')
+    unmount()
+    const notOnPhones = { ...el('test.page:header'), visibility: { desktop: true, tablet: true, mobile: false } }
+    const opened = open(design(notOnPhones, el('test.page:list')), <TestPage><Menu /></TestPage>)
+    // One the definition does not know stays where the page draws it, so it shows.
+    expect(await screen.findByTestId('menu')).toHaveTextContent(/^header list unlisted$/)
+    opened.unmount()
+    // Now on a phone.
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query.startsWith('(max-width'), addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList)
+    const onPhone = open(design(notOnPhones, el('test.page:list')), <TestPage><Menu /></TestPage>)
+    expect(await screen.findByTestId('menu')).toHaveTextContent(/^list unlisted$/)
+    onPhone.unmount()
+    // The row it stands in is hidden there.
+    const inRow = design({ id: 'r_1', type: 'inner_row', props: {}, style: {}, visibility: notOnPhones.visibility, columns: [{ id: 'c_2', width: { base: 100 }, elements: [el('test.page:header')] }] }, el('test.page:list'))
+    open(inRow, <TestPage><Menu /></TestPage>)
+    expect(await screen.findByTestId('menu')).toHaveTextContent(/^list unlisted$/)
+  })
+
   it('draws the original page when a part of the design cannot be drawn', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const Broken = () => {
@@ -261,6 +355,22 @@ describe('a page and its marks (U4)', () => {
     expect(screen.getByRole('button', { name: 'New one' })).not.toHaveAttribute('data-builder-item')
     expect(screen.getByText('The other tab')).toBeInTheDocument()
     expect(screen.getByText('Tabs: nothing to show right now.')).toHaveClass('b-app-nothing')
+  })
+
+  it('on the canvas a heading is clicked by its words, not by what the page shows beside them', async () => {
+    mockApi({ 'GET /auth/me': me({}) })
+    const Drawn = ({ element }: { element: unknown }) => use(AppPartsCtx)!(element as RenderElement)
+    const page = (
+      <PagePart id="list">
+        <h2>
+          <PageItem id="a">{(words) => words('Online store')}</PageItem> <b>Live</b>
+        </h2>
+      </PagePart>
+    )
+    renderRoutes(at(<AppCanvasCtx value={{ page: 'test.page', content: <Drawn element={el('test.page:list')} /> }}><AppPage page={testPage}>{page}</AppPage></AppCanvasCtx>), '/test')
+    expect(await screen.findByText('Online store')).toHaveAttribute('data-builder-item', 'a')
+    expect(screen.getByText('Live').closest('[data-builder-item]')).toBeNull()
+    expect(screen.getByRole('heading')).toHaveTextContent('Online store Live')
   })
 })
 

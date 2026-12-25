@@ -1,0 +1,42 @@
+
+ INFO Seeding database. 
+
+ Database\Seeders\DemoCatalogSeeder .. RUNNING 
+ Database\Seeders\DemoCatalogSeeder .. 189 ms DONE 
+
+ Database\Seeders\DemoStockSeeder .. RUNNING 
+ Database\Seeders\DemoStockSeeder .. 176 ms DONE 
+
+ Database\Seeders\DemoSalesSeeder .. RUNNING 
+ Database\Seeders\DemoSalesSeeder .. 206 ms DONE 
+
+ Database\Seeders\DemoStorefrontSeeder .. RUNNING 
+ Database\Seeders\DemoStorefrontSeeder .. 2,040 ms DONE 
+
+ Database\Seeders\DemoCheckoutSeeder .. RUNNING 
+ Database\Seeders\DemoCheckoutSeeder .. 77 ms DONE 
+
+ Database\Seeders\DemoPromotionsSeeder .. RUNNING 
+ Database\Seeders\DemoPromotionsSeeder .. 32 ms DONE 
+
+ Database\Seeders\DemoAccountSeeder .. RUNNING 
+ Database\Seeders\DemoAccountSeeder .. 421 ms DONE 
+
+ Database\Seeders\DemoTranslationsSeeder .. RUNNING 
+ Database\Seeders\DemoTranslationsSeeder .. 203 ms DONE 
+
+ Database\Seeders\DemoSupplyChainSeeder .. RUNNING 
+ Database\Seeders\DemoSupplyChainSeeder .. 42 ms DONE 
+
+ Database\Seeders\DemoProcurementSeeder .. RUNNING 
+ Database\Seeders\DemoProcurementSeeder .. 162 ms DONE 
+
+ Database\Seeders\DemoLandedCostSeeder .. RUNNING 
+ Database\Seeders\DemoLandedCostSeeder .. 208 ms DONE 
+
+ Database\Seeders\DemoReportsSeeder .. RUNNING 
+ Database\Seeders\DemoReportsSeeder .. 12,669 ms DONE 
+
+ Database\Seeders\DemoAccountingSeeder .. RUNNING 
+ Database\Seeders\DemoAccountingSeeder .. 2,293 ms DONE 
+

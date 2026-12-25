@@ -1,0 +1,28 @@
+ok   sign in as the demo owner
+ok   the cart page design exists (made from its starter)
+ok   the whole cart is drawn on the canvas
+ok   a second click opens the cart into its parts
+ok   own words: the total heading and the checkout button
+ok   the coupon box can be taken off
+ok   page check lists both needed parts when both are gone
+ok   "Add it" puts each of them back
+ok   the checkout button keeps the shop's words after it was added again
+ok   the draft is saved on the server, not live yet
+ok   a shopper puts a product in the cart
+ok   before publishing the store still shows the standard cart
+ok   publish the design
+ok   the store draws the cart from its parts, with the shopper's own cart
+ok   one cart request, totals from the server
+ok   phone width: no sideways scroll
+ok   "Order now" goes on to the checkout
+ok   an empty cart shows its empty state from the products part
+--- notes
+create answered 409 DOCUMENT_EXISTS
+draft reset to the whole cart
+unpublish answered 200
+saved parts: "type":"cart_items" "type":"cart_progress" "type":"cart_totals" "type":"cart_checkout"
+published before: null
+GET /store/cart on one page load: 1
+server total: 517.50
+--- errors 0
+ALL STEPS OK

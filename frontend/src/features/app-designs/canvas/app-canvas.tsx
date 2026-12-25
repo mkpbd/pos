@@ -19,7 +19,7 @@ import { needsRecord } from '../record-address'
  * the surroundings differ: the admin's styles, language and dark mode instead of the store's.
  */
 
-/** The page at its place in the admin's content area (the menu is an empty strip, so its width is the real one). */
+/** The page at its place in the admin's content area (the menu is an empty strip, so its width is the real one; there is no top bar, so nothing keeps room for one). */
 function PageHost({ page, content, sections, locale, dark }: CanvasFrameView & { page: string }) {
   // The language the editor edits in, not the user's; never remembered for the admin itself.
   useLayoutEffect(() => void setAdminLocale(locale, { remember: false }).catch(() => undefined), [locale])
@@ -31,7 +31,7 @@ function PageHost({ page, content, sections, locale, dark }: CanvasFrameView & {
   const drawn = useMemo(() => ({ page, content: <AppDesignRoot sections={sections}>{content}</AppDesignRoot> }), [page, content, sections])
 
   return (
-    <div className="min-h-svh bg-canvas text-foreground">
+    <div className="min-h-svh bg-canvas text-foreground [--topbar-height:0px]">
       <div aria-hidden className="fixed inset-y-0 left-0 hidden w-sidebar bg-sidebar opacity-60 shadow-card md:block" />
       <div className="min-w-0 p-4 md:ml-sidebar md:p-6">
         <AppCanvasCtx value={drawn}>

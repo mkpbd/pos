@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftIcon, DownloadIcon, FileSpreadsheetIcon, FileTypeIcon, HistoryIcon, Loader2Icon, PlusIcon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -193,22 +194,22 @@ function ColumnsTable({ info }: { info: ImportTypeInfo }) {
       <Table aria-label={t('imports.columns.table', { label: typeLabel(i18n, info.type, info.label) })}>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('imports.columns.column')}</TableHead>
-            <TableHead>{t('imports.columns.required')}</TableHead>
-            <TableHead>{t('imports.columns.example')}</TableHead>
-            <TableHead className="min-w-[12rem]">{t('imports.columns.help')}</TableHead>
+            <TableHead column="column">{t('imports.columns.column')}</TableHead>
+            <TableHead column="required">{t('imports.columns.required')}</TableHead>
+            <TableHead column="example">{t('imports.columns.example')}</TableHead>
+            <TableHead column="help" className="min-w-[12rem]">{t('imports.columns.help')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {info.columns.map((c) => (
             <TableRow key={c.key}>
-              <TableCell>
+              <TableCell column="column">
                 <div className="font-mono text-xs">{c.key}</div>
                 {c.label !== c.key && <div className="text-xs text-muted-foreground">{c.label}</div>}
               </TableCell>
-              <TableCell>{c.required ? <Badge variant="soft">{t('imports.columns.required')}</Badge> : <span className="text-muted-foreground">{t('imports.columns.optional')}</span>}</TableCell>
-              <TableCell className="font-mono text-xs">{c.example || '—'}</TableCell>
-              <TableCell className="text-sm whitespace-normal">{c.help || '—'}</TableCell>
+              <TableCell column="required">{c.required ? <Badge variant="soft">{t('imports.columns.required')}</Badge> : <span className="text-muted-foreground">{t('imports.columns.optional')}</span>}</TableCell>
+              <TableCell column="example" className="font-mono text-xs">{c.example || '—'}</TableCell>
+              <TableCell column="help" className="text-sm whitespace-normal">{c.help || '—'}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -281,103 +282,125 @@ export function NewImportPage() {
       <PageHeader
         title={t('imports.wizard.title')}
         description={t('imports.wizard.description')}
-        actions={<Button asChild variant="outline"><Link to="/imports"><HistoryIcon data-icon="inline-start" /> {t('imports.wizard.past')}</Link></Button>}
+        actions={
+          <PageItem id="past">
+            {(words) => <Button asChild variant="outline"><Link to="/imports"><HistoryIcon data-icon="inline-start" /> {words(t('imports.wizard.past'))}</Link></Button>}
+          </PageItem>
+        }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('imports.wizard.step1')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {types.isPending ? (
-            <LoadingState rows={2} label={t('imports.wizard.loadingTypes')} />
-          ) : types.error ? (
-            <ErrorState error={types.error} onRetry={() => types.refetch()} />
-          ) : types.data.length === 0 ? (
-            <EmptyState title={t('imports.wizard.noTypes')} description={t('imports.wizard.noTypesHint')} />
-          ) : (
-            <div role="radiogroup" aria-label={t('imports.wizard.type')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {types.data.map((info) => {
-                const active = selected?.type === info.type
-                return (
-                  <label
-                    key={info.type}
-                    className={cn('flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring', active ? 'border-primary bg-primary/5' : 'hover:bg-muted/50')}
-                  >
-                    <span className="flex items-center gap-2 font-medium">
-                      <input type="radio" name="import-type" className="accent-primary" aria-label={typeLabel(i18n, info.type, info.label)} aria-describedby={`import-type-${info.type}`} checked={active} onChange={() => choose(info.type)} />
-                      {typeLabel(i18n, info.type, info.label)}
-                    </span>
-                    <span id={`import-type-${info.type}`} className="text-muted-foreground">{enumLabel(t, 'imports.hint', info.type, '')}</span>
-                  </label>
-                )
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <PagePart id="type">
+        <Card>
+          <CardHead title={t('imports.wizard.step1')} />
+          <CardContent>
+            {types.isPending ? (
+              <LoadingState rows={2} label={t('imports.wizard.loadingTypes')} />
+            ) : types.error ? (
+              <ErrorState error={types.error} onRetry={() => types.refetch()} />
+            ) : types.data.length === 0 ? (
+              <EmptyState title={t('imports.wizard.noTypes')} description={t('imports.wizard.noTypesHint')} />
+            ) : (
+              <PageFields role="radiogroup" aria-label={t('imports.wizard.type')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {types.data.map((info) => {
+                  const active = selected?.type === info.type
+                  return (
+                    <PageItem key={info.type} id={info.type}>
+                      {(words, help) => (
+                        <label
+                          className={cn('flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring', active ? 'border-primary bg-primary/5' : 'hover:bg-muted/50')}
+                        >
+                          <span className="flex items-center gap-2 font-medium">
+                            <input type="radio" name="import-type" className="accent-primary" aria-label={words(typeLabel(i18n, info.type, info.label))} aria-describedby={`import-type-${info.type}`} checked={active} onChange={() => choose(info.type)} />
+                            {words(typeLabel(i18n, info.type, info.label))}
+                          </span>
+                          <span id={`import-type-${info.type}`} className="text-muted-foreground">{help(enumLabel(t, 'imports.hint', info.type, ''))}</span>
+                        </label>
+                      )}
+                    </PageItem>
+                  )
+                })}
+              </PageFields>
+            )}
+          </CardContent>
+        </Card>
+      </PagePart>
 
       {selected && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('imports.wizard.step2')}</CardTitle>
-              <CardDescription>{t('imports.wizard.step2Description', { max: selected.max_rows.toLocaleString('en-US') })}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => download(() => downloadTemplate(selected.type, 'xlsx'))}><FileSpreadsheetIcon data-icon="inline-start" /> {t('imports.wizard.excelTemplate')}</Button>
-                <Button variant="outline" onClick={() => download(() => downloadTemplate(selected.type, 'csv'))}><FileTypeIcon data-icon="inline-start" /> {t('imports.wizard.csvTemplate')}</Button>
-              </div>
-              <ColumnsTable info={selected} />
-            </CardContent>
-          </Card>
+          <PagePart id="template">
+            <Card>
+              <CardHeader>
+                <PageItem id="heading">{(words) => <CardTitle>{words(t('imports.wizard.step2'))}</CardTitle>}</PageItem>
+                <PageItem id="intro"><CardDescription>{t('imports.wizard.step2Description', { max: selected.max_rows.toLocaleString('en-US') })}</CardDescription></PageItem>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <PageItems className="flex flex-wrap gap-2">
+                  <PageItem id="excel">{(words) => <Button variant="outline" onClick={() => download(() => downloadTemplate(selected.type, 'xlsx'))}><FileSpreadsheetIcon data-icon="inline-start" /> {words(t('imports.wizard.excelTemplate'))}</Button>}</PageItem>
+                  <PageItem id="csv">{(words) => <Button variant="outline" onClick={() => download(() => downloadTemplate(selected.type, 'csv'))}><FileTypeIcon data-icon="inline-start" /> {words(t('imports.wizard.csvTemplate'))}</Button>}</PageItem>
+                </PageItems>
+                <ColumnsTable info={selected} />
+              </CardContent>
+            </Card>
+          </PagePart>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('imports.wizard.step3')}</CardTitle>
-              <CardDescription>{t('imports.wizard.step3Description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="import-file">{t('imports.wizard.file')}</Label>
-                  <Input
-                    id="import-file"
-                    type="file"
-                    accept={IMPORT_ACCEPT}
-                    aria-invalid={fileError ? true : undefined}
-                    aria-describedby={fileError ? 'import-file-error' : undefined}
-                    onChange={(e) => {
-                      setFile(e.target.files?.[0] ?? null)
-                      setFileError(null)
-                      upload.reset()
-                    }}
-                  />
-                  {fileError && <p id="import-file-error" className="text-sm text-destructive">{fileError}</p>}
-                </div>
-                {HAS_UPDATE_OPTION.includes(selected.type) && (
-                  <div className="flex items-start gap-2">
-                    <Switch id="update-existing" checked={updateExisting} onCheckedChange={setUpdateExisting} />
-                    <div className="flex flex-col">
-                      <Label htmlFor="update-existing" className="font-normal">{t('imports.wizard.updateExisting')}</Label>
-                      <span className="text-xs text-muted-foreground">{t('imports.wizard.updateExistingHint')}</span>
-                    </div>
+          <PagePart id="upload">
+            <Card>
+              <CardHead title={t('imports.wizard.step3')} description={t('imports.wizard.step3Description')} />
+              <CardContent>
+                <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+                  <InDesignOrder>
+                    <PageItem id="file">
+                      {(words) => (
+                        <div className="flex flex-col gap-1.5">
+                          <Label htmlFor="import-file">{words(t('imports.wizard.file'))}</Label>
+                          <Input
+                            id="import-file"
+                            type="file"
+                            accept={IMPORT_ACCEPT}
+                            aria-invalid={fileError ? true : undefined}
+                            aria-describedby={fileError ? 'import-file-error' : undefined}
+                            onChange={(e) => {
+                              setFile(e.target.files?.[0] ?? null)
+                              setFileError(null)
+                              upload.reset()
+                            }}
+                          />
+                          {fileError && <p id="import-file-error" className="text-sm text-destructive">{fileError}</p>}
+                        </div>
+                      )}
+                    </PageItem>
+                    {HAS_UPDATE_OPTION.includes(selected.type) && (
+                      <PageItem id="update_existing">
+                        {(words, help) => (
+                          <div className="flex items-start gap-2">
+                            <Switch id="update-existing" checked={updateExisting} onCheckedChange={setUpdateExisting} />
+                            <div className="flex flex-col">
+                              <Label htmlFor="update-existing" className="font-normal">{words(t('imports.wizard.updateExisting'))}</Label>
+                              <span className="text-xs text-muted-foreground">{help(t('imports.wizard.updateExistingHint'))}</span>
+                            </div>
+                          </div>
+                        )}
+                      </PageItem>
+                    )}
+                  </InDesignOrder>
+                  {uploadError?.code === 'IMPORT_BAD_HEADERS' && <HeaderProblems error={uploadError} />}
+                  {upload.error && !(uploadError && ['IMPORT_BAD_HEADERS', 'VALIDATION_FAILED'].includes(uploadError.code)) && (
+                    <p role="alert" className="text-sm text-destructive">{errorMessage(upload.error)}</p>
+                  )}
+                  <div>
+                    <PageItem id="submit">
+                      {(words) => (
+                        <Button type="submit" disabled={upload.isPending}>
+                          {upload.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <UploadIcon data-icon="inline-start" />}
+                          {words(t('imports.wizard.upload'))}
+                        </Button>
+                      )}
+                    </PageItem>
                   </div>
-                )}
-                {uploadError?.code === 'IMPORT_BAD_HEADERS' && <HeaderProblems error={uploadError} />}
-                {upload.error && !(uploadError && ['IMPORT_BAD_HEADERS', 'VALIDATION_FAILED'].includes(uploadError.code)) && (
-                  <p role="alert" className="text-sm text-destructive">{errorMessage(upload.error)}</p>
-                )}
-                <div>
-                  <Button type="submit" disabled={upload.isPending}>
-                    {upload.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <UploadIcon data-icon="inline-start" />}
-                    {t('imports.wizard.upload')}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+                </form>
+              </CardContent>
+            </Card>
+          </PagePart>
         </>
       )}
     </div>
@@ -402,30 +425,36 @@ function ErrorsTable({ record }: { record: ImportRecord }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('imports.errors.title')}</CardTitle>
-        <CardDescription>
-          {record.errors_truncated ? t('imports.errors.first', { count: errors.length }) : t('imports.errors.fix')} {t('imports.errors.csv')}
-        </CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('imports.errors.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro" stays={record.errors_truncated}>
+          <CardDescription>
+            {record.errors_truncated ? t('imports.errors.first', { count: errors.length }) : t('imports.errors.fix')} {t('imports.errors.csv')}
+          </CardDescription>
+        </PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div>
-          <Button variant="outline" size="sm" onClick={() => download(() => downloadErrors(record.id))}><DownloadIcon data-icon="inline-start" /> {t('imports.errors.download')}</Button>
-        </div>
+        <PageItem id="download">
+          {(words) => (
+            <div>
+              <Button variant="outline" size="sm" onClick={() => download(() => downloadErrors(record.id))}><DownloadIcon data-icon="inline-start" /> {words(t('imports.errors.download'))}</Button>
+            </div>
+          )}
+        </PageItem>
         <div className="max-h-[28rem] overflow-auto rounded-md border">
           <Table aria-label={t('imports.errors.table')}>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16 text-right">{t('imports.errors.row')}</TableHead>
-                <TableHead>{t('imports.errors.column')}</TableHead>
-                <TableHead className="min-w-[12rem]">{t('imports.errors.problem')}</TableHead>
+                <TableHead column="row" className="w-16 text-right">{t('imports.errors.row')}</TableHead>
+                <TableHead column="column">{t('imports.errors.column')}</TableHead>
+                <TableHead column="problem" className="min-w-[12rem]">{t('imports.errors.problem')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {errors.map((e, i) => (
                 <TableRow key={i}>
-                  <TableCell className="text-right font-mono">{e.row}</TableCell>
-                  <TableCell className="font-mono text-xs">{e.column ?? '—'}</TableCell>
-                  <TableCell className="text-sm whitespace-normal">{e.message}</TableCell>
+                  <TableCell column="row" className="text-right font-mono">{e.row}</TableCell>
+                  <TableCell column="column" className="font-mono text-xs">{e.column ?? '—'}</TableCell>
+                  <TableCell column="problem" className="text-sm whitespace-normal">{e.message}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -456,8 +485,8 @@ export function ImportPage() {
     if (status === 'completed') void queryClient.invalidateQueries({ predicate: (q) => AFFECTED_KEYS.includes(String(q.queryKey[0])) })
   }, [status, queryClient])
 
-  if (isPending) return <LoadingState rows={5} label={t('imports.one.loading')} />
-  if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="status"><LoadingState rows={5} label={t('imports.one.loading')} /></PagePart>
+  if (!data) return <PagePart id="status"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   const label = typeLabel(i18n, data.type)
   const mayRun = can(IMPORT_TYPES[data.type]?.permission ?? '')
@@ -480,116 +509,122 @@ export function ImportPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('imports.one.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
-          <div className="min-w-0">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('imports.one.heading', { type: label })}</h1>
-            <p className="truncate text-sm text-muted-foreground">{data.file_name} · {data.created_by?.name ?? '—'} · {formatWhen(data.created_at)}</p>
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('imports.one.back')}><Link to={back}><ArrowLeftIcon /></Link></Button></PageItem>
+            <div className="min-w-0">
+              <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('imports.one.heading', { type: label })}</h1>
+              <PageItem id="file"><p className="truncate text-sm text-muted-foreground">{data.file_name} · {data.created_by?.name ?? '—'} · {formatWhen(data.created_at)}</p></PageItem>
+            </div>
           </div>
+          <PageItem id="status"><StatusBadge status={data.status} /></PageItem>
         </div>
-        <StatusBadge status={data.status} />
-      </div>
+      </PagePart>
 
-      {data.status === 'validating' && (
-        <Card>
-          <CardContent className="flex items-center gap-3 pt-6" role="status">
-            <Loader2Icon className="size-5 animate-spin text-muted-foreground" aria-hidden />
-            <div>
-              <p className="font-medium">{t('imports.one.checking')}</p>
-              <p className="text-sm text-muted-foreground">{t('imports.one.checkingHint')}</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {data.status === 'validated' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('imports.one.ready')}</CardTitle>
-            <CardDescription>{t('imports.one.checked', { count: n(data.rows_total) })}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t('imports.one.checkResult')}>
-              <Stat label={t('imports.one.new')} value={data.to_create} />
-              <Stat label={t('imports.one.updated')} value={data.to_update} />
-              <Stat label={t('imports.one.skipped')} value={data.to_skip} />
-              <Stat label={t('imports.one.withErrors')} value={data.rows_error} tone="error" />
-            </dl>
-            {!data.rows_valid ? (
-              <p role="alert" className="text-sm text-destructive">{t('imports.one.noValidRows')}</p>
-            ) : data.rows_error ? (
-              <p className="text-sm text-muted-foreground">{t('imports.one.someErrors')}</p>
-            ) : null}
-            {mayRun && (
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={!data.rows_valid || run.isPending} onClick={() => setConfirm('run')}>
-                  <UploadIcon data-icon="inline-start" /> {t('imports.one.run', { count: n(data.rows_valid) })}
-                </Button>
-                <Button variant="outline" asChild><Link to={`/imports/new?type=${data.type}`}>{t('imports.one.uploadCorrected')}</Link></Button>
-                <Button variant="ghost" disabled={cancel.isPending} onClick={() => setConfirm('cancel')}>{t('imports.one.cancel')}</Button>
+      <PagePart id="status">
+        {data.status === 'validating' && (
+          <Card>
+            <CardContent className="flex items-center gap-3 pt-6" role="status">
+              <Loader2Icon className="size-5 animate-spin text-muted-foreground" aria-hidden />
+              <div>
+                <PageItem id="checking">{(words) => <p className="font-medium">{words(t('imports.one.checking'))}</p>}</PageItem>
+                <PageItem id="intro"><p className="text-sm text-muted-foreground">{t('imports.one.checkingHint')}</p></PageItem>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+            </CardContent>
+          </Card>
+        )}
 
-      {data.status === 'importing' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('imports.one.importing')}</CardTitle>
-            <CardDescription>{t('imports.one.progress', { done: n(processed), planned: n(planned) })}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div role="progressbar" aria-label={t('imports.one.progressLabel')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={t('imports.one.progressValue', { done: String(processed), planned: String(planned) })} className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {data.status === 'validated' && (
+          <Card>
+            <CardHeader>
+              <PageItem id="ready">{(words) => <CardTitle>{words(t('imports.one.ready'))}</CardTitle>}</PageItem>
+              <PageItem id="intro"><CardDescription>{t('imports.one.checked', { count: n(data.rows_total) })}</CardDescription></PageItem>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t('imports.one.checkResult')}>
+                <PageItem id="new">{(words) => <Stat label={words(t('imports.one.new'))} value={data.to_create} />}</PageItem>
+                <PageItem id="updated">{(words) => <Stat label={words(t('imports.one.updated'))} value={data.to_update} />}</PageItem>
+                <PageItem id="skipped">{(words) => <Stat label={words(t('imports.one.skipped'))} value={data.to_skip} />}</PageItem>
+                <PageItem id="with_errors">{(words) => <Stat label={words(t('imports.one.withErrors'))} value={data.rows_error} tone="error" />}</PageItem>
+              </dl>
+              {!data.rows_valid ? (
+                <PageItem id="no_valid_rows">{(words) => <p role="alert" className="text-sm text-destructive">{words(t('imports.one.noValidRows'))}</p>}</PageItem>
+              ) : data.rows_error ? (
+                <PageItem id="some_errors">{(words) => <p className="text-sm text-muted-foreground">{words(t('imports.one.someErrors'))}</p>}</PageItem>
+              ) : null}
+              {mayRun && (
+                <PageItems className="flex flex-wrap gap-2">
+                  <PageItem id="run">
+                    <Button disabled={!data.rows_valid || run.isPending} onClick={() => setConfirm('run')}>
+                      <UploadIcon data-icon="inline-start" /> {t('imports.one.run', { count: n(data.rows_valid) })}
+                    </Button>
+                  </PageItem>
+                  <PageItem id="upload_corrected">{(words) => <Button variant="outline" asChild><Link to={`/imports/new?type=${data.type}`}>{words(t('imports.one.uploadCorrected'))}</Link></Button>}</PageItem>
+                  <PageItem id="cancel">{(words) => <Button variant="ghost" disabled={cancel.isPending} onClick={() => setConfirm('cancel')}>{words(t('imports.one.cancel'))}</Button>}</PageItem>
+                </PageItems>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-      {data.status === 'completed' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('imports.one.finished')}</CardTitle>
-            <CardDescription>{formatWhen(data.finished_at)}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t('imports.one.result')}>
-              <Stat label={t('imports.one.created')} value={data.created} />
-              <Stat label={t('imports.one.updated')} value={data.updated} />
-              <Stat label={t('imports.one.skipped')} value={data.skipped} />
-              <Stat label={t('imports.one.failed')} value={data.failed_rows} tone="error" />
-            </dl>
-            {!!data.failed_rows && <p className="text-sm text-muted-foreground">{t('imports.one.failedRows')}</p>}
-            <div className="flex flex-wrap gap-2">
-              {done && <Button asChild><Link to={done.to}>{enumLabel(t, 'imports.done', data.type, done.label)}</Link></Button>}
-              <Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{t('imports.one.another')}</Link></Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {data.status === 'importing' && (
+          <Card>
+            <CardHeader>
+              <PageItem id="importing">{(words) => <CardTitle>{words(t('imports.one.importing'))}</CardTitle>}</PageItem>
+              <PageItem id="intro"><CardDescription>{t('imports.one.progress', { done: n(processed), planned: n(planned) })}</CardDescription></PageItem>
+            </CardHeader>
+            <CardContent>
+              <div role="progressbar" aria-label={t('imports.one.progressLabel')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={t('imports.one.progressValue', { done: String(processed), planned: String(planned) })} className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-      {data.status === 'failed' && (
-        <Card>
-          <CardContent className="flex flex-col gap-3 pt-6">
-            <p role="alert" className="text-sm"><span className="font-medium text-destructive">{t('imports.one.failedTitle')}</span> {data.message ?? t('imports.one.tryAgain')}</p>
-            <div><Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{t('imports.one.retry')}</Link></Button></div>
-          </CardContent>
-        </Card>
-      )}
+        {data.status === 'completed' && (
+          <Card>
+            <CardHeader>
+              <PageItem id="finished">{(words) => <CardTitle>{words(t('imports.one.finished'))}</CardTitle>}</PageItem>
+              <PageItem id="intro"><CardDescription>{formatWhen(data.finished_at)}</CardDescription></PageItem>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t('imports.one.result')}>
+                <PageItem id="created">{(words) => <Stat label={words(t('imports.one.created'))} value={data.created} />}</PageItem>
+                <PageItem id="updated">{(words) => <Stat label={words(t('imports.one.updated'))} value={data.updated} />}</PageItem>
+                <PageItem id="skipped">{(words) => <Stat label={words(t('imports.one.skipped'))} value={data.skipped} />}</PageItem>
+                <PageItem id="failed">{(words) => <Stat label={words(t('imports.one.failed'))} value={data.failed_rows} tone="error" />}</PageItem>
+              </dl>
+              {!!data.failed_rows && <PageItem id="failed_rows">{(words) => <p className="text-sm text-muted-foreground">{words(t('imports.one.failedRows'))}</p>}</PageItem>}
+              <div className="flex flex-wrap gap-2">
+                {done && <PageItem id="done"><Button asChild><Link to={done.to}>{enumLabel(t, 'imports.done', data.type, done.label)}</Link></Button></PageItem>}
+                <PageItem id="another">{(words) => <Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{words(t('imports.one.another'))}</Link></Button>}</PageItem>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-      {data.status === 'cancelled' && (
-        <Card>
-          <CardContent className="flex flex-col gap-3 pt-6">
-            {/* IE-04: closed by retention (the only cancel with a message): it was never run. */}
-            <p className="text-sm">{data.message ? t('imports.one.expired') : t('imports.one.wasCancelled')}</p>
-            <div><Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{t('imports.one.startAgain')}</Link></Button></div>
-          </CardContent>
-        </Card>
-      )}
+        {data.status === 'failed' && (
+          <Card>
+            <CardContent className="flex flex-col gap-3 pt-6">
+              <p role="alert" className="text-sm"><span className="font-medium text-destructive">{t('imports.one.failedTitle')}</span> {data.message ?? t('imports.one.tryAgain')}</p>
+              <PageItem id="retry">{(words) => <div><Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{words(t('imports.one.retry'))}</Link></Button></div>}</PageItem>
+            </CardContent>
+          </Card>
+        )}
 
-      {data.status !== 'validating' && <ErrorsTable record={data} />}
+        {data.status === 'cancelled' && (
+          <Card>
+            <CardContent className="flex flex-col gap-3 pt-6">
+              {/* IE-04: closed by retention (the only cancel with a message): it was never run. */}
+              <p className="text-sm">{data.message ? t('imports.one.expired') : t('imports.one.wasCancelled')}</p>
+              <PageItem id="start_again">{(words) => <div><Button asChild variant="outline"><Link to={`/imports/new?type=${data.type}`}>{words(t('imports.one.startAgain'))}</Link></Button></div>}</PageItem>
+            </CardContent>
+          </Card>
+        )}
+      </PagePart>
+
+      {data.status !== 'validating' && <PagePart id="errors"><ErrorsTable record={data} /></PagePart>}
 
       <ConfirmDialog
         open={confirm === 'run'}

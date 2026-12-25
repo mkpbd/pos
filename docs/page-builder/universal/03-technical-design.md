@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)) and U4 (list pages part by part, see [U4](07-u4-list-pages.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 
@@ -114,7 +114,7 @@ The design never holds queries, addresses of the API or business data. Binding i
 The page's own column and field list stays the source. A design holds only the differences:
 
 - An id the page does not have (any more) is skipped and listed in the page check.
-- An id the design does not know is shown in its normal place. New features are never hidden by an old design.
+- An id the design does not know is shown in its normal place. New features are never hidden by an old design. **As built, this holds for columns, inputs, values and buttons.** A whole optional part that a later update adds waits in the Add panel under *Parts of this page* ([U5](08-u5-record-pages.md), section 6).
 - A column the user has no permission for stays hidden, whatever the design says.
 - A field the form or the server requires cannot be hidden. The definition marks it and the server refuses the publish.
 - Sent data does not change. A hidden optional field keeps its present value on edit pages.
@@ -151,7 +151,7 @@ For every design, store and admin:
 
 For application pages only: a page picker in the builder, the *Parts of this page* list, and an item list for columns and fields (show, rename, move, width).
 
-The brief asks for 11 property groups. The three tabs stay, and the groups become headings inside them. Data Binding and Validation show what a part is bound to and which rules apply, read only.
+The brief asks for 11 property groups. The three tabs stay, and the groups become headings inside them. Data Binding and Validation show what a part is bound to and which rules apply, read only. **Done in [U5](08-u5-record-pages.md), section 1**, with a table of where each group is.
 
 ## 10. Database
 
@@ -197,7 +197,8 @@ Each step ends with tests, documents and a check with the owner.
 | **U2** | Level 1 for all other planned admin pages (172 in total with the pilot; built for 170, the two error log pages of the platform administrator cannot have a design) | P3 |
 | **U3** | Editor items of section 9: rename, lock, ungroup, property search, reset, laptop, pressed and disabled style | P1 |
 | **U4** | List pages, in groups by module (75 with the pilot; built for 74, the error log page cannot have a design) | P3 |
-| **U5** | Create, edit and detail pages without protected functions (32), dashboards (2) | P3 |
+| **U5** | Create, edit and detail pages without protected functions (32), dashboards (2). Built for 33, the page of one error cannot have a design | P3 |
+| **U5b** | Windows and forms opened from a page, such as *New supplier*. Split off from U5 when U4 and U5 were built | P3 |
 | **U6** | Settings, reports and other pages at level 2 (26) | P3 |
 | **U7** | Admin styles: colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark | P2 |
 | **U8** | Protected pages (37), one module at a time, POS last | P3 |

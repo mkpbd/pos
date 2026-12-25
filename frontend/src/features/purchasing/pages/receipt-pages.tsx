@@ -12,7 +12,7 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PdfButton } from '@/components/common/pdf-button'
 import { SerialsDialog } from '@/components/common/serials-dialog'
 import { PaginationBar } from '@/components/common/pagination-bar'
@@ -567,9 +567,9 @@ export function ReceiptPage() {
   // SC4b: warnings of the post that brought us here (e.g. above the supplier's catalog price).
   const warnings = (location.state as { warnings?: string[] } | null)?.warnings ?? []
 
-  if (isPending) return <LoadingState rows={6} label={t('purchasing.receipt.loading')} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('purchasing.receipt.loading')} /></PagePart>
   // Only without data: a failed background refetch keeps the open form (and what was typed).
-  if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (!data) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
   const landed = hasLandedCosts(data)
   const billDiscounted = !isZeroDecimal(data.bill_discount_total)
   const discounted = billDiscounted || (data.lines ?? []).some((l) => !isZeroDecimal(l.discount_percent) || !isZeroDecimal(l.bonus_quantity))
@@ -579,95 +579,116 @@ export function ReceiptPage() {
   const rejected = !awaiting && (data.lines ?? []).some(hasRejection)
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.receipt.back')}><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.number}</h1>
-          {awaiting && <Badge variant="warning">{t('purchasing.receipts.awaiting')}</Badge>}
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('purchasing.receipt.back')}><Link to="/purchasing/receipts"><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{data.number}</h1>
+            {awaiting && <PageItem id="status">{(words) => <Badge variant="warning">{words(t('purchasing.receipts.awaiting'))}</Badge>}</PageItem>}
+          </div>
+          <PageItems className="flex flex-wrap gap-2">
+            <PageItem id="print">{(words) => <PdfButton path={receiptPdfPath(data.id)} filename={`${data.number}.pdf`} label={words(t('purchasing.print'))} />}</PageItem>
+            {rejected && <PageItem id="print_rejection">{(words) => <PdfButton path={rejectionNotePdfPath(data.id)} filename={`${data.number}-rejection-note.pdf`} label={words(t('purchasing.receipt.printRejection'))} />}</PageItem>}
+            {!awaiting && <PageItem id="put_away">{(words) => <PdfButton path={receiptPutAwayPath(data.id)} filename={`${data.number}-put-away.pdf`} label={words(t('purchasing.receipt.putAway'))} />}</PageItem>}
+            {awaiting ? (
+              <>
+                {can('purchases.receive') && <PageItem id="discard">{(words) => <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2Icon data-icon="inline-start" /> {words(t('purchasing.receipt.discard'))}</Button>}</PageItem>}
+                {can('purchases.inspect') && <PageItem id="inspect">{(words) => <Button onClick={() => setInspecting(true)}><ClipboardCheckIcon data-icon="inline-start" /> {words(t('purchasing.receipt.inspect'))}</Button>}</PageItem>}
+              </>
+            ) : (
+              <>
+                {can('products.view') && <PageItem id="labels">{(words) => <Button asChild variant="outline"><Link to={`/products/labels?goods_receipt_id=${data.id}`}><TagIcon data-icon="inline-start" /> {words(t('purchasing.printLabels'))}</Link></Button>}</PageItem>}
+                {can('purchases.return') && <PageItem id="return_goods">{(words) => <Button variant="outline" onClick={() => setReturning(true)}><Undo2Icon data-icon="inline-start" /> {words(t('purchasing.receipt.returnGoods'))}</Button>}</PageItem>}
+              </>
+            )}
+          </PageItems>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <PdfButton path={receiptPdfPath(data.id)} filename={`${data.number}.pdf`} label={t('purchasing.print')} />
-          {rejected && <PdfButton path={rejectionNotePdfPath(data.id)} filename={`${data.number}-rejection-note.pdf`} label={t('purchasing.receipt.printRejection')} />}
-          {!awaiting && <PdfButton path={receiptPutAwayPath(data.id)} filename={`${data.number}-put-away.pdf`} label={t('purchasing.receipt.putAway')} />}
-          {awaiting ? (
-            <>
-              {can('purchases.receive') && <Button variant="outline" onClick={() => setDiscarding(true)}><Trash2Icon data-icon="inline-start" /> {t('purchasing.receipt.discard')}</Button>}
-              {can('purchases.inspect') && <Button onClick={() => setInspecting(true)}><ClipboardCheckIcon data-icon="inline-start" /> {t('purchasing.receipt.inspect')}</Button>}
-            </>
-          ) : (
-            <>
-              {can('products.view') && <Button asChild variant="outline"><Link to={`/products/labels?goods_receipt_id=${data.id}`}><TagIcon data-icon="inline-start" /> {t('purchasing.printLabels')}</Link></Button>}
-              {can('purchases.return') && <Button variant="outline" onClick={() => setReturning(true)}><Undo2Icon data-icon="inline-start" /> {t('purchasing.receipt.returnGoods')}</Button>}
-            </>
-          )}
-        </div>
-      </div>
+      </PagePart>
       {awaiting && (
-        <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          {t('purchasing.receipt.awaitingNote')}
-        </p>
+        <PagePart id="awaiting_note">
+          <PageItem id="text">
+            {(words) => (
+              <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                {words(t('purchasing.receipt.awaitingNote'))}
+              </p>
+            )}
+          </PageItem>
+        </PagePart>
       )}
-      <Card>
-        <CardContent className="grid gap-2 pt-6 text-sm sm:grid-cols-4">
-          <div><span className="text-muted-foreground">{t('purchasing.receipt.supplier')}</span><div className="font-medium">{data.supplier?.name}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.receipt.invoice')}</span><div className="font-medium">{data.supplier_invoice_number ?? '—'} · {data.invoice_date}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.receipt.due')}</span><div className="font-medium">{data.due_date ?? '—'}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.receipt.store')}</span><div className="font-medium">{data.store?.name}</div></div>
-        </CardContent>
-      </Card>
-      {warnings.length > 0 && (
-        <div role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          <p className="font-medium">{t('purchasing.receipt.postedNotes')}</p>
-          <ul className="list-disc pl-5">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
-        </div>
-      )}
-      {data.variance_approved_at && (
-        <p role="note" className="text-sm text-muted-foreground">
-          {rich(t('purchasing.receipt.varianceApproved'), { name: <span className="text-foreground">{data.variance_approved_by?.name ?? '—'}</span>, date: formatDateTime(data.variance_approved_at, me.organization?.timezone) })}
-        </p>
-      )}
-      {!awaiting && <ReceiptPaymentStatus receipt={data} />}
-      <DocumentLinesTable
-        lines={data.lines ?? []}
-        currency={data.currency}
-        subtotal={data.subtotal}
-        taxTotal={data.tax_total}
-        total={data.total}
-        discounts={discounted}
-        billDiscount={billDiscounted ? {
-          label: data.bill_discount_type === 'percent' && data.bill_discount_value ? t('purchasing.receipt.billDiscountPercent', { value: trimDecimal(data.bill_discount_value) }) : t('purchasing.receipt.billDiscount'),
-          amount: data.bill_discount_total ?? '0',
-        } : null}
-        extra={[
-          ...(priceChecked
-            ? [
-                { header: t('purchasing.receipt.orderedPrice'), cell: (l: PurchaseLine) => (l.ordered_unit_cost ? formatMoney(l.ordered_unit_cost, undefined, 4) : '—') },
-                { header: t('purchasing.receipt.variance'), cell: (l: PurchaseLine) => (l.price_variance_percent ? formatVariance(l.price_variance_percent) : '—') },
-              ]
-            : []),
-          ...(billDiscounted ? [{ header: t('purchasing.receipt.billDiscount'), cell: (l: PurchaseLine) => formatMoney(l.bill_discount_amount ?? '0') }] : []),
-          ...(rejected
-            ? [{
-                header: t('purchasing.receipt.rejected'),
-                cell: (l: PurchaseLine) => (hasRejection(l) ? `${trimDecimal(l.rejected_quantity ?? '0')} · ${rejectionReasonLabel(l.rejection_reason)}${l.rejection_note ? ` (${l.rejection_note})` : ''}` : '—'),
-              }]
-            : []),
-          { header: t('purchasing.receipt.returned'), cell: (l) => trimDecimal(l.returned_quantity ?? '0') },
-          ...((data.lines ?? []).some((l) => l.serials?.length) ? [{ header: t('purchasing.receipt.serials'), cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []),
-          ...(discounted
-            ? [{ header: t('purchasing.lines.effectiveCost'), cell: (l: PurchaseLine) => (l.effective_unit_cost ? formatMoney(l.effective_unit_cost, undefined, 4) : '—') }]
-            : []),
-          ...(landed
-            ? [
-                { header: t('purchasing.receipt.charges'), cell: (l: PurchaseLine) => formatMoney(l.landed_cost ?? '0') },
-                { header: t('purchasing.receipt.landedUnitCost'), cell: (l: PurchaseLine) => (l.landed_unit_cost ? formatMoney(l.landed_unit_cost, undefined, 4) : '—') },
-              ]
-            : []),
-          ...((data.landed_cost_vouchers ?? []).length > 0 ? [{ header: t('purchasing.receipt.laterVouchers'), cell: (l: PurchaseLine) => formatMoney(l.voucher_landed_cost ?? '0') }] : []),
-        ]}
-      />
-      <ReceiptCharges receipt={data} />
+      <PagePart id="info">
+        <Card>
+          <PageFields as={CardContent} className="grid gap-2 pt-6 text-sm sm:grid-cols-4">
+            <PageItem id="supplier">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.receipt.supplier'))}</span><div className="font-medium">{data.supplier?.name}</div></div>}</PageItem>
+            <PageItem id="invoice">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.receipt.invoice'))}</span><div className="font-medium">{data.supplier_invoice_number ?? '—'} · {data.invoice_date}</div></div>}</PageItem>
+            <PageItem id="due">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.receipt.due'))}</span><div className="font-medium">{data.due_date ?? '—'}</div></div>}</PageItem>
+            <PageItem id="store">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.receipt.store'))}</span><div className="font-medium">{data.store?.name}</div></div>}</PageItem>
+          </PageFields>
+        </Card>
+      </PagePart>
+      <PagePart id="notices">
+        {warnings.length > 0 && (
+          <PageItem id="warnings">
+            {(words) => (
+              <div role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                <p className="font-medium">{words(t('purchasing.receipt.postedNotes'))}</p>
+                <ul className="list-disc pl-5">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+              </div>
+            )}
+          </PageItem>
+        )}
+        {data.variance_approved_at && (
+          <PageItem id="variance">
+            <p role="note" className="text-sm text-muted-foreground">
+              {rich(t('purchasing.receipt.varianceApproved'), { name: <span className="text-foreground">{data.variance_approved_by?.name ?? '—'}</span>, date: formatDateTime(data.variance_approved_at, me.organization?.timezone) })}
+            </p>
+          </PageItem>
+        )}
+      </PagePart>
+      {!awaiting && <PagePart id="payment"><ReceiptPaymentStatus receipt={data} /></PagePart>}
+      <PagePart id="lines">
+        <DocumentLinesTable
+          lines={data.lines ?? []}
+          currency={data.currency}
+          subtotal={data.subtotal}
+          taxTotal={data.tax_total}
+          total={data.total}
+          discounts={discounted}
+          billDiscount={billDiscounted ? {
+            label: data.bill_discount_type === 'percent' && data.bill_discount_value ? t('purchasing.receipt.billDiscountPercent', { value: trimDecimal(data.bill_discount_value) }) : t('purchasing.receipt.billDiscount'),
+            amount: data.bill_discount_total ?? '0',
+          } : null}
+          extra={[
+            ...(priceChecked
+              ? [
+                  { id: 'ordered_price', header: t('purchasing.receipt.orderedPrice'), cell: (l: PurchaseLine) => (l.ordered_unit_cost ? formatMoney(l.ordered_unit_cost, undefined, 4) : '—') },
+                  { id: 'variance', header: t('purchasing.receipt.variance'), cell: (l: PurchaseLine) => (l.price_variance_percent ? formatVariance(l.price_variance_percent) : '—') },
+                ]
+              : []),
+            ...(billDiscounted ? [{ id: 'bill_discount', header: t('purchasing.receipt.billDiscount'), cell: (l: PurchaseLine) => formatMoney(l.bill_discount_amount ?? '0') }] : []),
+            ...(rejected
+              ? [{
+                  id: 'rejected',
+                  header: t('purchasing.receipt.rejected'),
+                  cell: (l: PurchaseLine) => (hasRejection(l) ? `${trimDecimal(l.rejected_quantity ?? '0')} · ${rejectionReasonLabel(l.rejection_reason)}${l.rejection_note ? ` (${l.rejection_note})` : ''}` : '—'),
+                }]
+              : []),
+            { id: 'returned', header: t('purchasing.receipt.returned'), cell: (l) => trimDecimal(l.returned_quantity ?? '0') },
+            ...((data.lines ?? []).some((l) => l.serials?.length) ? [{ id: 'serials', header: t('purchasing.receipt.serials'), cell: (l: PurchaseLine) => l.serials?.join(', ') || '—' }] : []),
+            ...(discounted
+              ? [{ id: 'effective_cost', header: t('purchasing.lines.effectiveCost'), cell: (l: PurchaseLine) => (l.effective_unit_cost ? formatMoney(l.effective_unit_cost, undefined, 4) : '—') }]
+              : []),
+            ...(landed
+              ? [
+                  { id: 'charges', header: t('purchasing.receipt.charges'), cell: (l: PurchaseLine) => formatMoney(l.landed_cost ?? '0') },
+                  { id: 'landed_unit_cost', header: t('purchasing.receipt.landedUnitCost'), cell: (l: PurchaseLine) => (l.landed_unit_cost ? formatMoney(l.landed_unit_cost, undefined, 4) : '—') },
+                ]
+              : []),
+            ...((data.landed_cost_vouchers ?? []).length > 0 ? [{ id: 'later_vouchers', header: t('purchasing.receipt.laterVouchers'), cell: (l: PurchaseLine) => formatMoney(l.voucher_landed_cost ?? '0') }] : []),
+          ]}
+        />
+      </PagePart>
+      <PagePart id="charges"><ReceiptCharges receipt={data} /></PagePart>
       <ReturnDialog receipt={data} open={returning} onOpenChange={setReturning} />
       {awaiting && <InspectDialog key={inspecting ? 'inspect-open' : 'inspect-closed'} receipt={data} open={inspecting} onOpenChange={setInspecting} />}
       <ConfirmDialog
@@ -688,7 +709,7 @@ export function ReceiptPage() {
           })
         }
       />
-    </div>
+    </PageLayout>
   )
 }
 

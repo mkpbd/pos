@@ -1,9 +1,11 @@
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { useId } from 'react'
 import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useAttributesQuery } from '@/features/catalog/api'
 import { AttributeNameList, AttributeValuePicks } from '@/features/products/components/attribute-picks'
@@ -62,10 +64,7 @@ export function NewProductOptions({ form }: { form: UseFormReturn<ProductFormVal
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('products.newOptions.title')}</CardTitle>
-        <CardDescription>{t('products.newOptions.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('products.newOptions.title')} description={t('products.newOptions.description')} />
       <CardContent className="flex flex-col gap-4">
         {rows.fields.map((field, i) => (
           <div key={field.id} className="grid items-start gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]" data-testid="new-option">
@@ -89,16 +88,24 @@ export function NewProductOptions({ form }: { form: UseFormReturn<ProductFormVal
           </div>
         ))}
         {!full && (
-          <div className="flex flex-wrap gap-2">
-            {shortcuts.map(({ key, name, label }) => (
-              <Button key={key} type="button" variant="outline" size="sm" onClick={() => add(name)}>
-                <PlusIcon data-icon="inline-start" /> {label}
-              </Button>
-            ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => add()}>
-              <PlusIcon data-icon="inline-start" /> {t('products.grid.addOption')}
-            </Button>
-          </div>
+          <PageItems className="flex flex-wrap gap-2">
+            <PageItem id="shortcuts">
+              <>
+                {shortcuts.map(({ key, name, label }) => (
+                  <Button key={key} type="button" variant="outline" size="sm" onClick={() => add(name)}>
+                    <PlusIcon data-icon="inline-start" /> {label}
+                  </Button>
+                ))}
+              </>
+            </PageItem>
+            <PageItem id="add_option">
+              {(words) => (
+                <Button type="button" variant="outline" size="sm" onClick={() => add()}>
+                  <PlusIcon data-icon="inline-start" /> {words(t('products.grid.addOption'))}
+                </Button>
+              )}
+            </PageItem>
+          </PageItems>
         )}
         <AttributeNameList id={`${ids}-attributes`} attributes={attributes.data} />
         {errors?.message && <p className="text-sm text-destructive">{message(errors.message)}</p>}

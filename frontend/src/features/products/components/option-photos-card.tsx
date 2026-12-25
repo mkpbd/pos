@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, Loader2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -81,22 +82,26 @@ export function OptionPhotosCard({ product }: { product: Product }) {
   return (
     <Card id="photos-by-colour" role="region" aria-labelledby={`${ids}-title`}>
       <CardHeader>
-        <CardTitle id={`${ids}-title`}>{t('products.photos.title')}</CardTitle>
-        <CardDescription>{t('products.photos.description')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle id={`${ids}-title`}>{words(t('products.photos.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('products.photos.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${ids}-photo-option`}>{t('products.photos.option')}</Label>
-            <Select value={state.photoOption ?? NONE} onValueChange={(v) => choosePhotoOption(v === NONE ? null : v)}>
-              <SelectTrigger id={`${ids}-photo-option`} className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>{t('products.photos.none')}</SelectItem>
-                {options.map((o) => <SelectItem key={o.name} value={o.name}>{o.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {errors.photo_option && <p className="text-sm text-destructive">{errors.photo_option}</p>}
-          </div>
+          <PageItem id="photo_option">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${ids}-photo-option`}>{words(t('products.photos.option'))}</Label>
+                <Select value={state.photoOption ?? NONE} onValueChange={(v) => choosePhotoOption(v === NONE ? null : v)}>
+                  <SelectTrigger id={`${ids}-photo-option`} className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>{t('products.photos.none')}</SelectItem>
+                    {options.map((o) => <SelectItem key={o.name} value={o.name}>{o.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {errors.photo_option && <p className="text-sm text-destructive">{errors.photo_option}</p>}
+              </div>
+            )}
+          </PageItem>
           {options.map((o) => {
             const attribute = (attributes.data ?? []).find((a) => a.name.toLowerCase() === o.name.toLowerCase())
             const error = errors[`styles.${o.name}`]
@@ -115,7 +120,7 @@ export function OptionPhotosCard({ product }: { product: Product }) {
             )
           })}
         </div>
-        <p className="-mt-2 text-xs text-muted-foreground">{t('products.photos.hint')}</p>
+        <PageItem id="hint">{(words) => <p className="-mt-2 text-xs text-muted-foreground">{words(t('products.photos.hint'))}</p>}</PageItem>
 
         {state.photoOption && (
           <ul className="flex flex-col gap-4" aria-label={t('products.photos.perOption', { option: state.photoOption })}>
@@ -184,10 +189,14 @@ export function OptionPhotosCard({ product }: { product: Product }) {
         {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
         <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
           {dirty && <span className="text-sm text-muted-foreground">{t('products.photos.unsaved')}</span>}
-          <Button type="button" disabled={!dirty || save.isPending} onClick={submit}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('products.photos.save')}
-          </Button>
+          <PageItem id="save">
+            {(words) => (
+              <Button type="button" disabled={!dirty || save.isPending} onClick={submit}>
+                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('products.photos.save'))}
+              </Button>
+            )}
+          </PageItem>
         </div>
       </CardContent>
     </Card>

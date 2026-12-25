@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AlertTriangleIcon, BotOffIcon, GaugeIcon, HourglassIcon, SparklesIcon } from 'lucide-react'
+import { useItemWords } from '@/components/common/page-part-context'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table } from '@/components/ui/table'
 import { describeAiError, AI_PERMISSIONS } from '@/features/ai/api'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { formatDateCell } from '@/features/reports/format'
@@ -74,15 +76,21 @@ export function AiByline({ generatedAt }: { generatedAt?: string | null }) {
   )
 }
 
+/** A table in a card, named as the card's heading says (a page design can change those words). */
+export function NamedTable({ label, children }: { label: string; children: ReactNode }) {
+  const words = useItemWords()
+  return <Table aria-label={words('heading', label)}>{children}</Table>
+}
+
 /** Branch filter for AI pages: all of the user's branches, or one. Hidden with a single branch. */
-export function AiBranchSelect({ id, value, onChange }: { id: string; value: string | null; onChange: (id: string | null) => void }) {
+export function AiBranchSelect({ id, label, value, onChange }: { id: string; label: string; value: string | null; onChange: (id: string | null) => void }) {
   const me = useAuth()
   const t = useT()
   const branches = me.branches.filter((b) => b.is_active)
   if (branches.length < 2) return null
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{t('ai.branch')}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? null : v)}>
         <SelectTrigger id={id} className="w-full sm:w-52"><SelectValue /></SelectTrigger>
         <SelectContent>

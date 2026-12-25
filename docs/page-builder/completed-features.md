@@ -1,5 +1,11 @@
 # Page builder — completed in this effort
 
+## PP1 — The blog post page and the "page not found" page, part by part (2026-12-25)
+
+- A blog post design can hold six parts instead of the one post: title and details, cover picture, post text, share buttons, category and next posts, related posts. A "page not found" design can hold three instead of the one message: heading and message, search, buttons to the shop and home. Each can be moved, styled, deleted and added again; "Edit each part separately" opens the whole into them, keeping its own words and their Bangla.
+- Post text / heading and message is required to publish. Post parts read the post the page loaded; a part with nothing to show for a post draws nothing.
+- No database change; `blog_post_body`, `not_found_message` and the standard pages still work as before. Rules: `ElementRegistry::POST`, `::NOT_FOUND`, `PagePartsElementProps`; storefront `blog/post-parts.tsx`, `builder/elements/page-parts.tsx`, `builder/templates/page-parts.ts`; editor `page-parts-edit.ts`, `inspector/page-parts-forms.tsx`.
+
 ## LP1 — Shop, category, brand and search pages, part by part (2026-12-25)
 
 - A listing page design can hold four parts instead of the one product listing: page header, filters, sort and count bar, products. Each can be moved, styled, deleted and added again; "Edit each part separately" in the listing's settings opens it into them.

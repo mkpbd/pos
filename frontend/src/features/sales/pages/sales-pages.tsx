@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeftIcon, BanIcon, BanknoteIcon, PercentIcon, PrinterIcon, ReceiptTextIcon, SendIcon, TrendingUpIcon, Undo2Icon, WalletIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { useItemWords } from '@/components/common/page-part-context'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -190,18 +192,21 @@ export function SalesPage() {
 /** POS1c: the return that paid this sale in an exchange at the till, and the invoice it came from. */
 function ExchangeCard({ exchange, currency, canViewReturns, canCancel }: { exchange: SaleExchange; currency: string; canViewReturns: boolean; canCancel: boolean }) {
   const { t, money } = useI18n()
+  const words = useItemWords()
   return (
-    <Card role="region" aria-label={t('sales.exchangeCard.title')}>
-      <CardHeader><CardTitle>{t('sales.exchangeCard.title')}</CardTitle></CardHeader>
+    <Card role="region" aria-label={words('heading', t('sales.exchangeCard.title'))}>
+      <CardHead title={t('sales.exchangeCard.title')} />
       <CardContent className="flex flex-col gap-3 text-sm">
-        <p>
-          {rich(t('sales.exchangeCard.text'), {
-            sale: <Link to={`/sales/${exchange.original_sale_id}`} className="font-mono underline underline-offset-4">{exchange.original_sale_number}</Link>,
-            return: canViewReturns
-              ? <Link to={`/returns/${exchange.return_id}`} className="font-mono underline underline-offset-4">{exchange.return_number}</Link>
-              : <span className="font-mono">{exchange.return_number}</span>,
-          })}
-        </p>
+        <PageItem id="text">
+          <p>
+            {rich(t('sales.exchangeCard.text'), {
+              sale: <Link to={`/sales/${exchange.original_sale_id}`} className="font-mono underline underline-offset-4">{exchange.original_sale_number}</Link>,
+              return: canViewReturns
+                ? <Link to={`/returns/${exchange.return_id}`} className="font-mono underline underline-offset-4">{exchange.return_number}</Link>
+                : <span className="font-mono">{exchange.return_number}</span>,
+            })}
+          </p>
+        </PageItem>
         <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
           {exchange.lines.map((l, i) => (
             <div key={i} className="contents">
@@ -209,12 +214,26 @@ function ExchangeCard({ exchange, currency, canViewReturns, canCancel }: { excha
               <dd className="text-right font-mono">−{money(l.line_total)}</dd>
             </div>
           ))}
-          <dt className="font-medium">{t('sales.exchangeCard.value')}</dt>
-          <dd className="text-right font-mono font-medium" data-testid="exchange-value">{money(exchange.value, currency)}</dd>
-          <dt className="text-muted-foreground">{t('sales.exchangeCard.applied')}</dt>
-          <dd className="text-right font-mono" data-testid="exchange-applied">{money(exchange.applied, currency)}</dd>
+          <InDesignOrder>
+            <PageItem id="value">
+              {(words) => (
+                <>
+                  <dt className="font-medium">{words(t('sales.exchangeCard.value'))}</dt>
+                  <dd className="text-right font-mono font-medium" data-testid="exchange-value">{money(exchange.value, currency)}</dd>
+                </>
+              )}
+            </PageItem>
+            <PageItem id="applied">
+              {(words) => (
+                <>
+                  <dt className="text-muted-foreground">{words(t('sales.exchangeCard.applied'))}</dt>
+                  <dd className="text-right font-mono" data-testid="exchange-applied">{money(exchange.applied, currency)}</dd>
+                </>
+              )}
+            </PageItem>
+          </InDesignOrder>
         </dl>
-        {canCancel && <p className="text-muted-foreground">{t('sales.exchangeCard.noCancel')}</p>}
+        {canCancel && <PageItem id="no_cancel">{(words) => <p className="text-muted-foreground">{words(t('sales.exchangeCard.noCancel'))}</p>}</PageItem>}
       </CardContent>
     </Card>
   )
@@ -234,8 +253,8 @@ export function SalePage() {
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
 
-  if (isPending) return <LoadingState rows={6} label={t('sales.detail.loading')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('sales.detail.loading')} /></PagePart>
+  if (error) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   const c = sale.currency
   // POS1c: a sale paid partly by returned items cannot be cancelled (the server refuses too).
@@ -245,143 +264,167 @@ export function SalePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('sales.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{sale.number}</h1>
-          {sale.status === 'cancelled' ? <Badge variant="destructive">{t('sales.status.cancelled')}</Badge> : <Badge variant="success">{t('sales.status.completed')}</Badge>}
-          {exchanged && <Badge variant="info">{t('sales.exchange')}</Badge>}
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('sales.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{sale.number}</h1>
+            <PageItem id="status">{sale.status === 'cancelled' ? <Badge variant="destructive">{t('sales.status.cancelled')}</Badge> : <Badge variant="success">{t('sales.status.completed')}</Badge>}</PageItem>
+            {exchanged && <PageItem id="exchange">{(words) => <Badge variant="info">{words(t('sales.exchange'))}</Badge>}</PageItem>}
+          </div>
+          <PageItems className="flex flex-wrap gap-2">
+            <PageItem id="receipt">{(words) => <Button variant="outline" onClick={() => setPrinting(true)}><PrinterIcon data-icon="inline-start" /> {words(t('sales.detail.receipt'))}</Button>}</PageItem>
+            {can('pos.sell') && sale.status === 'completed' && (
+              <PageItem id="send_receipt">{(words) => <Button variant="outline" onClick={() => setSending(true)}><SendIcon data-icon="inline-start" /> {words(t('sales.detail.sendReceipt'))}</Button>}</PageItem>
+            )}
+            {can('returns.create') && sale.status === 'completed' && sale.lines.some((l) => !isZeroDecimal(returnableQuantity(l)) && !returnableQuantity(l).startsWith('-')) && (
+              <PageItem id="return_items">{(words) => <Button asChild variant="outline"><Link to={`/sales/${sale.id}/return`}><Undo2Icon data-icon="inline-start" /> {words(t('sales.detail.returnItems'))}</Link></Button>}</PageItem>
+            )}
+            {can('sales.cancel') && sale.status === 'completed' && sale.returns.length === 0 && !exchanged && !paidByLayaway && (
+              <PageItem id="cancel">{(words) => <Button variant="destructive" onClick={() => { setReason(''); setCancelling(true) }}><BanIcon data-icon="inline-start" /> {words(t('sales.detail.cancelSale'))}</Button>}</PageItem>
+            )}
+          </PageItems>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setPrinting(true)}><PrinterIcon data-icon="inline-start" /> {t('sales.detail.receipt')}</Button>
-          {can('pos.sell') && sale.status === 'completed' && (
-            <Button variant="outline" onClick={() => setSending(true)}><SendIcon data-icon="inline-start" /> {t('sales.detail.sendReceipt')}</Button>
-          )}
-          {can('returns.create') && sale.status === 'completed' && sale.lines.some((l) => !isZeroDecimal(returnableQuantity(l)) && !returnableQuantity(l).startsWith('-')) && (
-            <Button asChild variant="outline"><Link to={`/sales/${sale.id}/return`}><Undo2Icon data-icon="inline-start" /> {t('sales.detail.returnItems')}</Link></Button>
-          )}
-          {can('sales.cancel') && sale.status === 'completed' && sale.returns.length === 0 && !exchanged && !paidByLayaway && (
-            <Button variant="destructive" onClick={() => { setReason(''); setCancelling(true) }}><BanIcon data-icon="inline-start" /> {t('sales.detail.cancelSale')}</Button>
-          )}
-        </div>
-      </div>
+      </PagePart>
 
-      <Card>
-        <CardContent className="grid gap-3 pt-6 text-sm sm:grid-cols-4">
-          <div><span className="text-muted-foreground">{t('sales.detail.sold')}</span><div className="font-medium">{dateTime(sale.sold_at)}</div></div>
-          <div><span className="text-muted-foreground">{t('sales.detail.customer')}</span><div className="font-medium">{sale.customer?.name ?? t('sales.walkIn')}</div></div>
-          <div><span className="text-muted-foreground">{t('sales.detail.cashier')}</span><div className="font-medium">{sale.cashier?.name ?? '—'}</div></div>
-          {sale.sold_by && <div><span className="text-muted-foreground">{t('sales.detail.soldBy')}</span><div className="font-medium">{sale.sold_by.name ?? '—'}</div></div>}
-          <div><span className="text-muted-foreground">{t('sales.detail.store')}</span><div className="font-medium">{sale.store?.name} · {sale.branch?.name}</div></div>
-          {sale.status === 'cancelled' && (
-            <div className="sm:col-span-4"><span className="text-muted-foreground">{t('sales.detail.cancelled')}</span><div className="font-medium">{t('sales.detail.cancelledBy', { when: sale.cancelled_at ? dateTime(sale.cancelled_at) : '', name: sale.cancelled_by ?? '—', reason: sale.cancellation_reason ?? '' })}</div></div>
-          )}
-        </CardContent>
-      </Card>
+      <PagePart id="details">
+        <Card>
+          <PageFields as={CardContent} className="grid gap-3 pt-6 text-sm sm:grid-cols-4">
+            <PageItem id="sold">{(words) => <div><span className="text-muted-foreground">{words(t('sales.detail.sold'))}</span><div className="font-medium">{dateTime(sale.sold_at)}</div></div>}</PageItem>
+            <PageItem id="customer">{(words) => <div><span className="text-muted-foreground">{words(t('sales.detail.customer'))}</span><div className="font-medium">{sale.customer?.name ?? t('sales.walkIn')}</div></div>}</PageItem>
+            <PageItem id="cashier">{(words) => <div><span className="text-muted-foreground">{words(t('sales.detail.cashier'))}</span><div className="font-medium">{sale.cashier?.name ?? '—'}</div></div>}</PageItem>
+            {sale.sold_by && <PageItem id="sold_by">{(words) => <div><span className="text-muted-foreground">{words(t('sales.detail.soldBy'))}</span><div className="font-medium">{sale.sold_by?.name ?? '—'}</div></div>}</PageItem>}
+            <PageItem id="store">{(words) => <div><span className="text-muted-foreground">{words(t('sales.detail.store'))}</span><div className="font-medium">{sale.store?.name} · {sale.branch?.name}</div></div>}</PageItem>
+            {sale.status === 'cancelled' && (
+              <PageItem id="cancelled">
+                {(words) => (
+                  <div className="sm:col-span-4"><span className="text-muted-foreground">{words(t('sales.detail.cancelled'))}</span><div className="font-medium">{t('sales.detail.cancelledBy', { when: sale.cancelled_at ? dateTime(sale.cancelled_at) : '', name: sale.cancelled_by ?? '—', reason: sale.cancellation_reason ?? '' })}</div></div>
+                )}
+              </PageItem>
+            )}
+          </PageFields>
+        </Card>
+      </PagePart>
 
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('sales.line.item')}</TableHead>
-              <TableHead className="text-right">{t('sales.line.qty')}</TableHead>
-              <TableHead className="text-right">{t('sales.line.price')}</TableHead>
-              <TableHead className="text-right">{t('sales.line.discount')}</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">{t('sales.line.tax')}</TableHead>
-              {sale.cost_total !== null && <TableHead className="hidden text-right md:table-cell">{t('sales.line.unitCost')}</TableHead>}
-              <TableHead className="text-right">{t('sales.line.amount')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sale.lines.map((l) => (
-              <TableRow key={l.id}>
-                <TableCell>
-                  <div className="font-medium">{lineLabel(l)}</div>
-                  <LinePromotion line={l} />
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {l.sku}
-                    {l.batches.map((b) => ` · ${b.batch_number} (${trimDecimal(b.quantity)}${b.expires_on ? `, ${t('sales.line.expires', { date: b.expires_on })}` : ''})`).join('')}
-                    {l.serials.length > 0 && ` · ${t('sales.line.serials', { serials: l.serials.join(', ') })}`}
-                  </div>
-                </TableCell>
-                <TableCell className="text-right">{trimDecimal(l.quantity)} {l.unit_code}</TableCell>
-                <TableCell className="text-right"><LinePrice line={l} cashierName={sale.cashier?.name ?? null} /></TableCell>
-                <TableCell className="text-right font-mono">{isZeroDecimal(l.discount_amount) && isZeroDecimal(l.invoice_discount_share) ? '—' : `−${money(l.discount_amount)}${isZeroDecimal(l.invoice_discount_share) ? '' : ` / −${money(l.invoice_discount_share)}`}`}</TableCell>
-                <TableCell className="hidden text-right font-mono sm:table-cell">{money(l.tax_amount)} <span className="text-xs text-muted-foreground">({trimDecimal(l.tax_rate)}%)</span></TableCell>
-                {sale.cost_total !== null && <TableCell className="hidden text-right font-mono md:table-cell">{l.unit_cost && money(l.unit_cost, undefined, 4)}</TableCell>}
-                <TableCell className="text-right font-mono">{money(l.line_total)}</TableCell>
+      <PagePart id="lines">
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead column="item">{t('sales.line.item')}</TableHead>
+                <TableHead column="quantity" className="text-right">{t('sales.line.qty')}</TableHead>
+                <TableHead column="price" className="text-right">{t('sales.line.price')}</TableHead>
+                <TableHead column="discount" className="text-right">{t('sales.line.discount')}</TableHead>
+                <TableHead column="tax" className="hidden text-right sm:table-cell">{t('sales.line.tax')}</TableHead>
+                {sale.cost_total !== null && <TableHead column="unit_cost" className="hidden text-right md:table-cell">{t('sales.line.unitCost')}</TableHead>}
+                <TableHead column="amount" className="text-right">{t('sales.line.amount')}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {sale.lines.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell column="item">
+                    <div className="font-medium">{lineLabel(l)}</div>
+                    <LinePromotion line={l} />
+                    <div className="font-mono text-xs text-muted-foreground">
+                      {l.sku}
+                      {l.batches.map((b) => ` · ${b.batch_number} (${trimDecimal(b.quantity)}${b.expires_on ? `, ${t('sales.line.expires', { date: b.expires_on })}` : ''})`).join('')}
+                      {l.serials.length > 0 && ` · ${t('sales.line.serials', { serials: l.serials.join(', ') })}`}
+                    </div>
+                  </TableCell>
+                  <TableCell column="quantity" className="text-right">{trimDecimal(l.quantity)} {l.unit_code}</TableCell>
+                  <TableCell column="price" className="text-right"><LinePrice line={l} cashierName={sale.cashier?.name ?? null} /></TableCell>
+                  <TableCell column="discount" className="text-right font-mono">{isZeroDecimal(l.discount_amount) && isZeroDecimal(l.invoice_discount_share) ? '—' : `−${money(l.discount_amount)}${isZeroDecimal(l.invoice_discount_share) ? '' : ` / −${money(l.invoice_discount_share)}`}`}</TableCell>
+                  <TableCell column="tax" className="hidden text-right font-mono sm:table-cell">{money(l.tax_amount)} <span className="text-xs text-muted-foreground">({trimDecimal(l.tax_rate)}%)</span></TableCell>
+                  {sale.cost_total !== null && <TableCell column="unit_cost" className="hidden text-right font-mono md:table-cell">{l.unit_cost && money(l.unit_cost, undefined, 4)}</TableCell>}
+                  <TableCell column="amount" className="text-right font-mono">{money(l.line_total)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </PagePart>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>{t('sales.payments.title')}</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
-            {sale.payments.length === 0 && <p className="text-muted-foreground">{t('sales.payments.none')}</p>}
-            {sale.payments.map((p) => {
-              const row = localPaymentRowLabel(p, i18n)
-              return (
-                <div key={p.id} className="flex justify-between gap-2" data-testid="sale-payment">
-                  <span>
-                    {p.kind === 'reversal' ? t('sales.payments.refunded') : ''}{row.label}{row.reference && <span className="text-muted-foreground"> · {row.reference}</span>}
-                    {p.tendered && <span className="text-muted-foreground"> {t('sales.payments.tendered', { amount: money(p.tendered) })}</span>}
-                  </span>
-                  <span className="font-mono">{money(p.amount, c)}</span>
-                </div>
-              )
-            })}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{t('sales.totals.title')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-              <dt className="text-muted-foreground">{t('sales.totals.subtotal')}</dt><dd className="text-right font-mono">{money(sale.subtotal)}</dd>
-              <dt className="text-muted-foreground">{t('sales.totals.discounts')}{sale.invoice_discount?.source === 'customer_group' && t('sales.totals.customerGroup')}</dt>
-              <dd className="text-right font-mono">−{money(sale.item_discount_total)} / −{money(sale.invoice_discount_total)}</dd>
-              <dt className="text-muted-foreground">{t(`sales.totals.tax.${sale.tax_mode}`)}</dt><dd className="text-right font-mono">{money(sale.tax_total)}</dd>
-              <dt className="font-semibold">{t('sales.totals.total')}</dt><dd className="text-right font-mono font-semibold">{money(sale.total, c)}</dd>
-              {/* TM1: cash rounding. */}
-              {sale.rounding_total && !isZeroDecimal(sale.rounding_total) && (
-                <>
-                  <dt className="text-muted-foreground">{t('sales.totals.rounding')}</dt><dd className="text-right font-mono">{money(sale.rounding_total)}</dd>
-                  <dt className="text-muted-foreground">{t('sales.totals.payable')}</dt><dd className="text-right font-mono">{money(addDecimal(sale.total, sale.rounding_total, 2), c)}</dd>
-                </>
-              )}
-              <dt className="text-muted-foreground">{t('sales.totals.paid')}</dt><dd className="text-right font-mono">{money(sale.paid_total)}</dd>
-              <dt className="text-muted-foreground">{t('sales.totals.change')}</dt><dd className="text-right font-mono">{money(sale.change_total)}</dd>
-              <dt className="text-muted-foreground">{t('sales.totals.due')}</dt><dd className="text-right font-mono">{money(sale.due_total)}</dd>
-              {sale.cost_total !== null && (<><dt className="text-muted-foreground">{t('sales.totals.cost')}</dt><dd className="text-right font-mono">{money(sale.cost_total)}</dd></>)}
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
+      <PageLayout className="grid gap-6 md:grid-cols-2">
+        <PagePart id="payments">
+          <Card>
+            <CardHead title={t('sales.payments.title')} />
+            <CardContent className="flex flex-col gap-2 text-sm">
+              {sale.payments.length === 0 && <p className="text-muted-foreground">{t('sales.payments.none')}</p>}
+              {sale.payments.map((p) => {
+                const row = localPaymentRowLabel(p, i18n)
+                return (
+                  <div key={p.id} className="flex justify-between gap-2" data-testid="sale-payment">
+                    <span>
+                      {p.kind === 'reversal' ? t('sales.payments.refunded') : ''}{row.label}{row.reference && <span className="text-muted-foreground"> · {row.reference}</span>}
+                      {p.tendered && <span className="text-muted-foreground"> {t('sales.payments.tendered', { amount: money(p.tendered) })}</span>}
+                    </span>
+                    <span className="font-mono">{money(p.amount, c)}</span>
+                  </div>
+                )
+              })}
+            </CardContent>
+          </Card>
+        </PagePart>
+        <PagePart id="totals">
+          <Card>
+            <CardHead title={t('sales.totals.title')} />
+            <CardContent>
+              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+                <InDesignOrder>
+                  <PageItem id="subtotal">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.subtotal'))}</dt><dd className="text-right font-mono">{money(sale.subtotal)}</dd></>}</PageItem>
+                  <PageItem id="discounts">
+                    {(words) => (
+                      <>
+                        <dt className="text-muted-foreground">{words(t('sales.totals.discounts'))}{sale.invoice_discount?.source === 'customer_group' && t('sales.totals.customerGroup')}</dt>
+                        <dd className="text-right font-mono">−{money(sale.item_discount_total)} / −{money(sale.invoice_discount_total)}</dd>
+                      </>
+                    )}
+                  </PageItem>
+                  <PageItem id="tax"><dt className="text-muted-foreground">{t(`sales.totals.tax.${sale.tax_mode}`)}</dt><dd className="text-right font-mono">{money(sale.tax_total)}</dd></PageItem>
+                  <PageItem id="total">{(words) => <><dt className="font-semibold">{words(t('sales.totals.total'))}</dt><dd className="text-right font-mono font-semibold">{money(sale.total, c)}</dd></>}</PageItem>
+                  {/* TM1: cash rounding. */}
+                  {sale.rounding_total && !isZeroDecimal(sale.rounding_total) && (
+                    <>
+                      <PageItem id="rounding">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.rounding'))}</dt><dd className="text-right font-mono">{money(sale.rounding_total)}</dd></>}</PageItem>
+                      <PageItem id="payable">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.payable'))}</dt><dd className="text-right font-mono">{money(addDecimal(sale.total, sale.rounding_total ?? '0', 2), c)}</dd></>}</PageItem>
+                    </>
+                  )}
+                  <PageItem id="paid">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.paid'))}</dt><dd className="text-right font-mono">{money(sale.paid_total)}</dd></>}</PageItem>
+                  <PageItem id="change">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.change'))}</dt><dd className="text-right font-mono">{money(sale.change_total)}</dd></>}</PageItem>
+                  <PageItem id="due">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.due'))}</dt><dd className="text-right font-mono">{money(sale.due_total)}</dd></>}</PageItem>
+                  {sale.cost_total !== null && <PageItem id="cost">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.cost'))}</dt><dd className="text-right font-mono">{money(sale.cost_total)}</dd></>}</PageItem>}
+                </InDesignOrder>
+              </dl>
+            </CardContent>
+          </Card>
+        </PagePart>
+      </PageLayout>
 
-      <SaleOffersCard sale={sale} />
+      <PagePart id="offers"><SaleOffersCard sale={sale} /></PagePart>
 
-      <ReceiptDeliveriesCard deliveries={sale.receipt_deliveries ?? []} />
+      <PagePart id="deliveries"><ReceiptDeliveriesCard deliveries={sale.receipt_deliveries ?? []} /></PagePart>
 
-      {sale.exchange && <ExchangeCard exchange={sale.exchange} currency={c} canViewReturns={can('returns.view')} canCancel={can('sales.cancel') && sale.status === 'completed'} />}
+      {sale.exchange && <PagePart id="exchange"><ExchangeCard exchange={sale.exchange} currency={c} canViewReturns={can('returns.view')} canCancel={can('sales.cancel') && sale.status === 'completed'} /></PagePart>}
 
       {sale.returns.length > 0 && (
-        <Card>
-          <CardHeader><CardTitle>{t('sales.returns.title')}</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
-            {sale.returns.map((r) => (
-              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2">
-                  {can('returns.view') ? <Link to={`/returns/${r.id}`} className="font-mono underline-offset-4 hover:underline">{r.number}</Link> : <span className="font-mono">{r.number}</span>}
-                  <Badge variant={RETURN_STATUS[r.status].variant}>{t(RETURN_STATUS[r.status].label)}</Badge>
-                  <span className="text-muted-foreground">{dateTime(r.requested_at)}</span>
-                </span>
-                <span className="font-mono">{money(r.total, c)}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <PagePart id="returns">
+          <Card>
+            <CardHead title={t('sales.returns.title')} />
+            <CardContent className="flex flex-col gap-2 text-sm">
+              {sale.returns.map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    {can('returns.view') ? <Link to={`/returns/${r.id}`} className="font-mono underline-offset-4 hover:underline">{r.number}</Link> : <span className="font-mono">{r.number}</span>}
+                    <Badge variant={RETURN_STATUS[r.status].variant}>{t(RETURN_STATUS[r.status].label)}</Badge>
+                    <span className="text-muted-foreground">{dateTime(r.requested_at)}</span>
+                  </span>
+                  <span className="font-mono">{money(r.total, c)}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </PagePart>
       )}
 
       <ReceiptDialog sale={sale} open={printing} onOpenChange={setPrinting} title={t('sales.receiptTitle', { number: sale.number })} />

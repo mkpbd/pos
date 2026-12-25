@@ -19,6 +19,7 @@ import {
   LISTING_PART_SORTS,
   LISTING_PART_SUBCATEGORIES,
 } from './templates/listing-parts'
+import { isPagePartType, PAGE_PART_DEFAULTS, PAGE_PART_TEXT_LIMITS } from './templates/page-parts'
 import { isOrderPartType, isStandardOrderField, ORDER_FIXED_FIELDS, ORDER_LINES_MAX, ORDER_PART_ENUMS, ORDER_PART_FIELDS, ORDER_PART_TEXT } from './templates/order-parts'
 import { ICON_NAMES } from './icons'
 import { fieldsFor, type StoreTemplateKey } from './templates/types'
@@ -597,6 +598,7 @@ export function elementPropProblems(type: string, props: unknown): PropProblem[]
     ...orderPartPropProblems(type, props),
     ...cartPartPropProblems(type, props),
     ...listingPartPropProblems(type, props),
+    ...pagePartPropProblems(type, props),
     ...b19PropProblems(type, props),
     ...b20PropProblems(type, props),
   ]
@@ -1070,6 +1072,16 @@ export function cartPartPropProblems(type: string, props: unknown): PropProblem[
   if (type !== 'cart_items') enumOf(problems, 'box', p.box, CART_PART_BOXES)
   for (const [key, max] of Object.entries(CART_PART_TEXT_LIMITS[type])) text(problems, key, p[key], max)
   for (const key of Object.keys(CART_PART_DEFAULTS[type])) if (key.startsWith('show_')) flag(problems, key, p[key])
+  return problems
+}
+
+/** PP1: the client mirror of the server's rules for the blog post page's and the "page not found" page's parts (empty = valid; other types []). */
+export function pagePartPropProblems(type: string, props: unknown): PropProblem[] {
+  if (!isPagePartType(type)) return []
+  const p: Obj = isObject(props) ? props : {}
+  const problems: Problems = []
+  for (const [key, max] of Object.entries(PAGE_PART_TEXT_LIMITS[type])) text(problems, key, p[key], max)
+  for (const key of Object.keys(PAGE_PART_DEFAULTS[type])) if (key.startsWith('show_')) flag(problems, key, p[key])
   return problems
 }
 

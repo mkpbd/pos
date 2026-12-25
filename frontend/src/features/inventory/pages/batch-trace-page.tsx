@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeftIcon, Loader2Icon, OctagonAlertIcon, UndoIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { InDesignOrder, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { useItemWords } from '@/components/common/page-part-context'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,25 +27,27 @@ import type { AdminTranslate } from '@/i18n/types'
 import { useT } from '@/i18n/use-i18n'
 import { trimDecimal } from '@/lib/money'
 
-type Column<T> = { label: string; cell: (row: T) => ReactNode; numeric?: boolean }
+/** `id`: what a page design calls the column (./batch-trace-page.design.ts). */
+type Column<T> = { id: string; label: string; cell: (row: T) => ReactNode; numeric?: boolean }
 
 /** One capped list of the trace; says so when more rows exist than shown. */
 function TraceTable<T>({ label, list, columns, empty }: { label: string; list: TraceList<T>; columns: Column<T>[]; empty: string }) {
   const t = useT()
+  const words = useItemWords()
   return (
-    <section className="flex flex-col gap-2" aria-label={label}>
-      <h3 className="text-sm font-medium">{label} <span className="text-muted-foreground">({list.count})</span></h3>
+    <section className="flex flex-col gap-2" aria-label={words('heading', label)}>
+      <PageItem id="heading">{(words) => <h3 className="text-sm font-medium">{words(label)} <span className="text-muted-foreground">({list.count})</span></h3>}</PageItem>
       {list.rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
-          <Table aria-label={label}>
+          <Table aria-label={words('heading', label)}>
             <TableHeader>
-              <TableRow>{columns.map((c) => <TableHead key={c.label} className={c.numeric ? 'text-right' : undefined}>{c.label}</TableHead>)}</TableRow>
+              <TableRow>{columns.map((c) => <TableHead key={c.label} column={c.id} className={c.numeric ? 'text-right' : undefined}>{c.label}</TableHead>)}</TableRow>
             </TableHeader>
             <TableBody>
               {list.rows.map((row, i) => (
-                <TableRow key={i}>{columns.map((c) => <TableCell key={c.label} className={c.numeric ? 'text-right font-mono' : 'text-sm'}>{c.cell(row)}</TableCell>)}</TableRow>
+                <TableRow key={i}>{columns.map((c) => <TableCell key={c.label} column={c.id} className={c.numeric ? 'text-right font-mono' : 'text-sm'}>{c.cell(row)}</TableCell>)}</TableRow>
               ))}
             </TableBody>
           </Table>
@@ -56,15 +60,15 @@ function TraceTable<T>({ label, list, columns, empty }: { label: string; list: T
 
 const docLink = (t: AdminTranslate, path: string | null, number: string | null): ReactNode =>
   path ? <Link to={path} className="font-mono underline-offset-4 hover:underline">{number ?? t('inventory.trace.view')}</Link> : <span className="font-mono">{number ?? '—'}</span>
-const qtyColumn = (t: AdminTranslate) => ({ label: t('inventory.col.quantity'), numeric: true, cell: (r: { quantity: string }) => trimDecimal(r.quantity) })
-const storeColumn = (t: AdminTranslate) => ({ label: t('inventory.col.store'), cell: (r: { store: { name: string } | null }) => r.store?.name ?? '—' })
+const qtyColumn = (t: AdminTranslate) => ({ id: 'quantity', label: t('inventory.col.quantity'), numeric: true, cell: (r: { quantity: string }) => trimDecimal(r.quantity) })
+const storeColumn = (t: AdminTranslate) => ({ id: 'store', label: t('inventory.col.store'), cell: (r: { store: { name: string } | null }) => r.store?.name ?? '—' })
 
 function buyerColumns(t: AdminTranslate, path: string, showCustomer: boolean, when: (iso: string | null) => string): Column<TraceSale>[] {
   return [
-    { label: t('inventory.col.document'), cell: (r) => docLink(t, `${path}/${r.id}`, r.number) },
-    { label: t('inventory.col.date'), cell: (r) => when(r.date) },
+    { id: 'document', label: t('inventory.col.document'), cell: (r) => docLink(t, `${path}/${r.id}`, r.number) },
+    { id: 'date', label: t('inventory.col.date'), cell: (r) => when(r.date) },
     storeColumn(t),
-    ...(showCustomer ? [{ label: t('inventory.trace.customer'), cell: (r: TraceSale) => r.customer?.name ?? '—' }, { label: t('inventory.trace.phone'), cell: (r: TraceSale) => <span className="font-mono">{r.customer?.phone_masked ?? '—'}</span> }] : []),
+    ...(showCustomer ? [{ id: 'customer', label: t('inventory.trace.customer'), cell: (r: TraceSale) => r.customer?.name ?? '—' }, { id: 'phone', label: t('inventory.trace.phone'), cell: (r: TraceSale) => <span className="font-mono">{r.customer?.phone_masked ?? '—'}</span> }] : []),
     qtyColumn(t),
   ]
 }
@@ -181,8 +185,8 @@ export function BatchTracePage() {
   const { batchId } = useParams()
   const { data, error, isPending, refetch } = useBatchTraceQuery(batchId)
 
-  if (isPending) return <LoadingState rows={6} label={t('inventory.trace.loading')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="receipts"><LoadingState rows={6} label={t('inventory.trace.loading')} /></PagePart>
+  if (error) return <PagePart id="receipts"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
   return <BatchTraceView trace={data} />
 }
 
@@ -219,93 +223,121 @@ function BatchTraceView({ trace }: { trace: BatchTrace }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('inventory.trace.back')}><Link to="/inventory/batches"><ArrowLeftIcon /></Link></Button>
-          <div>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.trace.heading', { batch: batch.batch_number })}</h1>
-            <p className="text-sm text-muted-foreground">
-              {variantLabel(batch.variant)}{batch.variant?.sku && ` · ${batch.variant.sku}`}
-              {batch.manufactured_on && ` · ${t('inventory.trace.made', { date: batch.manufactured_on })}`}
-              {` · ${t('inventory.trace.expires', { date: batch.expires_on ?? '—' })}`}
-            </p>
-          </div>
-          {active && <Badge variant="destructive">{recall.blocks_sales ? t('inventory.trace.recalledBlocked') : t('inventory.recalls.recalled')}</Badge>}
-          {recall?.state === 'lifted' && <Badge variant="outline">{t('inventory.trace.recallLifted')}</Badge>}
+    <PageLayout className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <PageItems className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('inventory.trace.back')}><Link to="/inventory/batches"><ArrowLeftIcon /></Link></Button></PageItem>
+            <div>
+              <h1 className="font-heading text-2xl font-semibold tracking-tight">{t('inventory.trace.heading', { batch: batch.batch_number })}</h1>
+              <PageItem id="product">
+                <p className="text-sm text-muted-foreground">
+                  {variantLabel(batch.variant)}{batch.variant?.sku && ` · ${batch.variant.sku}`}
+                  {batch.manufactured_on && ` · ${t('inventory.trace.made', { date: batch.manufactured_on })}`}
+                  {` · ${t('inventory.trace.expires', { date: batch.expires_on ?? '—' })}`}
+                </p>
+              </PageItem>
+            </div>
+            <PageItem id="state">
+              {active && <Badge variant="destructive">{recall.blocks_sales ? t('inventory.trace.recalledBlocked') : t('inventory.recalls.recalled')}</Badge>}
+              {recall?.state === 'lifted' && <Badge variant="outline">{t('inventory.trace.recallLifted')}</Badge>}
+            </PageItem>
+          </PageItems>
+          {can(RECALL_PERMISSION) && (
+            active
+              ? <PageItem id="lift">{(words) => <Button variant="outline" onClick={() => setLifting(true)}><UndoIcon data-icon="inline-start" /> {words(t('inventory.trace.lift'))}</Button>}</PageItem>
+              : <PageItem id="recall">{(words) => <Button variant="destructive" onClick={() => setRecalling(true)}><OctagonAlertIcon data-icon="inline-start" /> {words(t('inventory.trace.recall'))}</Button>}</PageItem>
+          )}
         </div>
-        {can(RECALL_PERMISSION) && (
-          active
-            ? <Button variant="outline" onClick={() => setLifting(true)}><UndoIcon data-icon="inline-start" /> {t('inventory.trace.lift')}</Button>
-            : <Button variant="destructive" onClick={() => setRecalling(true)}><OctagonAlertIcon data-icon="inline-start" /> {t('inventory.trace.recall')}</Button>
-        )}
-      </div>
+      </PagePart>
 
       {recall && (
-        <Card size="sm" className={active ? 'border-destructive/40' : undefined}>
-          <CardContent className="flex flex-col gap-1 text-sm" data-testid="recall-summary">
-            <div>{t('inventory.trace.recalledAt', { when: when(recall.recalled_at) })}{recall.recalled_by?.name && ` ${t('inventory.byName', { name: recall.recalled_by.name })}`}: {recall.reason ?? '—'}</div>
-            <div className="text-muted-foreground">{t('inventory.trace.texted', { count: recall.notified })}</div>
-            {recall.state === 'lifted' && (
-              <div className="text-muted-foreground">{t('inventory.trace.liftedAt', { when: when(recall.lifted_at) })}{recall.lifted_by?.name && ` ${t('inventory.byName', { name: recall.lifted_by.name })}`}{recall.lift_note && `: ${recall.lift_note}`}</div>
-            )}
-          </CardContent>
-        </Card>
+        <PagePart id="recall">
+          <Card size="sm" className={active ? 'border-destructive/40' : undefined}>
+            <CardContent className="flex flex-col gap-1 text-sm" data-testid="recall-summary">
+              <InDesignOrder>
+                <PageItem id="recalled"><div>{t('inventory.trace.recalledAt', { when: when(recall.recalled_at) })}{recall.recalled_by?.name && ` ${t('inventory.byName', { name: recall.recalled_by.name })}`}: {recall.reason ?? '—'}</div></PageItem>
+                <PageItem id="texted"><div className="text-muted-foreground">{t('inventory.trace.texted', { count: recall.notified })}</div></PageItem>
+                {recall.state === 'lifted' && (
+                  <PageItem id="lifted"><div className="text-muted-foreground">{t('inventory.trace.liftedAt', { when: when(recall.lifted_at) })}{recall.lifted_by?.name && ` ${t('inventory.byName', { name: recall.lifted_by.name })}`}{recall.lift_note && `: ${recall.lift_note}`}</div></PageItem>
+                )}
+              </InDesignOrder>
+            </CardContent>
+          </Card>
+        </PagePart>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat id="received" label={t('inventory.trace.received')} value={totals.received} />
-        <Stat id="sold" label={t('inventory.trace.sold')} value={totals.sold} />
-        <Stat id="returned" label={t('inventory.trace.returned')} value={totals.returned_by_customers} sub={t('inventory.trace.returnedSub', { supplier: trimDecimal(totals.returned_to_supplier) })} />
-        <Stat id="written-off" label={t('inventory.trace.writtenOff')} value={totals.written_off} />
-        <Stat id="on-hand" label={t('inventory.col.onHand')} value={totals.on_hand} />
-      </div>
+      <PagePart id="summary">
+        <PageItems className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <PageItem id="received">{(words) => <Stat id="received" label={words(t('inventory.trace.received'))} value={totals.received} />}</PageItem>
+          <PageItem id="sold">{(words) => <Stat id="sold" label={words(t('inventory.trace.sold'))} value={totals.sold} />}</PageItem>
+          <PageItem id="returned">{(words) => <Stat id="returned" label={words(t('inventory.trace.returned'))} value={totals.returned_by_customers} sub={t('inventory.trace.returnedSub', { supplier: trimDecimal(totals.returned_to_supplier) })} />}</PageItem>
+          <PageItem id="written_off">{(words) => <Stat id="written-off" label={words(t('inventory.trace.writtenOff'))} value={totals.written_off} />}</PageItem>
+          <PageItem id="on_hand">{(words) => <Stat id="on-hand" label={words(t('inventory.col.onHand'))} value={totals.on_hand} />}</PageItem>
+        </PageItems>
+      </PagePart>
 
       <Tabs defaultValue="in">
-        <TabsList aria-label={t('inventory.trace.tabs')}>
-          <TabsTrigger value="in">{t('inventory.trace.tab.in')}</TabsTrigger>
-          <TabsTrigger value="now">{t('inventory.trace.tab.now')}</TabsTrigger>
-          <TabsTrigger value="moves">{t('inventory.trace.tab.moves')}</TabsTrigger>
-          <TabsTrigger value="out">{t('inventory.trace.tab.out')}</TabsTrigger>
-        </TabsList>
+        <PagePart id="tabs">
+          <TabsList aria-label={t('inventory.trace.tabs')}>
+            <InDesignOrder>
+              <PageItem id="in">{(words) => <TabsTrigger value="in">{words(t('inventory.trace.tab.in'))}</TabsTrigger>}</PageItem>
+              <PageItem id="now">{(words) => <TabsTrigger value="now">{words(t('inventory.trace.tab.now'))}</TabsTrigger>}</PageItem>
+              <PageItem id="moves">{(words) => <TabsTrigger value="moves">{words(t('inventory.trace.tab.moves'))}</TabsTrigger>}</PageItem>
+              <PageItem id="out">{(words) => <TabsTrigger value="out">{words(t('inventory.trace.tab.out'))}</TabsTrigger>}</PageItem>
+            </InDesignOrder>
+          </TabsList>
+        </PagePart>
         <TabsContent value="in" className="pt-3">
-          <TraceTable label={t('inventory.trace.receipts')} list={trace.receipts} empty={t('inventory.trace.receiptsEmpty')}
-            columns={[
-              { label: t('inventory.col.document'), cell: (r) => docLink(t, `/purchasing/receipts/${r.id}`, r.number) },
-              { label: t('inventory.col.date'), cell: (r) => when(r.date) },
-              { label: t('inventory.trace.supplier'), cell: (r) => r.supplier?.name ?? '—' },
-              storeColumn(t),
-              { ...qtyColumn(t), label: t('inventory.trace.accepted') },
-            ]} />
+          <PagePart id="receipts">
+            <TraceTable label={t('inventory.trace.receipts')} list={trace.receipts} empty={t('inventory.trace.receiptsEmpty')}
+              columns={[
+                { id: 'document', label: t('inventory.col.document'), cell: (r) => docLink(t, `/purchasing/receipts/${r.id}`, r.number) },
+                { id: 'date', label: t('inventory.col.date'), cell: (r) => when(r.date) },
+                { id: 'supplier', label: t('inventory.trace.supplier'), cell: (r) => r.supplier?.name ?? '—' },
+                storeColumn(t),
+                { ...qtyColumn(t), id: 'accepted', label: t('inventory.trace.accepted') },
+              ]} />
+          </PagePart>
         </TabsContent>
         <TabsContent value="now" className="pt-3">
-          <TraceTable label={t('inventory.trace.perStore')} list={{ rows: trace.on_hand, count: trace.on_hand.length }} empty={t('inventory.trace.perStoreEmpty')} columns={[storeColumn(t), qtyColumn(t)]} />
+          <PagePart id="per_store">
+            <TraceTable label={t('inventory.trace.perStore')} list={{ rows: trace.on_hand, count: trace.on_hand.length }} empty={t('inventory.trace.perStoreEmpty')} columns={[storeColumn(t), qtyColumn(t)]} />
+          </PagePart>
         </TabsContent>
         <TabsContent value="moves" className="pt-3">
-          <TraceTable label={t('inventory.trace.moves')} list={trace.moves} empty={t('inventory.trace.movesEmpty')}
-            columns={[
-              { label: t('inventory.col.type'), cell: (r) => enumLabel(t, 'inventory.movement', r.type, MOVEMENT_LABELS[r.type] ?? r.type) },
-              { label: t('inventory.col.document'), cell: (r) => docLink(t, serialReferencePath(r.reference_type, r.reference_id), r.number) },
-              { label: t('inventory.col.date'), cell: (r) => when(r.date) },
-              storeColumn(t),
-              { label: t('inventory.trace.reasonSupplier'), cell: (r) => r.supplier?.name ?? (r.reason ? enumLabel(t, 'inventory.reason', r.reason, REASON_LABELS[r.reason as AdjustmentReason] ?? r.reason) : '—') },
-              { label: t('inventory.col.change'), numeric: true, cell: (r) => `${r.quantity.startsWith('-') ? '−' : '+'}${trimDecimal(r.quantity.replace('-', ''))}` },
-            ]} />
+          <PagePart id="moves">
+            <TraceTable label={t('inventory.trace.moves')} list={trace.moves} empty={t('inventory.trace.movesEmpty')}
+              columns={[
+                { id: 'type', label: t('inventory.col.type'), cell: (r) => enumLabel(t, 'inventory.movement', r.type, MOVEMENT_LABELS[r.type] ?? r.type) },
+                { id: 'document', label: t('inventory.col.document'), cell: (r) => docLink(t, serialReferencePath(r.reference_type, r.reference_id), r.number) },
+                { id: 'date', label: t('inventory.col.date'), cell: (r) => when(r.date) },
+                storeColumn(t),
+                { id: 'reason', label: t('inventory.trace.reasonSupplier'), cell: (r) => r.supplier?.name ?? (r.reason ? enumLabel(t, 'inventory.reason', r.reason, REASON_LABELS[r.reason as AdjustmentReason] ?? r.reason) : '—') },
+                { id: 'change', label: t('inventory.col.change'), numeric: true, cell: (r) => `${r.quantity.startsWith('-') ? '−' : '+'}${trimDecimal(r.quantity.replace('-', ''))}` },
+              ]} />
+          </PagePart>
         </TabsContent>
         <TabsContent value="out" className="flex flex-col gap-6 pt-3">
-          {!showCustomer && (trace.sales.rows.length > 0 || trace.web_orders.rows.length > 0) && (
-            <p className="text-sm text-muted-foreground">{t('inventory.trace.noCustomerAccess')}</p>
-          )}
-          <TraceTable label={t('inventory.trace.tillSales')} list={trace.sales} empty={t('inventory.trace.tillSalesEmpty')} columns={buyerColumns(t, '/sales', showCustomer, when)} />
-          <TraceTable label={t('inventory.trace.webOrders')} list={trace.web_orders} empty={t('inventory.trace.webOrdersEmpty')} columns={buyerColumns(t, '/web-orders', showCustomer, when)} />
-          <TraceTable label={t('inventory.trace.returns')} list={trace.returns} empty={t('inventory.trace.returnsEmpty')}
-            columns={[
-              { label: t('inventory.col.document'), cell: (r) => docLink(t, `${r.kind === 'web_return' ? '/web-returns' : '/returns'}/${r.id}`, r.number) },
-              { label: t('inventory.col.type'), cell: (r) => (r.kind === 'web_return' ? t('inventory.trace.webReturn') : t('inventory.movement.sale_return')) },
-              { label: t('inventory.col.date'), cell: (r) => when(r.date) },
-              storeColumn(t),
-              qtyColumn(t),
-            ]} />
+          <PagePart id="till_sales">
+            {!showCustomer && (trace.sales.rows.length > 0 || trace.web_orders.rows.length > 0) && (
+              <PageItem id="note">{(words) => <p className="text-sm text-muted-foreground">{words(t('inventory.trace.noCustomerAccess'))}</p>}</PageItem>
+            )}
+            <TraceTable label={t('inventory.trace.tillSales')} list={trace.sales} empty={t('inventory.trace.tillSalesEmpty')} columns={buyerColumns(t, '/sales', showCustomer, when)} />
+          </PagePart>
+          <PagePart id="web_orders">
+            <TraceTable label={t('inventory.trace.webOrders')} list={trace.web_orders} empty={t('inventory.trace.webOrdersEmpty')} columns={buyerColumns(t, '/web-orders', showCustomer, when)} />
+          </PagePart>
+          <PagePart id="returns">
+            <TraceTable label={t('inventory.trace.returns')} list={trace.returns} empty={t('inventory.trace.returnsEmpty')}
+              columns={[
+                { id: 'document', label: t('inventory.col.document'), cell: (r) => docLink(t, `${r.kind === 'web_return' ? '/web-returns' : '/returns'}/${r.id}`, r.number) },
+                { id: 'type', label: t('inventory.col.type'), cell: (r) => (r.kind === 'web_return' ? t('inventory.trace.webReturn') : t('inventory.movement.sale_return')) },
+                { id: 'date', label: t('inventory.col.date'), cell: (r) => when(r.date) },
+                storeColumn(t),
+                qtyColumn(t),
+              ]} />
+          </PagePart>
         </TabsContent>
       </Tabs>
 
@@ -322,6 +354,6 @@ function BatchTraceView({ trace }: { trace: BatchTrace }) {
         hint={t('inventory.trace.liftHint')}
         onConfirm={onLift}
       />
-    </div>
+    </PageLayout>
   )
 }

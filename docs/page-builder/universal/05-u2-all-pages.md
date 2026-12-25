@@ -81,7 +81,7 @@ So the total is 170, not 172. A test fails when a new admin page is neither in t
 
 - **The pages were not rewritten.** 12 files got `<PageTitle>` around a title that did not use the shared page header. Nothing else in them changed.
 - **Permissions come from the routes.** The generated list says what the page's route asks for: every group must hold, and one permission of a group is enough. Nobody can design a page they may not open.
-- **A design is chosen when the page is opened.** If one goes live or is taken off meanwhile, it shows the next time, so nothing typed is lost.
+- **A design is chosen when the page is opened.** If one goes live or is taken off meanwhile, it shows the next time, so nothing typed is lost. Since [U5](08-u5-record-pages.md) this also holds when the language is changed.
 - No table, column or index was added.
 
 ### Adding or changing a page
@@ -108,7 +108,7 @@ The page renderer was split first. Admin pages no longer load the store's elemen
 - **The till fills the window.** Content above it moves the *Pay* button down by its height, below the edge on a small screen. Put notes below it, or leave them out.
 - Some pages are narrower than the window and centred. Content around them starts at the edge of the full width; give it the same maximum width to line it up.
 - Without a chosen record the canvas shows a note in place of the page. What stands around it can still be edited.
-- If the language is changed while a page is open and the design in that language cannot be loaded, the original page opens and typed text is lost.
+- If the language is changed while a page is open and the design in that language cannot be loaded, the original page opened and typed text was lost. **Solved in [U5](08-u5-record-pages.md):** the page keeps the design it has.
 - Images, fonts and all limits of [U1, section 6](04-u1-customers-pilot.md) still apply: no approval step, no A/B test, no preview link, no export and import, no templates, one design for the whole organization, and the full editor on phones.
 
 ## 7. Next

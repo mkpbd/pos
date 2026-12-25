@@ -358,6 +358,7 @@ export function BlogPostBodyForm(props: B14FormProps<BlogPostBodyElement>) {
   return (
     <div className="flex flex-col gap-4">
       <Note>{t('builderForms.b14.blog.note')}</Note>
+      {props.onSplit && <SplitButton text={t('builderForms.pp.splitText.post')} onSplit={props.onSplit} />}
       <ToggleField label={t('builderForms.b14.blog.cover')} checked={p.show_cover} onChange={(show_cover) => set({ show_cover })} />
       <ToggleField label={t('builderForms.b14.blog.meta')} checked={p.show_meta} onChange={(show_meta) => set({ show_meta })} />
       <ToggleField label={t('builderForms.b14.blog.share')} checked={p.show_share} onChange={(show_share) => set({ show_share })} />
@@ -398,6 +399,7 @@ export function NotFoundMessageForm(props: B14FormProps<NotFoundMessageElement>)
       <FormGroup part="content" errors={errors} errorKeys={['heading', 'text']}>
         <TextField label={t('builderForms.b14.name.heading')} hint={t('builderForms.b14.notFound.headingHint')} value={p.heading} max={L.heading} error={errors.heading} onChange={(heading) => set({ heading }, 'heading')} />
         <TextField label={t('builderForms.common.text')} multiline hint={t('builderForms.b14.notFound.textHint')} value={p.text} max={L.text} error={errors.text} onChange={(text) => set({ text }, 'text')} />
+        {props.onSplit && <SplitButton text={t('builderForms.pp.splitText.notFound')} onSplit={props.onSplit} />}
       </FormGroup>
       <FormGroup part="advanced" errors={errors} errorKeys={[]}>
         <ToggleField label={t('builderForms.b14.notFound.search')} checked={p.show_search} onChange={(show_search) => set({ show_search })} />

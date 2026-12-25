@@ -55,12 +55,21 @@ const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 /**
  * B19: the list item (story step, gallery picture or product) clicked inside the node `id`: the
- * nearest `[data-builder-item]` that sits inside that node, or null.
+ * nearest `[data-builder-item]` that sits inside that node, or null. U5: a button of an admin page
+ * that is switched off takes no click (`pointer-events: none`), so it is found by its place.
  */
-export function itemAt(target: EventTarget | null, id: string | null): string | null {
+export function itemAt(target: EventTarget | null, id: string | null, at?: { clientX: number; clientY: number }): string | null {
   if (!id || !(target instanceof Element)) return null
-  const item = target.closest<HTMLElement>('[data-builder-item]')
   const node = target.closest<HTMLElement>(`[data-b="${id}"]`)
+  const near = target.closest<HTMLElement>('[data-builder-item]')
+  const around = near && node?.contains(near) ? near : null
+  const item = (at && node?.classList.contains('b-app-part') ? switchedOffAt(around ?? node, at) : undefined) ?? around
   const value = item?.dataset.builderItem
-  return item && node && node.contains(item) && value && ITEM_ID.test(value) ? value : null
+  return value && ITEM_ID.test(value) ? value : null
 }
+
+const switchedOffAt = (within: HTMLElement | null, { clientX, clientY }: { clientX: number; clientY: number }) =>
+  Array.from(within?.querySelectorAll<HTMLElement>('[data-builder-item]') ?? []).findLast((item) => {
+    const { left, right, top, bottom } = item.getBoundingClientRect()
+    return clientX >= left && clientX < right && clientY >= top && clientY < bottom && getComputedStyle(item).pointerEvents === 'none'
+  })

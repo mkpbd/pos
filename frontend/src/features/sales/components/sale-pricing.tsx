@@ -1,6 +1,8 @@
 import { BadgePercentIcon, TicketIcon, UserCheckIcon } from 'lucide-react'
+import { CardHead } from '@/components/common/card-head'
+import { InDesignOrder, PageItem } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import type { Sale, SaleLine, SalePerson } from '@/features/sales/api'
 import { promotionKindLabel } from '@/features/sales/promotion-kind'
 import { useI18n } from '@/i18n/use-i18n'
@@ -72,40 +74,54 @@ export function SaleOffersCard({ sale }: { sale: Sale }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>{t('sales.offers.title')}</CardTitle></CardHeader>
+      <CardHead title={t('sales.offers.title')} />
       <CardContent className="flex flex-col gap-3 text-sm">
-        {promotions.length > 0 && (
-          <ul className="flex flex-col gap-1.5" aria-label={t('sales.offers.promotions')}>
-            {promotions.map((p, i) => (
-              <li key={`${p.name}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2">
-                  <BadgePercentIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  {p.name}
-                  <Badge variant="outline" className="font-normal">{promotionKindLabel(p.kind, t)}</Badge>
-                </span>
-                <span className="font-mono">−{money(p.amount, sale.currency)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {sale.coupon_code && (
-          <p className="flex items-center gap-2" data-testid="sale-coupon">
-            <TicketIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            {t('sales.offers.coupon')} <span className="font-mono font-medium">{sale.coupon_code}</span>
-          </p>
-        )}
-        {approver && (
-          <p className="flex items-center gap-2">
-            <UserCheckIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            {t('sales.offers.discountApprovedBy', { name: approver })}
-          </p>
-        )}
-        {savings && (
-          <p className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 font-medium" data-testid="sale-savings">
-            <span>{t('sales.offers.saved')}</span>
-            <span className="font-mono">{money(savings, sale.currency)}</span>
-          </p>
-        )}
+        <InDesignOrder>
+          {promotions.length > 0 && (
+            <PageItem id="promotions">
+              <ul className="flex flex-col gap-1.5" aria-label={t('sales.offers.promotions')}>
+                {promotions.map((p, i) => (
+                  <li key={`${p.name}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <BadgePercentIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      {p.name}
+                      <Badge variant="outline" className="font-normal">{promotionKindLabel(p.kind, t)}</Badge>
+                    </span>
+                    <span className="font-mono">−{money(p.amount, sale.currency)}</span>
+                  </li>
+                ))}
+              </ul>
+            </PageItem>
+          )}
+          {sale.coupon_code && (
+            <PageItem id="coupon">
+              {(words) => (
+                <p className="flex items-center gap-2" data-testid="sale-coupon">
+                  <TicketIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  {words(t('sales.offers.coupon'))} <span className="font-mono font-medium">{sale.coupon_code}</span>
+                </p>
+              )}
+            </PageItem>
+          )}
+          {approver && (
+            <PageItem id="approver">
+              <p className="flex items-center gap-2">
+                <UserCheckIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                {t('sales.offers.discountApprovedBy', { name: approver })}
+              </p>
+            </PageItem>
+          )}
+          {savings && (
+            <PageItem id="savings">
+              {(words) => (
+                <p className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 font-medium" data-testid="sale-savings">
+                  <span>{words(t('sales.offers.saved'))}</span>
+                  <span className="font-mono">{money(savings, sale.currency)}</span>
+                </p>
+              )}
+            </PageItem>
+          )}
+        </InDesignOrder>
       </CardContent>
     </Card>
   )

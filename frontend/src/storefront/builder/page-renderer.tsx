@@ -23,6 +23,7 @@ import { CheckoutPartContent } from './elements/checkout'
 import { FormElement } from './elements/form'
 import { CartPartContent } from './elements/cart'
 import { ListingPartContent } from './elements/listing'
+import { PagePartContent } from './elements/page-parts'
 import { OrderPartContent } from './elements/order'
 import { OrderFormElement } from './elements/order-form'
 import { ProductElementContent } from './elements/product'
@@ -35,6 +36,7 @@ import { useKenBurns } from './scroll-link'
 import { boxedFields, isCheckoutPartType } from './templates/checkout-parts'
 import { isCartPartType } from './templates/cart-parts'
 import { isListingPartType } from './templates/listing-parts'
+import { isPagePartType } from './templates/page-parts'
 import { isOrderPartType } from './templates/order-parts'
 import type { Device, NodeState, RenderColumn, RenderElement, RenderPageSection } from './types'
 import { useViewportDevice } from './use-viewport-device'
@@ -113,6 +115,8 @@ function StoreElement({ element }: { element: RenderElement }): ReactNode {
       if (isCartPartType(element.type)) return <CartPartContent element={element} />
       // LP1: a listing page's own parts (the shop, category, brand and search templates).
       if (isListingPartType(element.type)) return <ListingPartContent element={element} />
+      // PP1: the blog post page's and the "page not found" page's own parts.
+      if (isPagePartType(element.type)) return <PagePartContent element={element} />
       // A type this build does not know yet (newer API): skip it rather than break the page.
       return null
   }

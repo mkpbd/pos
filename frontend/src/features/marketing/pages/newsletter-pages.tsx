@@ -4,7 +4,7 @@ import { ArrowLeftIcon, Loader2Icon, PlusIcon, SendIcon, Trash2Icon } from 'luci
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { PageItem, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
@@ -134,8 +134,8 @@ export function NewsletterCampaignPage() {
   const t = useT()
 
   if (isNew) return <CampaignEditor />
-  if (campaign.isPending) return <LoadingState rows={6} label={t('marketing.loadingCampaign')} />
-  if (campaign.error) return <ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} />
+  if (campaign.isPending) return <PagePart id="email"><LoadingState rows={6} label={t('marketing.loadingCampaign')} /></PagePart>
+  if (campaign.error) return <PagePart id="email"><ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} /></PagePart>
   return <CampaignEditor key={campaign.data.id} campaign={campaign.data} />
 }
 
@@ -179,64 +179,78 @@ function CampaignEditor({ campaign }: { campaign?: NewsletterCampaign }) {
   return (
     <div className="flex flex-col gap-6">
       <UnsavedGuard when={isDraft && dirty} leavingRef={leavingRef} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('marketing.newsletter.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{campaign ? campaign.subject : t('marketing.newsletter.newTitle')}</h1>
-        <Badge variant={status?.variant ?? 'outline'}>{status ? t(status.label) : campaign?.status}</Badge>
-      </div>
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center gap-2">
+          <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('marketing.newsletter.back')}><Link to={back}><ArrowLeftIcon /></Link></Button></PageItem>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">{campaign ? campaign.subject : t('marketing.newsletter.newTitle')}</h1>
+          <PageItem id="status"><Badge variant={status?.variant ?? 'outline'}>{status ? t(status.label) : campaign?.status}</Badge></PageItem>
+        </div>
+      </PagePart>
 
-      {campaign?.status === 'failed' && <ResumeNote campaign={campaign} />}
-      {campaign && !isDraft && campaign.status !== 'failed' && (
-        <p role="status" className="text-sm" data-testid="campaign-progress">
-          {campaign.status === 'sending'
-            ? t('marketing.newsletter.sending', { sent: String(campaign.sent_count), count: campaign.recipients_count })
-            : campaign.sent_at
-              ? t('marketing.newsletter.sentToOn', { count: campaign.sent_count, date: dateTime(campaign.sent_at) })
-              : t('marketing.newsletter.sentTo', { count: campaign.sent_count })}
-        </p>
-      )}
+      <PagePart id="progress">
+        {campaign?.status === 'failed' && <ResumeNote campaign={campaign} />}
+        {campaign && !isDraft && campaign.status !== 'failed' && (
+          <p role="status" className="text-sm" data-testid="campaign-progress">
+            {campaign.status === 'sending'
+              ? t('marketing.newsletter.sending', { sent: String(campaign.sent_count), count: campaign.recipients_count })
+              : campaign.sent_at
+                ? t('marketing.newsletter.sentToOn', { count: campaign.sent_count, date: dateTime(campaign.sent_at) })
+                : t('marketing.newsletter.sentTo', { count: campaign.sent_count })}
+          </p>
+        )}
+      </PagePart>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle><h2>{t('marketing.newsletter.email')}</h2></CardTitle>
-            <CardDescription>{t('marketing.newsletter.emailDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form noValidate onSubmit={submit} aria-label={t('marketing.newsletter.draftForm')} className="flex flex-col gap-4">
-              {isDraft && <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>}
-              <FormField label={t('marketing.newsletter.subject')} error={errors.subject} required={isDraft}>
-                <Input value={subject} maxLength={MAX_SUBJECT} readOnly={!isDraft} onChange={(e) => setSubject(e.target.value)} />
-              </FormField>
-              <FormField label={t('marketing.newsletter.message')} error={errors.body} required={isDraft}>
-                <Textarea rows={14} className="font-mono text-sm" value={body} readOnly={!isDraft} onChange={(e) => setBody(e.target.value)} />
-              </FormField>
-              {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
-              {isDraft && (
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={save.isPending || (!!campaign && !dirty)}>
-                    {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                    {t('marketing.newsletter.saveDraft')}
-                  </Button>
-                  {campaign && <DeleteDraft id={campaign.id} leavingRef={leavingRef} />}
-                </div>
-              )}
-            </form>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-col gap-6">
+      <PageLayout className="grid gap-6 lg:grid-cols-2">
+        <PagePart id="email">
           <Card>
             <CardHeader>
-              <CardTitle><h2>{t('marketing.newsletter.preview')}</h2></CardTitle>
+              <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('marketing.newsletter.email'))}</h2></CardTitle>}</PageItem>
+              <PageItem id="intro">{(words) => <CardDescription>{words(t('marketing.newsletter.emailDescription'))}</CardDescription>}</PageItem>
             </CardHeader>
-            <CardContent data-testid="campaign-preview">
-              {body.trim() === '' ? <p className="text-sm text-muted-foreground">{t('marketing.newsletter.previewEmpty')}</p> : <SafeMarkdown text={body} />}
+            <CardContent>
+              <PageFields as="form" noValidate onSubmit={submit} aria-label={t('marketing.newsletter.draftForm')} className="flex flex-col gap-4">
+                {isDraft && <PageItem id="required_note">{(words) => <p className="-mb-2 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>}
+                <FormField name="subject" label={t('marketing.newsletter.subject')} error={errors.subject} required={isDraft}>
+                  <Input value={subject} maxLength={MAX_SUBJECT} readOnly={!isDraft} onChange={(e) => setSubject(e.target.value)} />
+                </FormField>
+                <FormField name="body" label={t('marketing.newsletter.message')} error={errors.body} required={isDraft}>
+                  <Textarea rows={14} className="font-mono text-sm" value={body} readOnly={!isDraft} onChange={(e) => setBody(e.target.value)} />
+                </FormField>
+                {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
+                {isDraft && (
+                  <PageItem id="buttons">
+                    <div className="flex flex-wrap gap-2">
+                      <PageItem id="save">
+                        {(words) => (
+                          <Button type="submit" disabled={save.isPending || (!!campaign && !dirty)}>
+                            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                            {words(t('marketing.newsletter.saveDraft'))}
+                          </Button>
+                        )}
+                      </PageItem>
+                      {campaign && <DeleteDraft id={campaign.id} leavingRef={leavingRef} />}
+                    </div>
+                  </PageItem>
+                )}
+              </PageFields>
             </CardContent>
           </Card>
-          {campaign && isDraft && <SendCard campaign={campaign} dirty={dirty} />}
-        </div>
-      </div>
+        </PagePart>
+
+        <PageLayout className="flex flex-col gap-6">
+          <PagePart id="preview">
+            <Card>
+              <CardHeader>
+                <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('marketing.newsletter.preview'))}</h2></CardTitle>}</PageItem>
+              </CardHeader>
+              <CardContent data-testid="campaign-preview">
+                {body.trim() === '' ? <p className="text-sm text-muted-foreground">{t('marketing.newsletter.previewEmpty')}</p> : <SafeMarkdown text={body} />}
+              </CardContent>
+            </Card>
+          </PagePart>
+          {campaign && isDraft && <PagePart id="send"><SendCard campaign={campaign} dirty={dirty} /></PagePart>}
+        </PageLayout>
+      </PageLayout>
     </div>
   )
 }
@@ -250,7 +264,7 @@ function DeleteDraft({ id, leavingRef }: { id: string; leavingRef: RefObject<boo
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}><Trash2Icon data-icon="inline-start" /> {t('marketing.newsletter.deleteDraft')}</Button>
+      <PageItem id="delete">{(words) => <Button type="button" variant="outline" onClick={() => setOpen(true)}><Trash2Icon data-icon="inline-start" /> {words(t('marketing.newsletter.deleteDraft'))}</Button>}</PageItem>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -281,19 +295,23 @@ function ResumeNote({ campaign }: { campaign: NewsletterCampaign }) {
   return (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm" data-testid="campaign-progress">
       <span>{t('marketing.newsletter.failed', { sent: String(campaign.sent_count), count: campaign.recipients_count })}</span>
-      <Button
-        size="sm"
-        disabled={resume.isPending}
-        onClick={() =>
-          resume.mutate(undefined, {
-            onSuccess: () => toast.success(t('marketing.newsletter.resumed')),
-            onError: (error) => toast.error(errorMessage(error)),
-          })
-        }
-      >
-        {resume.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
-        {t('marketing.newsletter.resume')}
-      </Button>
+      <PageItem id="resume">
+        {(words) => (
+          <Button
+            size="sm"
+            disabled={resume.isPending}
+            onClick={() =>
+              resume.mutate(undefined, {
+                onSuccess: () => toast.success(t('marketing.newsletter.resumed')),
+                onError: (error) => toast.error(errorMessage(error)),
+              })
+            }
+          >
+            {resume.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
+            {words(t('marketing.newsletter.resume'))}
+          </Button>
+        )}
+      </PageItem>
     </div>
   )
 }
@@ -324,23 +342,33 @@ function SendCard({ campaign, dirty }: { campaign: NewsletterCampaign; dirty: bo
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>{t('marketing.newsletter.send')}</h2></CardTitle>
-        <CardDescription>{dirty ? t('marketing.newsletter.sendDirty') : t('marketing.newsletter.sendHint')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('marketing.newsletter.send'))}</h2></CardTitle>}</PageItem>
+        <PageItem id="intro" stays={dirty}>{(words) => <CardDescription>{dirty ? t('marketing.newsletter.sendDirty') : words(t('marketing.newsletter.sendHint'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <form noValidate onSubmit={sendTest} className="flex flex-wrap items-end gap-2" aria-label={t('marketing.newsletter.testForm')}>
-          <FormField label={t('marketing.newsletter.testTo')} error={testError ?? undefined} className="min-w-56 flex-1">
-            <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </FormField>
-          <Button type="submit" variant="outline" disabled={dirty || test.isPending}>
-            {test.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('marketing.newsletter.sendTest')}
-          </Button>
-        </form>
-        <Button className="self-start" disabled={dirty || send.isPending || confirmed === 0} onClick={() => setConfirming(true)}>
-          <SendIcon data-icon="inline-start" /> {t('marketing.newsletter.sendTo', { count: confirmed })}
-        </Button>
-        {summary.data && confirmed === 0 && <p className="text-sm text-muted-foreground">{t('marketing.newsletter.noConfirmed')}</p>}
+        <InDesignOrder>
+          <PageItem id="test">
+            <form noValidate onSubmit={sendTest} className="flex flex-wrap items-end gap-2" aria-label={t('marketing.newsletter.testForm')}>
+              <FormField name="email" label={t('marketing.newsletter.testTo')} error={testError ?? undefined} className="min-w-56 flex-1">
+                <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </FormField>
+              <PageItem id="send_test">
+                {(words) => (
+                  <Button type="submit" variant="outline" disabled={dirty || test.isPending}>
+                    {test.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(t('marketing.newsletter.sendTest'))}
+                  </Button>
+                )}
+              </PageItem>
+            </form>
+          </PageItem>
+          <PageItem id="send">
+            <Button className="self-start" disabled={dirty || send.isPending || confirmed === 0} onClick={() => setConfirming(true)}>
+              <SendIcon data-icon="inline-start" /> {t('marketing.newsletter.sendTo', { count: confirmed })}
+            </Button>
+          </PageItem>
+          {summary.data && confirmed === 0 && <PageItem id="no_subscribers">{(words) => <p className="text-sm text-muted-foreground">{words(t('marketing.newsletter.noConfirmed'))}</p>}</PageItem>}
+        </InDesignOrder>
         <ConfirmDialog
           open={confirming}
           onOpenChange={setConfirming}

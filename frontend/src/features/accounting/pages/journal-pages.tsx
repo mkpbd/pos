@@ -4,7 +4,7 @@ import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-
 import { ArrowLeftIcon, DownloadIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -258,69 +258,83 @@ export function JournalPage() {
   const [reverseDate, setReverseDate] = useState(todayIso)
   const reverseKey = useRef<{ fingerprint: string; key: string } | null>(null)
 
-  if (journal.isPending) return <LoadingState rows={6} label={t('accounting.journal.loading')} />
-  if (journal.error) return <ErrorState error={journal.error} onRetry={() => journal.refetch()} />
+  if (journal.isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('accounting.journal.loading')} /></PagePart>
+  if (journal.error) return <PagePart id="lines"><ErrorState error={journal.error} onRetry={() => journal.refetch()} /></PagePart>
   const j = journal.data
   const lines = j.lines
+  const original = j.reverses
+  const reversal = j.reversed_by
   const canReverse = can('accounting.manage') && j.can_reverse
   const branch = j.branch_id ? (me.branches.find((b) => b.id === j.branch_id)?.name ?? t('accounting.otherBranch')) : t('accounting.noBranch')
 
   return (
-    <div className="flex flex-col gap-6">
+    <PageLayout className="flex flex-col gap-6">
       <AccountingHeader
         description={t('accounting.journal.kindJournal', { kind: JOURNAL_KINDS[j.kind] ?? j.kind })}
-        actions={canReverse && <Button variant="outline" onClick={() => { setReverseDate(todayIso()); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> {t('accounting.journal.reverse')}</Button>}
+        actions={canReverse && <PageItem id="reverse">{(words) => <Button variant="outline" onClick={() => { setReverseDate(todayIso()); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> {words(t('accounting.journal.reverse'))}</Button>}</PageItem>}
       />
-      <Link to={backTo} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-        <ArrowLeftIcon className="size-4" aria-hidden /> {t('accounting.journals.all')}
-      </Link>
-      <Card size="sm">
-        <CardContent>
-          <h2 className="font-mono text-lg font-bold">{j.number}</h2>
-          <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">{t('accounting.col.date')}</dt><dd>{j.date}</dd>
-            {j.document_date && j.document_date !== j.date && <><dt className="text-muted-foreground">{t('accounting.journal.documentDate')}</dt><dd data-testid="journal-document-date">{j.document_date} <span className="text-muted-foreground">{t('accounting.journal.lockedNote')}</span></dd></>}
-            <dt className="text-muted-foreground">{t('accounting.memo')}</dt><dd>{j.memo || '—'}</dd>
-            <dt className="text-muted-foreground">{t('accounting.branch')}</dt><dd>{branch}</dd>
-            <dt className="text-muted-foreground">{t('accounting.col.source')}</dt><dd data-testid="journal-source"><SourceCell source={j.source} /></dd>
-            {j.reverses && <><dt className="text-muted-foreground">{t('accounting.journal.reverses')}</dt><dd><Link to={`/accounting/journals/${j.reverses.id}`} className="font-mono underline underline-offset-4">{j.reverses.number}</Link></dd></>}
-            {j.reversed_by && <><dt className="text-muted-foreground">{t('accounting.journal.reversedBy')}</dt><dd><Link to={`/accounting/journals/${j.reversed_by.id}`} className="font-mono underline underline-offset-4">{j.reversed_by.number}</Link></dd></>}
-            <dt className="text-muted-foreground">{t('accounting.journal.recordedBy')}</dt><dd>{j.created_by ?? t('accounting.journal.automatic')}</dd>
-          </dl>
-        </CardContent>
-      </Card>
-      <div className="overflow-x-auto rounded-md border">
-        <Table aria-label={t('accounting.journal.lines')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('accounting.col.account')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('accounting.col.description')}</TableHead>
-              <TableHead className="text-right">{t('accounting.col.debit')}</TableHead>
-              <TableHead className="text-right">{t('accounting.col.credit')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lines.map((l) => (
-              <TableRow key={l.id}>
-                <TableCell className="text-sm"><span className="font-mono">{l.account.code}</span> {accountName(i18n, l.account)}{l.party?.name && <div className="text-xs text-muted-foreground">{l.party.name}</div>}</TableCell>
-                <TableCell className="hidden text-sm md:table-cell">{l.description ?? '—'}</TableCell>
-                <TableCell className="text-right font-mono">{isZeroDecimal(l.debit) ? '' : formatMoney(l.debit)}</TableCell>
-                <TableCell className="text-right font-mono">{isZeroDecimal(l.credit) ? '' : formatMoney(l.credit)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-          {lines.length > 0 && (
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={1} className="font-semibold">{currency ? t('accounting.journal.totalIn', { currency }) : t('accounting.journal.total')}</TableCell>
-                <TableCell className="hidden md:table-cell" />
-                <TableCell className="text-right font-mono font-semibold">{formatMoney(j.total)}</TableCell>
-                <TableCell className="text-right font-mono font-semibold">{formatMoney(j.total)}</TableCell>
-              </TableRow>
-            </TableFooter>
+      <PagePart id="back">
+        <PageItem id="link">
+          {(words) => (
+            <Link to={backTo} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              <ArrowLeftIcon className="size-4" aria-hidden /> {words(t('accounting.journals.all'))}
+            </Link>
           )}
-        </Table>
-      </div>
+        </PageItem>
+      </PagePart>
+      <PagePart id="details">
+        <Card size="sm">
+          <CardContent>
+            <PageItem id="number"><h2 className="font-mono text-lg font-bold">{j.number}</h2></PageItem>
+            <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+              <InDesignOrder>
+                <PageItem id="date">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.col.date'))}</dt><dd>{j.date}</dd></>}</PageItem>
+                {j.document_date && j.document_date !== j.date && <PageItem id="document_date">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.journal.documentDate'))}</dt><dd data-testid="journal-document-date">{j.document_date} <span className="text-muted-foreground">{t('accounting.journal.lockedNote')}</span></dd></>}</PageItem>}
+                <PageItem id="memo">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.memo'))}</dt><dd>{j.memo || '—'}</dd></>}</PageItem>
+                <PageItem id="branch">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.branch'))}</dt><dd>{branch}</dd></>}</PageItem>
+                <PageItem id="source">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.col.source'))}</dt><dd data-testid="journal-source"><SourceCell source={j.source} /></dd></>}</PageItem>
+                {original && <PageItem id="reverses">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.journal.reverses'))}</dt><dd><Link to={`/accounting/journals/${original.id}`} className="font-mono underline underline-offset-4">{original.number}</Link></dd></>}</PageItem>}
+                {reversal && <PageItem id="reversed_by">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.journal.reversedBy'))}</dt><dd><Link to={`/accounting/journals/${reversal.id}`} className="font-mono underline underline-offset-4">{reversal.number}</Link></dd></>}</PageItem>}
+                <PageItem id="recorded_by">{(words) => <><dt className="text-muted-foreground">{words(t('accounting.journal.recordedBy'))}</dt><dd>{j.created_by ?? t('accounting.journal.automatic')}</dd></>}</PageItem>
+              </InDesignOrder>
+            </dl>
+          </CardContent>
+        </Card>
+      </PagePart>
+      <PagePart id="lines">
+        <div className="overflow-x-auto rounded-md border">
+          <Table aria-label={t('accounting.journal.lines')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead column="account">{t('accounting.col.account')}</TableHead>
+                <TableHead column="description" className="hidden md:table-cell">{t('accounting.col.description')}</TableHead>
+                <TableHead column="debit" className="text-right">{t('accounting.col.debit')}</TableHead>
+                <TableHead column="credit" className="text-right">{t('accounting.col.credit')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lines.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell column="account" className="text-sm"><span className="font-mono">{l.account.code}</span> {accountName(i18n, l.account)}{l.party?.name && <div className="text-xs text-muted-foreground">{l.party.name}</div>}</TableCell>
+                  <TableCell column="description" className="hidden text-sm md:table-cell">{l.description ?? '—'}</TableCell>
+                  <TableCell column="debit" className="text-right font-mono">{isZeroDecimal(l.debit) ? '' : formatMoney(l.debit)}</TableCell>
+                  <TableCell column="credit" className="text-right font-mono">{isZeroDecimal(l.credit) ? '' : formatMoney(l.credit)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            {lines.length > 0 && (
+              <TableFooter>
+                <TableRow>
+                  <TableCell column="account" colSpan={1} className="font-semibold">{currency ? t('accounting.journal.totalIn', { currency }) : t('accounting.journal.total')}</TableCell>
+                  <TableCell column="description" className="hidden md:table-cell" />
+                  <TableCell column="debit" className="text-right font-mono font-semibold">{formatMoney(j.total)}</TableCell>
+                  <TableCell column="credit" className="text-right font-mono font-semibold">{formatMoney(j.total)}</TableCell>
+                </TableRow>
+              </TableFooter>
+            )}
+          </Table>
+        </div>
+      </PagePart>
 
       <Dialog open={reversing} onOpenChange={(o) => { if (!reverse.isPending) setReversing(o) }}>
         <DialogContent>
@@ -350,7 +364,7 @@ export function JournalPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageLayout>
   )
 }
 

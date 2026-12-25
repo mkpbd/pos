@@ -1,0 +1,24 @@
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\6-hidden-form.png
+checkout els 1 marks [
+  'hidden:1566:Hidden — visitors do not see thisCheckou',
+  'empty:96:Nothing to show — visitors do not see th'
+]
+ids [
+  's_title:91',
+  'c_title:91',
+  'e_head:48',
+  'e_text:27',
+  's_checkout:1678',
+  'c_checkout:1678',
+  'e_checkout:1566',
+  'e_soc:96'
+]
+ok   hidden form is drawn
+ok   marked hidden
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\6b-check.png
+ok   Show it shows the form
+ok   issue gone
+[shot] C:\Users\PC\AppData\Local\Temp\pos-run-shots\6c-shown.png
+ok   undo hides again, still drawn
+page errors 0 
+[driver] scenario passed

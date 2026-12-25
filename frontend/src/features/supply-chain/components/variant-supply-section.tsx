@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Loader2Icon, PencilIcon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -60,90 +62,94 @@ function SuppliersPanel({ variant }: { variant: CatalogVariant }) {
   const [removing, setRemoving] = useState<SupplierProduct | null>(null)
 
   return (
-    <section aria-labelledby={`suppliers-${variant.id}`} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`suppliers-${variant.id}`} className="text-sm font-semibold">{t('supplyChain.variant.suppliers')}</h3>
-        <div className="flex flex-wrap gap-2">
-          <PriceHistoryButton variantId={variant.id} name={variantDisplayName(variant)} />
-          {canManage && <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('supplyChain.variant.addSupplier')}</Button>}
-        </div>
-      </div>
-      {isPending ? (
-        <LoadingState rows={2} label={t('supplyChain.variant.loadingSuppliers')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('supplyChain.variant.noSuppliers')}</p>
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('supplyChain.col.supplier')}</TableHead>
-                <TableHead className="text-right">{t('supplyChain.col.unitCost')}</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">{t('supplyChain.col.pack')}</TableHead>
-                <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.minOrder')}</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">{t('supplyChain.col.leadTime')}</TableHead>
-                <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.lastCost')}</TableHead>
-                {canCost && <TableHead className="hidden text-right md:table-cell">{t('supplyChain.col.change90')}</TableHead>}
-                {canManage && <TableHead className="w-28"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((row) => {
-                const supplierName = row.supplier?.name ?? t('supplyChain.unknownSupplier')
-                return (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-1">
-                        {row.supplier ? <Link to={`/suppliers/${row.supplier.id}`} className="font-medium underline-offset-4 hover:underline">{supplierName}</Link> : supplierName}
-                        {row.is_preferred && <Badge variant="soft"><StarIcon aria-hidden /> {t('supplyChain.preferred')}</Badge>}
-                        {!row.is_active && <Badge variant="outline">{t('supplyChain.inactive')}</Badge>}
-                      </div>
-                      {row.supplier_sku && <div className="font-mono text-xs text-muted-foreground">{row.supplier_sku}</div>}
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{money(row.unit_cost, undefined, 2)}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{normalizeQuantity(row.pack_size)}</TableCell>
-                    <TableCell className="hidden text-right font-mono md:table-cell">{row.min_order_qty ? normalizeQuantity(row.min_order_qty) : '—'}</TableCell>
-                    <TableCell className="hidden text-right sm:table-cell">{t('supplyChain.days', { days: String(row.lead_time_days) })}</TableCell>
-                    <TableCell className="hidden text-right font-mono md:table-cell">{row.last_purchase_cost ? money(row.last_purchase_cost, undefined, 2) : '—'}</TableCell>
-                    {canCost && <TableCell className="hidden text-right md:table-cell"><PriceChange percent={row.price_change_90d_percent} /></TableCell>}
-                    {canManage && (
-                      <TableCell className="text-right whitespace-nowrap">
-                        {!row.is_preferred && row.is_active && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={t('supplyChain.variant.makePreferredAria', { name: supplierName })}
-                            disabled={preferred.isPending}
-                            onClick={() => preferred.mutate(row.id, { onSuccess: () => toast.success(t('supplyChain.variant.nowPreferred', { name: supplierName })), onError: (e) => toast.error(errorMessage(e)) })}
-                          >
-                            <StarIcon />
-                          </Button>
-                        )}
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.variant.editTermsAria', { name: supplierName })} onClick={() => setEditing(row)}><PencilIcon /></Button>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.variant.removeAria', { name: supplierName })} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
-                      </TableCell>
-                    )}
+    <PageItem id="suppliers">
+      {(words) => (
+        <section aria-labelledby={`suppliers-${variant.id}`} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id={`suppliers-${variant.id}`} className="text-sm font-semibold">{words(t('supplyChain.variant.suppliers'))}</h3>
+            <PageItems className="flex flex-wrap gap-2">
+              <PageItem id="price_history"><PriceHistoryButton variantId={variant.id} name={variantDisplayName(variant)} /></PageItem>
+              {canManage && <PageItem id="add_supplier">{(words) => <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('supplyChain.variant.addSupplier'))}</Button>}</PageItem>}
+            </PageItems>
+          </div>
+          {isPending ? (
+            <LoadingState rows={2} label={t('supplyChain.variant.loadingSuppliers')} />
+          ) : error ? (
+            <ErrorState error={error} onRetry={() => refetch()} />
+          ) : data.items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('supplyChain.variant.noSuppliers')}</p>
+          ) : (
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="supplier">{t('supplyChain.col.supplier')}</TableHead>
+                    <TableHead column="unit_cost" className="text-right">{t('supplyChain.col.unitCost')}</TableHead>
+                    <TableHead column="pack" className="hidden text-right sm:table-cell">{t('supplyChain.col.pack')}</TableHead>
+                    <TableHead column="min_order" className="hidden text-right md:table-cell">{t('supplyChain.col.minOrder')}</TableHead>
+                    <TableHead column="lead_time" className="hidden text-right sm:table-cell">{t('supplyChain.col.leadTime')}</TableHead>
+                    <TableHead column="last_cost" className="hidden text-right md:table-cell">{t('supplyChain.col.lastCost')}</TableHead>
+                    {canCost && <TableHead column="change_90" className="hidden text-right md:table-cell">{t('supplyChain.col.change90')}</TableHead>}
+                    {canManage && <TableHead column="actions" className="w-28"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
                   </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((row) => {
+                    const supplierName = row.supplier?.name ?? t('supplyChain.unknownSupplier')
+                    return (
+                      <TableRow key={row.id}>
+                        <TableCell column="supplier">
+                          <div className="flex flex-wrap items-center gap-1">
+                            {row.supplier ? <Link to={`/suppliers/${row.supplier.id}`} className="font-medium underline-offset-4 hover:underline">{supplierName}</Link> : supplierName}
+                            {row.is_preferred && <Badge variant="soft"><StarIcon aria-hidden /> {t('supplyChain.preferred')}</Badge>}
+                            {!row.is_active && <Badge variant="outline">{t('supplyChain.inactive')}</Badge>}
+                          </div>
+                          {row.supplier_sku && <div className="font-mono text-xs text-muted-foreground">{row.supplier_sku}</div>}
+                        </TableCell>
+                        <TableCell column="unit_cost" className="text-right font-mono">{money(row.unit_cost, undefined, 2)}</TableCell>
+                        <TableCell column="pack" className="hidden text-right font-mono sm:table-cell">{normalizeQuantity(row.pack_size)}</TableCell>
+                        <TableCell column="min_order" className="hidden text-right font-mono md:table-cell">{row.min_order_qty ? normalizeQuantity(row.min_order_qty) : '—'}</TableCell>
+                        <TableCell column="lead_time" className="hidden text-right sm:table-cell">{t('supplyChain.days', { days: String(row.lead_time_days) })}</TableCell>
+                        <TableCell column="last_cost" className="hidden text-right font-mono md:table-cell">{row.last_purchase_cost ? money(row.last_purchase_cost, undefined, 2) : '—'}</TableCell>
+                        {canCost && <TableCell column="change_90" className="hidden text-right md:table-cell"><PriceChange percent={row.price_change_90d_percent} /></TableCell>}
+                        {canManage && (
+                          <TableCell column="actions" className="text-right whitespace-nowrap">
+                            {!row.is_preferred && row.is_active && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={t('supplyChain.variant.makePreferredAria', { name: supplierName })}
+                                disabled={preferred.isPending}
+                                onClick={() => preferred.mutate(row.id, { onSuccess: () => toast.success(t('supplyChain.variant.nowPreferred', { name: supplierName })), onError: (e) => toast.error(errorMessage(e)) })}
+                              >
+                                <StarIcon />
+                              </Button>
+                            )}
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.variant.editTermsAria', { name: supplierName })} onClick={() => setEditing(row)}><PencilIcon /></Button>
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={t('supplyChain.variant.removeAria', { name: supplierName })} onClick={() => setRemoving(row)}><Trash2Icon /></Button>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          {canManage && <SupplierProductDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} row={editing ?? null} variant={variant} />}
+          <ConfirmDialog
+            open={removing !== null}
+            onOpenChange={(o) => !o && setRemoving(null)}
+            title={t('supplyChain.variant.removeTitle', { name: removing?.supplier?.name ?? t('supplyChain.variant.thisSupplier') })}
+            description={t('supplyChain.variant.removeDescription')}
+            confirmLabel={t('common.remove')}
+            pending={remove.isPending}
+            onConfirm={() => removing && remove.mutate(removing.id, { onSuccess: () => toast.success(t('supplyChain.variant.removed')), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setRemoving(null) })}
+          />
+        </section>
       )}
-      {canManage && <SupplierProductDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} row={editing ?? null} variant={variant} />}
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(o) => !o && setRemoving(null)}
-        title={t('supplyChain.variant.removeTitle', { name: removing?.supplier?.name ?? t('supplyChain.variant.thisSupplier') })}
-        description={t('supplyChain.variant.removeDescription')}
-        confirmLabel={t('common.remove')}
-        pending={remove.isPending}
-        onConfirm={() => removing && remove.mutate(removing.id, { onSuccess: () => toast.success(t('supplyChain.variant.removed')), onError: (e) => toast.error(errorMessage(e)), onSettled: () => setRemoving(null) })}
-      />
-    </section>
+    </PageItem>
   )
 }
 
@@ -258,40 +264,44 @@ function ReorderRulesPanel({ variant, fallback }: { variant: CatalogVariant; fal
   const rules = useVariantReorderRules(variant.id, stores.map((s) => s.id), stores.length > 0)
 
   return (
-    <section aria-labelledby={`rules-${variant.id}`} className="flex flex-col gap-3">
-      <div>
-        <h3 id={`rules-${variant.id}`} className="text-sm font-semibold">{t('supplyChain.rules.title')}</h3>
-        <p className="text-xs text-muted-foreground">{t('supplyChain.rules.hint')}</p>
-      </div>
-      {branches.isPending || rules.isPending ? (
-        <LoadingState rows={2} label={t('supplyChain.rules.loading')} />
-      ) : branches.error || rules.error ? (
-        <ErrorState error={branches.error ?? rules.error} onRetry={() => { void branches.refetch(); rules.refetch() }} />
-      ) : stores.length === 0 ? (
-        <EmptyState title={t('supplyChain.rules.noStores')} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('supplyChain.rules.col.store')}</TableHead>
-                <TableHead>{t('supplyChain.rules.col.min')}</TableHead>
-                <TableHead>{t('supplyChain.rules.col.max')}</TableHead>
-                <TableHead>{t('supplyChain.rules.col.active')}</TableHead>
-                {canManage && <TableHead className="w-32"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {stores.map((s) => {
-                const rule = rules.byStore.get(s.id)
-                // Remount when the saved rule changes so the inputs show the new baseline.
-                return <RuleRow key={`${s.id}:${rule?.id ?? 'none'}:${rule?.min_qty}:${rule?.max_qty}:${rule?.is_active}`} store={s} variant={variant} rule={rule} fallback={fallback} canManage={canManage} />
-              })}
-            </TableBody>
-          </Table>
-        </div>
+    <PageItem id="rules">
+      {(words, help) => (
+        <section aria-labelledby={`rules-${variant.id}`} className="flex flex-col gap-3">
+          <div>
+            <h3 id={`rules-${variant.id}`} className="text-sm font-semibold">{words(t('supplyChain.rules.title'))}</h3>
+            <p className="text-xs text-muted-foreground">{help(t('supplyChain.rules.hint'))}</p>
+          </div>
+          {branches.isPending || rules.isPending ? (
+            <LoadingState rows={2} label={t('supplyChain.rules.loading')} />
+          ) : branches.error || rules.error ? (
+            <ErrorState error={branches.error ?? rules.error} onRetry={() => { void branches.refetch(); rules.refetch() }} />
+          ) : stores.length === 0 ? (
+            <EmptyState title={t('supplyChain.rules.noStores')} />
+          ) : (
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('supplyChain.rules.col.store')}</TableHead>
+                    <TableHead>{t('supplyChain.rules.col.min')}</TableHead>
+                    <TableHead>{t('supplyChain.rules.col.max')}</TableHead>
+                    <TableHead>{t('supplyChain.rules.col.active')}</TableHead>
+                    {canManage && <TableHead className="w-32"><span className="sr-only">{t('supplyChain.col.actions')}</span></TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stores.map((s) => {
+                    const rule = rules.byStore.get(s.id)
+                    // Remount when the saved rule changes so the inputs show the new baseline.
+                    return <RuleRow key={`${s.id}:${rule?.id ?? 'none'}:${rule?.min_qty}:${rule?.max_qty}:${rule?.is_active}`} store={s} variant={variant} rule={rule} fallback={fallback} canManage={canManage} />
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </section>
       )}
-    </section>
+    </PageItem>
   )
 }
 
@@ -312,21 +322,22 @@ export function VariantSupplySection({ product }: { product: Product }) {
 
   return (
     <Card className="mx-auto w-full max-w-5xl">
-      <CardHeader>
-        <CardTitle>{t('supplyChain.section.title')}</CardTitle>
-        <CardDescription>{t('supplyChain.section.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('supplyChain.section.title')} description={t('supplyChain.section.description')} />
       <CardContent className="flex flex-col gap-6">
         {variants.length > 1 && (
-          <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor="supply-variant">{t('supplyChain.section.variant')}</Label>
-            <Select value={current.id} onValueChange={setVariantId}>
-              <SelectTrigger id="supply-variant" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {variants.map((v) => <SelectItem key={v.id} value={v.id}>{variantName(v) ?? v.sku} <span className="font-mono text-muted-foreground">({v.sku})</span></SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+          <PageItem id="variant">
+            {(words) => (
+              <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <Label htmlFor="supply-variant">{words(t('supplyChain.section.variant'))}</Label>
+                <Select value={current.id} onValueChange={setVariantId}>
+                  <SelectTrigger id="supply-variant" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {variants.map((v) => <SelectItem key={v.id} value={v.id}>{variantName(v) ?? v.sku} <span className="font-mono text-muted-foreground">({v.sku})</span></SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </PageItem>
         )}
         {showSuppliers && <SuppliersPanel key={`s-${variant.id}`} variant={variant} />}
         {showRules && <ReorderRulesPanel key={`r-${variant.id}`} variant={variant} fallback={current.reorder_level} />}

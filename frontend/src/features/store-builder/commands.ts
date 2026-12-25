@@ -9,6 +9,7 @@ import { elementName } from './builder-text'
 import { CHECKOUT_OPTIONAL_FIELDS, isCheckoutPartType, placePart, type CheckoutFieldKind, type CheckoutFieldPlace, type CheckoutFieldProps, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
 import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
 import { isListingPartType } from '@/storefront/builder/templates/listing-parts'
+import { isPagePartType, pagePartTemplate } from '@/storefront/builder/templates/page-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
 import { boxOf, clickedBoxTarget, elementOfType, insertOwnField, layerBoxTarget, moveOwnField, moveOwnFieldOut, openCheckoutForm, setFieldHidden, stepOwnField, stepsPast, type BoxTarget } from './checkout-fields-edit'
 import { partFieldName, withFieldKind } from './inspector/checkout-model'
@@ -18,6 +19,7 @@ import { appPartName, newPartProps, openPage, partEntry, partsRefusal, setPartFi
 import { openCartBody } from './cart-parts-edit'
 import { isListingTemplate } from './inspector/b14-model'
 import { openProductListing } from './listing-parts-edit'
+import { openPageParts } from './page-parts-edit'
 import { openOrderSummary, orderEntry, removeOrderLine, setOrderEntryHidden, stepOrderEntry } from './order-parts-edit'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
@@ -250,11 +252,13 @@ export function useCommands() {
       const cart = appPage || form ? null : openCartBody(state.content, item)
       // LP1: a listing page's one product listing.
       const listing = appPage || form || cart || !isListingTemplate(template) ? null : openProductListing(state.content, item)
-      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? cart ?? listing ?? openOrderSummary(state.content, item))
+      // PP1: the blog post page's one post, the "page not found" page's one message.
+      const pageParts = appPage || form || cart || listing ? null : openPageParts(state.content, template, item)
+      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? cart ?? listing ?? pageParts ?? openOrderSummary(state.content, item))
       if (!opened || !state.apply(() => opened.content, { select: opened.id })) return false
       revealItem(opened.id, form?.field)
       reveal(opened.id)
-      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : cart ? 'builderEditor.cart.opened' : listing ? 'builderEditor.listing.opened' : 'builderEditor.order.opened'))
+      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : cart ? 'builderEditor.cart.opened' : listing ? 'builderEditor.listing.opened' : pageParts ? (template === 'blog_post' ? 'builderEditor.post.opened' : 'builderEditor.notFound.opened') : 'builderEditor.order.opened'))
       return true
     },
     [appPage, reveal, store, template],
@@ -282,6 +286,8 @@ export function useCommands() {
       if (template === 'cart' && isCartPartType(type) && elementOfType(state.content, 'cart_body')) return openParts(type)
       // LP1: the whole listing is there: the part is in it already.
       if (isListingTemplate(template) && isListingPartType(type) && elementOfType(state.content, 'product_listing')) return openParts(type)
+      // PP1: the whole post or message is there: the part is in it already (or is added with it).
+      if (isPagePartType(type) && pagePartTemplate(type) === template && openPageParts(state.content, template, type)) return openParts(type)
       if (appPage && part && part !== wholePart(appPage) && openPage(state.content, appPage)) return openParts(part)
       const existing = collectIds(state.content)
       // B24a: added while editing Bangla, it starts with Bangla texts.

@@ -2,12 +2,13 @@ import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } 
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, ClipboardPasteIcon, DownloadIcon, Loader2Icon, PlusIcon, PrinterIcon, SearchIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
-import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
@@ -759,12 +760,13 @@ export function NewCodRemittancePage() {
 
 // ── Detail ───────────────────────────────────────────────────────────────────
 
+/** A label and its value. The `<div>` around them is the item's own: a page design sets its width there. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
+    <>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-medium break-words">{children}</dd>
-    </div>
+    </>
   )
 }
 
@@ -778,10 +780,11 @@ export function CodRemittancePage() {
   const currency = me.organization?.base_currency
   const { data: r, error, isPending, refetch } = useCodRemittanceQuery(remittanceId)
 
-  if (isPending) return <LoadingState rows={6} label={t('cod.detail.loading')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="orders"><LoadingState rows={6} label={t('cod.detail.loading')} /></PagePart>
+  if (error) return <PagePart id="orders"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   const c = r.currency ?? currency
+  const { expense } = r
   const by = r.created_by ? (typeof r.created_by === 'string' ? r.created_by : r.created_by.name) : null
   const download = () =>
     saveBlob(
@@ -790,71 +793,83 @@ export function CodRemittancePage() {
     )
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-mono text-2xl font-semibold tracking-tight">{r.number}</h1>
-          <Badge variant="success">{t('cod.detail.recorded')}</Badge>
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('cod.back')}><Link to={back}><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-mono text-2xl font-semibold tracking-tight">{r.number}</h1>
+            <PageItem id="recorded">{(words) => <Badge variant="success">{words(t('cod.detail.recorded'))}</Badge>}</PageItem>
+          </div>
+          <PageItems className="flex flex-wrap gap-2">
+            <PageItem id="print">{(words) => <Button asChild variant="outline"><Link to={`/cod-remittances/${r.id}/print`}><PrinterIcon data-icon="inline-start" /> {words(t('cod.print.button'))}</Link></Button>}</PageItem>
+            <PageItem id="csv">{(words) => <Button variant="outline" onClick={download}><DownloadIcon data-icon="inline-start" /> {words(t('cod.detail.csv'))}</Button>}</PageItem>
+          </PageItems>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><Link to={`/cod-remittances/${r.id}/print`}><PrinterIcon data-icon="inline-start" /> {t('cod.print.button')}</Link></Button>
-          <Button variant="outline" onClick={download}><DownloadIcon data-icon="inline-start" /> {t('cod.detail.csv')}</Button>
-        </div>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>{t('cod.col.remittance')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="flex flex-col gap-2 text-sm">
-              <Field label={t('webOrders.detail.courier')}>{courierName(r)}</Field>
-              <Field label={t('cod.detail.statementNo')}>{r.reference ?? '—'}</Field>
-              <Field label={t('cod.col.received')}>{formatDay(r.received_at, timeZone)} · {remittanceMethodLabel(r.method, r.method_label)}</Field>
-              {(by || r.created_at) && <Field label={t('cod.detail.recorded')}>{[r.created_at ? formatDateTime(r.created_at, timeZone) : null, by].filter(Boolean).join(' · ')}</Field>}
-              {r.note && <Field label={t('cod.detail.note')}>{r.note}</Field>}
-              {r.expense && <Field label={t('cod.detail.feeExpense')}><span className="font-mono">{r.expense.number ?? '—'}</span></Field>}
-            </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{t('cod.detail.amounts')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label={t('cod.amounts.label')}>
-              <dt className="text-muted-foreground">{t('cod.amounts.gross')}</dt><dd className="text-right font-mono">{money(r.gross_amount)}</dd>
-              <dt className="text-muted-foreground">{t('cod.amounts.fee')}</dt><dd className="text-right font-mono">−{money(r.fee_amount)}</dd>
-              <dt className="font-semibold">{t('cod.amounts.net')}</dt><dd className="text-right font-mono font-semibold" data-testid="net-amount">{money(r.net_amount, c)}</dd>
-            </dl>
-            <p className="mt-3 text-xs text-muted-foreground">{t('cod.detail.final')}</p>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table aria-label={t('cod.detail.orders')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('webOrders.col.order')}</TableHead>
-              <TableHead className="hidden lg:table-cell">{t('cod.detail.tracking')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('webOrders.col.customer')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('webOrders.status.delivered')}</TableHead>
-              <TableHead className="text-right">{t('webOrders.col.amount')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {r.lines.map((l) => (
-              <TableRow key={l.order_id}>
-                <TableCell><Link to={`/web-orders/${l.order_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{lineNumber(l)}</Link></TableCell>
-                <TableCell className="hidden font-mono text-xs lg:table-cell">{l.tracking_number ?? '—'}</TableCell>
-                <TableCell className="hidden text-sm sm:table-cell">
-                  {l.contact_name ?? '—'}
-                  {l.contact_phone && <div className="text-xs text-muted-foreground">{l.contact_phone}</div>}
-                </TableCell>
-                <TableCell className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(l.delivered_at, timeZone)}</TableCell>
-                <TableCell className="text-right font-mono">{money(l.amount, c)}</TableCell>
+      </PagePart>
+      <PageLayout className="grid gap-6 md:grid-cols-2">
+        <PagePart id="details">
+          <Card>
+            <CardHead title={t('cod.col.remittance')} />
+            <CardContent>
+              <PageFields as="dl" className="flex flex-col gap-2 text-sm">
+                <PageItem id="courier">{(words) => <div><Field label={words(t('webOrders.detail.courier'))}>{courierName(r)}</Field></div>}</PageItem>
+                <PageItem id="statement_no">{(words) => <div><Field label={words(t('cod.detail.statementNo'))}>{r.reference ?? '—'}</Field></div>}</PageItem>
+                <PageItem id="received">{(words) => <div><Field label={words(t('cod.col.received'))}>{formatDay(r.received_at, timeZone)} · {remittanceMethodLabel(r.method, r.method_label)}</Field></div>}</PageItem>
+                {(by || r.created_at) && (
+                  <PageItem id="recorded">{(words) => <div><Field label={words(t('cod.detail.recorded'))}>{[r.created_at ? formatDateTime(r.created_at, timeZone) : null, by].filter(Boolean).join(' · ')}</Field></div>}</PageItem>
+                )}
+                {r.note && <PageItem id="note">{(words) => <div><Field label={words(t('cod.detail.note'))}>{r.note}</Field></div>}</PageItem>}
+                {expense && <PageItem id="fee_expense">{(words) => <div><Field label={words(t('cod.detail.feeExpense'))}><span className="font-mono">{expense.number ?? '—'}</span></Field></div>}</PageItem>}
+              </PageFields>
+            </CardContent>
+          </Card>
+        </PagePart>
+        <PagePart id="amounts">
+          <Card>
+            <CardHead title={t('cod.detail.amounts')} />
+            <CardContent>
+              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm" aria-label={t('cod.amounts.label')}>
+                <InDesignOrder>
+                  <PageItem id="gross">{(words) => <><dt className="text-muted-foreground">{words(t('cod.amounts.gross'))}</dt><dd className="text-right font-mono">{money(r.gross_amount)}</dd></>}</PageItem>
+                  <PageItem id="fee">{(words) => <><dt className="text-muted-foreground">{words(t('cod.amounts.fee'))}</dt><dd className="text-right font-mono">−{money(r.fee_amount)}</dd></>}</PageItem>
+                  <PageItem id="net">{(words) => <><dt className="font-semibold">{words(t('cod.amounts.net'))}</dt><dd className="text-right font-mono font-semibold" data-testid="net-amount">{money(r.net_amount, c)}</dd></>}</PageItem>
+                </InDesignOrder>
+              </dl>
+              <PageItem id="note">{(words) => <p className="mt-3 text-xs text-muted-foreground">{words(t('cod.detail.final'))}</p>}</PageItem>
+            </CardContent>
+          </Card>
+        </PagePart>
+      </PageLayout>
+      <PagePart id="orders">
+        <div className="overflow-x-auto rounded-md border">
+          <Table aria-label={t('cod.detail.orders')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead column="order">{t('webOrders.col.order')}</TableHead>
+                <TableHead column="tracking" className="hidden lg:table-cell">{t('cod.detail.tracking')}</TableHead>
+                <TableHead column="customer" className="hidden sm:table-cell">{t('webOrders.col.customer')}</TableHead>
+                <TableHead column="delivered" className="hidden md:table-cell">{t('webOrders.status.delivered')}</TableHead>
+                <TableHead column="amount" className="text-right">{t('webOrders.col.amount')}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
+            </TableHeader>
+            <TableBody>
+              {r.lines.map((l) => (
+                <TableRow key={l.order_id}>
+                  <TableCell column="order"><Link to={`/web-orders/${l.order_id}`} className="font-mono text-sm underline-offset-4 hover:underline">{lineNumber(l)}</Link></TableCell>
+                  <TableCell column="tracking" className="hidden font-mono text-xs lg:table-cell">{l.tracking_number ?? '—'}</TableCell>
+                  <TableCell column="customer" className="hidden text-sm sm:table-cell">
+                    {l.contact_name ?? '—'}
+                    {l.contact_phone && <div className="text-xs text-muted-foreground">{l.contact_phone}</div>}
+                  </TableCell>
+                  <TableCell column="delivered" className="hidden text-sm whitespace-nowrap md:table-cell">{formatDateTime(l.delivered_at, timeZone)}</TableCell>
+                  <TableCell column="amount" className="text-right font-mono">{money(l.amount, c)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </PagePart>
+    </PageLayout>
   )
 }

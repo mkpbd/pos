@@ -148,6 +148,12 @@ describe('compileStyles', () => {
     expect(compileStyles(docWith({}, { visibility: { desktop: true, tablet: true, mobile: false } }))).toContain('[data-b="e_one"]{display:none}')
   })
 
+  it('U5: on an admin page a part that is hidden on a device shows there once an input in it has an error', () => {
+    const sections = docWith({}, { visibility: { desktop: true, tablet: true, mobile: false } })
+    expect(compileStyles(sections, { scope: 'app' })).toContain(`@media (max-width: 639px){\n  [data-b-scope="app"] [data-b="e_one"]:not(:has([aria-invalid='true'], [data-failed])){display:none}\n}`)
+    expect(compileStyles(sections)).not.toContain(':has(')
+  })
+
   it('adds hover and focus rules with a transition that reduced motion turns off', () => {
     const css = compileStyles(sampleDocument.sections)
     expect(css).toContain('[data-b="e_button"]:hover,[data-b="e_button"]:focus-visible{color:var(--sf-accent-foreground);background-color:var(--sf-accent);transform:translateY(-2px)}')

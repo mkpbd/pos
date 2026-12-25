@@ -772,7 +772,8 @@ export function motionTargets(sections: readonly unknown[]): MotionTarget[] {
 function compileVisibility(out: Output, id: string, visibility: unknown, options: CompileOptions) {
   if (typeof visibility !== 'object' || visibility === null) return
   const v = visibility as Record<string, unknown>
-  const selector = selectorFor(id, options)
+  // U5: on an admin page's design it shows once an input in it has an error: nobody could save otherwise.
+  const selector = `${selectorFor(id, options)}${options.scope === 'app' ? ":not(:has([aria-invalid='true'], [data-failed]))" : ''}`
   if (v.desktop === false) out.hideDesktop.push(selector)
   if (v.tablet === false) out.hideTablet.push(selector)
   if (v.mobile === false) out.hideMobile.push(selector)

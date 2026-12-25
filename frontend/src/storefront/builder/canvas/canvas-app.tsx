@@ -758,7 +758,7 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
       if (event.type === 'click') {
         const id = idAt(event.target)
         // B19: the story step / gallery item clicked inside the node.
-        const item = itemAt(event.target, id)
+        const item = itemAt(event.target, id, event)
         post({ type: 'click', id, ctrl: event.ctrlKey, shift: event.shiftKey, meta: event.metaKey, ...(item ? { item } : {}) })
         // R24: "Choose a picture" in an empty Image opens the picker, as a double-click does.
         if (id && (event.target as Element).closest?.('[data-b-choose-image]')) post({ type: 'image-replace', id, target: 'image' })

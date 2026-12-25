@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeftIcon, BanIcon, BellRingIcon, CalendarClockIcon, CheckIcon, Loader2Icon, MailIcon, MessageSquarePlusIcon, PackageCheckIcon, PackageXIcon, PlusIcon, SendIcon, TagIcon, XCircleIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { emptyLine, packValues, type LineValue } from '@/components/common/line-values'
@@ -12,7 +13,8 @@ import { LinesEditor } from '@/components/common/lines-editor'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageTitle } from '@/components/common/page-head'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PagePart } from '@/components/common/page-part'
+import { PageFields, PageForm, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { useItemWords } from '@/components/common/page-part-context'
 import { PdfButton } from '@/components/common/pdf-button'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -20,7 +22,7 @@ import { StoreSelect } from '@/components/common/store-select'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -193,18 +195,22 @@ function OrderOrigin({ order }: { order: PurchaseOrder }) {
   return (
     <>
       {order.rejection_reason && order.status === 'draft' && (
-        <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <span className="font-medium">{order.rejected_by ? t('purchasing.order.rejectedBy', { name: order.rejected_by.name }) : t('purchasing.order.rejected')}</span> {order.rejection_reason}
-        </div>
+        <PageItem id="rejection">
+          <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <span className="font-medium">{order.rejected_by ? t('purchasing.order.rejectedBy', { name: order.rejected_by.name }) : t('purchasing.order.rejected')}</span> {order.rejection_reason}
+          </div>
+        </PageItem>
       )}
       {links.length > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          {links.map((l) => (
-            <span key={l.to}>
-              {rich(l.label, { number: <Link to={l.to} className="font-mono text-foreground underline-offset-4 hover:underline">{l.number}</Link> })}
-            </span>
-          ))}
-        </p>
+        <PageItem id="origin">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {links.map((l) => (
+              <span key={l.to}>
+                {rich(l.label, { number: <Link to={l.to} className="font-mono text-foreground underline-offset-4 hover:underline">{l.number}</Link> })}
+              </span>
+            ))}
+          </p>
+        </PageItem>
       )}
     </>
   )
@@ -257,6 +263,12 @@ function EmailOrderDialog({ order, onClose }: { order: PurchaseOrder; onClose: (
       </DialogContent>
     </Dialog>
   )
+}
+
+/** The list in a card, named as the card's heading says (a page design can change those words). */
+function NamedList({ label, children }: { label: string; children: ReactNode }) {
+  const words = useItemWords()
+  return <ol className="flex flex-col gap-3 text-sm" aria-label={words('heading', label)}>{children}</ol>
 }
 
 function OrderView({ order }: { order: PurchaseOrder }) {
@@ -324,124 +336,144 @@ function OrderView({ order }: { order: PurchaseOrder }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.order.back')}><Link to="/purchasing/orders"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{order.number}</h1>
-          <Badge variant={PO_STATUS[order.status].variant}>{poStatusLabel(order.status)}</Badge>
-          {pending && <ApprovalLevelBadge level={order.approval_level} />}
-          {isPreApproved(order) && <Badge variant="success" title={preApprovalTitle(order)}>{t('purchasing.order.preApproved')}</Badge>}
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('purchasing.order.back')}><Link to="/purchasing/orders"><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{order.number}</h1>
+            <PageItem id="status"><Badge variant={PO_STATUS[order.status].variant}>{poStatusLabel(order.status)}</Badge></PageItem>
+            {pending && <PageItem id="approval_level"><ApprovalLevelBadge level={order.approval_level} /></PageItem>}
+            {isPreApproved(order) && <PageItem id="pre_approved">{(words) => <Badge variant="success" title={preApprovalTitle(order)}>{words(t('purchasing.order.preApproved'))}</Badge>}</PageItem>}
+          </div>
+          <PageItems className="flex flex-wrap gap-2">
+            <PageItem id="print">{(words) => <PdfButton path={purchaseOrderPdfPath(order.id)} filename={`${order.number}.pdf`} label={words(t('purchasing.print'))} />}</PageItem>
+            {can('purchases.manage') && receivable && (
+              <PageItem id="email">{(words) => <Button variant="outline" onClick={() => setEmailing(true)}><MailIcon data-icon="inline-start" /> {words(t('purchasing.emailSupplier'))}</Button>}</PageItem>
+            )}
+            {can('purchases.manage') && receivable && (
+              <>
+                <PageItem id="change_date">{(words) => <Button variant="outline" onClick={() => setTracking('date')}><CalendarClockIcon data-icon="inline-start" /> {words(t('purchasing.order.changeDate'))}</Button>}</PageItem>
+                <PageItem id="follow_up">{(words) => <Button variant="outline" onClick={() => setTracking('follow-up')}><MessageSquarePlusIcon data-icon="inline-start" /> {words(t('purchasing.order.addFollowUp'))}</Button>}</PageItem>
+                <PageItem id="remind">{(words) => <Button variant="outline" onClick={() => setTracking('remind')}><BellRingIcon data-icon="inline-start" /> {words(t('purchasing.order.emailReminder'))}</Button>}</PageItem>
+              </>
+            )}
+            {can('products.view') && order.status !== 'cancelled' && (
+              <PageItem id="labels">{(words) => <Button asChild variant="outline"><Link to={`/products/labels?purchase_order_id=${order.id}`}><TagIcon data-icon="inline-start" /> {words(t('purchasing.printLabels'))}</Link></Button>}</PageItem>
+            )}
+            {approver && (
+              <>
+                <PageItem id="reject">{(words) => <Button variant="outline" onClick={() => { setRejectError(null); setRejecting(true) }}><BanIcon data-icon="inline-start" /> {words(t('purchasing.order.reject'))}</Button>}</PageItem>
+                <PageItem id="approve">{(words) => <Button onClick={() => setConfirm('approve')}><CheckIcon data-icon="inline-start" /> {words(t('purchasing.order.approve'))}</Button>}</PageItem>
+              </>
+            )}
+            {can('purchases.manage') && (order.status === 'draft' || order.status === 'ordered') && (
+              <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => setConfirm('cancel')}><XCircleIcon data-icon="inline-start" /> {words(t('purchasing.order.cancelOrder'))}</Button>}</PageItem>
+            )}
+            {can('purchases.manage') && order.status === 'partially_received' && (
+              <PageItem id="close_short">{(words) => <Button variant="outline" onClick={() => { setCloseError(null); setClosing(true) }}><PackageXIcon data-icon="inline-start" /> {words(t('purchasing.order.closeShort'))}</Button>}</PageItem>
+            )}
+            {can('purchases.receive') && receivable && (
+              <PageItem id="receive">{(words) => <Button onClick={() => navigate(`/purchasing/receipts/new?order=${order.id}`)}><PackageCheckIcon data-icon="inline-start" /> {words(t('purchasing.order.receiveGoods'))}</Button>}</PageItem>
+            )}
+          </PageItems>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <PdfButton path={purchaseOrderPdfPath(order.id)} filename={`${order.number}.pdf`} label={t('purchasing.print')} />
-          {can('purchases.manage') && receivable && (
-            <Button variant="outline" onClick={() => setEmailing(true)}><MailIcon data-icon="inline-start" /> {t('purchasing.emailSupplier')}</Button>
-          )}
-          {can('purchases.manage') && receivable && (
-            <>
-              <Button variant="outline" onClick={() => setTracking('date')}><CalendarClockIcon data-icon="inline-start" /> {t('purchasing.order.changeDate')}</Button>
-              <Button variant="outline" onClick={() => setTracking('follow-up')}><MessageSquarePlusIcon data-icon="inline-start" /> {t('purchasing.order.addFollowUp')}</Button>
-              <Button variant="outline" onClick={() => setTracking('remind')}><BellRingIcon data-icon="inline-start" /> {t('purchasing.order.emailReminder')}</Button>
-            </>
-          )}
-          {can('products.view') && order.status !== 'cancelled' && (
-            <Button asChild variant="outline"><Link to={`/products/labels?purchase_order_id=${order.id}`}><TagIcon data-icon="inline-start" /> {t('purchasing.printLabels')}</Link></Button>
-          )}
-          {approver && (
-            <>
-              <Button variant="outline" onClick={() => { setRejectError(null); setRejecting(true) }}><BanIcon data-icon="inline-start" /> {t('purchasing.order.reject')}</Button>
-              <Button onClick={() => setConfirm('approve')}><CheckIcon data-icon="inline-start" /> {t('purchasing.order.approve')}</Button>
-            </>
-          )}
-          {can('purchases.manage') && (order.status === 'draft' || order.status === 'ordered') && (
-            <Button variant="outline" onClick={() => setConfirm('cancel')}><XCircleIcon data-icon="inline-start" /> {t('purchasing.order.cancelOrder')}</Button>
-          )}
-          {can('purchases.manage') && order.status === 'partially_received' && (
-            <Button variant="outline" onClick={() => { setCloseError(null); setClosing(true) }}><PackageXIcon data-icon="inline-start" /> {t('purchasing.order.closeShort')}</Button>
-          )}
-          {can('purchases.receive') && receivable && (
-            <Button onClick={() => navigate(`/purchasing/receipts/new?order=${order.id}`)}><PackageCheckIcon data-icon="inline-start" /> {t('purchasing.order.receiveGoods')}</Button>
-          )}
-        </div>
-      </div>
-      {pending && !approver && (
-        <div role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          {order.submitted_by ? t('purchasing.order.waitingBy', { name: order.submitted_by.name }) : t('purchasing.order.waiting')}
-          {can(PROCUREMENT_PERMISSIONS.approve) || can(PROCUREMENT_PERMISSIONS.approveHigh) ? t('purchasing.order.cannotApprove') : ''}
-        </div>
-      )}
-      <OrderOrigin order={order} />
-      {order.emailed_at && (
-        <p role="note" className="text-sm text-muted-foreground">
-          {rich(t('purchasing.emailedTo'), { to: <span className="text-foreground">{order.emailed_to}</span>, date: formatDateTime(order.emailed_at, me.organization?.timezone) })}
-        </p>
-      )}
-      {order.status === 'closed' && (
-        <div role="note" className="rounded-md border p-3 text-sm">
-          <span className="font-medium">{order.closed_at ? t('purchasing.order.closedOn', { date: order.closed_at.slice(0, 10) }) : t('purchasing.order.closed')}</span> {order.close_reason ?? '—'}
-          <span className="text-muted-foreground">{t('purchasing.order.closedNote')}</span>
-        </div>
-      )}
-      <Card>
-        <CardContent className="grid gap-2 pt-6 text-sm sm:grid-cols-3">
-          <div><span className="text-muted-foreground">{t('purchasing.order.supplier')}</span><div className="font-medium">{order.supplier?.name}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.order.deliverTo')}</span><div className="font-medium">{order.store?.name} · {order.store?.branch_name}</div></div>
-          <div><span className="text-muted-foreground">{t('purchasing.order.orderedExpected')}</span><div className="font-medium">{order.order_date} / {order.expected_date ?? '—'}{originally && <span className="font-normal text-muted-foreground">{t('purchasing.order.originally', { date: originally })}</span>}</div></div>
-          {order.notes && <div className="sm:col-span-3"><span className="text-muted-foreground">{t('purchasing.order.notes')}</span><div>{order.notes}</div></div>}
-        </CardContent>
-      </Card>
-      <DocumentLinesTable
-        lines={order.lines ?? []}
-        currency={order.currency}
-        subtotal={order.subtotal}
-        taxTotal={order.tax_total}
-        total={order.total}
-        discounts
-        extra={{ header: t('purchasing.order.received'), cell: (l) => trimDecimal(l.received_quantity ?? '0') }}
-      />
-      {(order.history ?? []).length > 0 && (
+      </PagePart>
+      <PagePart id="notices">
+        {pending && !approver && (
+          <PageItem id="waiting">
+            <div role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+              {order.submitted_by ? t('purchasing.order.waitingBy', { name: order.submitted_by.name }) : t('purchasing.order.waiting')}
+              {can(PROCUREMENT_PERMISSIONS.approve) || can(PROCUREMENT_PERMISSIONS.approveHigh) ? t('purchasing.order.cannotApprove') : ''}
+            </div>
+          </PageItem>
+        )}
+        <OrderOrigin order={order} />
+        {order.emailed_at && (
+          <PageItem id="emailed">
+            <p role="note" className="text-sm text-muted-foreground">
+              {rich(t('purchasing.emailedTo'), { to: <span className="text-foreground">{order.emailed_to}</span>, date: formatDateTime(order.emailed_at, me.organization?.timezone) })}
+            </p>
+          </PageItem>
+        )}
+        {order.status === 'closed' && (
+          <PageItem id="closed">
+            <div role="note" className="rounded-md border p-3 text-sm">
+              <span className="font-medium">{order.closed_at ? t('purchasing.order.closedOn', { date: order.closed_at.slice(0, 10) }) : t('purchasing.order.closed')}</span> {order.close_reason ?? '—'}
+              <span className="text-muted-foreground">{t('purchasing.order.closedNote')}</span>
+            </div>
+          </PageItem>
+        )}
+      </PagePart>
+      <PagePart id="info">
         <Card>
-          <CardHeader><CardTitle>{t('purchasing.order.history')}</CardTitle></CardHeader>
-          <CardContent><Timeline entries={historyTimeline(order.history ?? [])} timeZone={me.organization?.timezone} label={t('purchasing.order.historyLabel')} /></CardContent>
+          <PageFields as={CardContent} className="grid gap-2 pt-6 text-sm sm:grid-cols-3">
+            <PageItem id="supplier">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.order.supplier'))}</span><div className="font-medium">{order.supplier?.name}</div></div>}</PageItem>
+            <PageItem id="store">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.order.deliverTo'))}</span><div className="font-medium">{order.store?.name} · {order.store?.branch_name}</div></div>}</PageItem>
+            <PageItem id="dates">{(words) => <div><span className="text-muted-foreground">{words(t('purchasing.order.orderedExpected'))}</span><div className="font-medium">{order.order_date} / {order.expected_date ?? '—'}{originally && <span className="font-normal text-muted-foreground">{t('purchasing.order.originally', { date: originally })}</span>}</div></div>}</PageItem>
+            {order.notes && <PageItem id="notes">{(words) => <div className="sm:col-span-3"><span className="text-muted-foreground">{words(t('purchasing.order.notes'))}</span><div>{order.notes}</div></div>}</PageItem>}
+          </PageFields>
         </Card>
+      </PagePart>
+      <PagePart id="lines">
+        <DocumentLinesTable
+          lines={order.lines ?? []}
+          currency={order.currency}
+          subtotal={order.subtotal}
+          taxTotal={order.tax_total}
+          total={order.total}
+          discounts
+          extra={{ id: 'received', header: t('purchasing.order.received'), cell: (l) => trimDecimal(l.received_quantity ?? '0') }}
+        />
+      </PagePart>
+      {(order.history ?? []).length > 0 && (
+        <PagePart id="history">
+          <Card>
+            <CardHead title={t('purchasing.order.history')} />
+            <CardContent><Timeline entries={historyTimeline(order.history ?? [])} timeZone={me.organization?.timezone} label={t('purchasing.order.historyLabel')} /></CardContent>
+          </Card>
+        </PagePart>
       )}
       {(changes.length > 0 || followUps.length > 0) && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <PageLayout className="grid gap-6 md:grid-cols-2">
           {changes.length > 0 && (
-            <Card>
-              <CardHeader><CardTitle>{t('purchasing.order.dateChanges')}</CardTitle></CardHeader>
-              <CardContent>
-                <ol className="flex flex-col gap-3 text-sm" aria-label={t('purchasing.order.dateChanges')}>
-                  {changes.map((c) => (
-                    <li key={c.id}>
-                      <div className="font-medium">{c.from ?? '—'} → {c.to ?? '—'}</div>
-                      <div>{c.reason}</div>
-                      <div className="text-xs text-muted-foreground">{c.at ? formatDateTime(c.at, me.organization?.timezone) : ''}{c.by && ` · ${c.by.name}`}</div>
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
+            <PagePart id="date_changes">
+              <Card>
+                <CardHead title={t('purchasing.order.dateChanges')} />
+                <CardContent>
+                  <NamedList label={t('purchasing.order.dateChanges')}>
+                    {changes.map((c) => (
+                      <li key={c.id}>
+                        <div className="font-medium">{c.from ?? '—'} → {c.to ?? '—'}</div>
+                        <div>{c.reason}</div>
+                        <div className="text-xs text-muted-foreground">{c.at ? formatDateTime(c.at, me.organization?.timezone) : ''}{c.by && ` · ${c.by.name}`}</div>
+                      </li>
+                    ))}
+                  </NamedList>
+                </CardContent>
+              </Card>
+            </PagePart>
           )}
           {followUps.length > 0 && (
-            <Card>
-              <CardHeader><CardTitle>{t('purchasing.order.followUps')}</CardTitle></CardHeader>
-              <CardContent>
-                <ol className="flex flex-col gap-3 text-sm" aria-label={t('purchasing.order.followUps')}>
-                  {followUps.map((f) => (
-                    <li key={f.id}>
-                      <div>{f.note}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {f.at ? formatDateTime(f.at, me.organization?.timezone) : ''}{f.by && ` · ${f.by.name}`}{f.next_follow_up_on && t('purchasing.order.nextFollowUp', { date: f.next_follow_up_on })}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
+            <PagePart id="follow_ups">
+              <Card>
+                <CardHead title={t('purchasing.order.followUps')} />
+                <CardContent>
+                  <NamedList label={t('purchasing.order.followUps')}>
+                    {followUps.map((f) => (
+                      <li key={f.id}>
+                        <div>{f.note}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {f.at ? formatDateTime(f.at, me.organization?.timezone) : ''}{f.by && ` · ${f.by.name}`}{f.next_follow_up_on && t('purchasing.order.nextFollowUp', { date: f.next_follow_up_on })}
+                        </div>
+                      </li>
+                    ))}
+                  </NamedList>
+                </CardContent>
+              </Card>
+            </PagePart>
           )}
-        </div>
+        </PageLayout>
       )}
       {tracking && <DeliveryActionDialog key={tracking} order={order} action={tracking} onClose={() => setTracking(null)} />}
       {emailing && <EmailOrderDialog order={order} onClose={() => setEmailing(false)} />}
@@ -501,7 +533,7 @@ function OrderView({ order }: { order: PurchaseOrder }) {
           })
         }
       />
-    </div>
+    </PageLayout>
   )
 }
 
@@ -574,58 +606,81 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
     )
 
   return (
-    <form onSubmit={(e) => void submit(false)(e)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <PageForm errors={errors} onSubmit={(e) => void submit(false)(e)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <UnsavedGuard when={isDirty} leavingRef={leavingRef} />
-      <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('purchasing.order.back')}><Link to="/purchasing/orders"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{order ? t('purchasing.order.edit', { number: order.number }) : t('purchasing.order.new')}</PageTitle></h1>
-        {order && <Badge variant="outline">{poStatusLabel('draft')}</Badge>}
-        {order && isPreApproved(order) && <Badge variant="success" title={preApprovalTitle(order)}>{t('purchasing.order.preApproved')}</Badge>}
-        {order && (
-          <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirmCancel(true)}>
-            <XCircleIcon data-icon="inline-start" /> {t('purchasing.order.cancelDraft')}
-          </Button>
-        )}
-      </div>
-      {order && <OrderOrigin order={order} />}
+      <PagePart id="header">
+        <div className="flex items-center gap-2">
+          <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('purchasing.order.back')}><Link to="/purchasing/orders"><ArrowLeftIcon /></Link></Button></PageItem>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{order ? t('purchasing.order.edit', { number: order.number }) : t('purchasing.order.new')}</PageTitle></h1>
+          {order && <PageItem id="status"><Badge variant="outline">{poStatusLabel('draft')}</Badge></PageItem>}
+          {order && isPreApproved(order) && <PageItem id="pre_approved">{(words) => <Badge variant="success" title={preApprovalTitle(order)}>{words(t('purchasing.order.preApproved'))}</Badge>}</PageItem>}
+          {order && (
+            <PageItem id="cancel_draft">
+              {(words) => (
+                <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirmCancel(true)}>
+                  <XCircleIcon data-icon="inline-start" /> {words(t('purchasing.order.cancelDraft'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+        </div>
+      </PagePart>
+      {order && <PagePart id="notices"><OrderOrigin order={order} /></PagePart>}
       {/* UX-PU-05 */}
-      <p className="-mb-3 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-      <Card>
-        <CardHeader><CardTitle>{t('purchasing.order.card')}</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField required label={t('purchasing.order.supplier')} error={errors.supplier_id?.message}>
-            <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} />} />
-          </FormField>
-          <FormField required label={t('purchasing.order.deliverToStore')} error={errors.store_id?.message}>
-            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} />} />
-          </FormField>
-          <FormField required label={t('purchasing.order.orderDate')} error={errors.order_date?.message}><Input type="date" {...form.register('order_date')} /></FormField>
-          <FormField label={t('purchasing.order.expectedDelivery')} error={errors.expected_date?.message}><Input type="date" {...form.register('expected_date')} /></FormField>
-          <FormField label={t('purchasing.order.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><CardTitle>{t('purchasing.order.items')}</CardTitle></CardHeader>
-        <CardContent>
-          <LinesEditor control={form.control} register={form.register} setValue={form.setValue} errors={errors} config={{ ...LINE_OPTIONS, currency: me.organization?.base_currency }} />
-          <LinesTotalsPreview control={form.control} currency={me.organization?.base_currency} />
-          <div className="mt-3">
-            <PurchaseOrderCatalogHints control={form.control} setValue={form.setValue} initialSupplierId={order?.supplier?.id} />
-          </div>
-        </CardContent>
-      </Card>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {order?.submit_requires_approval && order.submit_approval_level && order.submit_approval_level !== 'none' && (
-          <p className="mr-auto text-sm text-muted-foreground">{t('purchasing.order.submitsFor', { level: APPROVAL_LEVEL[order.submit_approval_level].label.toLowerCase() })}</p>
-        )}
-        <Button type="submit" variant="outline" disabled={save.isPending}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('purchasing.order.saveDraft')}
-        </Button>
-        <Button type="button" disabled={save.isPending || approval.isPending} onClick={(e) => void submit(true)(e)}>
-          <SendIcon data-icon="inline-start" /> {t('purchasing.order.saveSubmit')}
-        </Button>
-      </div>
+      <PagePart id="required_note">
+        <PageItem id="text">{(words) => <p className="-mb-3 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+      </PagePart>
+      <PagePart id="details">
+        <Card>
+          <CardHead title={t('purchasing.order.card')} />
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <FormField name="supplier_id" required label={t('purchasing.order.supplier')} error={errors.supplier_id?.message}>
+              {(label) => <Controller control={form.control} name="supplier_id" render={({ field }) => <SupplierSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.supplier_id} aria-label={label} />} />}
+            </FormField>
+            {/* The select calls itself "Store"; with other words of a design it is called as its label. */}
+            <FormField name="store_id" required label={t('purchasing.order.deliverToStore')} error={errors.store_id?.message}>
+              {(label) => <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label={label === t('purchasing.order.deliverToStore') ? undefined : label} />} />}
+            </FormField>
+            <FormField name="order_date" required label={t('purchasing.order.orderDate')} error={errors.order_date?.message}><Input type="date" {...form.register('order_date')} /></FormField>
+            <FormField name="expected_date" label={t('purchasing.order.expectedDelivery')} error={errors.expected_date?.message}><Input type="date" {...form.register('expected_date')} /></FormField>
+            <FormField name="notes" label={t('purchasing.order.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+          </PageFields>
+        </Card>
+      </PagePart>
+      <PagePart id="items">
+        <Card>
+          <CardHead title={t('purchasing.order.items')} />
+          <CardContent>
+            <LinesEditor control={form.control} register={form.register} setValue={form.setValue} errors={errors} config={{ ...LINE_OPTIONS, currency: me.organization?.base_currency }} />
+            <PageItem id="totals"><LinesTotalsPreview control={form.control} currency={me.organization?.base_currency} /></PageItem>
+            <div className="mt-3">
+              <PurchaseOrderCatalogHints control={form.control} setValue={form.setValue} initialSupplierId={order?.supplier?.id} />
+            </div>
+          </CardContent>
+        </Card>
+      </PagePart>
+      <PagePart id="actions">
+        <PageItems className="flex flex-wrap items-center justify-end gap-2">
+          {order?.submit_requires_approval && order.submit_approval_level && order.submit_approval_level !== 'none' && (
+            <PageItem id="submits_for"><p className="mr-auto text-sm text-muted-foreground">{t('purchasing.order.submitsFor', { level: APPROVAL_LEVEL[order.submit_approval_level].label.toLowerCase() })}</p></PageItem>
+          )}
+          <PageItem id="save_draft">
+            {(words) => (
+              <Button type="submit" variant="outline" disabled={save.isPending}>
+                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('purchasing.order.saveDraft'))}
+              </Button>
+            )}
+          </PageItem>
+          <PageItem id="save_submit">
+            {(words) => (
+              <Button type="button" disabled={save.isPending || approval.isPending} onClick={(e) => void submit(true)(e)}>
+                <SendIcon data-icon="inline-start" /> {words(t('purchasing.order.saveSubmit'))}
+              </Button>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
       {order && (
         <ConfirmDialog
           open={confirmCancel}
@@ -641,7 +696,7 @@ function OrderForm({ order }: { order?: PurchaseOrder }) {
           })}
         />
       )}
-    </form>
+    </PageForm>
   )
 }
 
@@ -652,9 +707,9 @@ export function PurchaseOrderPage() {
   const { data, error, isPending, refetch } = usePurchaseOrderQuery(orderId)
 
   if (!orderId) return <OrderForm key="new" />
-  if (isPending) return <LoadingState rows={6} label={t('purchasing.order.loading')} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('purchasing.order.loading')} /></PagePart>
   // Only without data: a failed background refetch keeps the open form (and what was typed).
-  if (!data) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (!data) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   return data.status === 'draft' && can('purchases.manage') ? <OrderForm key={data.id} order={data} /> : <OrderView order={data} />
 }

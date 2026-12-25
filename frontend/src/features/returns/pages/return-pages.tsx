@@ -2,11 +2,12 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeftIcon, CheckIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
-import { InDesignOrder, PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -300,12 +301,13 @@ export function ReturnPage() {
   const [rejectReason, setRejectReason] = useState('')
   const [creditNote, setCreditNote] = useState<IssuedCreditNote | null>(null)
 
-  if (isPending) return <LoadingState rows={6} label={t('returns.detail.loading')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('returns.detail.loading')} /></PagePart>
+  if (error) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   const c = ret.currency
   const pending = ret.status === 'pending'
   const settlement = ret.settlement
+  const exchange = ret.exchange_sale
   const problem = settlement ? refundsProblem(rows, settlement, c) : null
 
   const startApproval = () => {
@@ -334,112 +336,131 @@ export function ReturnPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('returns.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{ret.number}</h1>
-          <Badge variant={RETURN_STATUS[ret.status].variant}>{t(RETURN_STATUS[ret.status].label)}</Badge>
-          {ret.exchange_sale && <Badge variant="info">{t('returns.exchange')}</Badge>}
-        </div>
-        {pending && can('returns.approve') && (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => { setRejectReason(''); setRejecting(true) }}><XIcon data-icon="inline-start" /> {t('returns.detail.reject')}</Button>
-            <Button onClick={startApproval}><CheckIcon data-icon="inline-start" /> {t('returns.detail.approve')}</Button>
+    <PageLayout className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('returns.detail.back')}><Link to={backTo}><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{ret.number}</h1>
+            <PageItem id="status"><Badge variant={RETURN_STATUS[ret.status].variant}>{t(RETURN_STATUS[ret.status].label)}</Badge></PageItem>
+            {exchange && <PageItem id="exchange">{(words) => <Badge variant="info">{words(t('returns.exchange'))}</Badge>}</PageItem>}
           </div>
-        )}
-      </div>
-
-      <Card>
-        <CardContent className="grid gap-3 text-sm sm:grid-cols-4">
-          <div><span className="text-muted-foreground">{t('returns.detail.invoice')}</span><div className="font-medium"><Link to={`/sales/${ret.sale.id}`} className="font-mono underline-offset-4 hover:underline">{ret.sale.number}</Link></div></div>
-          {/* POS1c: the sale this return paid in an exchange at the till. */}
-          {ret.exchange_sale && (
-            <div>
-              <span className="text-muted-foreground">{t('returns.detail.exchangedFor')}</span>
-              <div className="font-medium">
-                <Link to={`/sales/${ret.exchange_sale.id}`} className="font-mono underline-offset-4 hover:underline">{ret.exchange_sale.number}</Link>
-                <span className="text-muted-foreground"> · {money(ret.exchange_sale.total, ret.currency)}</span>
-              </div>
-            </div>
+          {pending && can('returns.approve') && (
+            <PageItems className="flex gap-2">
+              <PageItem id="reject">{(words) => <Button variant="outline" onClick={() => { setRejectReason(''); setRejecting(true) }}><XIcon data-icon="inline-start" /> {words(t('returns.detail.reject'))}</Button>}</PageItem>
+              <PageItem id="approve">{(words) => <Button onClick={startApproval}><CheckIcon data-icon="inline-start" /> {words(t('returns.detail.approve'))}</Button>}</PageItem>
+            </PageItems>
           )}
-          <div><span className="text-muted-foreground">{t('returns.detail.customer')}</span><div className="font-medium">{ret.customer?.name ?? t('returns.walkIn')}</div></div>
-          <div><span className="text-muted-foreground">{t('returns.detail.reason')}</span><div className="font-medium">{ret.reason?.name ?? '—'}</div></div>
-          <div><span className="text-muted-foreground">{t('returns.detail.store')}</span><div className="font-medium">{ret.store?.name} · {ret.branch?.name}</div></div>
-          <div><span className="text-muted-foreground">{t('returns.detail.requested')}</span><div className="font-medium">{t('returns.detail.by', { when: dateTime(ret.requested_at), name: ret.requested_by?.name ?? '—' })}</div></div>
-          {ret.decided_at && (
-            <div className="sm:col-span-2"><span className="text-muted-foreground">{ret.status === 'rejected' ? t('returns.detail.rejected') : t('returns.detail.approved')}</span><div className="font-medium">{t('returns.detail.by', { when: dateTime(ret.decided_at), name: ret.decided_by?.name ?? '—' })}{ret.rejection_reason && `: ${ret.rejection_reason}`}</div></div>
-          )}
-          {ret.notes && <div className="sm:col-span-4"><span className="text-muted-foreground">{t('returns.detail.notes')}</span><div>{ret.notes}</div></div>}
-        </CardContent>
-      </Card>
+        </div>
+      </PagePart>
 
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('returns.line.item')}</TableHead>
-              <TableHead className="text-right">{t('returns.line.qty')}</TableHead>
-              <TableHead>{t('returns.line.stock')}</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">{t('returns.line.tax')}</TableHead>
-              <TableHead className="text-right">{t('returns.line.amount')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {ret.lines.map((l) => (
-              <TableRow key={l.id}>
-                <TableCell>
-                  <div className="font-medium">{l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name}</div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {l.sku}
-                    {l.batches.map((b) => ` · ${b.batch_number ?? t('returns.line.noBatch')} (${trimDecimal(b.quantity)})`).join('')}
-                    {l.serials.length > 0 && ` · ${t('returns.line.serials', { serials: l.serials.join(', ') })}`}
+      <PagePart id="details">
+        <Card>
+          <PageFields as={CardContent} className="grid gap-3 text-sm sm:grid-cols-4">
+            <PageItem id="invoice">{(words) => <div><span className="text-muted-foreground">{words(t('returns.detail.invoice'))}</span><div className="font-medium"><Link to={`/sales/${ret.sale.id}`} className="font-mono underline-offset-4 hover:underline">{ret.sale.number}</Link></div></div>}</PageItem>
+            {/* POS1c: the sale this return paid in an exchange at the till. */}
+            {exchange && (
+              <PageItem id="exchanged_for">
+                {(words) => (
+                  <div>
+                    <span className="text-muted-foreground">{words(t('returns.detail.exchangedFor'))}</span>
+                    <div className="font-medium">
+                      <Link to={`/sales/${exchange.id}`} className="font-mono underline-offset-4 hover:underline">{exchange.number}</Link>
+                      <span className="text-muted-foreground"> · {money(exchange.total, ret.currency)}</span>
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell className="text-right">{trimDecimal(l.quantity)} {l.unit_code}</TableCell>
-                <TableCell className="text-sm">{l.restock ? t('returns.line.backToStock') : t('returns.line.writtenOff')}</TableCell>
-                <TableCell className="hidden text-right font-mono sm:table-cell">{money(l.tax_amount)}</TableCell>
-                <TableCell className="text-right font-mono">{money(l.line_total)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                )}
+              </PageItem>
+            )}
+            <PageItem id="customer">{(words) => <div><span className="text-muted-foreground">{words(t('returns.detail.customer'))}</span><div className="font-medium">{ret.customer?.name ?? t('returns.walkIn')}</div></div>}</PageItem>
+            <PageItem id="reason">{(words) => <div><span className="text-muted-foreground">{words(t('returns.detail.reason'))}</span><div className="font-medium">{ret.reason?.name ?? '—'}</div></div>}</PageItem>
+            <PageItem id="store">{(words) => <div><span className="text-muted-foreground">{words(t('returns.detail.store'))}</span><div className="font-medium">{ret.store?.name} · {ret.branch?.name}</div></div>}</PageItem>
+            <PageItem id="requested">{(words) => <div><span className="text-muted-foreground">{words(t('returns.detail.requested'))}</span><div className="font-medium">{t('returns.detail.by', { when: dateTime(ret.requested_at), name: ret.requested_by?.name ?? '—' })}</div></div>}</PageItem>
+            {ret.decided_at && (
+              <PageItem id="decided">
+                <div className="sm:col-span-2"><span className="text-muted-foreground">{ret.status === 'rejected' ? t('returns.detail.rejected') : t('returns.detail.approved')}</span><div className="font-medium">{t('returns.detail.by', { when: dateTime(ret.decided_at), name: ret.decided_by?.name ?? '—' })}{ret.rejection_reason && `: ${ret.rejection_reason}`}</div></div>
+              </PageItem>
+            )}
+            {ret.notes && <PageItem id="notes">{(words) => <div className="sm:col-span-4"><span className="text-muted-foreground">{words(t('returns.detail.notes'))}</span><div>{ret.notes}</div></div>}</PageItem>}
+          </PageFields>
+        </Card>
+      </PagePart>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>{t('returns.totals.title')}</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-              <dt className="text-muted-foreground">{t('returns.totals.subtotal')}</dt><dd className="text-right font-mono">{money(ret.subtotal)}</dd>
-              <dt className="text-muted-foreground">{t('returns.totals.tax')}</dt><dd className="text-right font-mono">{money(ret.tax_total)}</dd>
-              <dt className="font-semibold">{t('returns.totals.total')}</dt><dd className="text-right font-mono font-semibold">{money(ret.total, c)}</dd>
-              {ret.status === 'completed' && (
-                <>
-                  <dt className="text-muted-foreground">{t('returns.totals.credited')}</dt><dd className="text-right font-mono">{money(ret.credited_total)}</dd>
-                  <dt className="text-muted-foreground">{t('returns.totals.refunded')}</dt><dd className="text-right font-mono">{money(ret.refunded_total)}</dd>
-                </>
-              )}
-            </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>{pending ? t('returns.refunds.ifApproved') : t('returns.refunds.title')}</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
-            {pending && settlement && <SettlementSummary settlement={settlement} currency={c} />}
-            {!pending && ret.refunds.length === 0 && <p className="text-muted-foreground">{t('returns.refunds.none')}</p>}
-            {ret.refunds.map((r, i) => {
-              const row = localPaymentRowLabel(r, i18n)
-              return (
-                <div key={i} className="flex justify-between gap-2">
-                  <span>{row.label}{row.reference && <span className="text-muted-foreground"> · {row.reference}</span>}</span>
-                  <span className="font-mono">{money(r.amount, c)}</span>
-                </div>
-              )
-            })}
-          </CardContent>
-        </Card>
-      </div>
+      <PagePart id="lines">
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead column="item">{t('returns.line.item')}</TableHead>
+                <TableHead column="quantity" className="text-right">{t('returns.line.qty')}</TableHead>
+                <TableHead column="stock">{t('returns.line.stock')}</TableHead>
+                <TableHead column="tax" className="hidden text-right sm:table-cell">{t('returns.line.tax')}</TableHead>
+                <TableHead column="amount" className="text-right">{t('returns.line.amount')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ret.lines.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell column="item">
+                    <div className="font-medium">{l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name}</div>
+                    <div className="font-mono text-xs text-muted-foreground">
+                      {l.sku}
+                      {l.batches.map((b) => ` · ${b.batch_number ?? t('returns.line.noBatch')} (${trimDecimal(b.quantity)})`).join('')}
+                      {l.serials.length > 0 && ` · ${t('returns.line.serials', { serials: l.serials.join(', ') })}`}
+                    </div>
+                  </TableCell>
+                  <TableCell column="quantity" className="text-right">{trimDecimal(l.quantity)} {l.unit_code}</TableCell>
+                  <TableCell column="stock" className="text-sm">{l.restock ? t('returns.line.backToStock') : t('returns.line.writtenOff')}</TableCell>
+                  <TableCell column="tax" className="hidden text-right font-mono sm:table-cell">{money(l.tax_amount)}</TableCell>
+                  <TableCell column="amount" className="text-right font-mono">{money(l.line_total)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </PagePart>
+
+      <PageLayout className="grid gap-6 md:grid-cols-2">
+        <PagePart id="totals">
+          <Card>
+            <CardHead title={t('returns.totals.title')} />
+            <CardContent>
+              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+                <InDesignOrder>
+                  <PageItem id="subtotal">{(words) => <><dt className="text-muted-foreground">{words(t('returns.totals.subtotal'))}</dt><dd className="text-right font-mono">{money(ret.subtotal)}</dd></>}</PageItem>
+                  <PageItem id="tax">{(words) => <><dt className="text-muted-foreground">{words(t('returns.totals.tax'))}</dt><dd className="text-right font-mono">{money(ret.tax_total)}</dd></>}</PageItem>
+                  <PageItem id="total">{(words) => <><dt className="font-semibold">{words(t('returns.totals.total'))}</dt><dd className="text-right font-mono font-semibold">{money(ret.total, c)}</dd></>}</PageItem>
+                  {ret.status === 'completed' && (
+                    <>
+                      <PageItem id="credited">{(words) => <><dt className="text-muted-foreground">{words(t('returns.totals.credited'))}</dt><dd className="text-right font-mono">{money(ret.credited_total)}</dd></>}</PageItem>
+                      <PageItem id="refunded">{(words) => <><dt className="text-muted-foreground">{words(t('returns.totals.refunded'))}</dt><dd className="text-right font-mono">{money(ret.refunded_total)}</dd></>}</PageItem>
+                    </>
+                  )}
+                </InDesignOrder>
+              </dl>
+            </CardContent>
+          </Card>
+        </PagePart>
+        <PagePart id="refunds">
+          <Card>
+            <CardHeader><PageItem id="heading">{(words) => <CardTitle>{pending ? t('returns.refunds.ifApproved') : words(t('returns.refunds.title'))}</CardTitle>}</PageItem></CardHeader>
+            <CardContent className="flex flex-col gap-2 text-sm">
+              {/* One item, not marked inside: the approve window draws the same summary, and stands in no part. */}
+              {pending && settlement && <PageItem id="settlement"><SettlementSummary settlement={settlement} currency={c} /></PageItem>}
+              {!pending && ret.refunds.length === 0 && <p className="text-muted-foreground">{t('returns.refunds.none')}</p>}
+              {ret.refunds.map((r, i) => {
+                const row = localPaymentRowLabel(r, i18n)
+                return (
+                  <div key={i} className="flex justify-between gap-2">
+                    <span>{row.label}{row.reference && <span className="text-muted-foreground"> · {row.reference}</span>}</span>
+                    <span className="font-mono">{money(r.amount, c)}</span>
+                  </div>
+                )
+              })}
+            </CardContent>
+          </Card>
+        </PagePart>
+      </PageLayout>
 
       <Dialog open={approving} onOpenChange={(o) => { if (!approve.isPending) setApproving(o) }}>
         <DialogContent className="sm:max-w-2xl">
@@ -492,7 +513,7 @@ export function ReturnPage() {
         </DialogContent>
       </Dialog>
       <CreditNoteDialog note={creditNote} onDone={() => setCreditNote(null)} />
-    </div>
+    </PageLayout>
   )
 }
 

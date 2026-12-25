@@ -5,15 +5,17 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeftIcon, Loader2Icon, PlusIcon, SendIcon, Trash2Icon, XCircleIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageTitle } from '@/components/common/page-head'
+import { PageFields, PageForm, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { StoreSelect } from '@/components/common/store-select'
 import type { VariantOption } from '@/components/common/variant-options'
 import { VariantPicker } from '@/components/common/variant-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth, useCan } from '@/features/auth/use-auth'
@@ -196,128 +198,162 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
   const busy = save.isPending || action.isPending
 
   return (
-    <form onSubmit={submit(false)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label={t('procurement.requisitions.back')}><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{requisition ? t('procurement.form.editTitle', { number: requisition.number }) : t('procurement.reqForm.newTitle')}</PageTitle></h1>
-        {requisition && <Badge variant="outline">{t('procurement.requisitionStatus.draft')}</Badge>}
-        {requisition && mayCancelRequisition(requisition, me, can) && (
-          <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirmCancel(true)}>
-            <XCircleIcon data-icon="inline-start" /> {t('procurement.requisitions.cancel')}
-          </Button>
-        )}
-      </div>
+    <PageForm errors={errors} onSubmit={submit(false)} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PagePart id="header">
+        <PageItems className="flex flex-wrap items-center gap-2">
+          <PageItem id="back">
+            <Button asChild variant="ghost" size="icon" aria-label={t('procurement.requisitions.back')}><Link to="/purchasing/requisitions"><ArrowLeftIcon /></Link></Button>
+          </PageItem>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight"><PageTitle>{requisition ? t('procurement.form.editTitle', { number: requisition.number }) : t('procurement.reqForm.newTitle')}</PageTitle></h1>
+          {requisition && <PageItem id="status"><Badge variant="outline">{t('procurement.requisitionStatus.draft')}</Badge></PageItem>}
+          {requisition && mayCancelRequisition(requisition, me, can) && (
+            <PageItem id="cancel">
+              {(words) => (
+                <Button type="button" variant="ghost" className="ml-auto" onClick={() => setConfirmCancel(true)}>
+                  <XCircleIcon data-icon="inline-start" /> {words(t('procurement.requisitions.cancel'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+        </PageItems>
+      </PagePart>
       {requisition?.rejection_reason && (
-        <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <span className="font-medium">{t('procurement.reqForm.previouslyRejected')}</span> {requisition.rejection_reason}
-        </div>
+        <PagePart id="note">
+          <PageItem id="rejection">
+            <div role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <span className="font-medium">{t('procurement.reqForm.previouslyRejected')}</span> {requisition.rejection_reason}
+            </div>
+          </PageItem>
+        </PagePart>
       )}
-      <Card>
-        <CardHeader><CardTitle>{t('procurement.form.request')}</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('procurement.field.forStore')} error={errors.store_id?.message}>
-            <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label={t('procurement.field.forStore')} />} />
-          </FormField>
-          <FormField label={t('procurement.field.neededBy')} error={errors.needed_by?.message}><Input type="date" {...form.register('needed_by')} /></FormField>
-          <FormField label={t('procurement.field.notes')} error={errors.notes?.message} className="sm:col-span-2" hint={t('procurement.reqForm.notesHint')}>
-            <Textarea rows={2} {...form.register('notes')} />
-          </FormField>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><CardTitle>{t('procurement.form.items')}</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3" aria-label={t('procurement.reqForm.linesAria')}>
-            {fields.map((field, i) => {
-              const line = lines?.[i]
-              const err = (f: string) => lineError(errors.lines, i, f)
-              return (
-                <li key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12" aria-label={t('procurement.form.lineAria', { n: String(i + 1) })}>
-                  <div className="sm:col-span-5">
-                    <Controller
-                      control={form.control}
-                      name={`lines.${i}.variant`}
-                      render={({ field: f }) => (
-                        <VariantPicker
-                          value={f.value}
-                          invalid={!!err('variant')}
-                          aria-label={t('procurement.form.productAria', { n: String(i + 1) })}
-                          onChange={(option) => {
-                            f.onChange(option)
-                            void prefill(i, option)
-                          }}
-                        />
-                      )}
-                    />
-                    {err('variant') && <p className="mt-1 text-xs text-destructive">{message(err('variant') ?? '')}</p>}
-                    {line?.variant && <p className="mt-1 font-mono text-xs text-muted-foreground">{line.variant.sku}</p>}
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Input aria-label={t('procurement.form.quantityAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.col.qty')} aria-invalid={!!err('quantity') || undefined} {...form.register(`lines.${i}.quantity`)} />
-                    <p className="mt-1 text-xs text-muted-foreground">{line?.variant?.unit_code}</p>
-                    {err('quantity') && <p className="text-xs text-destructive">{message(err('quantity') ?? '')}</p>}
-                  </div>
-                  <div className="sm:col-span-2">
-                    {canSeeCost ? (
-                      <>
-                        <Input aria-label={t('procurement.reqForm.costAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.reqForm.costPlaceholder')} aria-invalid={!!err('estimated_unit_cost') || undefined} {...form.register(`lines.${i}.estimated_unit_cost`)} />
-                        {err('estimated_unit_cost') ? (
-                          <p className="mt-1 text-xs text-destructive">{message(err('estimated_unit_cost') ?? '')}</p>
-                        ) : (
-                          <p className="mt-1 text-xs text-muted-foreground">{line?.cost_source ?? (line?.estimated_unit_cost ? '' : t('procurement.reqForm.blankCost'))}</p>
-                        )}
-                      </>
-                    ) : (
-                      <p className="py-1.5 text-sm text-muted-foreground">{t('procurement.reqForm.costFromCatalog')}</p>
-                    )}
-                  </div>
-                  <div className="sm:col-span-3">
-                    {canPickSupplier ? (
+      <PagePart id="request">
+        <Card>
+          <CardHead title={t('procurement.form.request')} />
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <FormField name="store_id" label={t('procurement.field.forStore')} error={errors.store_id?.message}>
+              {(label) => <Controller control={form.control} name="store_id" render={({ field }) => <StoreSelect value={field.value || null} onChange={field.onChange} invalid={!!errors.store_id} aria-label={label} />} />}
+            </FormField>
+            <FormField name="needed_by" label={t('procurement.field.neededBy')} error={errors.needed_by?.message}><Input type="date" {...form.register('needed_by')} /></FormField>
+            <FormField name="notes" label={t('procurement.field.notes')} error={errors.notes?.message} className="sm:col-span-2" hint={t('procurement.reqForm.notesHint')}>
+              <Textarea rows={2} {...form.register('notes')} />
+            </FormField>
+          </PageFields>
+        </Card>
+      </PagePart>
+      <PagePart id="items">
+        <Card>
+          <CardHead title={t('procurement.form.items')} />
+          <CardContent className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-3" aria-label={t('procurement.reqForm.linesAria')}>
+              {fields.map((field, i) => {
+                const line = lines?.[i]
+                const err = (f: string) => lineError(errors.lines, i, f)
+                return (
+                  <li key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12" aria-label={t('procurement.form.lineAria', { n: String(i + 1) })}>
+                    <div className="sm:col-span-5">
                       <Controller
                         control={form.control}
-                        name={`lines.${i}.supplier`}
-                        render={({ field: f }) => <OptionalSupplierSelect value={f.value?.id ?? null} current={f.value} onChange={(s) => f.onChange(s ? { id: s.id, name: s.name } : null)} label={t('procurement.reqForm.supplierAria', { n: String(i + 1) })} />}
+                        name={`lines.${i}.variant`}
+                        render={({ field: f }) => (
+                          <VariantPicker
+                            value={f.value}
+                            invalid={!!err('variant')}
+                            aria-label={t('procurement.form.productAria', { n: String(i + 1) })}
+                            onChange={(option) => {
+                              f.onChange(option)
+                              void prefill(i, option)
+                            }}
+                          />
+                        )}
                       />
-                    ) : (
-                      <p className="py-1.5 text-sm text-muted-foreground">{line?.supplier ? t('procurement.reqForm.supplier', { name: line.supplier.name }) : t('procurement.reqForm.supplierByPurchasing')}</p>
-                    )}
-                  </div>
-                  <div className="sm:col-span-11">
-                    <Input aria-label={t('procurement.reqForm.lineNotesAria', { n: String(i + 1) })} placeholder={t('procurement.reqForm.lineNotesPlaceholder')} {...form.register(`lines.${i}.notes`)} />
-                    {err('notes') && <p className="mt-1 text-xs text-destructive">{message(err('notes') ?? '')}</p>}
-                  </div>
-                  <div className="flex justify-end sm:col-span-1">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t('procurement.form.removeLine', { n: String(i + 1) })} disabled={fields.length === 1} onClick={() => remove(i)}>
-                      <Trash2Icon />
-                    </Button>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-          {typeof (errors.lines as { message?: string } | undefined)?.message === 'string' && <p className="text-sm text-destructive">{message((errors.lines as { message: string }).message)}</p>}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => append(emptyLine())}>
-              <PlusIcon data-icon="inline-start" /> {t('procurement.form.addLine')}
-            </Button>
-            {canSeeCost && (
-              <p className="text-sm">
-                {t('procurement.estimatedTotal')} <span className="font-mono font-semibold" data-testid="requisition-estimate">{money(estimate, currency)}</span>
-              </p>
+                      {err('variant') && <p className="mt-1 text-xs text-destructive">{message(err('variant') ?? '')}</p>}
+                      {line?.variant && <p className="mt-1 font-mono text-xs text-muted-foreground">{line.variant.sku}</p>}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Input aria-label={t('procurement.form.quantityAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.col.qty')} aria-invalid={!!err('quantity') || undefined} {...form.register(`lines.${i}.quantity`)} />
+                      <p className="mt-1 text-xs text-muted-foreground">{line?.variant?.unit_code}</p>
+                      {err('quantity') && <p className="text-xs text-destructive">{message(err('quantity') ?? '')}</p>}
+                    </div>
+                    <div className="sm:col-span-2">
+                      {canSeeCost ? (
+                        <>
+                          <Input aria-label={t('procurement.reqForm.costAria', { n: String(i + 1) })} inputMode="decimal" placeholder={t('procurement.reqForm.costPlaceholder')} aria-invalid={!!err('estimated_unit_cost') || undefined} {...form.register(`lines.${i}.estimated_unit_cost`)} />
+                          {err('estimated_unit_cost') ? (
+                            <p className="mt-1 text-xs text-destructive">{message(err('estimated_unit_cost') ?? '')}</p>
+                          ) : (
+                            <p className="mt-1 text-xs text-muted-foreground">{line?.cost_source ?? (line?.estimated_unit_cost ? '' : t('procurement.reqForm.blankCost'))}</p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="py-1.5 text-sm text-muted-foreground">{t('procurement.reqForm.costFromCatalog')}</p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-3">
+                      {canPickSupplier ? (
+                        <Controller
+                          control={form.control}
+                          name={`lines.${i}.supplier`}
+                          render={({ field: f }) => <OptionalSupplierSelect value={f.value?.id ?? null} current={f.value} onChange={(s) => f.onChange(s ? { id: s.id, name: s.name } : null)} label={t('procurement.reqForm.supplierAria', { n: String(i + 1) })} />}
+                        />
+                      ) : (
+                        <p className="py-1.5 text-sm text-muted-foreground">{line?.supplier ? t('procurement.reqForm.supplier', { name: line.supplier.name }) : t('procurement.reqForm.supplierByPurchasing')}</p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-11">
+                      <Input aria-label={t('procurement.reqForm.lineNotesAria', { n: String(i + 1) })} placeholder={t('procurement.reqForm.lineNotesPlaceholder')} {...form.register(`lines.${i}.notes`)} />
+                      {err('notes') && <p className="mt-1 text-xs text-destructive">{message(err('notes') ?? '')}</p>}
+                    </div>
+                    <div className="flex justify-end sm:col-span-1">
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('procurement.form.removeLine', { n: String(i + 1) })} disabled={fields.length === 1} onClick={() => remove(i)}>
+                        <Trash2Icon />
+                      </Button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            {typeof (errors.lines as { message?: string } | undefined)?.message === 'string' && <p className="text-sm text-destructive">{message((errors.lines as { message: string }).message)}</p>}
+            <PageItems className="flex flex-wrap items-center justify-between gap-2">
+              <PageItem id="add_line">
+                {(words) => (
+                  <Button type="button" variant="outline" size="sm" onClick={() => append(emptyLine())}>
+                    <PlusIcon data-icon="inline-start" /> {words(t('procurement.form.addLine'))}
+                  </Button>
+                )}
+              </PageItem>
+              {canSeeCost && (
+                <PageItem id="estimate">
+                  {(words) => (
+                    <p className="text-sm">
+                      {words(t('procurement.estimatedTotal'))} <span className="font-mono font-semibold" data-testid="requisition-estimate">{money(estimate, currency)}</span>
+                    </p>
+                  )}
+                </PageItem>
+              )}
+            </PageItems>
+            {canSeeCost && <PageItem id="server_note">{(words) => <p className="text-xs text-muted-foreground">{words(t('procurement.reqForm.serverEstimate'))}</p>}</PageItem>}
+          </CardContent>
+        </Card>
+      </PagePart>
+      <PagePart id="actions">
+        <PageItems className="flex flex-wrap justify-end gap-2">
+          <PageItem id="save_draft">
+            {(words) => (
+              <Button type="submit" variant="outline" disabled={busy}>
+                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('procurement.form.saveDraft'))}
+              </Button>
             )}
-          </div>
-          {canSeeCost && <p className="text-xs text-muted-foreground">{t('procurement.reqForm.serverEstimate')}</p>}
-        </CardContent>
-      </Card>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="submit" variant="outline" disabled={busy}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('procurement.form.saveDraft')}
-        </Button>
-        <Button type="button" disabled={busy} onClick={submit(true)}>
-          <SendIcon data-icon="inline-start" /> {t('procurement.reqForm.saveSubmit')}
-        </Button>
-      </div>
+          </PageItem>
+          <PageItem id="save_submit">
+            {(words) => (
+              <Button type="button" disabled={busy} onClick={submit(true)}>
+                <SendIcon data-icon="inline-start" /> {words(t('procurement.reqForm.saveSubmit'))}
+              </Button>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
       {requisition && (
         <ConfirmDialog
           open={confirmCancel}
@@ -336,6 +372,6 @@ export function RequisitionForm({ requisition }: { requisition?: Requisition }) 
           }}
         />
       )}
-    </form>
+    </PageForm>
   )
 }

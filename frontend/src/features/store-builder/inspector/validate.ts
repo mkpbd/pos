@@ -7,7 +7,7 @@
 
 import type { SectionConfigs, SectionType, SectionTypeInfo } from '@/features/storefront/api'
 import { validateSectionDraft } from '@/features/storefront/components/section-draft'
-import { APP_PART_LABEL_MAX, APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
+import { APP_PART_HELP_MAX, APP_PART_LABEL_MAX, APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { isWrappedSectionType, matchesTranslatable, NODE_ID } from '@/storefront/builder/registry'
 import { CHECKOUT_PART_TEXT_LIMITS, isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
 import { CART_PART_TEXT_LIMITS, isCartPartType } from '@/storefront/builder/templates/cart-parts'
@@ -53,6 +53,8 @@ import { B14_TYPES, b14Problems } from './b14-model'
 import { CHECKOUT_TYPES, checkoutPartProblems } from './checkout-model'
 import { CART_TYPES, cartPartProblems } from './cart-model'
 import { LISTING_TYPES, listingPartProblems } from './listing-model'
+import { PAGE_PART_TYPE_SET, pagePartProblems } from './page-parts-model'
+import { isPagePartType, PAGE_PART_TEXT_LIMITS } from '@/storefront/builder/templates/page-parts'
 import { ORDER_TYPES, orderPartProblems } from './order-model'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { audienceProblems } from '../audience/words'
@@ -141,7 +143,8 @@ function ownTranslatableFields(type: string): Record<string, number> {
   if (isCheckoutPartType(type)) return CHECKOUT_PART_TEXT_LIMITS[type]
   if (isOrderPartType(type)) return ORDER_PART_TEXT_LIMITS[type]
   if (isCartPartType(type)) return CART_PART_TEXT_LIMITS[type]
-  if (type === APP_PART_TYPE) return { 'fields.*.label': APP_PART_LABEL_MAX }
+  if (isPagePartType(type)) return PAGE_PART_TEXT_LIMITS[type]
+  if (type === APP_PART_TYPE) return { 'fields.*.label': APP_PART_LABEL_MAX, 'fields.*.help': APP_PART_HELP_MAX }
   switch (type) {
     case 'heading':
       return { text: TEXT_LIMITS.heading }
@@ -632,6 +635,11 @@ function validateElement(node: Element, add: (path: string, message: string) => 
   if (CART_TYPES.has(node.type)) {
     // CP1: the cart page's own parts.
     for (const problem of cartPartProblems(node.type, node.props)) add(problem.path, problem.message)
+    return
+  }
+  if (PAGE_PART_TYPE_SET.has(node.type)) {
+    // PP1: the blog post page's and the "page not found" page's own parts.
+    for (const problem of pagePartProblems(node.type, node.props)) add(problem.path, problem.message)
     return
   }
   if (LISTING_TYPES.has(node.type)) {

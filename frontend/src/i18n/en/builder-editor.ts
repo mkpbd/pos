@@ -802,6 +802,13 @@ export const builderEditor = {
   'builderEditor.listing.opened': 'The product listing is now in parts: click any of them to change it. Undo puts it back together.',
   'builderEditor.listing.partsThere': 'This page is made of parts already. Delete the parts first to go back to the one product listing.',
   'builderEditor.listing.partTaken': 'This page already has “{name}”. It holds each part once — move the one you have instead.',
+  // PP1: the blog post page and the “page not found” page, part by part.
+  'builderEditor.post.opened': 'The post is now in parts: click any of them to change it. Undo puts it back together.',
+  'builderEditor.post.partsThere': 'This page is made of parts already. Delete the parts first to go back to the one blog post.',
+  'builderEditor.post.partTaken': 'This page already has “{name}”. It holds each part once — move the one you have instead.',
+  'builderEditor.notFound.opened': 'The message is now in parts: click any of them to change it. Undo puts it back together.',
+  'builderEditor.notFound.partsThere': 'This page is made of parts already. Delete the parts first to go back to the one message.',
+  'builderEditor.notFound.partTaken': 'This page already has “{name}”. It holds each part once — move the one you have instead.',
   'builderEditor.size.noteTablet': 'At {width} px your store shows the tablet design (phones get the phone design below 640 px). What you change here still goes to the phone design.',
   'builderEditor.size.noteComputer': 'At {width} px your store shows the computer design (tablets get the tablet design below 1024 px). What you change here still goes to the tablet design.',
   'builderEditor.undo.reset': 'Undo history was reset because the page changed elsewhere.',

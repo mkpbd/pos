@@ -1,0 +1,14 @@
+
+> frontend@0.0.0 check:builder-bundle
+> vite build --manifest --outDir node_modules/.cache/builder-bundle --emptyOutDir --logLevel warn && node scripts/builder-bundle-budget.mjs node_modules/.cache/builder-bundle
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+editor        1541.0 kB raw   481.2 kB gzip  154 chunks  budget 385.3 kB  OVER
+editorChunk    306.9 kB raw    94.3 kB gzip    1 chunks  budget 100.7 kB
+canvas        1424.2 kB raw   442.3 kB gzip   79 chunks  budget 463.6 kB
+quickChunk      22.2 kB raw     7.3 kB gzip    1 chunks  budget 8.9 kB
+The builder bundle grew past its budget: load the new code on demand (React.lazy), or raise the budget on purpose.

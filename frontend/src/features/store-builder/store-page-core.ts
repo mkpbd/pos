@@ -4,6 +4,7 @@ import { CHECKOUT_FIELDS_MAX, CHECKOUT_PART_TYPES, CHECKOUT_REQUIRED_PARTS } fro
 import { CART_PART_TYPES, CART_REQUIRED_PARTS } from '@/storefront/builder/templates/cart-parts'
 import { LISTING_PART_TEMPLATES, LISTING_PART_TYPES, LISTING_REQUIRED_PARTS } from '@/storefront/builder/templates/listing-parts'
 import { ORDER_PART_TYPES, ORDER_REQUIRED_PARTS } from '@/storefront/builder/templates/order-parts'
+import { NOT_FOUND_PART_TYPES, NOT_FOUND_REQUIRED_PARTS, POST_PART_TYPES, POST_REQUIRED_PARTS } from '@/storefront/builder/templates/page-parts'
 import type { BuilderContent, Element } from '@/storefront/builder/types'
 import { elementName } from './builder-text'
 
@@ -140,6 +141,9 @@ const TEMPLATE_PARTS: Partial<Record<StoreTemplateKey, { types: readonly string[
   cart: { types: CART_PART_TYPES, required: CART_REQUIRED_PARTS },
   // LP1: the pages that list products share their parts.
   ...Object.fromEntries(LISTING_PART_TEMPLATES.map((key) => [key, { types: LISTING_PART_TYPES, required: LISTING_REQUIRED_PARTS }])),
+  // PP1: the blog post page, the "page not found" page.
+  blog_post: { types: POST_PART_TYPES, required: POST_REQUIRED_PARTS },
+  not_found: { types: NOT_FOUND_PART_TYPES, required: NOT_FOUND_REQUIRED_PARTS },
 }
 
 /** The types of the page's parts it holds (none: it holds its main part, or nothing yet). */
@@ -163,11 +167,13 @@ export function coreInsertRefusal(content: BuilderContent, type: string, templat
     const order = template === 'order'
     const cart = template === 'cart'
     const listing = (LISTING_PART_TEMPLATES as readonly string[]).includes(template)
-    if (type === coreElementOf(template) && partsOf(content, template).length > 0) return translate(listing ? 'builderEditor.listing.partsThere' : cart ? 'builderEditor.cart.partsThere' : order ? 'builderEditor.order.partsThere' : 'builderEditor.core.partsThere')
+    // PP1: the blog post page's and the "page not found" page's own words.
+    const own = template === 'blog_post' ? 'post' : template === 'not_found' ? 'notFound' : null
+    if (type === coreElementOf(template) && partsOf(content, template).length > 0) return translate(own ? `builderEditor.${own}.partsThere` : listing ? 'builderEditor.listing.partsThere' : cart ? 'builderEditor.cart.partsThere' : order ? 'builderEditor.order.partsThere' : 'builderEditor.core.partsThere')
     if (parts.types.includes(type)) {
       const there = elementsOfType(content, type).length
       if (type === 'checkout_field') return there >= CHECKOUT_FIELDS_MAX ? translate('builderEditor.core.fieldsMax', { max: CHECKOUT_FIELDS_MAX }) : null
-      return there > 0 ? translate(listing ? 'builderEditor.listing.partTaken' : cart ? 'builderEditor.cart.partTaken' : order ? 'builderEditor.order.partTaken' : 'builderEditor.core.partTaken', { name: elementName(type) }) : null
+      return there > 0 ? translate(own ? `builderEditor.${own}.partTaken` : listing ? 'builderEditor.listing.partTaken' : cart ? 'builderEditor.cart.partTaken' : order ? 'builderEditor.order.partTaken' : 'builderEditor.core.partTaken', { name: elementName(type) }) : null
     }
   }
   if (!template || coreElementOf(template) !== type) return null

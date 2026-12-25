@@ -1,0 +1,18 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+Could not parse CSS stylesheet
+Could not parse CSS stylesheet
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+Not implemented: Window's focus() method
+
+ Test Files  283 passed | 2 skipped (285)
+      Tests  2804 passed | 4 skipped (2808)
+   Start at  20:30:51
+   Duration  167.99s (tests 45%, environment 34%, import 14%, setup 6%, transform 1%)
+
+Environment  jsdom was created 285 times · 783.65s total, 34% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

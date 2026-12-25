@@ -148,6 +148,8 @@ export const builderChecks = {
   'builderChecks.issue.orderMixed': 'This page holds the whole order summary and parts of it as well. Keep the summary or the parts: delete one of them.',
   'builderChecks.issue.cartMixed': 'This page holds the whole cart and parts of it as well. Keep the cart or the parts: delete one of them.',
   'builderChecks.issue.listingMixed': 'This page holds the whole product listing and parts of it as well. Keep the listing or the parts: delete one of them.',
+  'builderChecks.issue.postMixed': 'This page holds the whole blog post and parts of it as well. Keep the post or the parts: delete one of them.',
+  'builderChecks.issue.notFoundMixed': 'This page holds the whole “page not found” message and parts of it as well. Keep the message or the parts: delete one of them.',
 
   // Product layouts (B22b)
   'builderChecks.issue.productNoTitle': 'This product page has no product name block. Shoppers and search engines need the name: add it (it is the page’s main heading).',

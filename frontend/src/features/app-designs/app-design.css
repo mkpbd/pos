@@ -47,14 +47,41 @@
  */
 :where(.app-design) .b-app-part { min-width: 0; width: 100%; overflow-wrap: normal; }
 :where(.app-design) .b-app-place { display: flex; flex-direction: column; min-width: 0; }
-:where(.app-design) .b-app-part:has(> .b-app-place:last-child):not(:has(> .b-app-place > :not([hidden]))) { display: none; }
+:where(.app-design) .b-app-part:has(> .b-app-place:last-child):not(:has(> .b-app-place > :not([hidden], fieldset:empty))) { display: none; }
 :where(.app-design) .b-app-nothing { display: none; }
-:where(.app-design) .b-app-part:not(:has(> :first-child > :not([hidden]))) > .b-app-nothing {
+:where(.app-design) .b-app-part:not(:has(> :first-child > :not([hidden], :is(fieldset, section, div, ul):empty))) > .b-app-nothing {
   display: block; padding: 0.75rem; border: 1px dashed var(--border); border-radius: var(--radius);
   text-align: center; font-size: 0.875rem; color: var(--muted-foreground);
 }
+/* U5: nor does a column of such parts, whose neighbour has the row to itself then, nor a row of them. */
+:where(.app-design) .b-col:has(> .b-app-part > .b-app-place:last-child):not(:has(> :not(.b-app-part), > .b-app-part > .b-app-place > :not([hidden], fieldset:empty))) { display: none; }
+:where(.app-design) .b-row:has(> .b-col > .b-app-part > .b-app-place:empty:last-child) > .b-col { flex-grow: 1; }
+:where(.app-design) .b-inner-row:has(.b-app-place:last-child):not(:has(.b-col > :not(.b-app-part), .b-app-place > :not([hidden], fieldset:empty))) { display: none; }
+/* U5: a card alone in its column is as high as the one beside it, as on the pages (all of it in :where: hidden on a device it stays hidden, and a height of its own counts). */
+:where(.app-design .b-col > .b-app-part:only-child:has(> .b-app-place > [data-slot='card']:only-child, > .b-app-place > fieldset > [data-slot='card']:only-child)) { height: 100%; display: flex; flex-direction: column; }
+:where(.app-design) .b-app-part:only-child > .b-app-place:has(> [data-slot='card']:only-child, > fieldset > [data-slot='card']:only-child) { flex: 1; & > [data-slot='card'], & > fieldset > [data-slot='card'] { flex: 1; } }
+/*
+ * U5: the inputs of a part once a design has moved one or given it a width (./field-grid.ts): twelve
+ * columns, and how many of them each takes at Tailwind's window sizes. What a design leaves out leaves no gap.
+ */
+:where(.app-design) .b-app-cells { --b-share-sm: initial; --b-share-md: initial; --b-share-lg: initial; --b-share-xl: initial; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+:where(.app-design) .b-app-cell { --b-takes: var(--b-share); min-width: 0; grid-column: span var(--b-takes); }
+:where(.app-design) .b-app-cell [data-slot='label'] { overflow-wrap: anywhere; }
+@media (min-width: 40rem) { :where(.app-design) .b-app-cell { --b-takes: var(--b-share-sm, var(--b-share)); } }
+@media (min-width: 48rem) { :where(.app-design) .b-app-cell { --b-takes: var(--b-share-md, var(--b-share-sm, var(--b-share))); } }
+@media (min-width: 64rem) { :where(.app-design) .b-app-cell { --b-takes: var(--b-share-lg, var(--b-share-md, var(--b-share-sm, var(--b-share)))); } }
+@media (min-width: 80rem) { :where(.app-design) .b-app-cell { --b-takes: var(--b-share-xl, var(--b-share-lg, var(--b-share-md, var(--b-share-sm, var(--b-share))))); } }
+:where(.app-design) :is(.b-app-cell:empty, .b-app-row:empty, [data-slot='card-header']:is(:empty, :has(> [data-slot='card-title']:empty:only-child))) { display: none; }
+/* A bar that stays in view while its page scrolls does so in the design's column too, not only in its own place. */
+:where(.app-design) .b-app-part:has(> .b-app-place > .sticky) { position: sticky; top: var(--topbar-height); z-index: 10; }
+/* U5: one that reaches up to the top bar (a negative margin) does so only as the first of its column, and sticks that much lower. */
+:where(.app-design) .b-app-part:not(:first-child) > .b-app-place > .sticky { margin-top: 0; }
+:where(.app-design) .b-app-part:first-child:has(> .b-app-place > .sticky.-mt-4) { top: calc(var(--topbar-height) + 1rem); }
+@media (min-width: 48rem) { :where(.app-design) .b-app-part:first-child:has(> .b-app-place > .sticky.md\:-mt-6) { top: calc(var(--topbar-height) + 1.5rem); } }
+/* A part the design leaves out, below the design while an input in it has an error (components/common/page-part.tsx). */
+.app-design-rest .b-app-back { margin-top: 1.5rem; }
 /* What the page has outside its parts (./app-page.tsx): a tab's panel whose parts stand in the design is no stop for the Tab key. */
-.app-design-rest [role='tabpanel']:is(:empty, :has(> :empty:only-child)) { display: none; }
+.app-design-rest [role='tabpanel']:is(:empty, :has(> :empty:only-child), :not(:has(:not(form, fieldset, legend)))) { display: none; }
 
 /* Text written in the builder's editor. */
 :where(.app-design) .sf-rich-text {

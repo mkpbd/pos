@@ -143,7 +143,7 @@ export function BlogIndexPage() {
   )
 }
 
-function AdjacentLink({ post, direction }: { post: { slug: string; title: string }; direction: 'prev' | 'next' }) {
+export function AdjacentLink({ post, direction }: { post: { slug: string; title: string }; direction: 'prev' | 'next' }) {
   const prev = direction === 'prev'
   const { t } = useLocale()
   return (

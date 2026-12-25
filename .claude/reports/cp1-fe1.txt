@@ -1,0 +1,80 @@
+
+ RUN  v5.0.5 D:/Learning/pos/frontend
+
+ ❯ src/storefront/storefront-cart-parts.test.tsx (7 tests | 1 failed) 1250ms
+   ❯ the parts’ rules (2)
+     × checks the props like the server 8ms
+ ❯ src/features/store-builder/cart-parts-editor.test.tsx (10 tests | 2 failed) 1044ms
+   ❯ taking the cart apart (4)
+     × opens at the clicked part, adding one the cart left out; nothing without the whole cart 4ms
+   ❯ what a cart design may hold (3)
+     × needs the products and the checkout button, shown to everyone 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/storefront/storefront-cart-parts.test.tsx > the parts’ rules > checks the props like the server
+AssertionError: expected [] to deeply equal [ 'box', 'show_title', 'title' ]
+
+- Expected
++ Received
+
+- [
+-   "box",
+-   "show_title",
+-   "title",
+- ]
++ []
+
+ ❯ src/storefront/storefront-cart-parts.test.tsx:39:146
+     37|
+     38|   it('checks the props like the server', () => {
+     39|     expect(elementPropProblems('cart_totals', { title: 'x'.repeat(81),…
+       |                                                                                                                                                  ^
+     40|     expect(elementPropProblems('cart_items', { ...elementMeta('cart_it…
+     41|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/features/store-builder/cart-parts-editor.test.tsx > taking the cart apart > opens at the clicked part, adding one the cart left out; nothing without the whole cart
+AssertionError: expected 'e_pa5a2n' to be 'e_zk2p4u' // Object.is equality
+
+Expected: "e_zk2p4u"
+Received: "e_pa5a2n"
+
+ ❯ src/features/store-builder/cart-parts-editor.test.tsx:70:43
+     68|     const opened = openCartBody(whole, 'cart_coupon')!
+     69|     expect(opened.id).toBe(get(opened.content, 'cart_coupon').id)
+     70|     expect(openCartBody(whole, null)!.id).toBe(get(openCartBody(whole,…
+       |                                           ^
+     71|     expect(openCartBody(opened.content, 'cart_totals')).toBeNull()
+     72|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/features/store-builder/cart-parts-editor.test.tsx > what a cart design may hold > needs the products and the checkout button, shown to everyone
+AssertionError: expected [ 'TEMPLATE_CORE_MISSING:' ] to deeply equal [ 'TEMPLATE_CORE_MISSING:', …(1) ]
+
+- Expected
++ Received
+
+  [
+    "TEMPLATE_CORE_MISSING:",
+-   "TEMPLATE_CORE_MISSING:",
+  ]
+
+ ❯ src/features/store-builder/cart-parts-editor.test.tsx:88:49
+     86|
+     87|   it('needs the products and the checkout button, shown to everyone', …
+     88|     expect(codes(content(node('cart_totals')))).toEqual(['TEMPLATE_COR…
+       |                                                 ^
+     89|     expect(codes(content(node('cart_items'), node('cart_checkout')))).…
+     90|     expect(codes(content(node('cart_body', {}, 'e_cart'), node('cart_i…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 14 passed (17)
+   Start at  18:39:02
+   Duration  4.99s (environment 25%, tests 25%, import 23%, transform 20%, setup 7%)
+

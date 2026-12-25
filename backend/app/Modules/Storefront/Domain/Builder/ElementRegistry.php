@@ -193,15 +193,35 @@ final class ElementRegistry
     /** LP1: the products themselves (with their loading, empty and "nothing found" states and the pages): a listing made of parts needs them. */
     public const LISTING_REQUIRED = ['listing_products'];
 
-    /** CB1, OP1, CP1, LP1: the store page templates that can be made of parts instead of their one main part. */
+    /**
+     * PP1: the parts of the blog post page (group `post`, only in `template:blog_post`), each one
+     * block of the standard post page, instead of the whole of it in one piece (`blog_post_body`).
+     */
+    public const POST = ['post_header', 'post_cover', 'post_content', 'post_share', 'post_navigation', 'post_related'];
+
+    /** PP1: the post's own text: a post page made of parts needs it. */
+    public const POST_REQUIRED = ['post_content'];
+
+    /**
+     * PP1: the parts of the "page not found" page (group `not_found`, only in `template:not_found`),
+     * instead of the whole message in one piece (`not_found_message`).
+     */
+    public const NOT_FOUND = ['not_found_text', 'not_found_search', 'not_found_links'];
+
+    /** PP1: what says the page was not found (the page's main heading). */
+    public const NOT_FOUND_REQUIRED = ['not_found_text'];
+
+    /** CB1, OP1, CP1, LP1, PP1: the store page templates that can be made of parts instead of their one main part. */
     public const TEMPLATE_PARTS = [
         'checkout' => self::CHECKOUT, 'order' => self::ORDER, 'cart' => self::CART,
         'shop' => self::LISTING, 'category' => self::LISTING, 'brand' => self::LISTING, 'search' => self::LISTING,
+        'blog_post' => self::POST, 'not_found' => self::NOT_FOUND,
     ];
 
     public const TEMPLATE_REQUIRED_PARTS = [
         'checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED, 'cart' => self::CART_REQUIRED,
         'shop' => self::LISTING_REQUIRED, 'category' => self::LISTING_REQUIRED, 'brand' => self::LISTING_REQUIRED, 'search' => self::LISTING_REQUIRED,
+        'blog_post' => self::POST_REQUIRED, 'not_found' => self::NOT_FOUND_REQUIRED,
     ];
 
     /**
@@ -766,8 +786,8 @@ final class ElementRegistry
         'order_address' => ['fields' => ['label' => 300]],
         'order_delivery' => ['fields' => ['label' => 300]],
         'order_timeline' => ['fields' => ['label' => 300]],
-        // U1: the own words of a column, an input or a button.
-        'app_part' => ['fields' => ['label' => AppElementProps::LABEL_MAX]],
+        // U1: the own words of a column, an input or a button; U5: an input's help text.
+        'app_part' => ['fields' => ['label' => AppElementProps::LABEL_MAX, 'help' => AppElementProps::HELP_MAX]],
     ];
 
     /**
@@ -973,6 +993,10 @@ final class ElementRegistry
         'cart_items' => ['empty_text' => 120, 'empty_button' => 40],
         'cart_totals' => ['title' => 80],
         'cart_checkout' => ['label' => 60, 'continue_label' => 60],
+        // PP1: the blog post's and the "page not found" page's parts' own words ('' = the standard ones).
+        'post_related' => ['title' => 80],
+        'not_found_text' => ['heading' => 120, 'text' => 400],
+        'not_found_links' => ['shop_label' => 40, 'home_label' => 40],
         // B20: an icon's accessible name and an illustration's description ('' = decorative).
         'animated_icon' => ['label' => 80],
         'illustration' => ['alt' => 200],
@@ -1060,7 +1084,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::CART, ...self::LISTING, ...self::APP];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::CART, ...self::LISTING, ...self::POST, ...self::NOT_FOUND, ...self::APP];
     }
 
     public static function exists(mixed $type): bool
@@ -1076,7 +1100,7 @@ final class ElementRegistry
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
             || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
-            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::LISTING, true) || in_array($type, self::APP, true)
+            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::LISTING, true) || in_array($type, self::POST, true) || in_array($type, self::NOT_FOUND, true) || in_array($type, self::APP, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -1117,8 +1141,9 @@ final class ElementRegistry
         if (in_array($type, self::PRODUCT, true)) {
             return ['product'];
         }
-        // CB1, OP1, CP1, LP1: the checkout's, the order page's, the cart's and the listing pages' parts only in store page templates (and there only their own).
-        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::LISTING, true)) {
+        // CB1, OP1, CP1, LP1, PP1: a store page's own parts only in store page templates (and there only their own).
+        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::LISTING, true)
+            || in_array($type, self::POST, true) || in_array($type, self::NOT_FOUND, true)) {
             return ['template'];
         }
         // U1: a part of an application page only in the design of that page.
@@ -1181,6 +1206,12 @@ final class ElementRegistry
         }
         if (in_array($type, self::LISTING, true)) {
             return 'listing';
+        }
+        if (in_array($type, self::POST, true)) {
+            return 'post';
+        }
+        if (in_array($type, self::NOT_FOUND, true)) {
+            return 'not_found';
         }
         if (in_array($type, self::APP, true)) {
             return 'app';
@@ -1309,6 +1340,16 @@ final class ElementRegistry
             'listing_filters' => 'Filters',
             'listing_toolbar' => 'Sort and count bar',
             'listing_products' => 'Products',
+            // PP1.
+            'post_header' => 'Post title and details',
+            'post_cover' => 'Cover picture',
+            'post_content' => 'Post text',
+            'post_share' => 'Share buttons',
+            'post_navigation' => 'Category and next posts',
+            'post_related' => 'Related posts',
+            'not_found_text' => 'Heading and message',
+            'not_found_search' => 'Search for products',
+            'not_found_links' => 'Buttons to the shop and home',
             'scroll_story' => 'Scroll story',
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
@@ -1954,6 +1995,13 @@ final class ElementRegistry
             'listing_filters' => ['filters' => array_fill_keys(self::LISTING_FILTERS, true), 'layout' => 'sidebar', 'box' => 'filled'],
             'listing_toolbar' => ['show_count' => true, 'show_sort' => true, 'show_per_page' => true, 'show_view' => true, 'box' => 'filled'],
             'listing_products' => ['sort_default' => 'featured', 'per_page' => 24, 'columns' => ['desktop' => 3, 'tablet' => 3, 'mobile' => 2], 'pagination' => 'pages'],
+            // PP1: the blog post page's and the "page not found" page's parts.
+            'post_header' => ['show_breadcrumbs' => true, 'show_category' => true, 'show_title' => true, 'show_meta' => true],
+            'post_cover', 'post_content', 'post_share', 'not_found_search' => [],
+            'post_navigation' => ['show_filed' => true, 'show_adjacent' => true],
+            'post_related' => ['title' => ''],
+            'not_found_text' => ['show_code' => true, 'heading' => '', 'text' => ''],
+            'not_found_links' => ['show_shop' => true, 'shop_label' => '', 'show_home' => true, 'home_label' => ''],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
             'scroll_story' => [
@@ -2321,6 +2369,11 @@ final class ElementRegistry
                 // LP1.
                 'listing_parts' => self::LISTING,
                 'listing_required_parts' => self::LISTING_REQUIRED,
+                // PP1.
+                'post_parts' => self::POST,
+                'post_required_parts' => self::POST_REQUIRED,
+                'not_found_parts' => self::NOT_FOUND,
+                'not_found_required_parts' => self::NOT_FOUND_REQUIRED,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

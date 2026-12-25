@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { PageItem } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -27,8 +28,8 @@ export function BackInStockCard({ productId }: { productId: string }) {
   return (
     <Card id="back-in-stock" role="region" aria-labelledby={`${ids}-title`}>
       <CardHeader>
-        <CardTitle id={`${ids}-title`}>{t('products.backInStock.title')}</CardTitle>
-        <CardDescription>{t('products.backInStock.description')}</CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle id={`${ids}-title`}>{words(t('products.backInStock.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('products.backInStock.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Tabs value={status} onValueChange={(v) => { setStatus(v as Status); setPage(1) }}>
@@ -51,19 +52,19 @@ export function BackInStockCard({ productId }: { productId: string }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('products.backInStock.email')}</TableHead>
-                    <TableHead>{t('products.backInStock.variant')}</TableHead>
-                    <TableHead>{t('products.backInStock.askedOn')}</TableHead>
-                    <TableHead>{t('products.backInStock.statusColumn')}</TableHead>
+                    <TableHead column="email">{t('products.backInStock.email')}</TableHead>
+                    <TableHead column="variant">{t('products.backInStock.variant')}</TableHead>
+                    <TableHead column="asked_on">{t('products.backInStock.askedOn')}</TableHead>
+                    <TableHead column="status">{t('products.backInStock.statusColumn')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {query.data.items.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell className="break-all">{r.email}</TableCell>
-                      <TableCell>{r.variant_label}</TableCell>
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{formatDate(r.created_at)}</TableCell>
-                      <TableCell>
+                      <TableCell column="email" className="break-all">{r.email}</TableCell>
+                      <TableCell column="variant">{r.variant_label}</TableCell>
+                      <TableCell column="asked_on" className="whitespace-nowrap text-sm text-muted-foreground">{formatDate(r.created_at)}</TableCell>
+                      <TableCell column="status">
                         {r.notified_at ? <Badge variant="success">{t('products.backInStock.emailed', { date: formatDate(r.notified_at) })}</Badge> : <Badge variant="warning">{t('products.backInStock.waiting')}</Badge>}
                       </TableCell>
                     </TableRow>

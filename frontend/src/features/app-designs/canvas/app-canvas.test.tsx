@@ -94,6 +94,30 @@ describe('canvas of an application page (U1)', () => {
     await waitFor(() => expect(posted.filter((m) => m.type === 'click').at(-1)).toMatchObject({ id: 'e_table', item: 'phone' }))
   })
 
+  it('U5: a button that is switched off takes no click, so it is found by its place', async () => {
+    const { posted, draw } = mount()
+    await draw(DRAFT)
+    const button = await screen.findByRole('button', { name: 'New customer' })
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ left: 100, right: 180, top: 10, bottom: 40 } as DOMRect)
+    const header = document.querySelector('[data-b="e_header"]')!
+    const picked = () => posted.filter((m) => m.type === 'click').at(-1)
+    fireEvent.click(header, { clientX: 120, clientY: 20 })
+    await waitFor(() => expect(picked()).toMatchObject({ id: 'e_header' }))
+    expect(picked()).not.toHaveProperty('item')
+    button.style.pointerEvents = 'none'
+    fireEvent.click(header, { clientX: 120, clientY: 20 })
+    await waitFor(() => expect(picked()).toMatchObject({ id: 'e_header', item: 'create' }))
+    fireEvent.click(header, { clientX: 90, clientY: 20 })
+    await waitFor(() => expect(picked()).not.toHaveProperty('item'))
+    // In a row that is an item too: the button counts, beside it the row.
+    const row = button.parentElement!.closest<HTMLElement>('div')!
+    row.dataset.builderItem = 'buttons'
+    fireEvent.click(row, { clientX: 120, clientY: 20 })
+    await waitFor(() => expect(picked()).toMatchObject({ item: 'create' }))
+    fireEvent.click(row, { clientX: 90, clientY: 20 })
+    await waitFor(() => expect(picked()).toMatchObject({ item: 'buttons' }))
+  })
+
   it('keys go to the editor, not to the page', async () => {
     const { posted, draw } = mount()
     await draw(DRAFT)

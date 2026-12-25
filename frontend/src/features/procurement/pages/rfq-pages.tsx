@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowLeftIcon, AwardIcon, BanIcon, FileDownIcon, Loader2Icon, LockIcon, NotebookPenIcon, PlusIcon, UserMinusIcon, UserPlusIcon, XCircleIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -233,13 +234,15 @@ function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, 
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>{t('procurement.rfqs.suppliers')}</CardTitle>
-          {onInvite && <Button variant="outline" size="sm" onClick={onInvite}><UserPlusIcon data-icon="inline-start" /> {t('procurement.rfqs.invite')}</Button>}
+          <PageItem id="heading">{(words) => <CardTitle>{words(t('procurement.rfqs.suppliers'))}</CardTitle>}</PageItem>
+          {onInvite && <PageItem id="invite">{(words) => <Button variant="outline" size="sm" onClick={onInvite}><UserPlusIcon data-icon="inline-start" /> {words(t('procurement.rfqs.invite'))}</Button>}</PageItem>}
         </div>
         {sent && (
-          <CardDescription>
-            {manual.length === 0 ? t('procurement.rfqs.allEmailed') : t('procurement.rfqs.someManual', { emailed: String(invites.length - manual.length), manual: String(manual.length) })}
-          </CardDescription>
+          <PageItem id="intro">
+            <CardDescription>
+              {manual.length === 0 ? t('procurement.rfqs.allEmailed') : t('procurement.rfqs.someManual', { emailed: String(invites.length - manual.length), manual: String(manual.length) })}
+            </CardDescription>
+          </PageItem>
         )}
       </CardHeader>
       <CardContent>
@@ -259,26 +262,32 @@ function SuppliersCard({ rfq, manage, canRemove, onRecord, onDecline, onRemove, 
                     {invite.quote?.status === 'received' && `${t('procurement.rfqs.receivedAt', { time: formatDateTime(invite.quote.received_at, timeZone) })}${invite.quote.valid_until ? t('procurement.rfqs.validUntil', { date: invite.quote.valid_until }) : ''}`}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {sent && <PdfButton rfq={rfq} invite={invite} />}
+                <PageItems className="flex flex-wrap gap-1">
+                  {sent && <PageItem id="pdf"><PdfButton rfq={rfq} invite={invite} /></PageItem>}
                   {canRemove(invite) && (
-                    <Button variant="ghost" size="sm" aria-label={t('procurement.rfqs.removeAria', { name: invite.supplier.name })} onClick={() => onRemove(invite)}>
-                      <UserMinusIcon data-icon="inline-start" /> {t('common.remove')}
-                    </Button>
+                    <PageItem id="remove">
+                      <Button variant="ghost" size="sm" aria-label={t('procurement.rfqs.removeAria', { name: invite.supplier.name })} onClick={() => onRemove(invite)}>
+                        <UserMinusIcon data-icon="inline-start" /> {t('common.remove')}
+                      </Button>
+                    </PageItem>
                   )}
                   {manage && open && (
                     <>
-                      <Button variant="outline" size="sm" aria-label={t('procurement.rfqs.recordAria', { name: invite.supplier.name })} onClick={() => onRecord(invite)}>
-                        <NotebookPenIcon data-icon="inline-start" /> {invite.quote?.status === 'received' ? t('procurement.rfqs.editQuote') : t('procurement.rfqs.recordQuote')}
-                      </Button>
-                      {invite.quote?.status !== 'declined' && (
-                        <Button variant="ghost" size="sm" aria-label={t('procurement.rfqs.declineAria', { name: invite.supplier.name })} onClick={() => onDecline(invite)}>
-                          <BanIcon data-icon="inline-start" /> {t('procurement.rfqs.declined')}
+                      <PageItem id="record_quote">
+                        <Button variant="outline" size="sm" aria-label={t('procurement.rfqs.recordAria', { name: invite.supplier.name })} onClick={() => onRecord(invite)}>
+                          <NotebookPenIcon data-icon="inline-start" /> {invite.quote?.status === 'received' ? t('procurement.rfqs.editQuote') : t('procurement.rfqs.recordQuote')}
                         </Button>
+                      </PageItem>
+                      {invite.quote?.status !== 'declined' && (
+                        <PageItem id="decline">
+                          <Button variant="ghost" size="sm" aria-label={t('procurement.rfqs.declineAria', { name: invite.supplier.name })} onClick={() => onDecline(invite)}>
+                            <BanIcon data-icon="inline-start" /> {t('procurement.rfqs.declined')}
+                          </Button>
+                        </PageItem>
                       )}
                     </>
                   )}
-                </div>
+                </PageItems>
               </li>
             )
           })}
@@ -347,109 +356,128 @@ function RfqView({ rfq }: { rfq: Rfq }) {
         rfq.awarded_at ? { label: t('procurement.history.awarded'), at: rfq.awarded_at, who: null, note: null } : null,
         rfq.cancelled_at ? { label: t('procurement.history.cancelled'), at: rfq.cancelled_at, who: null, note: null } : null,
       ].filter((e) => e !== null)
+  const requisition = rfq.requisition
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label={t('procurement.rfqs.back')}><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{rfq.number}</h1>
-          <Badge variant={status.variant}>{status.label}</Badge>
-        </div>
-        {(canCancel || canClose || canAward) && (
-          <div className="flex flex-wrap gap-2">
-            {canCancel && <Button variant="outline" onClick={() => setConfirm('cancel')}><XCircleIcon data-icon="inline-start" /> {t('procurement.rfqs.cancel')}</Button>}
-            {canClose && <Button variant="outline" onClick={() => setConfirm('close')}><LockIcon data-icon="inline-start" /> {t('procurement.rfqs.closeWithoutAward')}</Button>}
-            {canAward && <Button disabled={!comparison.data} onClick={() => setAwarding(true)}><AwardIcon data-icon="inline-start" /> {t('procurement.rfqs.award')}</Button>}
+      <PagePart id="header">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageItem id="back"><Button asChild variant="ghost" size="icon" aria-label={t('procurement.rfqs.back')}><Link to="/purchasing/rfqs"><ArrowLeftIcon /></Link></Button></PageItem>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{rfq.number}</h1>
+            <PageItem id="status"><Badge variant={status.variant}>{status.label}</Badge></PageItem>
           </div>
-        )}
-      </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          <dl className="grid gap-3 text-sm sm:grid-cols-4">
-            <Field label={t('procurement.field.title')} className="sm:col-span-2">{rfq.title}</Field>
-            <Field label={t('procurement.rfqs.deliverTo')}>{rfq.store?.name ?? '—'}</Field>
-            <Field label={t('procurement.rfqs.replyNeeded')}>{rfq.reply_by ?? '—'} / {rfq.needed_by ?? '—'}</Field>
-            {rfq.requisition && (
-              <Field label={t('procurement.rfqs.requisition')}>
-                <Link to={`/purchasing/requisitions/${rfq.requisition.id}`} className="font-mono underline-offset-4 hover:underline">{rfq.requisition.number}</Link>
-              </Field>
-            )}
-            {rfq.notes && <Field label={t('procurement.field.notes')} className="sm:col-span-3">{rfq.notes}</Field>}
-          </dl>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <div className="overflow-x-auto rounded-md border">
-            <Table aria-label={t('procurement.requestedItems')}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('procurement.col.product')}</TableHead>
-                  <TableHead className="text-right">{t('procurement.col.quantity')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(rfq.lines ?? []).map((l) => (
-                  <TableRow key={l.id}>
-                    <TableCell>
-                      <div className="font-medium">{variantDisplayName(l.variant)}</div>
-                      <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
-                    </TableCell>
-                    <TableCell className="text-right font-mono">{trimDecimal(l.quantity)} {l.variant?.unit_code ?? l.variant?.unit}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          {(rfq.purchase_orders ?? []).length > 0 && (
-            <Card>
-              <CardHeader><CardTitle>{t('procurement.rfqs.purchaseOrders')}</CardTitle></CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-2 text-sm" aria-label={t('procurement.rfqs.awardedAria')}>
-                  {(rfq.purchase_orders ?? []).map((po) => (
-                    <li key={po.id} className="flex flex-wrap items-center gap-2">
-                      <Link to={`/purchasing/orders/${po.id}`} className="font-mono underline-offset-4 hover:underline">{po.number}</Link>
-                      {po.supplier && <span className="text-muted-foreground">{po.supplier.name}</span>}
-                      {po.status && <Badge variant={statusBadge(PO_STATUS, po.status).variant}>{poStatusLabel(po.status)}</Badge>}
-                      {po.total && <span className="ml-auto font-mono">{money(po.total, po.currency ?? rfq.currency)}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+          {(canCancel || canClose || canAward) && (
+            <PageItems className="flex flex-wrap gap-2">
+              {canCancel && <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => setConfirm('cancel')}><XCircleIcon data-icon="inline-start" /> {words(t('procurement.rfqs.cancel'))}</Button>}</PageItem>}
+              {canClose && <PageItem id="close">{(words) => <Button variant="outline" onClick={() => setConfirm('close')}><LockIcon data-icon="inline-start" /> {words(t('procurement.rfqs.closeWithoutAward'))}</Button>}</PageItem>}
+              {canAward && <PageItem id="award">{(words) => <Button disabled={!comparison.data} onClick={() => setAwarding(true)}><AwardIcon data-icon="inline-start" /> {words(t('procurement.rfqs.award'))}</Button>}</PageItem>}
+            </PageItems>
           )}
         </div>
-        <div className="flex flex-col gap-6">
-          <SuppliersCard
-            rfq={rfq}
-            manage={rfq.can_record_quotes ?? manage}
-            canRemove={(invite) => canRemoveInvite(rfq, invite, manage)}
-            onRecord={setQuoting}
-            onDecline={setDeclining}
-            onRemove={setRemoving}
-            onInvite={rfq.status === 'sent' && (rfq.can_invite ?? manage) ? () => setInviting(true) : undefined}
-          />
-          <Card>
-            <CardHeader><CardTitle>{t('procurement.requisitions.history')}</CardTitle></CardHeader>
-            <CardContent><Timeline entries={history} timeZone={timeZone} label={t('procurement.rfqs.historyAria')} /></CardContent>
-          </Card>
-        </div>
-      </div>
+      </PagePart>
+
+      <PagePart id="details">
+        <Card>
+          <CardContent className="pt-6">
+            <PageFields as="dl" className="grid gap-3 text-sm sm:grid-cols-4">
+              <PageItem id="title">{(words) => <Field label={words(t('procurement.field.title'))} className="sm:col-span-2">{rfq.title}</Field>}</PageItem>
+              <PageItem id="store">{(words) => <Field label={words(t('procurement.rfqs.deliverTo'))}>{rfq.store?.name ?? '—'}</Field>}</PageItem>
+              <PageItem id="dates">{(words) => <Field label={words(t('procurement.rfqs.replyNeeded'))}>{rfq.reply_by ?? '—'} / {rfq.needed_by ?? '—'}</Field>}</PageItem>
+              {requisition && (
+                <PageItem id="requisition">
+                  {(words) => (
+                    <Field label={words(t('procurement.rfqs.requisition'))}>
+                      <Link to={`/purchasing/requisitions/${requisition.id}`} className="font-mono underline-offset-4 hover:underline">{requisition.number}</Link>
+                    </Field>
+                  )}
+                </PageItem>
+              )}
+              {rfq.notes && <PageItem id="notes">{(words) => <Field label={words(t('procurement.field.notes'))} className="sm:col-span-3">{rfq.notes}</Field>}</PageItem>}
+            </PageFields>
+          </CardContent>
+        </Card>
+      </PagePart>
+
+      <PageLayout className="grid gap-6 lg:grid-cols-3">
+        <PageLayout className="flex flex-col gap-6 lg:col-span-2">
+          <PagePart id="lines">
+            <div className="overflow-x-auto rounded-md border">
+              <Table aria-label={t('procurement.requestedItems')}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="product">{t('procurement.col.product')}</TableHead>
+                    <TableHead column="quantity" className="text-right">{t('procurement.col.quantity')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(rfq.lines ?? []).map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell column="product">
+                        <div className="font-medium">{variantDisplayName(l.variant)}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{l.variant?.sku}</div>
+                      </TableCell>
+                      <TableCell column="quantity" className="text-right font-mono">{trimDecimal(l.quantity)} {l.variant?.unit_code ?? l.variant?.unit}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </PagePart>
+          {(rfq.purchase_orders ?? []).length > 0 && (
+            <PagePart id="orders">
+              <Card>
+                <CardHead title={t('procurement.rfqs.purchaseOrders')} />
+                <CardContent>
+                  <ul className="flex flex-col gap-2 text-sm" aria-label={t('procurement.rfqs.awardedAria')}>
+                    {(rfq.purchase_orders ?? []).map((po) => (
+                      <li key={po.id} className="flex flex-wrap items-center gap-2">
+                        <Link to={`/purchasing/orders/${po.id}`} className="font-mono underline-offset-4 hover:underline">{po.number}</Link>
+                        {po.supplier && <span className="text-muted-foreground">{po.supplier.name}</span>}
+                        {po.status && <Badge variant={statusBadge(PO_STATUS, po.status).variant}>{poStatusLabel(po.status)}</Badge>}
+                        {po.total && <span className="ml-auto font-mono">{money(po.total, po.currency ?? rfq.currency)}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </PagePart>
+          )}
+        </PageLayout>
+        <PageLayout className="flex flex-col gap-6">
+          <PagePart id="invited">
+            <SuppliersCard
+              rfq={rfq}
+              manage={rfq.can_record_quotes ?? manage}
+              canRemove={(invite) => canRemoveInvite(rfq, invite, manage)}
+              onRecord={setQuoting}
+              onDecline={setDeclining}
+              onRemove={setRemoving}
+              onInvite={rfq.status === 'sent' && (rfq.can_invite ?? manage) ? () => setInviting(true) : undefined}
+            />
+          </PagePart>
+          <PagePart id="history">
+            <Card>
+              <CardHead title={t('procurement.requisitions.history')} />
+              <CardContent><Timeline entries={history} timeZone={timeZone} label={t('procurement.rfqs.historyAria')} /></CardContent>
+            </Card>
+          </PagePart>
+        </PageLayout>
+      </PageLayout>
 
       {showComparison && (
-        <section aria-labelledby="comparison-heading" className="flex flex-col gap-3">
-          <h2 id="comparison-heading" className="text-lg font-semibold">{t('procurement.rfqs.comparison')}</h2>
-          {comparison.isPending ? (
-            <LoadingState rows={3} label={t('procurement.rfqs.loadingComparison')} />
-          ) : comparison.error ? (
-            <ErrorState error={comparison.error} onRetry={() => comparison.refetch()} />
-          ) : (
-            <ComparisonMatrix comparison={comparison.data} currency={rfq.currency ?? me.organization?.base_currency} />
-          )}
-        </section>
+        <PagePart id="comparison">
+          <section aria-labelledby="comparison-heading" className="flex flex-col gap-3">
+            <PageItem id="heading">{(words) => <h2 id="comparison-heading" className="text-lg font-semibold">{words(t('procurement.rfqs.comparison'))}</h2>}</PageItem>
+            {comparison.isPending ? (
+              <LoadingState rows={3} label={t('procurement.rfqs.loadingComparison')} />
+            ) : comparison.error ? (
+              <ErrorState error={comparison.error} onRetry={() => comparison.refetch()} />
+            ) : (
+              <ComparisonMatrix comparison={comparison.data} currency={rfq.currency ?? me.organization?.base_currency} />
+            )}
+          </section>
+        </PagePart>
       )}
 
       {inviting && <InviteDialog rfq={rfq} onClose={() => setInviting(false)} />}
@@ -496,8 +524,8 @@ export function RfqPage() {
   const { data, error, isPending, refetch } = useRfqQuery(rfqId)
 
   if (!rfqId) return <RfqForm key="new" />
-  if (isPending) return <LoadingState rows={6} label={t('procurement.rfqs.loadingOne')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="lines"><LoadingState rows={6} label={t('procurement.rfqs.loadingOne')} /></PagePart>
+  if (error) return <PagePart id="lines"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   return data.status === 'draft' && can(PROCUREMENT_PERMISSIONS.manage) ? <RfqForm key={data.id} rfq={data} /> : <RfqView rfq={data} />
 }

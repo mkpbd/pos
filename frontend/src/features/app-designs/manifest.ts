@@ -3,7 +3,7 @@ import { matchRoutes, type RouteObject } from 'react-router'
 import { en } from '@/i18n/en'
 import type { AdminMessageKey } from '@/i18n/types'
 import { RequirePermission } from '@/features/auth/components/route-guards'
-import type { AppPageDefinition } from './define-page'
+import { arrangementOf, type AppPageDefinition } from './define-page'
 
 const words = (key: AdminMessageKey) => {
   const text = en[key]
@@ -32,6 +32,8 @@ export function appPagesManifest(pages: readonly AppPageDefinition[], routes: Ro
         title: typeof page.title === 'string' ? words(page.title) : page.title.en,
         route: page.route,
         permissions: permissionsOf(routes, page),
+        // How a new design starts: the page's width, and its parts one by one or in columns side by side.
+        ...(page.layout && { layout: { width: page.layout.width ?? null, parts: arrangementOf(page) } }),
         parts: Object.fromEntries(
           Object.entries(page.parts).map(([id, part]) => [
             id,
@@ -48,6 +50,8 @@ export function appPagesManifest(pages: readonly AppPageDefinition[], routes: Ro
                 required: definition.required === true,
                 words: definition.words !== false,
                 width: definition.width === true,
+                ...(definition.help && { help: true }),
+                ...(definition.span && { span: true }),
                 was: [...(definition.was ?? [])],
               })),
             },

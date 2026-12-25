@@ -141,7 +141,7 @@ describe('a design that holds the page as a whole (U2, U4)', () => {
 
   it('has nothing to take apart in parts already, nor on a page that has none', () => {
     expect(openPage(whole(), page)).toBeNull()
-    const alone = appPage('sales.sale')!
+    const alone = appPage('sales.sale.return')!
     const design = content(section([{ ...part('page'), props: newPartProps(alone, 'page') } as unknown as Element]))
     expect(partTiles(design, alone).map((tile) => [tile.id, tile.needed])).toEqual([['page', true]])
     expect(openPage(design, alone)).toBeNull()
@@ -169,6 +169,63 @@ describe('a design that holds the page as a whole (U2, U4)', () => {
     expect(refusal(content(...design.sections as Section[], section([part('tabs')], {}, 's_two')))).toContain('Tabs is on the page already')
     // And back again (Undo).
     expect(partsRefusal(opened.content, design, page)).toBeNull()
+  })
+})
+
+describe('a page with columns side by side (U5)', () => {
+  const editor = appPage('content.pages.page')!
+  const sale = appPage('sales.sale')!
+  const apart = { spacing: { margin: { bottom: '8px' } } }
+  const inOne = (of: typeof page, over: Record<string, unknown> = {}, ...others: Element[]) =>
+    content(section([{ ...part('page', over), props: newPartProps(of, 'page') } as unknown as Element, ...others]))
+  type Row = Element & { columns: Column[] }
+  const partsOf = (elements: readonly Element[]) => elements.map((element) => String((element.props as { part?: string }).part).split(':')[1])
+  const columnOf = (design: BuilderContent) => (design.sections[0] as Section).columns[0]!
+
+  // The server's starter design is the same: AppPageDesignsU5Test.
+  it('is taken apart into those columns, as wide as the page', () => {
+    const opened = openPage(inOne(sale), sale)!
+    const column = columnOf(opened.content)
+    expect(column.style).toEqual({ base: { size: { max_width: '64rem' }, spacing: { margin: { left: 'auto', right: 'auto' } } } })
+    expect(column.elements.map((element) => element.type)).toEqual(['app_part', 'app_part', 'app_part', 'inner_row', 'app_part', 'app_part', 'app_part', 'app_part'])
+    const row = column.elements[3] as Row
+    expect(row.style).toEqual({ base: apart })
+    expect(row.columns.map((side) => [side.width, partsOf(side.elements), side.elements.map((element) => element.style)])).toEqual([[{ base: 50 }, ['payments'], [{}]], [{ base: 50 }, ['totals'], [{}]]])
+    expect(partsOf(column.elements.filter((element) => element.type === 'app_part'))).toEqual(['header', 'details', 'lines', 'offers', 'deliveries', 'exchange', 'returns'])
+  })
+
+  it('keeps the space between the parts of a column, and has one below the other on a tablet where the page does', () => {
+    const [header, row] = columnOf(openPage(inOne(editor), editor)!.content).elements as [Element, Row]
+    expect(header.style).toEqual({ base: apart })
+    expect(row.columns.map((side) => side.width)).toEqual([{ base: 70, tablet: 100 }, { base: 30, tablet: 100 }])
+    expect(row.columns[1]!.elements.map((element) => [partsOf([element])[0], element.style])).toEqual([
+      ['publishing', { base: apart }], ['seo', { base: apart }], ['css', { base: apart }], ['design', { base: apart }], ['delete', {}],
+    ])
+    expect(columnOf(openPage(inOne(editor), editor)!.content).style).toEqual({})
+  })
+
+  it('keeps the look and the width a design had given the page', () => {
+    const frame = { base: { background: { color: '#fafafa' }, size: { max_width: '50rem' } } }
+    // Its frame goes to the column it is alone in: rows do not nest.
+    const alone = columnOf(openPage(inOne(sale, { style: frame }), sale)!.content)
+    expect(alone.style).toEqual(frame)
+    expect(alone.elements.filter((element) => element.type === 'inner_row')).toHaveLength(1)
+    // With something beside it, its parts stand below each other inside the frame.
+    const [framed, below] = columnOf(openPage(inOne(sale, { style: frame }, heading('h_end', 2)), sale)!.content).elements as [Row, Element]
+    expect([framed.type, framed.style, below.id]).toEqual(['inner_row', frame, 'h_end'])
+    expect(partsOf(framed.columns[0]!.elements)).toEqual(['header', 'details', 'lines', 'payments', 'totals', 'offers', 'deliveries', 'exchange', 'returns'])
+    // Without a frame each part is as wide as the page, and what stands beside it is left as it was.
+    const elements = columnOf(openPage(inOne(sale, {}, heading('h_end', 2)), sale)!.content).elements
+    expect(elements.at(-1)).toEqual(heading('h_end', 2))
+    for (const element of elements.slice(0, -1)) expect(element.style.base).toMatchObject({ size: { max_width: '64rem' }, spacing: { margin: { left: 'auto', right: 'auto' } } })
+  })
+
+  it('may stand apart as it starts: nothing it needs is missing', () => {
+    for (const of of [editor, sale]) {
+      const { content: design } = openPage(inOne(of), of)!
+      expect(partsRefusal(inOne(of), design, of)).toBeNull()
+      expect(runPageCheck({ content: design, document: { kind: 'app', key: `app:${of.id}` }, theme: null, media: {} } as Parameters<typeof runPageCheck>[0])).toEqual([])
+    }
   })
 })
 

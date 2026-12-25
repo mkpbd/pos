@@ -1,6 +1,6 @@
 # Page builder — pending improvements (2026-12-23)
 
-**Universal page builder (all application pages):** approved on 2026-12-25; steps U1 to U4 are built. See the roadmap in [universal/03-technical-design.md](universal/03-technical-design.md).
+**Universal page builder (all application pages):** approved on 2026-12-25; steps U1 to U5 are built. See the roadmap in [universal/03-technical-design.md](universal/03-technical-design.md).
 
 Open, in proposed order. Details and evidence: [feature-gap-analysis.md](feature-gap-analysis.md).
 

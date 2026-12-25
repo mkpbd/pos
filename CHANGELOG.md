@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the blog post page and the "page not found" page, part by part (PP1)
+
+#### Added
+- **Blog post parts**: a Blog post design can hold the post as six separate parts instead of one block: **Post title and details** (breadcrumbs, category, title, writer and date), **Cover picture**, **Post text**, **Share buttons**, **Category and next posts** and **Related posts**. Each can be moved, put in any column, sized, styled per device, deleted, and added again from **Blog post parts** in the Add panel.
+- **"Page not found" parts**: that page's design can hold **Heading and message**, **Search for products** and **Buttons to the shop and home** as separate parts, from **"Page not found" parts** in the Add panel.
+- **Edit each part separately** in the blog post's and the message's settings opens it into its parts, one under another as before, with what it was set to show and its own words (Bangla too). The room the whole kept above, between and below its blocks becomes each part’s own spacing (Style → Spacing), so the page looks as it did and every gap can be changed. One undo puts it back together. Adding a part from the Add panel while the whole is there does the same.
+- **Settings per part**: the header's breadcrumbs, category, title and writer line on or off; the "filed under" line and the previous / next links on or off; a heading of your own on related posts; "404" on or off, your own heading and text; each button on or off with its own words. Own words can be given in Bangla.
+- **Check page**: a design made of parts needs **Post text** (blog post) or **Heading and message** ("page not found") to publish; the whole and its parts together, or a part twice, is an error with a button to select it.
+
+#### Notes
+- No database change. Designs holding the whole blog post or message, and the standard pages, work as before. A part with nothing to show for a post (no cover, no category or neighbours, no related posts) draws nothing in the store and an outline on the canvas. The post is still loaded once by the page, never by a part.
+
 ### Page builder: shop, category, brand and search pages, part by part (LP1)
 
 #### Added

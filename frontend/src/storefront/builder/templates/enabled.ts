@@ -11,7 +11,7 @@ export function useTemplateEnabled(key: StoreTemplateKey): boolean {
   return builder?.templates?.[key] === true || draft
 }
 
-const OWN_H1_TYPES = new Set(['blog_post_body', 'order_summary', 'not_found_message'])
+const OWN_H1_TYPES = new Set(['blog_post_body', 'order_summary', 'not_found_message', 'not_found_text'])
 
 function elementHasH1(element: RenderElement): boolean {
   if (element.hidden === true) return false
@@ -24,6 +24,8 @@ function elementHasH1(element: RenderElement): boolean {
   if (element.type === 'product_listing') return element.props?.scope === 'current' && element.props?.show_heading === true
   // LP1: a listing page's header part, unless the page's name is left out of it.
   if (element.type === 'listing_header') return element.props?.show_heading !== false
+  // PP1: the blog post's header part, unless the post's title is left out of it.
+  if (element.type === 'post_header') return element.props?.show_title !== false
   if (element.type === 'inner_row') return (element.columns ?? []).some((column) => (column.elements ?? []).some(elementHasH1))
   return false
 }

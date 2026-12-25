@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -102,59 +103,63 @@ export function SalaryTab({ employeeId }: { employeeId: string }) {
   const salary = useSalaryQuery(employeeId)
   const [adding, setAdding] = useState(false)
 
-  if (salary.isPending) return <LoadingState rows={3} />
-  if (salary.error) return <ErrorState error={salary.error} onRetry={() => salary.refetch()} />
+  if (salary.isPending) return <PagePart id="salary"><LoadingState rows={3} /></PagePart>
+  if (salary.error) return <PagePart id="salary"><ErrorState error={salary.error} onRetry={() => salary.refetch()} /></PagePart>
   const { current, history, locked_through: locked } = salary.data
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium">{current ? t('hr.salary.current', { date: date(current.effective_from) }) : t('hr.salary.title')}</h2>
-        {can('payroll.manage') && <Button variant="outline" onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> {t('hr.salary.new')}</Button>}
-      </div>
-      {locked && <p className="text-sm text-muted-foreground">{t('hr.salary.lockedThrough', { date: date(locked) })}</p>}
-      {current ? (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {SALARY_PARTS.map(([key, label]) => (
-            <div key={key} className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{t(label)}</dt><dd className="font-mono text-sm">{money(current[key])}</dd></div>
-          ))}
-          <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{t('hr.salary.gross')}</dt><dd className="font-mono text-sm font-semibold">{money(current.gross)}</dd></div>
-          <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{t('hr.salary.tds')}</dt><dd className="font-mono text-sm">{money(current.tds_monthly)}</dd></div>
-          <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{t('hr.salary.pfShort')}</dt><dd className="text-sm">{current.pf_enabled ? t('hr.salary.pfOn') : t('hr.salary.pfOff')}</dd></div>
-        </dl>
-      ) : (
-        <EmptyState title={t('hr.salary.none')} />
-      )}
+    <PageLayout className="flex flex-col gap-6">
+      <PagePart id="salary">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PageItem id="heading"><h2 className="font-medium">{current ? t('hr.salary.current', { date: date(current.effective_from) }) : t('hr.salary.title')}</h2></PageItem>
+          {can('payroll.manage') && <PageItem id="create">{(words) => <Button variant="outline" onClick={() => setAdding(true)}><PlusIcon data-icon="inline-start" /> {words(t('hr.salary.new'))}</Button>}</PageItem>}
+        </div>
+        {locked && <PageItem id="note"><p className="text-sm text-muted-foreground">{t('hr.salary.lockedThrough', { date: date(locked) })}</p></PageItem>}
+        {current ? (
+          <PageFields as="dl" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {SALARY_PARTS.map(([key, label]) => (
+              <PageItem key={key} id={key}>{(words) => <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{words(t(label))}</dt><dd className="font-mono text-sm">{money(current[key])}</dd></div>}</PageItem>
+            ))}
+            <PageItem id="gross">{(words) => <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{words(t('hr.salary.gross'))}</dt><dd className="font-mono text-sm font-semibold">{money(current.gross)}</dd></div>}</PageItem>
+            <PageItem id="tds_monthly">{(words) => <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{words(t('hr.salary.tds'))}</dt><dd className="font-mono text-sm">{money(current.tds_monthly)}</dd></div>}</PageItem>
+            <PageItem id="pf_enabled">{(words) => <div className="flex flex-col gap-0.5"><dt className="text-xs text-muted-foreground">{words(t('hr.salary.pfShort'))}</dt><dd className="text-sm">{current.pf_enabled ? t('hr.salary.pfOn') : t('hr.salary.pfOff')}</dd></div>}</PageItem>
+          </PageFields>
+        ) : (
+          <EmptyState title={t('hr.salary.none')} />
+        )}
+      </PagePart>
       {history.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">{t('hr.salary.history')}</h3>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('hr.salary.effectiveFrom')}</TableHead>
-                  <TableHead className="text-right">{t('hr.salary.basic')}</TableHead>
-                  <TableHead className="text-right">{t('hr.salary.gross')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('hr.salary.tds')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('hr.salary.setBy')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {history.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell>{date(s.effective_from)}{s.notes && <div className="text-xs text-muted-foreground">{s.notes}</div>}</TableCell>
-                    <TableCell className="text-right font-mono">{money(s.basic)}</TableCell>
-                    <TableCell className="text-right font-mono">{money(s.gross)}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{money(s.tds_monthly)}</TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{s.created_by?.name ?? '—'}</TableCell>
+        <PagePart id="salary_history">
+          <section className="flex flex-col gap-2">
+            <PageItem id="heading">{(words) => <h3 className="text-sm font-medium">{words(t('hr.salary.history'))}</h3>}</PageItem>
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead column="effective_from">{t('hr.salary.effectiveFrom')}</TableHead>
+                    <TableHead column="basic" className="text-right">{t('hr.salary.basic')}</TableHead>
+                    <TableHead column="gross" className="text-right">{t('hr.salary.gross')}</TableHead>
+                    <TableHead column="tds_monthly" className="hidden text-right sm:table-cell">{t('hr.salary.tds')}</TableHead>
+                    <TableHead column="set_by" className="hidden md:table-cell">{t('hr.salary.setBy')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
+                </TableHeader>
+                <TableBody>
+                  {history.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell column="effective_from">{date(s.effective_from)}{s.notes && <div className="text-xs text-muted-foreground">{s.notes}</div>}</TableCell>
+                      <TableCell column="basic" className="text-right font-mono">{money(s.basic)}</TableCell>
+                      <TableCell column="gross" className="text-right font-mono">{money(s.gross)}</TableCell>
+                      <TableCell column="tds_monthly" className="hidden text-right font-mono sm:table-cell">{money(s.tds_monthly)}</TableCell>
+                      <TableCell column="set_by" className="hidden text-sm md:table-cell">{s.created_by?.name ?? '—'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        </PagePart>
       )}
       {can('payroll.manage') && <SalaryDialog key={current?.id ?? 'none'} employeeId={employeeId} current={current} open={adding} onClose={() => setAdding(false)} />}
-    </div>
+    </PageLayout>
   )
 }

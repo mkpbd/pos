@@ -9,13 +9,20 @@ import type { RenderElement } from '../types'
 
 export const APP_PART_TYPE = 'app_part'
 
-/** One column, input, button or tab of a part, in the design's order (label ✱ ≤ 200, '' = the page's own words). */
-export type AppPartField = { id: string; label: string; hidden: boolean; width: number | null }
+/** U5: how much of its row an input takes (on a phone always the whole). */
+export const APP_FIELD_SPANS = ['full', 'half', 'third', 'two_thirds'] as const
+export type AppFieldSpan = (typeof APP_FIELD_SPANS)[number]
+/**
+ * One column, input, button or tab of a part, in the design's order (label ✱ ≤ 200, '' = the page's own words).
+ * U5, only when set: an input's help text (✱ ≤ 300) and `span` (else as wide as on the page).
+ */
+export type AppPartField = { id: string; label: string; hidden: boolean; width: number | null; help?: string; span?: AppFieldSpan }
 /** `part`: `<page>:<part>`, e.g. `customers.list:table`. */
 export type AppPartProps = { part: string; fields: AppPartField[] }
 
-/** The longest own words of a field, and a column's width in px (backend AppElementProps). */
+/** The longest own words and help text of a field, and a column's width in px (backend AppElementProps). */
 export const APP_PART_LABEL_MAX = 200
+export const APP_PART_HELP_MAX = 300
 export const APP_PART_WIDTH = { min: 40, max: 1200 } as const
 
 /** Draws an `app_part` element's content; null outside an application page. */
@@ -34,7 +41,9 @@ export function readAppFields(value: unknown): AppPartField[] {
   for (const item of Array.isArray(value) ? value : []) {
     if (!isObject(item) || typeof item.id !== 'string' || out.some((field) => field.id === item.id)) continue
     const width = typeof item.width === 'number' && Number.isInteger(item.width) && item.width >= APP_PART_WIDTH.min && item.width <= APP_PART_WIDTH.max ? item.width : null
-    out.push({ id: item.id, label: typeof item.label === 'string' ? item.label.slice(0, APP_PART_LABEL_MAX) : '', hidden: item.hidden === true, width })
+    const help = typeof item.help === 'string' ? item.help.slice(0, APP_PART_HELP_MAX) : ''
+    const span = APP_FIELD_SPANS.find((name) => name === item.span)
+    out.push({ id: item.id, label: typeof item.label === 'string' ? item.label.slice(0, APP_PART_LABEL_MAX) : '', hidden: item.hidden === true, width, ...(help && { help }), ...(span && { span }) })
   }
   return out
 }

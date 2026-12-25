@@ -23,16 +23,20 @@ const GROUPS = [
 const NAMES = ['Rina Akter', 'Kamrul Islam', 'Shirin Sultana', 'Abdul Karim', 'Nusrat Jahan', 'Tanvir Ahmed', 'Farzana Yasmin', 'Rafiq Uddin', 'Sadia Rahman', 'Jashim Mia', 'Mitu Das', 'Habib Khan']
 const CUSTOMERS = NAMES.map((name, i) => ({ id: `c-${i + 1}`, code: `CUS-${String(i + 1).padStart(5, '0')}`, name, phone: i % 4 === 3 ? null : `0171100${String(1000 + i)}`, email: null, group: i % 3 === 2 ? null : { id: GROUPS[i % 2].id, name: GROUPS[i % 2].name, discount_percent: GROUPS[i % 2].discount_percent }, credit_limit: i % 2 ? '0.00' : '5000.00', opening_balance: '0.00', is_active: true, archived_at: null }))
 
-// A page's parts one by one (U4), else the page as a whole (U2).
-function starter(target) {
-  const parts = Object.entries(PAGES[target].parts)
-  const single = parts.filter(([, part]) => !part.whole)
-  const elements = (single.length > 0 ? single : parts).map(([id, part]) => ({
-    id: `p-${id}`, type: 'app_part',
-    props: { part: `${target}:${id}`, fields: part.fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) },
-    style: part.gap > 0 ? { base: { spacing: { margin: { bottom: `${part.gap}px` } } } } : {}, visibility: VIS, hidden: false, schedule: null, translations: {},
-  }))
-  return { schema_version: 1, sections: [{ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, style: {}, visibility: VIS, hidden: false, schedule: null, translations: {}, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style: {}, elements }] }] }
+// A page's parts one by one (U4), in the page's own width and columns (U5), else the page as a whole (U2).
+export function starter(target) {
+  const { parts, layout } = PAGES[target]
+  const single = Object.keys(parts).filter((id) => !parts[id].whole)
+  const below = (gap) => (gap > 0 ? { base: { spacing: { margin: { bottom: `${gap}px` } } } } : {})
+  const node = (rest) => ({ ...rest, visibility: VIS, hidden: false, schedule: null, translations: {} })
+  const element = (id, gap = parts[id].gap) => node({ id: `p-${id.replaceAll('_', '-')}`, type: 'app_part', props: { part: `${target}:${id}`, fields: parts[id].fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) }, style: below(gap) })
+  const elements = (layout?.parts ?? (single.length > 0 ? single : Object.keys(parts))).map((entry, i) =>
+    typeof entry === 'string'
+      ? element(entry)
+      : node({ id: `r-${i}`, type: 'inner_row', props: {}, style: below(8), columns: entry.map((column, n) => ({ id: `c-${i}-${n}`, type: 'column', width: column.width, style: {}, elements: column.parts.map((id, at) => element(id, at === column.parts.length - 1 ? 0 : undefined)) })) }),
+  )
+  const style = layout?.width ? { base: { size: { max_width: layout.width }, spacing: { margin: { left: 'auto', right: 'auto' } } } } : {}
+  return { schema_version: 1, sections: [node({ id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, style: {}, columns: [{ id: 'c_page', type: 'column', width: { base: 100 }, style, elements }] })] }
 }
 
 // The render payload in one language: translated words put in place, hidden nodes left out.
@@ -136,6 +140,12 @@ export async function mockAppDesigns(page, { locale = 'en', content = null, perm
     return route.fulfill(body.status ? body : { json: body })
   })
   return b
+}
+
+/** Every part of a saved design, those in a row of columns too (U5). */
+export const partsOf = (content) => {
+  const all = (elements) => elements.flatMap((e) => (e.columns ? e.columns.flatMap((c) => all(c.elements)) : e.type === 'app_part' ? [e] : []))
+  return all(content.sections.flatMap((s) => s.columns.flatMap((c) => c.elements)))
 }
 
 /** Part ids of the saved draft in page order, extra elements by their type. */

@@ -1,0 +1,34 @@
+ok   sign in as the demo owner
+ok   the category page design exists, holding the whole listing
+ok   the whole listing is drawn on the canvas
+ok   "Edit each part separately" opens the listing into its parts
+ok   one undo puts the listing back together, redo opens it again
+ok   the bar: grid and list buttons off
+ok   the filters: brand off
+ok   without the products the page check says so, and "Add it" puts them back
+ok   the products part: 4 in a row on computers
+ok   adding a part twice is refused
+ok   the draft is saved on the server, not live yet
+ok   a visitor opens a category: the standard page before publishing
+ok   publish the design
+ok   the store draws the category from its parts
+ok   a filter narrows the products and stays in the address; the count follows
+ok   sorting from the bar changes the products request
+ok   phone width: filters behind a button, no sideways scroll
+ok   the shop page (no design of its own) is still the standard page
+--- notes
+create answered 409 DOCUMENT_EXISTS
+draft reset to the whole listing
+unpublish answered 200
+canvas: filters x=425 w=179; products x=620 w=568
+draft revision now 4
+saved: "type":"listing_header" "type":"inner_row" "type":"listing_filters" "type":"listing_toolbar" "type":"listing_products"
+published before: null
+category: grocery (4 products)
+GET /store/products for the category on one page load: 1 (all product calls: 1)
+store: filters x=114 w=267; products x=405 w=848
+columns: 4-3-2
+filter (first checkbox): "Showing all 4 products" -> "Showing all 4 products" at ?in_stock=1
+after sorting: ?sort=price_asc; requests 1
+--- errors 0
+ALL STEPS OK

@@ -1,13 +1,14 @@
 import type { AdminMessageKey } from '@/i18n/types'
-import type { AppFieldDefinition, AppPageDefinition, AppPartDefinition } from './define-page'
+import type { AppFieldDefinition, AppPageDefinition, AppPageLayout, AppPartDefinition } from './define-page'
 
 /*
  * U4: short forms for a page's definition file (`<page>.design.ts`): its parts in the order they
  * stand on the page. An entry is a column, an input or a button, by the id it has on the page
- * (`PageItem`, `column`) and what the editor calls it — usually the page's own words.
+ * (`PageItem`, `column`, a `FormField`'s `name`) and what the editor calls it — usually the page's own words.
  */
 
 export type PageParts = AppPageDefinition['parts']
+export type PageLayout = AppPageLayout
 
 type More = Omit<AppFieldDefinition, 'label'>
 type Entries = Readonly<Record<string, AdminMessageKey | AppFieldDefinition>>
@@ -40,5 +41,22 @@ export const columns = (entries: Entries): Record<string, AppFieldDefinition> =>
 
 /** A table by its columns (also while it loads, is empty or failed). */
 export const list = (entries: Entries, more?: Partial<AppPartDefinition>): AppPartDefinition => part('appDesigns.part.list', columns(entries), { required: true, ...more })
+
+/** U5: the inputs of a form: each can have a help text of its own and take another part of its row. `help: undefined`: its help text is live (a counter, an address). */
+export const fields = (entries: Entries): Record<string, AppFieldDefinition> =>
+  Object.fromEntries(Object.entries(fieldsOf(entries)).map(([id, field]) => [id, { help: true, span: true, ...field } satisfies AppFieldDefinition]))
+
+/** U5: the labelled values of a record: each can take another part of its row. */
+export const values = (entries: Entries): Record<string, AppFieldDefinition> =>
+  Object.fromEntries(Object.entries(fieldsOf(entries)).map(([id, field]) => [id, { span: true, ...field } satisfies AppFieldDefinition]))
+
+/** U5: a card with a heading and a text below it (`CardHead`). */
+export const card = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition =>
+  part(label, { heading: inPlace('appDesigns.field.heading'), intro: inPlace('appDesigns.field.intro'), ...entries }, more)
+
+/** U5: columns side by side, each with its part of the row in % and its parts; below each other on a phone, or on every screen up to a tablet or laptop. */
+export const row = (below: 'phone' | 'tablet' | 'laptop', ...columns: readonly (readonly [share: number, ...parts: string[]])[]): NonNullable<AppPageLayout['rows']>[number] => ({
+  columns: columns.map(([base, ...parts]) => ({ width: { base, ...(below !== 'phone' && { [below]: 100 }) }, parts })),
+})
 
 export const pagination: AppPartDefinition = part('appDesigns.part.pagination', {}, { required: true, gap: 0 })

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { CardHead } from '@/components/common/card-head'
+import { useItemWords } from '@/components/common/page-part-context'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useRedemptionsQuery, type Promotion, type Redemption } from '@/features/promotions/api'
@@ -21,6 +23,7 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
   const me = useAuth()
   const can = useCan()
   const { t, money } = useI18n()
+  const words = useItemWords()
   const timeZone = me.organization?.timezone
   const currency = me.organization?.base_currency
   const [page, setPage] = useState(1)
@@ -30,10 +33,7 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('promotions.redemptions.title')}</CardTitle>
-        <CardDescription>{t('promotions.redemptions.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('promotions.redemptions.title')} description={t('promotions.redemptions.description')} />
       <CardContent className="flex flex-col gap-4">
         {redemptions.isPending ? (
           <LoadingState label={t('promotions.redemptions.loading')} />
@@ -44,13 +44,13 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
         ) : (
           <>
             <div className="overflow-x-auto rounded-md border">
-              <Table aria-label={t('promotions.redemptions.title')}>
+              <Table aria-label={words('heading', t('promotions.redemptions.title'))}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('promotions.redemptions.col.order')}</TableHead>
-                    <TableHead>{t('promotions.redemptions.col.customer')}</TableHead>
-                    <TableHead className="text-right">{t('promotions.redemptions.col.discount')}</TableHead>
-                    <TableHead className="hidden sm:table-cell">{t('promotions.redemptions.col.date')}</TableHead>
+                    <TableHead column="order">{t('promotions.redemptions.col.order')}</TableHead>
+                    <TableHead column="customer">{t('promotions.redemptions.col.customer')}</TableHead>
+                    <TableHead column="discount" className="text-right">{t('promotions.redemptions.col.discount')}</TableHead>
+                    <TableHead column="date" className="hidden sm:table-cell">{t('promotions.redemptions.col.date')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -58,7 +58,7 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
                     const name = customerName(r)
                     return (
                       <TableRow key={r.id ?? `${r.order_id}-${i}`}>
-                        <TableCell>
+                        <TableCell column="order">
                           {r.sale_id ? (
                             // POS1a: a sale at the till.
                             canOpenSales ? (
@@ -73,12 +73,12 @@ export function RedemptionsPanel({ promotion }: { promotion: Promotion }) {
                           )}
                           {r.coupon_code && <div className="font-mono text-xs text-muted-foreground">{r.coupon_code}</div>}
                         </TableCell>
-                        <TableCell className="text-sm">
+                        <TableCell column="customer" className="text-sm">
                           {name ?? <span className="text-muted-foreground">{t('promotions.redemptions.guest')}</span>}
                           {r.email && <div className="text-xs break-all text-muted-foreground">{r.email}</div>}
                         </TableCell>
-                        <TableCell className="text-right font-mono whitespace-nowrap">{money(r.amount, currency)}</TableCell>
-                        <TableCell className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(r.created_at, timeZone)}</TableCell>
+                        <TableCell column="discount" className="text-right font-mono whitespace-nowrap">{money(r.amount, currency)}</TableCell>
+                        <TableCell column="date" className="hidden text-sm whitespace-nowrap sm:table-cell">{formatDateTime(r.created_at, timeZone)}</TableCell>
                       </TableRow>
                     )
                   })}

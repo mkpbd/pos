@@ -9,14 +9,20 @@ namespace App\Modules\Storefront\Domain\Builder;
  * - `part`: `<page>:<part>` (AppPages), a part of the design's own page.
  * - `fields`: the part's columns, inputs or buttons in the design's order, each exactly once with
  *   its own words ('' = the standard ones), `hidden`, and a column's `width` in px (null = as wide
- *   as it needs). An id the page does not have is dropped; one missing from the list is put back in
- *   its usual place, so a design never hides something the page got later. What the page cannot do
- *   without stays shown.
+ *   as it needs). U5, for inputs and only when set: `help`, the text below it, and `span`, how much
+ *   of its row it takes. An id the page does not have is dropped; one missing from the list is put
+ *   back in its usual place, so a design never hides something the page got later. What the page
+ *   cannot do without stays shown.
  */
 final class AppElementProps extends ElementProps
 {
-    /** The longest own words of a field. */
+    /** The longest own words of a field, and its longest help text (U5). */
     public const LABEL_MAX = 200;
+
+    public const HELP_MAX = 300;
+
+    /** U5: how much of its row an input takes (as the checkout's fields; on a phone all of it). */
+    public const SPANS = ['full', 'half', 'third', 'two_thirds'];
 
     /** A column's width, px. */
     public const WIDTH = [40, 1200];
@@ -90,7 +96,7 @@ final class AppElementProps extends ElementProps
 
     /**
      * @param  array<string, mixed>  $part
-     * @return list<array{id: string, label: string, hidden: bool, width: ?int}>
+     * @return list<array{id: string, label: string, hidden: bool, width: ?int, help?: string, span?: string}>
      */
     private function fields(array $part): array
     {
@@ -110,13 +116,19 @@ final class AppElementProps extends ElementProps
                 'label' => $definition['words'] ? $this->text($field['label'] ?? null, "{$path}.label", 0, self::LABEL_MAX) : '',
                 'hidden' => $hidden,
                 'width' => $definition['width'] ? $this->width($field['width'] ?? null, "{$path}.width") : null,
+                'help' => ($definition['help'] ?? false) ? $this->text($field['help'] ?? null, "{$path}.help", 0, self::HELP_MAX) : '',
+                'span' => ($definition['span'] ?? false) && ($field['span'] ?? null) !== null ? $this->enumOf($field['span'], "{$path}.span", self::SPANS, self::SPANS[0]) : null,
             ];
         });
 
         $fields = [];
         foreach ($given as $field) {
             if ($field['known']) {
-                $fields[] = ['id' => $field['id'], 'label' => $field['label'], 'hidden' => $field['hidden'], 'width' => $field['width']];
+                $fields[] = [
+                    'id' => $field['id'], 'label' => $field['label'], 'hidden' => $field['hidden'], 'width' => $field['width'],
+                    ...($field['help'] === '' ? [] : ['help' => $field['help']]),
+                    ...($field['span'] === null ? [] : ['span' => $field['span']]),
+                ];
             }
         }
         // One the design does not have yet goes after the one that stands before it on the page.
