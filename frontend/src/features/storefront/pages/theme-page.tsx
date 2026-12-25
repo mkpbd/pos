@@ -673,12 +673,21 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
 
 const PREVIEW_SWATCHES = ['primary', 'accent', 'highlight', 'sale', 'heading', 'canvas'] as const
 
-/** B11: ten presets (default + nine demo looks) as 2 × 5 on wide screens; never a row with one card. */
+const PRESET_COLUMNS_SM: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }
+const PRESET_COLUMNS_XL: Record<number, string> = { 3: 'xl:grid-cols-3', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5' }
+
+/**
+ * The columns of the preset list; never a row with one card. B11: ten presets (default + nine demo
+ * looks) as 2 × 5 on wide screens. A count that divides by none of 5, 4 and 3 (eleven, with the
+ * computers look) takes the widths that leave no card alone (3 + 3 + 3 + 2 and 4 + 4 + 3); in the
+ * two columns of a phone the last card of an odd count spans the row.
+ */
 function presetColumns(count: number): string {
   if (count % 5 === 0) return 'sm:grid-cols-2 xl:grid-cols-5'
   if (count % 4 === 0) return 'sm:grid-cols-2 xl:grid-cols-4'
   if (count % 3 === 0) return 'sm:grid-cols-3'
-  return 'sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5'
+  const fit = (first: number, ...others: number[]) => [first, ...others].find((columns) => count % columns !== 1) ?? first
+  return cn(PRESET_COLUMNS_SM[fit(3, 2)], PRESET_COLUMNS_XL[fit(4, 5, 3)], count % 2 === 1 && 'max-sm:[&>*:last-child]:col-span-2')
 }
 
 /** A preset as a selectable card: a miniature of its colours, heading font and buttons. */

@@ -186,9 +186,9 @@ const pictures = {
     ${[0, 1, 2, 3, 4].map((i) => `<circle cx="${250 + i * 34}" cy="640" r="7" fill="${i < 4 ? TEAL2 : '#f59e0b'}"/>`).join('')}
     ${r(520, 630, 150, 20, 10, '#0b1220')}${[0, 1, 2, 3, 4, 5, 6].map((i) => r(530 + i * 19, 636, 10, 8, 4, '#475569')).join('')}
     <g fill="none" stroke="${TEAL}" stroke-width="14" stroke-linecap="round">
-      <path d="M392 220 Q450 172 508 220"/><path d="M350 176 Q450 92 550 176" opacity=".7"/><path d="M308 132 Q450 14 592 132" opacity=".4"/>
+      <path d="M406 238 Q450 206 494 238"/><path d="M376 214 Q450 156 524 214" opacity=".7"/><path d="M346 190 Q450 110 554 190" opacity=".4"/>
     </g>
-    <circle cx="450" cy="254" r="14" fill="${TEAL}"/>`,
+    <circle cx="450" cy="264" r="13" fill="${TEAL}"/>`,
 
   'laser-printer': () => bg('#f1f5f2', '#dbe6df') + `
     ${shadow(450, 730, 350, 28)}
@@ -207,11 +207,24 @@ const pictures = {
     ${r(200, 630, 500, 0, 0, 'none')}`,
 }
 
+// The storefront crops these squares: product cards of this look show the middle 75 % of the width
+// (3:4), hero tiles 80 % (4:5) and blog covers the middle 56 % of the height (16:9). Wide drawings
+// are scaled around the centre so the whole product stays inside those crops.
+const SCALE = { 'office-laptop-15': 0.8, 'creator-laptop-16': 0.8, 'graphics-card': 0.8, 'ddr5-ram-kit': 0.8, 'monitor-27': 0.85, 'nvme-ssd-1tb': 0.85, 'wifi6-router': 0.8 }
+const BG_END = `<rect width="900" height="900" fill="url(#bg)"/>`
+const fit = (slug, svg) => {
+  const k = SCALE[slug]
+  if (!k) return svg
+  const [head, body] = svg.split(BG_END)
+  if (body === undefined) throw new Error(`${slug}: background not found`)
+  return `${head}${BG_END}<g transform='translate(450 450) scale(${k}) translate(-450 -450)'>${body}</g>`
+}
+
 fs.mkdirSync(outDir, { recursive: true })
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 })
 for (const [slug, draw] of Object.entries(pictures)) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">${defs}${draw()}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">${defs}${fit(slug, draw())}</svg>`
   await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff">${svg}</body></html>`)
   const file = path.join(outDir, `${slug}.jpg`)
   await page.screenshot({ path: file, type: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: 900, height: 900 } })

@@ -134,7 +134,7 @@ return [
             ['ssd-upgrade', 'The cheapest way to speed up an old PC', 'An SSD and more memory often beat a whole new computer.', 'nvme-ssd-1tb', 3,
                 '<p>If the PC takes minutes to start, the hard disk is usually the reason. Moving to an SSD makes it start in seconds.</p><p>Add memory up to 16 GB and most office PCs feel new.</p>',
                 ['title' => 'পুরোনো পিসি দ্রুত করার সবচেয়ে সস্তা উপায়', 'excerpt' => 'এসএসডি আর বাড়তি মেমোরি অনেক সময় নতুন কম্পিউটারের চেয়ে ভালো সমাধান।']],
-            ['laptop-or-desktop', 'Laptop or desktop for the office?', 'Three questions that settle it: where, how long and what work.', 'tower-pc', 10,
+            ['laptop-or-desktop', 'Laptop or desktop for the office?', 'Three questions that settle it: where, how long and what work.', 'office-laptop-15', 10,
                 '<p>A desktop gives more speed for the money and is easy to repair. A laptop goes home with you.</p><p>For a fixed desk and heavy work, choose the desktop.</p>',
                 ['title' => 'অফিসের জন্য ল্যাপটপ নাকি ডেস্কটপ?', 'excerpt' => 'তিনটি প্রশ্নেই উত্তর মেলে: কোথায়, কতক্ষণ আর কী কাজ।']],
             ['router-placement', 'Where to put the router', 'Height and a clear path matter more than the number of antennas.', 'wifi6-router', 17,

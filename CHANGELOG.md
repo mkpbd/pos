@@ -22,7 +22,7 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 #### Notes
 - The ten product pictures are drawings made for this project, not photos. They can be replaced by photos later without other changes.
-- The picture of the look in the list is a drawn sample of the home page, not a screenshot of the running demo store.
+- The list of looks on the theme page keeps every look in a full row with eleven looks (three or four in a row; on a phone the last one takes the whole row).
 - The demo store appears after `php artisan db:seed --class=DemoThemesSeeder`. No database change and no new permission.
 
 ### Page builder: list pages part by part (U4)

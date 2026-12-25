@@ -166,6 +166,23 @@ describe('theme presets', () => {
     expect(saved?.layout).toEqual({ ...kidsLook.layout, card_style: 'arched' })
   })
 
+  it('eleven presets (with the computers look) sit in three and four columns, so no look stands alone', async () => {
+    const more = ['kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'] as const
+    mockApi({
+      'GET /auth/me': ok(manager()),
+      'GET /storefront/theme/draft': ok(theme),
+      'GET /storefront/theme/presets': ok([...presets, ...more.map((key) => ({ key, name: `Look ${key}`, description: `The ${key} demo look.`, theme: { ...handmadeLook, preset: key } }))]),
+      'GET /media': emptyMedia,
+    })
+    renderRoutes(routes, '/storefront/theme')
+
+    const group = await screen.findByRole('radiogroup', { name: 'Theme presets' })
+    expect(within(group).getAllByRole('radio')).toHaveLength(11)
+    // 3 + 3 + 3 + 2 and 4 + 4 + 3; on a phone's two columns the eleventh spans the row.
+    expect(group).toHaveClass('sm:grid-cols-3', 'xl:grid-cols-4', 'max-sm:[&>*:last-child]:col-span-2')
+    expect(group).not.toHaveClass('xl:grid-cols-5')
+  })
+
   it('B11: ten presets in two rows of five; a new look keeps its preset key when the draft is saved', async () => {
     const user = userEvent.setup()
     let saved: ThemeDocument | undefined

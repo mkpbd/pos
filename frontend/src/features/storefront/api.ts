@@ -142,7 +142,7 @@ export type ThemeTypography = { heading_font: HeadingFont; body_font: BodyFont }
 export const BUTTON_STYLES = ['pill', 'rounded', 'square'] as const
 
 /* Theme presets and layout variants (T1); the first value of each list is today's look. */
-/** B11: listed once in storefront/demos/presets.ts (`default` + nine demo looks). */
+/** B11: listed once in storefront/demos/presets.ts (`default` + the demo looks). */
 export const THEME_PRESETS = THEME_PRESET_KEYS
 export type { ThemePresetKey }
 export const LAYOUT_OPTIONS = {

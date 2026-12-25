@@ -472,7 +472,7 @@ Original questions:
 - **A tenth look, added 2026-12-25:** preset `computers` (Computer & IT Store) on the same pattern: commerce header, widgets footer,
   commerce cards, tiles hero, utility top bar, Jost headings; demo store Port & Pixel (`computers.shop.localhost`) with 12 products
   and 10 pictures; `site-computers` and 8 section templates (`computers-*`). Its pictures are drawings made for the project, not
-  photos (licence "Original artwork" in `images/manifest.json`), and its site picture is a drawn sample of the home page.
+  photos (licence "Original artwork" in `images/manifest.json`). Its site pictures are screenshots of the seeded demo store.
 
 ### As built — B12 faster building (2026-11-15)
 
