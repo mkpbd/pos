@@ -1,4 +1,4 @@
-import { Component, createContext, lazy, Suspense, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, createContext, lazy, Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { PageHeadCtx } from '@/components/common/page-head'
 import { PagePlacesCtx, type PagePlaces, type PartPlace } from '@/components/common/page-part-context'
@@ -49,6 +49,46 @@ export function AppPage({ page, children }: { page: AppPageDefinition; children:
       {children}
     </PublishedDesign>
   )
+}
+
+/**
+ * U5b: a window (a dialog, a sheet) drawn by its design, as a page is. `version`: the published one
+ * it was opened with (./window-frame.tsx); `waiting`: in its place until the design is there.
+ */
+export function AppWindow({ page, version, waiting, children }: { page: AppPageDefinition; version: number | undefined; waiting?: ReactNode; children: ReactNode }) {
+  const canvas = use(AppCanvasCtx)
+  if (canvas?.page === page.id) {
+    return (
+      <PlacedPage page={page} design={canvas.content} canvas>
+        {children}
+      </PlacedPage>
+    )
+  }
+  if (version === undefined) return children
+  return (
+    <PublishedDesign page={page} version={version} waiting={waiting}>
+      {children}
+      <FocusFirst />
+    </PublishedDesign>
+  )
+}
+
+/**
+ * A window gives the focus to its first input when it opens. With a design the inputs come a moment
+ * later, and by then the window's own × has it: so once more, when they are there.
+ */
+function FocusFirst() {
+  const mark = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const content = mark.current?.closest<HTMLElement>('[role="dialog"]')
+    const active = document.activeElement
+    if (!content || !(active === content || (active instanceof HTMLElement && content.contains(active) && active.matches('[data-slot$="-close"]')))) return
+    const inputs = content.querySelectorAll<HTMLElement>('input:not([type="hidden"]), select, textarea, button, [tabindex]')
+    Array.from(inputs)
+      .find((input) => input.tabIndex >= 0 && !input.matches(':disabled, [data-slot$="-close"]') && !input.closest('[hidden], [aria-hidden="true"]'))
+      ?.focus()
+  }, [])
+  return <span ref={mark} hidden />
 }
 
 type Places = ReadonlyMap<string, PartPlace>
@@ -154,7 +194,7 @@ function useHiddenParts(page: AppPageDefinition, design: BuilderPage | undefined
  * To change between them opens the page anew, and what a person has typed on it would be lost. Later
  * only the same version in another language is taken in; another version shows the next time.
  */
-function PublishedDesign({ page, version, children }: { page: AppPageDefinition; version: number; children: ReactNode }) {
+function PublishedDesign({ page, version, waiting = <LoadingState rows={5} />, children }: { page: AppPageDefinition; version: number; waiting?: ReactNode; children: ReactNode }) {
   const { locale } = useI18n()
   const { data, isError } = useAppDesignQuery(page.id, version, locale)
   const [opened, setOpened] = useState<BuilderPage | 'original'>()
@@ -162,11 +202,11 @@ function PublishedDesign({ page, version, children }: { page: AppPageDefinition;
   if (opened === undefined && (data || isError)) setOpened(data && isComplete(page, data) ? data : 'original')
   if (typeof opened === 'object' && data && data !== opened && data.document.version === opened.document.version) setOpened(data)
   if (opened === 'original') return children
-  if (!opened) return <LoadingState rows={5} />
+  if (!opened) return waiting
 
   return (
     <DesignBoundary design={opened} page={page.id} fallback={children}>
-      <Suspense fallback={<LoadingState rows={5} />}>
+      <Suspense fallback={waiting}>
         <PlacedPage page={page} design={<DesignedPage design={opened} locale={locale} />} hidden={hidden}>
           {children}
         </PlacedPage>

@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth, useCan } from '@/features/auth/use-auth'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { CatalogRecordDialog } from '@/features/catalog/components/catalog-record-dialog'
 import { ImportButton } from '@/features/imports/components/import-button'
 import {
@@ -91,6 +92,7 @@ function GroupsTab({ canManage }: { canManage: boolean }) {
       )}
 
       <CatalogRecordDialog<GroupValues>
+        window="window.customers.group"
         open={editing !== undefined}
         onOpenChange={(o) => !o && setEditing(undefined)}
         title={editing ? t('customers.groups.edit', { name: editing.name }) : t('customers.groups.newTitle')}
@@ -132,7 +134,8 @@ export function CustomersPage() {
   const archived = params.archived === '1'
   const page = pageFrom(params.page)
   const setPage = (next: number) => setFilters({ page: String(next) })
-  const [tab, setTab] = useState('customers')
+  // U5b: the page builder shows the window of a group on the tab it is opened from.
+  const [tab, setTab] = useState(() => (isOpenForDesign('window.customers.group') ? 'groups' : 'customers'))
   const [editing, setEditing] = useState<Customer | null | undefined>(undefined)
   const [archiving, setArchiving] = useState<Customer | null>(null)
   const [account, setAccount] = useState<Customer | null>(null)

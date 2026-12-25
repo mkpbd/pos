@@ -78,6 +78,7 @@ import { webOrdersParts } from '@/features/web-orders/pages/web-orders-board.des
 import { webReturnsParts } from '@/features/web-returns/pages/web-return-pages.design'
 import type { AppPageDefinition } from './define-page'
 import { FRAMES, type Frame } from './frames'
+import { windowsOf } from './windows'
 import type { PageLayout, PageParts } from './parts'
 
 /**
@@ -237,8 +238,10 @@ function pageOf({ id, title, group, route, head, whole }: Frame): AppPageDefinit
   return { id, title, group, route, parts: { ...named, page: whole }, layout: LAYOUTS[id] }
 }
 
-/** U1: the application pages that can be designed. */
-export const APP_PAGES: readonly AppPageDefinition[] = FRAMES.map(pageOf)
+const windows = windowsOf(FRAMES)
+
+/** U1: the application pages that can be designed. U5b: each is followed by the windows opened from it. */
+export const APP_PAGES: readonly AppPageDefinition[] = FRAMES.map(pageOf).flatMap((page) => [page, ...windows.filter((one) => one.window?.page === page.id)])
 
 const byId = new Map(APP_PAGES.map((page) => [page.id, page]))
 

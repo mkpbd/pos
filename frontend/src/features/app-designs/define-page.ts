@@ -69,6 +69,12 @@ export type AppPageDefinition = {
   /** In the order they stand on the page. */
   parts: Readonly<Record<string, AppPartDefinition>>
   layout?: AppPageLayout
+  /**
+   * U5b: a window (a dialog, a sheet) and the page it is opened from. Its design is a document of
+   * its own (`app:<id>`); `route` and `group` are that page's: where the window is found, and who
+   * may design it.
+   */
+  window?: { readonly page: string }
 }
 
 /** The part that is the page as a whole. */

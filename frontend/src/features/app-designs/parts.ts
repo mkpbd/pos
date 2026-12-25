@@ -59,4 +59,24 @@ export const row = (below: 'phone' | 'tablet' | 'laptop', ...columns: readonly (
   columns: columns.map(([base, ...parts]) => ({ width: { base, ...(below !== 'phone' && { [below]: 100 }) }, parts })),
 })
 
+/** U5b: a block of a window; they stand 16 px apart there, as a design's do. */
+export const windowPart = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition => part(label, entries, { gap: 0, ...more })
+
+/**
+ * U5b: a window's title and the text below it (`DialogHeader`). `live`: the title says a name or a
+ * number, so a design has no words for it. `text: false`: it has a title only.
+ */
+export const windowHead = (title: 'words' | 'live' = 'words', text = true): AppPartDefinition =>
+  windowPart(
+    'appDesigns.part.windowHead',
+    {
+      title: { label: 'appDesigns.field.title', required: true, fixed: true, ...(title === 'live' && { words: false as const }) },
+      ...(text && { description: inPlace('appDesigns.field.description') }),
+    },
+    { required: true },
+  )
+
+/** U5b: the row of buttons at a window's foot (`DialogFooter`). */
+export const windowButtons = (buttons: Entries): AppPartDefinition => windowPart('appDesigns.part.windowButtons', buttons, { required: true })
+
 export const pagination: AppPartDefinition = part('appDesigns.part.pagination', {}, { required: true, gap: 0 })

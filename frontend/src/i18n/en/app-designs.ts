@@ -12,6 +12,13 @@ export const appDesigns = {
   'appDesigns.part.intro': 'Intro and button',
   // U2: a page designed as a whole.
   'appDesigns.part.page': 'The page itself',
+  // U5b: a window (a dialog) opened from a page.
+  'appDesigns.part.window': 'The window itself',
+  'appDesigns.part.windowHead': 'Title of the window',
+  'appDesigns.part.windowForm': 'Form',
+  'appDesigns.part.windowButtons': 'Buttons',
+  'appDesigns.field.cancel': 'Cancel button',
+  'appDesigns.field.submit': 'Save button',
   'appDesigns.field.title': 'Title',
   'appDesigns.field.description': 'Description',
   'appDesigns.field.listTitle': 'Title of the list',
@@ -161,6 +168,7 @@ export const appDesigns = {
   'appDesigns.list.find': 'Find a record',
   'appDesigns.list.findAria': 'Find a record for the page {name}',
   'appDesigns.list.original': 'Shows the original page.',
+  'appDesigns.list.windowOf': 'Window of the page “{page}”',
   'appDesigns.list.design': 'Design',
   'appDesigns.list.designAria': 'Design the page {name}',
   'appDesigns.list.designHint': 'Starts from the page as it is today. Nobody sees a change until you publish.',
@@ -175,6 +183,7 @@ export const appDesigns = {
   'appDesigns.list.resetDone': '“{name}” shows the original page again.',
   'appDesigns.list.rule': 'A design is for looks only: data, permissions and rules stay as they are. If a design cannot be shown, the original page is.',
   'appDesigns.menu': 'Design this page',
+  'appDesigns.menuWindows': 'Design a window of this page',
   // The editor's own texts where they speak of a shop and its visitors (`say.<their key>`, see useDesignT).
   'appDesigns.say.builderInspector.page.autosave': 'Changes are saved as a draft automatically. Others see them only after you publish.',
   'appDesigns.say.builderInspector.adv.noDevice': 'Hidden on every device: nobody ever sees this {noun}.',

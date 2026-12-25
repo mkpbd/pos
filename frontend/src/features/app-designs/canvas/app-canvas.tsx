@@ -75,7 +75,8 @@ export function canvasRoutes(routes: RouteObject[], page: AppPageDefinition): Ro
   return [
     {
       element: <Session page={page.id} />,
-      children: [{ element: <FramedPage id={page.id} />, children: own }, { path: '*', element: <PageFailed /> }],
+      // U5b: a window stands on the page it is opened from, which is drawn as people see it.
+      children: [{ element: <FramedPage id={page.window?.page ?? page.id} />, children: own }, { path: '*', element: <PageFailed /> }],
     },
   ]
 }

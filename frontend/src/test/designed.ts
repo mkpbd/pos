@@ -1,7 +1,9 @@
 import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
+import { setWindowDesigns } from '@/components/common/page-window-designs'
 import { wholePart, type AppPageDefinition } from '@/features/app-designs/define-page'
 import { APP_PAGES, appPage } from '@/features/app-designs/registry'
+import { adminWindows } from '@/features/app-designs/admin-windows'
 import { newPartProps, openPage } from '@/features/store-builder/app-parts-edit'
 import type { BuilderContent } from '@/storefront/builder/types'
 
@@ -14,6 +16,9 @@ import type { BuilderContent } from '@/storefront/builder/types'
  * What a page's tests say holds with a design too: the same is sent, errors show, permissions count.
  * A setup file (vite.config.ts), so no test changes: every signed-in user of a mocked API has designs.
  */
+
+// U5b: the windows of the pages too, as the admin has them (main.tsx).
+setWindowDesigns(adminWindows)
 
 // A page waits for its design and the code that draws it.
 configure({ asyncUtilTimeout: 15_000 })

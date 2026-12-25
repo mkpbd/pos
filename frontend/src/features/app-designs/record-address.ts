@@ -19,6 +19,9 @@ function read(): Remembered {
   }
 }
 
+/** What is remembered for a window is the record of the page it is opened from. */
+const keyOf = (page: AppPageDefinition) => page.window?.page ?? page.id
+
 /** The page's own address without an optional record (`/content/forms/:submissionId?` → `/content/forms`). */
 const plainRoute = (page: AppPageDefinition) => page.route.replace(/\/:[^/]+\?$/, '')
 
@@ -29,7 +32,7 @@ export function rememberRecord(page: AppPageDefinition, organization: string, ad
   if (!needsRecord(page)) return
   const all = read()
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ ...all, [organization]: { ...all[organization], [page.id]: address } }))
+    window.localStorage.setItem(KEY, JSON.stringify({ ...all, [organization]: { ...all[organization], [keyOf(page)]: address } }))
   } catch {
     // No room or not allowed: the canvas asks for a record again.
   }
@@ -38,7 +41,7 @@ export function rememberRecord(page: AppPageDefinition, organization: string, ad
 /** Where the page can be opened (`/sales`, or the remembered `/sales/0197…`); null: it needs a record and none is remembered. */
 export function pageAddress(page: AppPageDefinition, organization: string): string | null {
   if (!needsRecord(page)) return plainRoute(page)
-  const address: unknown = read()[organization]?.[page.id]
+  const address: unknown = read()[organization]?.[keyOf(page)]
   return typeof address === 'string' && address.startsWith('/') ? address : null
 }
 

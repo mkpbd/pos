@@ -97,6 +97,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - The demo store appears after `php artisan db:seed --class=DemoThemesSeeder`. No database change and no new permission.
 - A browser test walks through the demo store on a real backend (`frontend/e2e/demo-computers.spec.ts`, opt-in with `E2E_BACKEND=1 E2E_DEMOS=1`): the look and the home sections, Bangla, the "Upgrade week" offer in the cart, an order with `BUILD10` and free delivery, a sold-out product, the owner's theme page and templates, and that another store's owner cannot see the order.
 
+### Page builder: windows opened from a page, pilot: Customers (U5b)
+
+#### Added
+- **A window opened from a page can have a design of its own.** The pilot is *Customers*: the window for a new or edited customer and the one for a customer group. Inputs get their own name and help text in English and Bangla, another place, a width in their row, or are left out; *Cancel* can be renamed or left out; own texts can stand between title, form and buttons.
+- **Design a window of this page** in the account menu, and each window below its page in the list of page designs. On the canvas the window stands open on its page.
+- The input for the name, the button that saves and the three parts of a window cannot be left out. An input that is left out keeps its value; with a mistake in it, it shows again.
+
+#### Notes
+- A window without a published design looks and works as before, and a window sends the same data with a design as without one. `?original=1` on the page shows the window as it was built.
+- The other windows follow in groups by module. Questions to confirm, side sheets and the windows of payments, stock, ledger and access, of the point of sale and of the store are not part of it yet.
+- No database change and no new permission. English and Bangla. Report: `docs/page-builder/universal/09-u5b-windows.md`.
+
 ### Page builder: pages for one record and the dashboards, part by part (U5)
 
 #### Added

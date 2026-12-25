@@ -3,6 +3,7 @@ import { cn } from "cn"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { WindowContent } from "@/components/common/page-window"
 import { XIcon } from "lucide-react"
 import { useCloseLabel } from "@/components/ui/close-label"
 
@@ -67,7 +68,8 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
+        {/* U5b: what a sheet shows is no piece of the page's part it is drawn in. */}
+        <WindowContent id={null}>{children}</WindowContent>
         {showCloseButton && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button

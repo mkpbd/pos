@@ -7,7 +7,7 @@ import { pageAddress } from './record-address'
 import { appPage } from './registry'
 
 /** A page that can be designed, with its design if it has one and its name in the reader's language. */
-export type DesignRow = { entry: AppDesignEntry; page: AppPageDefinition; name: string }
+export type DesignRow = { entry: AppDesignEntry; page: AppPageDefinition; name: string; /** U5b: a window: the name of the page it is opened from. */ of?: string }
 
 /** The server's list of pages with their names; one this version of the app does not know cannot be designed with it. */
 export function useDesignRows(entries: readonly AppDesignEntry[] | undefined): DesignRow[] {
@@ -16,7 +16,9 @@ export function useDesignRows(entries: readonly AppDesignEntry[] | undefined): D
     () =>
       (entries ?? []).flatMap<DesignRow>((entry) => {
         const page = appPage(entry.page)
-        return page ? [{ entry, page, name: typeof page.title === 'string' ? t(page.title) : page.title[locale] }] : []
+        const nameOf = ({ title }: AppPageDefinition) => (typeof title === 'string' ? t(title) : title[locale])
+        const host = appPage(page?.window?.page)
+        return page ? [{ entry, page, name: nameOf(page), ...(host && { of: nameOf(host) }) }] : []
       }),
     [entries, t, locale],
   )

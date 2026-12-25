@@ -83,6 +83,12 @@
 /* What the page has outside its parts (./app-page.tsx): a tab's panel whose parts stand in the design is no stop for the Tab key. */
 .app-design-rest [role='tabpanel']:is(:empty, :has(> :empty:only-child), :not(:has(:not(form, fieldset, legend)))) { display: none; }
 
+/*
+ * U5b: a window (a dialog) drawn by its design. Its own blocks are the design's parts now; what is
+ * left of them below the design (an empty form) takes no room, so the window is as high as before.
+ */
+:is([data-slot='dialog-content'], [data-slot='sheet-content']) > .app-design-rest:not(:has(:not(form, fieldset, legend, [hidden]))) { display: none; }
+
 /* Text written in the builder's editor. */
 :where(.app-design) .sf-rich-text {
   line-height: 1.6;

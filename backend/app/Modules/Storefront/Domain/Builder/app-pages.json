@@ -99,6 +99,122 @@
       }
     }
   },
+  "window.customers.customer": {
+    "title": "Customer: new and edit",
+    "route": "/customers",
+    "permissions": [
+      [
+        "customers.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "phone", "label": "Phone", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "email", "label": "E-mail", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "tax_number", "label": "BIN", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "date_of_birth", "label": "Date of birth", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "address", "label": "Address", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "customer_group_id", "label": "Customer group", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "credit_limit", "label": "Credit limit", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "opening_balance", "label": "Opening balance (owed to you)", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "notes", "label": "Notes", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.customers.group": {
+    "title": "Customer group: new and edit",
+    "route": "/customers",
+    "permissions": [
+      [
+        "customers.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "discount_percent", "label": "Default discount (%)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "price_level", "label": "Price level", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "route": "/dashboard",

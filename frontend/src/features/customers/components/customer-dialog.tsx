@@ -5,6 +5,7 @@ import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -80,25 +81,26 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog window="window.customers.customer" open={open} onOpenChange={onOpenChange}>
       {/* UX-CL-02: a stray click outside must not throw away a half-typed customer; Cancel, × and Esc still close. */}
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{customer ? t('customers.form.edit', { name: customer.name }) : t('customers.form.new')}</DialogTitle>
           <DialogDescription>{t('customers.form.description')}</DialogDescription>
         </DialogHeader>
+        <PagePart id="form">
         <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-        <form id="customer-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('customers.form.name')} error={errors.name?.message} required><Input autoFocus {...form.register('name')} /></FormField>
-          <FormField label={t('customers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
-          <FormField label={t('customers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
-          <FormField label={t('customers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
-          <FormField label={t('customers.form.dateOfBirth')} error={errors.date_of_birth?.message}><Input type="date" {...form.register('date_of_birth')} /></FormField>
-          <FormField label={t('customers.form.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
+        <PageFields as="form" id="customer-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <FormField name="name" label={t('customers.form.name')} error={errors.name?.message} required><Input autoFocus {...form.register('name')} /></FormField>
+          <FormField name="phone" label={t('customers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
+          <FormField name="email" label={t('customers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
+          <FormField name="tax_number" label={t('customers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
+          <FormField name="date_of_birth" label={t('customers.form.dateOfBirth')} error={errors.date_of_birth?.message}><Input type="date" {...form.register('date_of_birth')} /></FormField>
+          <FormField name="address" label={t('customers.form.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
 
           {canSetTerms && (
             <>
-              <FormField label={t('customers.form.group')} error={errors.customer_group_id?.message}>
+              <FormField name="customer_group_id" label={t('customers.form.group')} error={errors.customer_group_id?.message}>
                 <Controller control={form.control} name="customer_group_id" render={({ field }) => (
                   <Select value={field.value ?? NONE} onValueChange={(val) => field.onChange(val === NONE ? null : val)}>
                     <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
@@ -109,29 +111,36 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
                   </Select>
                 )} />
               </FormField>
-              <FormField label={currency ? t('customers.form.creditLimitIn', { currency }) : t('customers.form.creditLimit')} error={errors.credit_limit?.message} hint={t('customers.form.creditHint')}>
+              <FormField name="credit_limit" label={currency ? t('customers.form.creditLimitIn', { currency }) : t('customers.form.creditLimit')} error={errors.credit_limit?.message} hint={t('customers.form.creditHint')}>
                 <Input inputMode="decimal" {...form.register('credit_limit')} />
               </FormField>
               {/* UX-CL-03: on an existing customer this changes what they owe now. */}
-              <FormField label={t('customers.form.openingBalance')} error={errors.opening_balance?.message} hint={customer ? t('customers.form.openingHint', { name: customer.name }) : undefined}>
+              <FormField name="opening_balance" label={t('customers.form.openingBalance')} error={errors.opening_balance?.message} hint={customer ? t('customers.form.openingHint', { name: customer.name }) : undefined}>
                 <Input inputMode="decimal" {...form.register('opening_balance')} />
               </FormField>
-              <Controller control={form.control} name="is_active" render={({ field }) => (
-                <div className="flex items-center gap-2 self-end pb-2">
-                  <Switch id="customer-active" checked={field.value} onCheckedChange={field.onChange} />
-                  <Label htmlFor="customer-active">{t('customers.form.active')}</Label>
-                </div>
-              )} />
+              <PageItem id="is_active">
+                {(words) => (
+                  <Controller control={form.control} name="is_active" render={({ field }) => (
+                    <div className="flex items-center gap-2 self-end pb-2">
+                      <Switch id="customer-active" checked={field.value} onCheckedChange={field.onChange} />
+                      <Label htmlFor="customer-active">{words(t('customers.form.active'))}</Label>
+                    </div>
+                  )} />
+                )}
+              </PageItem>
             </>
           )}
-          <FormField label={t('customers.form.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
-        </form>
+          <FormField name="notes" label={t('customers.form.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
-          <Button type="submit" form="customer-form" disabled={save.isPending}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {customer ? t('customers.form.saveChanges') : t('customers.form.create')}
-          </Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => onOpenChange(false)}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">
+            <Button type="submit" form="customer-form" disabled={save.isPending}>
+              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {customer ? t('customers.form.saveChanges') : t('customers.form.create')}
+            </Button>
+          </PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>

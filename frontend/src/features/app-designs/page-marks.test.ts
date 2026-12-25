@@ -1,9 +1,11 @@
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { bn } from '@/i18n/bn'
 import { en } from '@/i18n/en'
 import { marksOf, pagesByRoute, textsOf, type Mark } from '@/test/page-marks'
 import type { AppPartDefinition } from './define-page'
-import { appPage, LAYOUTS, PARTS } from './registry'
+import { appPage, LAYOUTS, PARTS as PAGE_PARTS } from './registry'
+import { WINDOW_PARTS } from './windows'
 
 /*
  * U4, U5: a page's definition (`<page>.design.ts`) and its marks (`PagePart`, `PageItem`, `column`,
@@ -12,12 +14,24 @@ import { appPage, LAYOUTS, PARTS } from './registry'
  * part and through the components the page draws (test/page-marks.ts).
  */
 
+/** U5b: a component that draws each window (its `Dialog` there, or handed its id from there). */
+const WINDOW_SOURCES: Readonly<Record<string, readonly [file: string, component: string]>> = {
+  'window.customers.customer': ['features/customers/components/customer-dialog', 'CustomerDialog'],
+  'window.customers.group': ['features/customers/pages/customers-page', 'CustomersPage'],
+}
+
 const pages = pagesByRoute()
+const PARTS: Readonly<Record<string, (typeof PAGE_PARTS)[string]>> = { ...PAGE_PARTS, ...WINDOW_PARTS }
 const ids = Object.keys(PARTS)
 const known = new Map<string, ReturnType<typeof marksOf>>()
 
+function sourceOf(id: string): { file: string; component: string } {
+  const window = WINDOW_SOURCES[id]
+  return window ? { file: resolve(process.cwd(), `src/${window[0]}.tsx`), component: window[1] } : pages.get(appPage(id)!.route)!
+}
+
 function marksFor(id: string) {
-  const found = known.get(id) ?? marksOf(pages.get(appPage(id)!.route)!.file, pages.get(appPage(id)!.route)!.component)
+  const found = known.get(id) ?? marksOf(sourceOf(id).file, sourceOf(id).component, appPage(id)!.window ? id : null)
   known.set(id, found)
   return found
 }
@@ -26,7 +40,7 @@ function marksFor(id: string) {
 function inPart(id: string, part: string, fields: NonNullable<AppPartDefinition['fields']>) {
   const marks = marksFor(id).get(part) ?? []
   const lists = marks.filter((mark) => mark.id === null).map((mark) => mark.file)
-  const also = new Set(lists.length > 0 ? [pages.get(appPage(id)!.route)!.file, ...lists].flatMap(textsOf) : [])
+  const also = new Set(lists.length > 0 ? [sourceOf(id).file, ...lists].flatMap(textsOf) : [])
   return { also, marks: marks.filter((mark): mark is Mark & { id: string } => mark.id !== null && Object.hasOwn(fields, mark.id)) }
 }
 
@@ -70,6 +84,11 @@ function problemsOf(id: string): string[] {
 }
 
 describe('what a page marks and what its definition names (U4, U5)', () => {
+  it('U5b: every window is read from a component that draws it', () => {
+    expect(Object.keys(WINDOW_SOURCES).sort()).toEqual(Object.keys(WINDOW_PARTS).sort())
+    for (const id of Object.keys(WINDOW_PARTS)) expect([...marksFor(id).keys()], id).toEqual(expect.arrayContaining(['header', 'footer']))
+  })
+
   it.each(ids)('%s has each part, and in it each column, input, value and button, as its definition says', (id) => {
     expect(problemsOf(id)).toEqual([])
   })

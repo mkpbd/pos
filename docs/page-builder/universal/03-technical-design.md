@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built; the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built, and the pilot of U5b (windows opened from a page, see [U5b](09-u5b-windows.md)); the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 
@@ -128,6 +128,18 @@ The page's own column and field list stays the source. A design holds only the d
 - `?original=1` shows the original page, for support. A server setting turns all application designs off.
 - Store colour names in a design (`theme:primary` and so on) are mapped to the admin tokens in light and dark mode.
 
+### Windows opened from a page (U5b)
+
+Added on 2026-12-26, when the step was built. Details: [report of U5b](09-u5b-windows.md).
+
+- A window (a dialog such as *New customer*) is a small page of its own. It has its own entry in the page registry (`window.<module>.<name>`), its own parts and its own design document (`app:window.<module>.<name>`). The design of the page behind it does not hold it.
+- It takes the address, the group and the permissions of the page it is opened from. Nothing new on the server: for the server a window is one more page in the list.
+- Its parts are usually three: the title, the form, the buttons. The same rules apply as on pages: a needed input, the button that saves and the three parts stay.
+- A window without a published design is drawn as today, with no extra element, request or code. With a design, the design is chosen when the window opens, from what `auth/me` said, and stays until the window closes.
+- What a window shows is never a piece of the page's part it happens to be drawn in.
+- On the canvas the page behind is loaded and the window stands open on it. It is reached from "Design a window of this page" in the account menu and from the list of page designs.
+- Not in this step: questions to confirm (*Delete?*), windows of protected functions (they come with U8), windows of the point of sale and of the store.
+
 ## 8. Canvas
 
 - The canvas for an admin page is the real admin page in the existing iframe, on a new admin route without top bar and menu. The admin app already serves this address, so the web server settings stay the same.
@@ -198,7 +210,7 @@ Each step ends with tests, documents and a check with the owner.
 | **U3** | Editor items of section 9: rename, lock, ungroup, property search, reset, laptop, pressed and disabled style | P1 |
 | **U4** | List pages, in groups by module (75 with the pilot; built for 74, the error log page cannot have a design) | P3 |
 | **U5** | Create, edit and detail pages without protected functions (32), dashboards (2). Built for 33, the page of one error cannot have a design | P3 |
-| **U5b** | Windows and forms opened from a page, such as *New supplier*. Split off from U5 when U4 and U5 were built | P3 |
+| **U5b** | Windows and forms opened from a page, such as *New supplier*. Split off from U5 when U4 and U5 were built. Pilot built: the two windows of Customers; the others follow in groups by module | P3 |
 | **U6** | Settings, reports and other pages at level 2 (26) | P3 |
 | **U7** | Admin styles: colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark | P2 |
 | **U8** | Protected pages (37), one module at a time, POS last | P3 |

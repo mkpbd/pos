@@ -9,6 +9,7 @@ import { DesignFrame } from './design-frame'
 import { FRAMES } from './frames'
 import { appPagesManifest, permissionsOf, writeManifest } from './manifest'
 import { APP_PAGES, appPage, PARTS } from './registry'
+import { WINDOW_PARTS } from './windows'
 
 const FILE = resolve(process.cwd(), '../backend/app/Modules/Storefront/Domain/Builder/app-pages.json')
 
@@ -31,7 +32,17 @@ describe('application page registry (U1)', () => {
 
   it('every page has its own id, a route of the app, and ids the server accepts', () => {
     expect(new Set(APP_PAGES.map((page) => page.id)).size).toBe(APP_PAGES.length)
-    expect(new Set(APP_PAGES.map((page) => page.route)).size).toBe(APP_PAGES.length)
+    // U5b: a window has the route of the page it is opened from, and stands after it in the list.
+    const own = APP_PAGES.filter((page) => !page.window)
+    expect(new Set(own.map((page) => page.route)).size).toBe(own.length)
+    for (const [i, page] of APP_PAGES.entries()) {
+      if (!page.window) continue
+      expect(page.id, page.id).toMatch(/^window\./)
+      expect(appPage(page.window.page)?.route, page.id).toBe(page.route)
+      expect(APP_PAGES.slice(0, i).findLast((before) => !before.window)?.id, page.id).toBe(page.window.page)
+    }
+    expect(own.filter((page) => page.id.startsWith('window.'))).toEqual([])
+    expect(Object.keys(WINDOW_PARTS).filter((id) => !appPage(id)?.window)).toEqual([])
     for (const page of APP_PAGES) {
       expect(page.id).toMatch(/^[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*$/)
       expect(page.id.length).toBeLessThanOrEqual(80)
@@ -84,7 +95,7 @@ describe('pages designed as a whole (U2)', () => {
     for (const page of APP_PAGES) {
       expect(wholePart(page), page.id).toBe('page')
       expect(needsOf(page, (id) => id === 'page')).toEqual(['page'])
-      expect(needsOf(page, () => false).includes('page'), page.id).toBe(!Object.hasOwn(PARTS, page.id))
+      expect(needsOf(page, () => false).includes('page'), page.id).toBe(!Object.hasOwn(PARTS, page.id) && !page.window)
     }
     expect(Object.keys(PARTS).filter((id) => !appPage(id))).toEqual([])
   })

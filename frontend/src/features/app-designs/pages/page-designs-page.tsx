@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PaintbrushIcon, PencilIcon, SearchIcon, Undo2Icon } from 'lucide-react'
+import { AppWindowIcon, ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PaintbrushIcon, PencilIcon, SearchIcon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -43,7 +43,7 @@ export function PageDesignsPage() {
 
   const rows = useDesignRows(data)
   const found = rows.filter(
-    ({ entry, page, name }) => (!designedOnly || entry.document !== null) && (words === '' || [name, entry.title, t(page.group), page.route].some((text) => text.toLowerCase().includes(words))),
+    ({ entry, page, name, of = '' }) => (!designedOnly || entry.document !== null) && (words === '' || [name, of, entry.title, t(page.group), page.route].some((text) => text.toLowerCase().includes(words))),
   )
 
   const reset = ({ entry, name }: DesignRow) =>
@@ -84,7 +84,8 @@ export function PageDesignsPage() {
                 <h2 className="text-sm font-semibold text-heading">{t(group)}</h2>
                 <ul className="divide-y" aria-label={t(group)}>
                   {list.map((row) => {
-                    const { entry, page, name } = row
+                    const { entry, page, name, of } = row
+                    const Icon = of === undefined ? LayoutTemplateIcon : AppWindowIcon
                     const { document } = entry
                     const starting = design.isPending && design.variables === entry.page
                     // A page of one record: opened and first designed from a record (../record-address.ts).
@@ -95,10 +96,10 @@ export function PageDesignsPage() {
                         testId={`page-design-${entry.page}`}
                         title={
                           <span className="flex items-center gap-2">
-                            <LayoutTemplateIcon className="size-4 text-muted-foreground" aria-hidden /> {name}
+                            <Icon className="size-4 text-muted-foreground" aria-hidden /> {name}
                           </span>
                         }
-                        detail={[document?.published ? null : t('appDesigns.list.original'), document && lastEdited(document, locale), address === null && t('appDesigns.list.needsRecord')].filter(Boolean).join(' · ')}
+                        detail={[of !== undefined && t('appDesigns.list.windowOf', { page: of }), document?.published ? null : t('appDesigns.list.original'), document && lastEdited(document, locale), address === null && t('appDesigns.list.needsRecord')].filter(Boolean).join(' · ')}
                         status={document ? <StatusBadges summary={document} /> : undefined}
                       >
                         {document ? (

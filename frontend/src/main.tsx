@@ -4,7 +4,9 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { AppProviders } from '@/app/providers'
 import { routes } from '@/app/routes'
 import { adminRequestHeaders } from '@/app/request-headers'
+import { setWindowDesigns } from '@/components/common/page-window-designs'
 import { appCanvasPage } from '@/features/app-designs/canvas/address'
+import { adminWindows } from '@/features/app-designs/admin-windows'
 import { initAdminLocale } from '@/i18n/runtime'
 import { setContextHeaderProvider } from '@/lib/api/client'
 import './index.css'
@@ -23,6 +25,8 @@ const canvasPage = appCanvasPage(window.location.pathname)
 if (canvasPage !== null) {
   void import('@/features/app-designs/canvas/start').then(({ startAppCanvas }) => startAppCanvas(root, routes, canvasPage))
 } else {
+  // U5b: a window (a dialog) with a published design is drawn by it.
+  setWindowDesigns(adminWindows)
   const router = createBrowserRouter(routes, { basename: ADMIN_BASENAME })
   // BN1: a device last used in Bangla loads that dictionary before the first paint.
   void initAdminLocale().then(() =>

@@ -204,5 +204,5 @@ These faults are older than this step and were not changed. All were tried in a 
 
 ## 9. Next
 
-- **U5b:** windows and forms opened from a page. About 100 files hold such a window, so the step should be cut into groups by module, as the list pages were.
+- **U5b:** windows and forms opened from a page. About 100 files hold such a window, so the step should be cut into groups by module, as the list pages were. The way it works and the pilot (Customers) are built, see [U5b](09-u5b-windows.md).
 - **U6:** settings, reports and other pages (26).

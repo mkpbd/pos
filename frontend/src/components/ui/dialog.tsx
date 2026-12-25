@@ -3,14 +3,34 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { InDesignOrder, PageItem, PagePart } from "@/components/common/page-part"
+import { WindowContent } from "@/components/common/page-window"
+import { isOpenForDesign, WindowCtx } from "@/components/common/page-window-designs"
 import { XIcon } from "lucide-react"
 import { useCloseLabel } from "@/components/ui/close-label"
 
 function Dialog({
+  window: id,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+}: React.ComponentProps<typeof DialogPrimitive.Root> & {
+  /**
+   * U5b: which window it is, so it can have a design of its own
+   * (components/common/page-window.tsx). Its header, title, description and
+   * footer are then the parts and items of those names.
+   */
+  window?: string
+}) {
+  // On the page builder's canvas of this window it stands open, and what is behind it is not shut off.
+  const shown = isOpenForDesign(id)
+  return (
+    <WindowCtx value={id ?? null}>
+      <DialogPrimitive.Root data-slot="dialog" {...props} {...(shown && { open: true, modal: false })} />
+    </WindowCtx>
+  )
 }
+
+/** The page's own words, where no design has a say. */
+const asIs = (standard: string) => standard
 
 function DialogTrigger({
   ...props
@@ -55,9 +75,11 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const closeLabel = useCloseLabel()
+  const id = React.use(WindowCtx)
   return (
     <DialogPortal>
       <DialogOverlay />
+      {id !== null && isOpenForDesign(id) && <div aria-hidden className="fixed inset-0 z-50 bg-black/10" />}
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
@@ -66,7 +88,7 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <WindowContent id={id}>{children}</WindowContent>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
@@ -86,13 +108,14 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
+  const header = (
     <div
       data-slot="dialog-header"
       className={cn("flex flex-col gap-2", className)}
       {...props}
     />
   )
+  return React.use(WindowCtx) === null ? header : <PagePart id="header">{header}</PagePart>
 }
 
 function DialogFooter({
@@ -104,7 +127,8 @@ function DialogFooter({
   showCloseButton?: boolean
 }) {
   const closeLabel = useCloseLabel()
-  return (
+  const own = React.use(WindowCtx) !== null
+  const footer = (
     <div
       data-slot="dialog-footer"
       className={cn(
@@ -113,7 +137,7 @@ function DialogFooter({
       )}
       {...props}
     >
-      {children}
+      {own ? <InDesignOrder>{children}</InDesignOrder> : children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
           <Button variant="outline">{closeLabel}</Button>
@@ -121,13 +145,15 @@ function DialogFooter({
       )}
     </div>
   )
+  return own ? <PagePart id="footer">{footer}</PagePart> : footer
 }
 
 function DialogTitle({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return (
+  const title = (words: (standard: string) => string) => (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
@@ -135,15 +161,19 @@ function DialogTitle({
         className
       )}
       {...props}
-    />
+    >
+      {typeof children === "string" ? words(children) : children}
+    </DialogPrimitive.Title>
   )
+  return React.use(WindowCtx) === null ? title(asIs) : <PageItem id="title" stays>{title}</PageItem>
 }
 
 function DialogDescription({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
-  return (
+  const description = (words: (standard: string) => string) => (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
@@ -151,8 +181,11 @@ function DialogDescription({
         className
       )}
       {...props}
-    />
+    >
+      {typeof children === "string" ? words(children) : children}
+    </DialogPrimitive.Description>
   )
+  return React.use(WindowCtx) === null ? description(asIs) : <PageItem id="description">{description}</PageItem>
 }
 
 export {

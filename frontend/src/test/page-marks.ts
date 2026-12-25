@@ -31,7 +31,7 @@ type Source = { file: string; functions: Map<string, Node>; values: Map<string, 
 /** Something a component was given, or a variable of its own, with where it was written. */
 type Given = { nodes: readonly Node[]; scope: Scope }
 type Scope = { source: Source; given: ReadonlyMap<string, Given>; rest: ReadonlyMap<string, ReadonlyMap<string, Given>> }
-type At = Scope & { part: string | null; row: number | null; sized: boolean; within: readonly Node[] }
+type At = Scope & { part: string | null; row: number | null; sized: boolean; within: readonly Node[]; /** U5b: inside the window that is read. */ window: boolean }
 
 const SRC = resolve(process.cwd(), 'src')
 const sources = new Map<string, Source>()
@@ -152,11 +152,31 @@ function inside(node: Node, source: Source, given: ReadonlyMap<string, Given>, o
   return scope
 }
 
-/** What a page marks: for each of its parts, in the order it draws them. `null`: outside of all parts. */
-export function marksOf(file: string, component: string): Map<string | null, Mark[]> {
+/** A text an element was given: written there, or handed down by the component that draws this one. */
+function textOf(value: Node | null | undefined, scope: Scope, depth = 0): string | null {
+  const inner = value?.type === 'JSXExpressionContainer' ? (value.expression as Node) : value
+  if (inner?.type === 'Literal' && typeof inner.value === 'string') return inner.value
+  const handed = inner?.type === 'Identifier' && depth < 4 ? scope.given.get(nameOf(inner)) : undefined
+  return handed?.nodes.length === 1 ? textOf(handed.nodes[0], handed.scope, depth + 1) : null
+}
+
+/** Whether what an element shows is the same whenever it shows, also when it was handed down. */
+function isStandingText(node: Node | undefined, scope: Scope, depth = 0): boolean {
+  const inner = node?.type === 'JSXExpressionContainer' ? (node.expression as Node) : node
+  const handed = inner?.type === 'Identifier' && depth < 4 ? scope.given.get(nameOf(inner)) : undefined
+  return handed ? handed.nodes.length === 1 && isStandingText(handed.nodes[0], handed.scope, depth + 1) : inner !== undefined && isStanding(inner)
+}
+
+/**
+ * What a page marks: for each of its parts, in the order it draws them. `null`: outside of all parts.
+ * U5b, `window`: what the window of that id marks (`<Dialog window="…">`, components/ui/dialog.tsx),
+ * read from a component that draws it. A window is never read as a piece of the page that opens it.
+ */
+export function marksOf(file: string, component: string, window: string | null = null): Map<string | null, Mark[]> {
   const marks = new Map<string | null, Mark[]>()
   let rows = 0
-  const add = (at: At, mark: Omit<Mark, 'row' | 'sized' | 'file'>) => marks.set(at.part, [...(marks.get(at.part) ?? []), { ...mark, row: at.row, sized: at.sized, file: at.source.file }])
+  const counts = (at: At) => window === null || at.window
+  const add = (at: At, mark: Omit<Mark, 'row' | 'sized' | 'file'>) => counts(at) && marks.set(at.part, [...(marks.get(at.part) ?? []), { ...mark, row: at.row, sized: at.sized, file: at.source.file }])
 
   /** What stands in another element of a row, or is drawn by a component in it, is not moved in that row. */
   const within = (at: At): At => ({ ...at, row: null, sized: false })
@@ -219,9 +239,31 @@ export function marksOf(file: string, component: string): Map<string | null, Mar
 
     switch (name) {
       case 'PagePart': {
+        if (!counts(at)) return content(at)
         const part = text('id')
         if (part !== null && !marks.has(part)) marks.set(part, [])
         return content({ ...at, part, row: null, sized: false })
+      }
+      // What a window shows is never a piece of the page's part it is drawn in (components/common/page-window.tsx).
+      case 'DialogContent': case 'SheetContent': {
+        if (window === null) return
+        break
+      }
+      case 'Dialog': case 'Sheet': {
+        if (!attributes.has('window')) break
+        return window !== null && textOf(attributes.get('window'), at) === window ? content({ ...at, part: null, row: null, sized: false, window: true }) : undefined
+      }
+      // A window's header and footer are its parts of those names, its title and description items of the header.
+      case 'DialogHeader': case 'SheetHeader': case 'DialogFooter': case 'SheetFooter': {
+        if (window === null || !at.window) break
+        const part = name.endsWith('Header') ? 'header' : 'footer'
+        if (!marks.has(part)) marks.set(part, [])
+        return content({ ...at, part, row: part === 'footer' ? ++rows : null, sized: false })
+      }
+      case 'DialogTitle': case 'SheetTitle': case 'DialogDescription': case 'SheetDescription': {
+        if (window === null || !at.window) break
+        add(at, { id: name.endsWith('Title') ? 'title' : 'description', kind: 'item', words: children.length === 1 && isStandingText(children[0], at), help: false, required: false })
+        return
       }
       case 'PageItems': case 'InDesignOrder': return content({ ...at, row: ++rows, sized: false })
       case 'PageFields': return content({ ...at, row: at.sized ? at.row : ++rows, sized: true })
@@ -252,7 +294,7 @@ export function marksOf(file: string, component: string): Map<string | null, Mar
 
   const page = componentOf(component, sourceOf(file))
   if (!page) throw new Error(`${component} is not in ${file}`)
-  drawAll(returnsOf(page.node.body as Node), { ...inside(page.node, page.source, new Map()), part: null, row: null, sized: false, within: [page.node] })
+  drawAll(returnsOf(page.node.body as Node), { ...inside(page.node, page.source, new Map()), part: null, row: null, sized: false, within: [page.node], window: false })
   return marks
 }
 
