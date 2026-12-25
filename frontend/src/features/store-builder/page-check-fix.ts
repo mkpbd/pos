@@ -64,6 +64,12 @@ export function applyPageCheckFix(content: BuilderContent, fix: PageCheckFix): B
     case 'hide':
       // B24b "Hide" / "Hide section": the eye (a column has none).
       return setHidden(content, node.id, true)
+    case 'show': {
+      // "Show it": a store page's hidden main part, and the inner row or section hiding it.
+      let next = content
+      for (let at = findNode(content, node.id); at; at = findNode(content, at.parentId)) next = setHidden(next, at.node.id, false)
+      return next
+    }
     case 'delete':
       // B24b "Delete" (made-up reviews).
       return deleteNode(content, node.id)

@@ -57,6 +57,8 @@ export type PageCheckAction =
   | { type: 'set-play-view' }
   /** B24b: the node hidden with the eye (`hidden` true). */
   | { type: 'hide' }
+  /** The eye open again on the node and on what holds it (its inner row, its section). */
+  | { type: 'show' }
   /** B24b: the node deleted. */
   | { type: 'delete' }
 
@@ -785,7 +787,8 @@ function checkMainPart(input: PageCheckInput, out: Collector, template: StoreTem
         message: ct('issue.coreHidden', { name }),
         node_id: id,
         field: null,
-        fix: focus(ct('fix.selectIt'), id, null),
+        fix: { kind: 'apply', label: ct('fix.showIt'), node_id: id, action: { type: 'show' } },
+        more: [focus(ct('fix.selectIt'), id, null)],
         details: { element: type, hidden: true },
       },
       null,

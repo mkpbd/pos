@@ -104,6 +104,30 @@ export function conditionalElements(content: BuilderContent, needed: (element: E
   return found
 }
 
+/**
+ * The hidden nodes that keep a store page's main part off the page: the part itself and what holds
+ * it (its inner row, its section). The canvas draws them all the same, marked "Hidden" (render-tree
+ * `reveal`): a checkout form hidden by accident stays in sight instead of leaving an empty page.
+ */
+export function hiddenMainNodes(content: BuilderContent, template: StoreTemplateKey): string[] {
+  const main = mainPartsOf(content, template)
+  const found = new Set<string>()
+  const columns = (list: unknown, above: readonly string[]) => {
+    if (!Array.isArray(list)) return
+    for (const column of list) {
+      if (!isObj(column) || !Array.isArray(column.elements)) continue
+      for (const element of column.elements) {
+        if (!isObj(element) || typeof element.id !== 'string') continue
+        const chain = element.hidden === true ? [...above, element.id] : above
+        if (typeof element.type === 'string' && main.includes(element.type)) for (const id of chain) found.add(id)
+        columns(element.columns, chain)
+      }
+    }
+  }
+  for (const section of content.sections as unknown[]) if (isObj(section) && typeof section.id === 'string') columns(section.columns, section.hidden === true ? [section.id] : [])
+  return [...found]
+}
+
 /** The ids of the elements of a type, in page order. */
 export const elementsOfType = (content: BuilderContent, type: string): string[] => elementsOfTypeWithState(content, type).map((e) => e.id)
 

@@ -4,6 +4,15 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: a hidden main part stays in sight (CB5)
+
+#### Fixed
+- A store page design whose main part was hidden with the eye (the checkout form, the order summary, "How to pay" …) looked empty on the editor canvas: the form was not drawn at all. It is now always drawn, faded and marked "Hidden — visitors do not see this", so it can be clicked and shown again. Also when its section or inner row is the hidden one.
+- Check page: "the main part is hidden" has a **Show it** button (one undo step; it also shows the section or inner row hiding it). "Select it" stays next to it.
+
+#### Notes
+- Editor only: no API or database change, nothing changes for shoppers. English and Bangla.
+
 ### Online store: Computer & IT Store look
 
 #### Added

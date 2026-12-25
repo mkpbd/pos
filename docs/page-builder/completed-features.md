@@ -76,3 +76,7 @@
 - Migration: `media_folders` + nullable `media.folder_id` (additive).
 
 Earlier builder phases (B1–B24d) are listed in [STORE_BUILDER_PLAN.md](../ecommerce/STORE_BUILDER_PLAN.md).
+
+## CB5 — A hidden main part stays in sight (2026-12-25)
+
+A store page's main part (checkout form, order summary, a required part) hidden with the eye is still drawn on the canvas, faded and marked "Hidden", together with the section or inner row hiding it (`hiddenMainNodes` in `store-page-core.ts`, passed to `toRenderTree` as `reveal`). Check page offers **Show it** for it (`show` action in `page-check-fix.ts`). Editor only.

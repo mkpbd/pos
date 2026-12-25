@@ -95,6 +95,7 @@ import { flattenLayers } from './layers'
 import { LayersPanel, type LayerIndicator } from './layers-panel'
 import { MiniToolbar } from './mini-toolbar'
 import { elementsShowingMenu, toRenderTree } from './render-tree'
+import { hiddenMainNodes } from './store-page-core'
 import { useAudienceBadges } from './audience/badges'
 import { usePreviewContext } from './audience/use-preview'
 import { noteLocked, useEditor, useEditorStoreApi, useSelectedIds } from './store'
@@ -693,7 +694,9 @@ function EditorLayout({ autosave, canPublish, canSubmit, canCustomHtml, canvasCo
     const timer = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(timer)
   }, [])
-  const revealKey = selectedIds.join(',')
+  // A store page's hidden main part (the checkout form, the order summary) stays drawn, marked "Hidden".
+  const hiddenMain = useMemo(() => (template ? hiddenMainNodes(expanded.content, template) : []), [expanded, template])
+  const revealKey = [...selectedIds, ...hiddenMain].join(',')
   const sections = useMemo<RenderSection[]>(
     () => toRenderTree(expanded.content, { locale: canvasLocale, now, reveal: revealKey ? revealKey.split(',') : null }),
     [expanded, revealKey, now, canvasLocale],

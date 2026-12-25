@@ -18,7 +18,9 @@ import { b14Problems, fieldGroups } from './inspector/b14-model'
 import { buildElement } from './inspector/create-element'
 import { validateNode } from './inspector/validate'
 import { runPageCheck } from './page-check'
-import { coreInsertRefusal, elementsOfType } from './store-page-core'
+import { applyPageCheckFix } from './page-check-fix'
+import { toRenderTree } from './render-tree'
+import { coreInsertRefusal, elementsOfType, elementsOfTypeWithState, hiddenMainNodes } from './store-page-core'
 import { sampleOptions, summaryTemplate, templateCreateInput } from './store-pages-api'
 import { SamplePicker } from './template-sample'
 import { sampleLabel, TemplateSampleContext, type TemplateSample } from './template-sample-state'
@@ -138,8 +140,21 @@ describe('store page designs: rules and page check', () => {
     expect(once.some((i) => i.code.startsWith('TEMPLATE_CORE'))).toBe(false)
     const hidden = runPageCheck({ content: content({ ...a, hidden: true } as Element), document: { kind: 'page', key: 'template:order' }, theme: null, media: {} })
     const off = hidden.find((i) => i.code === 'TEMPLATE_CORE_MISSING')!
-    expect(off).toMatchObject({ severity: 'error', node_id: 'e_ordr01', fix: { kind: 'focus', node_id: 'e_ordr01' } })
+    expect(off).toMatchObject({ severity: 'error', node_id: 'e_ordr01', fix: { kind: 'apply', node_id: 'e_ordr01', action: { type: 'show' } }, more: [{ kind: 'focus', node_id: 'e_ordr01' }] })
     expect(off.message).toMatch(/is hidden/)
+    // "Show it" opens the eye again, also on the section that hides it; the canvas keeps the hidden part drawn meanwhile.
+    const design = content({ ...a, hidden: true } as Element)
+    expect(hiddenMainNodes(design, 'order')).toEqual(['e_ordr01'])
+    expect(hiddenMainNodes(content(a), 'order')).toEqual([])
+    const shown = applyPageCheckFix(design, off.fix!)
+    expect(elementsOfTypeWithState(shown, 'order_summary')).toEqual([{ id: 'e_ordr01', hidden: false }])
+    const inHiddenSection: BuilderContent = { ...design, sections: design.sections.map((section) => ({ ...section, hidden: true })) }
+    expect(hiddenMainNodes(inHiddenSection, 'order')).toEqual([inHiddenSection.sections[0]!.id, 'e_ordr01'])
+    expect(toRenderTree(inHiddenSection, { locale: 'en', now: 0, reveal: null })).toEqual([])
+    expect(toRenderTree(inHiddenSection, { locale: 'en', now: 0, reveal: hiddenMainNodes(inHiddenSection, 'order') })[0]).toMatchObject({ state: 'hidden', columns: [{ elements: [{ id: 'e_ordr01', state: 'hidden' }] }] })
+    const fixedAll = applyPageCheckFix(inHiddenSection, off.fix!)
+    expect(hiddenMainNodes(fixedAll, 'order')).toEqual([])
+    expect(fixedAll.sections[0]).toMatchObject({ hidden: false })
     const home = runPageCheck({ content: content(node('heading')), document: { kind: 'page', key: 'home' }, theme: null, media: {} })
     expect(home.some((i) => i.code.startsWith('TEMPLATE_CORE'))).toBe(false)
   })
