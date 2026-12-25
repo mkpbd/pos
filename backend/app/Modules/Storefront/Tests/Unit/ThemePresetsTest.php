@@ -189,13 +189,15 @@ class ThemePresetsTest extends TestCase
      */
     public function test_the_b11_presets(): void
     {
-        $this->assertSame(['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'], ThemePresets::KEYS);
+        $this->assertSame(['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'], ThemePresets::KEYS);
         $expected = [
             'fashion' => ['Fashion Boutique', 'playfair', 'poppins', 'square', 0, [1320, 'standard', 'widgets', 'minimal', 'full', 'uppercase', 'ticker']],
             'electronics' => ['Electronics Store', 'poppins', 'system', 'rounded', 8, [1280, 'commerce', 'columns', 'commerce', 'sale', 'normal', 'utility']],
             'grocery' => ['Supermarket', 'anek-bangla', 'hind-siliguri', 'rounded', 10, [1280, 'commerce', 'columns', 'standard', 'full', 'normal', 'ticker']],
             'beauty' => ['Beauty & Cosmetics', 'tiro-bangla', 'jost', 'pill', 20, [1200, 'standard', 'showcase', 'standard', 'tiles', 'normal', 'ticker']],
             'furniture' => ['Furniture & Home', 'jost', 'poppins', 'square', 2, [1280, 'centered', 'showcase', 'minimal', 'full', 'normal', 'utility']],
+            // The computer and IT store look, added after B11; the same rules.
+            'computers' => ['Computer & IT Store', 'jost', 'system', 'square', 6, [1320, 'commerce', 'widgets', 'commerce', 'tiles', 'normal', 'utility']],
         ];
         $names = array_map(fn (string $key) => ThemePresets::name($key), ThemePresets::KEYS);
         $this->assertSame($names, array_values(array_unique($names)));

@@ -1,0 +1,75 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full"
+            },
+            "style": {
+                "base": {
+                    "spacing": {
+                        "padding": {
+                            "top": "64px",
+                            "bottom": "64px"
+                        }
+                    },
+                    "background": {
+                        "type": "color",
+                        "color": "#1e293b"
+                    },
+                    "color": "#ffffff"
+                },
+                "mobile": {
+                    "spacing": {
+                        "padding": {
+                            "top": "44px",
+                            "bottom": "44px"
+                        }
+                    }
+                }
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "cta",
+                            "props": {
+                                "title": "Need a PC built for your work?",
+                                "text": "Tell us the work and the budget. We send a parts list within one working day.",
+                                "primary": {
+                                    "label": "See desktop PCs",
+                                    "link": {
+                                        "url": "/category/desktops"
+                                    }
+                                },
+                                "secondary": {
+                                    "label": "Ask a technician",
+                                    "link": {
+                                        "url": "/pages/contact"
+                                    }
+                                },
+                                "align": "center"
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "আপনার কাজের জন্য পিসি বানাতে চান?",
+                                    "text": "কাজ আর বাজেট বলুন। এক কর্মদিবসের মধ্যে পার্টসের তালিকা পাঠাই।",
+                                    "primary.label": "ডেস্কটপ পিসি দেখুন",
+                                    "secondary.label": "টেকনিশিয়ানকে জিজ্ঞেস করুন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

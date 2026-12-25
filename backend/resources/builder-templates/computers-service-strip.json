@@ -1,0 +1,57 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full-bleed"
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "features_strip",
+                            "props": {
+                                "title": null,
+                                "subtitle": null,
+                                "config": {
+                                    "items": [
+                                        {
+                                            "icon": "shield-check",
+                                            "title": "Warranty handled by us",
+                                            "text": "We deal with the service centre"
+                                        },
+                                        {
+                                            "icon": "store",
+                                            "title": "Free setup",
+                                            "text": "On every laptop and PC"
+                                        },
+                                        {
+                                            "icon": "truck",
+                                            "title": "Free delivery",
+                                            "text": "On orders over ৳10,000"
+                                        },
+                                        {
+                                            "icon": "headset",
+                                            "title": "Ask a technician",
+                                            "text": "01700-000010, 10 am to 8 pm"
+                                        }
+                                    ],
+                                    "background": null
+                                },
+                                "items": []
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

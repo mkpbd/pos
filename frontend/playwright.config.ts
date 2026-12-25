@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 const port = Number(process.env.E2E_PORT ?? 5173)
 const baseURL = `http://localhost:${port}`
 // The storefront hosts the full-stack specs sign in on (store builder demos and the default store).
-const DEMO_HOSTS = ['shop.localhost', ...['beauty', 'classic', 'electronics', 'fashion', 'furniture', 'grocery', 'handmade', 'kids', 'vegan'].map((name) => `${name}.shop.localhost`)]
+const DEMO_HOSTS = ['shop.localhost', ...['beauty', 'classic', 'computers', 'electronics', 'fashion', 'furniture', 'grocery', 'handmade', 'kids', 'vegan'].map((name) => `${name}.shop.localhost`)]
 
 export default defineConfig({
   testDir: './e2e',

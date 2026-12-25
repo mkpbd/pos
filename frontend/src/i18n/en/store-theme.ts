@@ -84,6 +84,8 @@ export const storeTheme = {
   'storeTheme.preset.beauty.description': 'Beauty and skincare: blush pink and plum on a soft pink background, elegant serif headings, round buttons and promo tiles.',
   'storeTheme.preset.furniture.name': 'Furniture & Home',
   'storeTheme.preset.furniture.description': 'Furniture and home: forest green and warm oak on linen, a centred header, calm photo-led product cards and nearly square corners.',
+  'storeTheme.preset.computers.name': 'Computer & IT Store',
+  'storeTheme.preset.computers.description': 'Computer and IT store: teal buttons and graphite on cool grey, a wide search bar, a menu bar, detailed product cards and three hero tiles.',
 
   // Branding, logo colours, page width
   'storeTheme.branding.title': 'Branding',

@@ -160,7 +160,7 @@ class BuilderTemplatesTest extends TestCase
         // The library: ≥ 24 section templates, 6+ per preset and neutral ones; the five pages; one site per preset.
         $sections = array_filter($manifest, fn (array $t) => $t['scope'] === 'section');
         $this->assertGreaterThanOrEqual(24, count($sections));
-        foreach (['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', null] as $preset) {
+        foreach (['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers', null] as $preset) {
             $this->assertGreaterThanOrEqual(6, count(array_filter($sections, fn (array $t) => $t['preset'] === $preset)), (string) $preset);
         }
         // K1: the kids look's sections, one per block of its homepage.
@@ -177,8 +177,8 @@ class BuilderTemplatesTest extends TestCase
         $sites = array_values(array_filter($manifest, fn (array $t) => $t['scope'] === 'site'));
         // B7: one site per preset, the original look included, in the order the demo looks are shown.
         // B11: the five new looks after them.
-        $this->assertSame(['site-kids', 'site-default', 'site-vegan', 'site-handmade', 'site-classic', 'site-fashion', 'site-electronics', 'site-grocery', 'site-beauty', 'site-furniture'], array_column($sites, 'id'));
-        $this->assertSame(['kids', 'default', 'vegan', 'handmade', 'classic', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'], array_column($sites, 'preset'));
+        $this->assertSame(['site-kids', 'site-default', 'site-vegan', 'site-handmade', 'site-classic', 'site-fashion', 'site-electronics', 'site-grocery', 'site-beauty', 'site-furniture', 'site-computers'], array_column($sites, 'id'));
+        $this->assertSame(['kids', 'default', 'vegan', 'handmade', 'classic', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'], array_column($sites, 'preset'));
         $this->assertEqualsCanonicalizing(ThemePresets::KEYS, array_column($sites, 'preset'));
         foreach ($sites as $site) {
             $this->assertSame(['page', 'header', 'footer', 'zone'], $site['allowed_in']);
@@ -357,7 +357,7 @@ class BuilderTemplatesTest extends TestCase
     public function test_the_b11_looks(): void
     {
         $library = app(BuilderTemplateLibrary::class);
-        foreach (['fashion', 'electronics', 'grocery', 'beauty', 'furniture'] as $preset) {
+        foreach (['fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'] as $preset) {
             $site = $library->site($preset);
             $this->assertSame("site-{$preset}", $site['id']);
             $this->assertSame(ThemePresets::name($preset), $site['name']);

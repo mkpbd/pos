@@ -1238,6 +1238,132 @@
       "requires": []
     },
     {
+      "id": "computers-hero-tiles",
+      "scope": "section",
+      "preset": "computers",
+      "category": "hero",
+      "name": "Three hero tiles",
+      "description": "Three picture tiles side by side for laptops, desktop PCs and monitors, each with a headline and a button.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": [
+        "banners"
+      ]
+    },
+    {
+      "id": "computers-service-strip",
+      "scope": "section",
+      "preset": "computers",
+      "category": "features",
+      "name": "Setup and warranty strip",
+      "description": "Four icons with short promises: warranty handled by the shop, free setup, free delivery and a technician to ask.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "computers-departments",
+      "scope": "section",
+      "preset": "computers",
+      "category": "categories",
+      "name": "Computer departments",
+      "description": "Your top-level categories as picture tiles: laptops, desktop PCs, monitors, PC parts, networking and printers.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "computers-popular-tabs",
+      "scope": "section",
+      "preset": "computers",
+      "category": "products",
+      "name": "Popular this week tabs",
+      "description": "Tabs for best sellers, new arrivals and staff picks in one product row.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "computers-promo-pair",
+      "scope": "section",
+      "preset": "computers",
+      "category": "promo",
+      "name": "Two promo tiles",
+      "description": "Two wide picture tiles for PC parts and networking, each with a short line and a button.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": [
+        "banners"
+      ]
+    },
+    {
+      "id": "computers-upgrade-deals",
+      "scope": "section",
+      "preset": "computers",
+      "category": "countdown",
+      "name": "Upgrade week countdown",
+      "description": "A countdown with the products of your running flash sale. Hidden while no flash sale is running.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": [
+        "promotions"
+      ]
+    },
+    {
+      "id": "computers-build-cta",
+      "scope": "section",
+      "preset": "computers",
+      "category": "cta",
+      "name": "Custom PC call to action",
+      "description": "A graphite band inviting shoppers to ask for a PC built for their work, with buttons to the desktop PCs and the contact page.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
+      "id": "computers-reviews",
+      "scope": "section",
+      "preset": "computers",
+      "category": "testimonials",
+      "name": "What customers say",
+      "description": "Three short customer reviews with star ratings.",
+      "thumbnail": null,
+      "allowed_in": [
+        "page",
+        "cms",
+        "zone"
+      ],
+      "requires": []
+    },
+    {
       "id": "neutral-cta-band",
       "scope": "section",
       "preset": null,
@@ -2000,6 +2126,28 @@
       "description": "A furniture and home shop: a room hero, shop by room, new arrivals, three room tiles, the workshop note, home-week deals, most loved, services, reviews, notes and newsletter.",
       "thumbnail": "/builder-templates/site-furniture.png",
       "preview": "/builder-templates/site-furniture-full.jpg",
+      "allowed_in": [
+        "page",
+        "header",
+        "footer",
+        "zone"
+      ],
+      "requires": [
+        "banners",
+        "menus",
+        "promotions",
+        "blog"
+      ]
+    },
+    {
+      "id": "site-computers",
+      "scope": "site",
+      "preset": "computers",
+      "category": "site",
+      "name": "Computer & IT Store",
+      "description": "A computer shop: three hero tiles, a setup and warranty strip, department tiles, popular tabs, two promo tiles, upgrade deals, lower prices, reviews, buying guides and newsletter.",
+      "thumbnail": "/builder-templates/site-computers.png",
+      "preview": "/builder-templates/site-computers-full.jpg",
       "allowed_in": [
         "page",
         "header",

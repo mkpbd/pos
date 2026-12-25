@@ -131,7 +131,7 @@ class BuilderTemplatesApiTest extends TestCase
         }
         // B7: the demo looks in the order they are shown — the kids look first, then the original look.
         $sites = $this->getJson(self::API.'/templates?scope=site')->assertOk()->json('data');
-        $siteIds = ['site-kids', 'site-default', 'site-vegan', 'site-handmade', 'site-classic', 'site-fashion', 'site-electronics', 'site-grocery', 'site-beauty', 'site-furniture'];
+        $siteIds = ['site-kids', 'site-default', 'site-vegan', 'site-handmade', 'site-classic', 'site-fashion', 'site-electronics', 'site-grocery', 'site-beauty', 'site-furniture', 'site-computers'];
         $this->assertSame($siteIds, array_column($sites, 'id'));
         // B11: the new looks' section templates have no thumbnail (null), their site templates do.
         $fashion = $this->getJson(self::API.'/templates?preset=fashion')->assertOk()->json('data');
@@ -393,7 +393,7 @@ class BuilderTemplatesApiTest extends TestCase
     {
         return ['vegan' => ['vegan'], 'handmade' => ['handmade'], 'classic' => ['classic'], 'kids' => ['kids'],
             // B11.
-            'fashion' => ['fashion'], 'electronics' => ['electronics'], 'grocery' => ['grocery'], 'beauty' => ['beauty'], 'furniture' => ['furniture']];
+            'fashion' => ['fashion'], 'electronics' => ['electronics'], 'grocery' => ['grocery'], 'beauty' => ['beauty'], 'furniture' => ['furniture'], 'computers' => ['computers']];
     }
 
     #[DataProvider('presets')]

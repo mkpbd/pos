@@ -1,0 +1,54 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full-bleed"
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "product_tabs",
+                            "props": {
+                                "title": "Popular this week",
+                                "subtitle": null,
+                                "config": {
+                                    "limit": 8,
+                                    "tabs": [
+                                        {
+                                            "label": "Best sellers",
+                                            "source": "best_sellers"
+                                        },
+                                        {
+                                            "label": "Just in",
+                                            "source": "new_arrivals"
+                                        },
+                                        {
+                                            "label": "Staff picks",
+                                            "source": "featured"
+                                        }
+                                    ]
+                                },
+                                "items": []
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "এই সপ্তাহে জনপ্রিয়"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

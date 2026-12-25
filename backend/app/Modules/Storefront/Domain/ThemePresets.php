@@ -344,6 +344,40 @@ final class ThemePresets
                     'top_bar' => 'utility',
                 ],
             ],
+            // Computer and IT store — teal buttons and graphite on cool grey-green, a wide search bar, a menu
+            // bar, detailed product cards, three hero tiles and square corners.
+            'computers' => [
+                'preset' => 'computers',
+                'colors' => [
+                    'primary' => '#0f766e',
+                    'primary_foreground' => '#ffffff',
+                    'accent' => '#1e293b',
+                    'accent_foreground' => '#ffffff',
+                    'highlight' => '#b45309',
+                    'sale' => '#b91c1c',
+                    'heading' => '#111827',
+                    'text' => '#4b5563',
+                    'canvas' => '#f2f4f3',
+                    'surface' => '#ffffff',
+                    'border' => '#dfe5e3',
+                    'button' => '#0f766e',
+                    'button_foreground' => '#ffffff',
+                    'link' => '#1e293b',
+                    'button_hover' => null,
+                ],
+                'typography' => self::typography('jost', 'system'),
+                'shape' => ['button_style' => 'square', 'card_radius' => 6],
+                'layout' => [
+                    'container_width' => 1320,
+                    'sticky_header' => true,
+                    'header_style' => 'commerce',
+                    'footer_style' => 'widgets',
+                    'card_style' => 'commerce',
+                    'hero_style' => 'tiles',
+                    'heading_case' => 'normal',
+                    'top_bar' => 'utility',
+                ],
+            ],
         ];
     }
 
@@ -366,6 +400,7 @@ final class ThemePresets
             'grocery' => 'Supermarket',
             'beauty' => 'Beauty & Cosmetics',
             'furniture' => 'Furniture & Home',
+            'computers' => 'Computer & IT Store',
         };
     }
 
@@ -382,6 +417,7 @@ final class ThemePresets
             'grocery' => 'Neighbourhood supermarket: fresh green and spice orange, Bangla-friendly fonts, a scrolling offer bar and a menu bar under the search box.',
             'beauty' => 'Beauty and skincare: blush pink and plum on a soft pink background, elegant serif headings, round buttons and promo tiles.',
             'furniture' => 'Furniture and home: forest green and warm oak on linen, a centred header, calm photo-led product cards and nearly square corners.',
+            'computers' => 'Computer and IT store: teal buttons and graphite on cool grey, a wide search bar, a menu bar, detailed product cards and three hero tiles.',
         };
     }
 

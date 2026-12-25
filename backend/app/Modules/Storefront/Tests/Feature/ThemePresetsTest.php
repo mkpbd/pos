@@ -115,8 +115,8 @@ class ThemePresetsTest extends TestCase
         $this->actingAsUser($admin);
 
         $response = $this->getJson('/api/v1/storefront/theme/presets')->assertOk()
-            ->assertJsonCount(10, 'data')
-            ->assertJsonPath('data.*.key', ['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'])
+            ->assertJsonCount(11, 'data')
+            ->assertJsonPath('data.*.key', ['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'])
             ->assertJsonPath('data.4.name', 'BerryKid Kids Store')
             ->assertJsonPath('data.4.theme.layout.card_style', 'arched')
             ->assertJsonPath('data.0.theme', ThemeSchema::defaults())

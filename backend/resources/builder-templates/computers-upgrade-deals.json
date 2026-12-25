@@ -1,0 +1,43 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full-bleed"
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "hot_deals",
+                            "props": {
+                                "title": "Upgrade week",
+                                "subtitle": "Parts and network deals, three days only",
+                                "config": {
+                                    "limit": 4,
+                                    "view_all_url": "/shop",
+                                    "promotion_id": null
+                                },
+                                "items": []
+                            },
+                            "translations": {
+                                "bn": {
+                                    "title": "আপগ্রেড সপ্তাহ",
+                                    "subtitle": "পার্টস ও নেটওয়ার্ক অফার, মাত্র তিন দিন"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full-bleed"
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "banner_grid",
+                            "props": {
+                                "title": null,
+                                "subtitle": null,
+                                "config": {
+                                    "layout": "2-col"
+                                },
+                                "items": [
+                                    {
+                                        "item_type": "banner",
+                                        "banner": {
+                                            "placement": "home_promo",
+                                            "name": "PC parts",
+                                            "kicker": "UPGRADE",
+                                            "title": "New life for an old PC",
+                                            "button_label": "Shop PC parts",
+                                            "link_url": "/category/components",
+                                            "text_color": "#111827",
+                                            "image": {
+                                                "asset": "computers/graphics-card.jpg"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "kicker": "আপগ্রেড",
+                                                    "title": "পুরোনো পিসিতে নতুন গতি",
+                                                    "button_label": "পার্টস দেখুন"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "item_type": "banner",
+                                        "banner": {
+                                            "placement": "home_promo",
+                                            "name": "Networking",
+                                            "kicker": "HOME AND OFFICE",
+                                            "title": "Wi-Fi that reaches every room",
+                                            "button_label": "Shop networking",
+                                            "link_url": "/category/networking",
+                                            "text_color": "#111827",
+                                            "image": {
+                                                "asset": "computers/wifi6-router.jpg"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "kicker": "বাসা ও অফিস",
+                                                    "title": "প্রতিটি ঘরে পৌঁছানো ওয়াই-ফাই",
+                                                    "button_label": "নেটওয়ার্কিং দেখুন"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

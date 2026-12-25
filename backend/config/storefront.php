@@ -37,7 +37,7 @@ return [
     'demo_hosts' => [
         'vegan.shop.localhost', 'handmade.shop.localhost', 'classic.shop.localhost', 'kids.shop.localhost',
         // B11: the five new demo looks.
-        'fashion.shop.localhost', 'electronics.shop.localhost', 'grocery.shop.localhost', 'beauty.shop.localhost', 'furniture.shop.localhost',
+        'fashion.shop.localhost', 'electronics.shop.localhost', 'grocery.shop.localhost', 'beauty.shop.localhost', 'furniture.shop.localhost', 'computers.shop.localhost',
     ],
 
 ];

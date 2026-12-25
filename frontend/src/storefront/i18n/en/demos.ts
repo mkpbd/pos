@@ -23,6 +23,7 @@ export const demos = {
   'demos.preset.grocery': 'Grocery',
   'demos.preset.beauty': 'Beauty',
   'demos.preset.furniture': 'Furniture',
+  'demos.preset.computers': 'Computers',
 
   'demos.colors': 'Theme colours',
   'demos.color.primary': 'Primary {value}',

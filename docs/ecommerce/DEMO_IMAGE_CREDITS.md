@@ -1,8 +1,8 @@
 # Demo image credits
 
-The photos in `backend/database/seeders/demo-themes/images/` exist only to dress the nine **demo storefronts** (Green Basket, Mati & Co., Classic Shop, Little Sprouts and, since B11, Loom & Lane, Circuit Bazar, Bazar Fresh, Blush & Bloom and Kath & Home). They are not product photos of anything we sell and must not be reused as real catalogue imagery.
+The photos in `backend/database/seeders/demo-themes/images/` exist only to dress the ten **demo storefronts** (Green Basket, Mati & Co., Classic Shop, Little Sprouts and, since B11, Loom & Lane, Circuit Bazar, Bazar Fresh, Blush & Bloom and Kath & Home, and Port & Pixel, whose pictures are drawings and not photos). They are not product photos of anything we sell and must not be reused as real catalogue imagery.
 
-Every image comes from Unsplash or Pexels and is used under that site's licence, both of which allow free commercial use and modification without permission:
+Except for the Port & Pixel drawings (last section), every image comes from Unsplash or Pexels and is used under that site's licence, both of which allow free commercial use and modification without permission:
 
 - [Unsplash License](https://unsplash.com/license)
 - [Pexels License](https://www.pexels.com/license/)
@@ -235,3 +235,20 @@ Products and category tiles 900×900, the two hero banners 1600×700, promo tile
 | `platform-bed.jpg` | Low wooden platform bed with mauve bedding below a gallery wall | laura adai | Unsplash | [link](https://unsplash.com/photos/a-bed-sitting-in-a-bedroom-next-to-a-window-J60bPeDiR8A) |
 | `three-seater-sofa.jpg` | Light beige fabric sofa with textured and green cushions beside a wooden side table | Aleksandra Dementeva | Unsplash | [link](https://unsplash.com/photos/a-beige-sofa-with-decorative-pillows-and-a-side-table-pYqXT6hoRbQ) |
 | `work-desk.jpg` | Wooden writing desk with a lamp and swivel chair by a window with blinds | Annie Spratt | Unsplash | [link](https://unsplash.com/photos/wooden-desk-with-model-ship-and-lamp-by-window-Rjp8UxEIJ38) |
+
+## Port & Pixel — computers preset (`computers/`)
+
+These ten pictures are **drawings made for this project** (vector artwork rendered to 900 × 900 JPG), not photos. Nothing in them comes from an outside source, a shop or a brand, so there is no photographer and no licence to follow. They may be replaced by licensed photos with the same file names.
+
+| File | Alt text | Made by | Licence | Source |
+|---|---|---|---|---|
+| `office-laptop-15.jpg` | Drawing of a silver office laptop with a chart on its screen | Project artwork | Original artwork | none |
+| `creator-laptop-16.jpg` | Drawing of a dark laptop with a sunset picture on its screen | Project artwork | Original artwork | none |
+| `tower-pc.jpg` | Drawing of a dark tower PC with two fans behind a glass side | Project artwork | Original artwork | none |
+| `mini-pc.jpg` | Drawing of a small silver desktop PC with ports on the front | Project artwork | Original artwork | none |
+| `monitor-27.jpg` | Drawing of a wide monitor on a silver stand | Project artwork | Original artwork | none |
+| `graphics-card.jpg` | Drawing of a graphics card with three fans | Project artwork | Original artwork | none |
+| `nvme-ssd-1tb.jpg` | Drawing of an M.2 solid state drive with a 1 TB label | Project artwork | Original artwork | none |
+| `ddr5-ram-kit.jpg` | Drawing of two desktop memory modules with heat spreaders | Project artwork | Original artwork | none |
+| `wifi6-router.jpg` | Drawing of a dark Wi-Fi router with four antennas | Project artwork | Original artwork | none |
+| `laser-printer.jpg` | Drawing of a light grey laser printer with a printed page | Project artwork | Original artwork | none |

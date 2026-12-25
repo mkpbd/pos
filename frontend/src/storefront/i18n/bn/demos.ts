@@ -23,6 +23,7 @@ export const demos: Translations<typeof en> = {
   'demos.preset.grocery': 'গ্রোসারি',
   'demos.preset.beauty': 'বিউটি',
   'demos.preset.furniture': 'ফার্নিচার',
+  'demos.preset.computers': 'কম্পিউটার',
 
   'demos.colors': 'থিমের রং',
   'demos.color.primary': 'প্রধান রং {value}',

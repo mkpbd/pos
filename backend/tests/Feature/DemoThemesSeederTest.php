@@ -92,9 +92,9 @@ class DemoThemesSeederTest extends TestCase
         $this->assertSame('৬–১২ মাস', $guide['rows'][2]['cells']['age']);
 
         // P1b: answered questions on two products per store (three on the first four), and "frequently bought together" from the demo orders and counter sale.
-        $this->assertSame(22, DB::table('product_questions')->where('status', 'published')->whereNotNull('answer')->count());
+        $this->assertSame(24, DB::table('product_questions')->where('status', 'published')->whereNotNull('answer')->count());
         $this->seed(DemoProductPageSeeder::class);
-        $this->assertSame(22, DB::table('product_questions')->count(), 'DemoProductPageSeeder adds questions only to stores without any.');
+        $this->assertSame(24, DB::table('product_questions')->count(), 'DemoProductPageSeeder adds questions only to stores without any.');
         $avocado = $this->getJson('http://vegan.shop.localhost/api/v1/store/products/avocado')->assertOk()->json('data');
         $this->assertSame(2, $avocado['questions_count']);
         $this->assertSame('রাশেদ ক.', collect($this->getJson('http://vegan.shop.localhost/api/v1/store/products/avocado/questions')->assertOk()->json('data'))->firstWhere('question', 'ঢাকার বাইরে কি অ্যাভোকাডো পাঠান?')['name']);
@@ -127,11 +127,11 @@ class DemoThemesSeederTest extends TestCase
         $this->seed(DemoSocialSeeder::class);
         $this->assertSame(3, DB::table('social_posts')->count(), 'DemoSocialSeeder skips a store that already has social settings.');
 
-        // The gallery lists the nine stores in configured order.
+        // The gallery lists the ten stores in configured order.
         config(['storefront.demo_gallery' => true]);
         $demos = $this->getJson('http://platform.test/api/v1/demo-stores')->assertOk()->json('data');
         $this->assertSame(array_map(fn (string $key) => "{$key}.shop.localhost", DemoThemesSeeder::STORES), array_column($demos, 'host'));
-        $this->assertSame(['Green Basket', 'Mati & Co.', 'Classic Shop', 'Little Sprouts', 'Loom & Lane', 'Circuit Bazar', 'Bazar Fresh', 'Blush & Bloom', 'Kath & Home'], array_column($demos, 'name'));
+        $this->assertSame(['Green Basket', 'Mati & Co.', 'Classic Shop', 'Little Sprouts', 'Loom & Lane', 'Circuit Bazar', 'Bazar Fresh', 'Blush & Bloom', 'Kath & Home', 'Port & Pixel'], array_column($demos, 'name'));
         $this->assertSame(DemoThemesSeeder::STORES, array_column($demos, 'preset'));
         $this->assertSame(['primary' => '#ffb020', 'accent' => '#7a5cc8', 'canvas' => '#f3f7fa'], $demos[3]['colors']);
         $this->assertSame(20, $demos[3]['product_count']);
@@ -163,7 +163,9 @@ class DemoThemesSeederTest extends TestCase
     private function b11Stores(array $demos): void
     {
         $manifest = json_decode((string) file_get_contents(DemoThemesSeeder::path('images/manifest.json')), true);
-        foreach (['fashion', 'electronics', 'grocery', 'beauty', 'furniture'] as $key) {
+        foreach (['fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'] as $key) {
+            // The computers look has drawings made for this project instead of photos.
+            $licence = $key === 'computers' ? 'Original artwork' : 'Unsplash License';
             $data = require DemoThemesSeeder::path("{$key}.php");
             $host = $data['host'];
             $this->assertSame("owner@{$key}.test", $data['owner']['email']);
@@ -173,7 +175,7 @@ class DemoThemesSeederTest extends TestCase
             $this->assertCount(10, $files, $key);
             foreach ($files as $file) {
                 $this->assertLessThanOrEqual(200 * 1024, filesize(DemoThemesSeeder::path("images/{$key}/{$file}.jpg")), "{$key}/{$file}");
-                $this->assertSame('Unsplash License', $manifest["{$key}/{$file}.jpg"]['licence'] ?? null, "{$key}/{$file} is credited");
+                $this->assertSame($licence, $manifest["{$key}/{$file}.jpg"]['licence'] ?? null, "{$key}/{$file} is credited");
                 $this->assertArrayHasKey($file, $data['products'], "{$key}/{$file} is a product photo");
             }
             foreach ($data['banners'] as $banner) {

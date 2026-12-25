@@ -240,7 +240,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
         Route::post('templates/import', [BuilderTemplateController::class, 'import'])->middleware('throttle:builder-templates');
         // B5: a demo look into drafts only (no storefront.publish needed), then publish them together.
         Route::post('start-from-demo/{preset}', [BuilderTemplateController::class, 'startFromDemo'])
-            ->whereIn('preset', ['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'])->middleware('throttle:builder-templates');
+            ->whereIn('preset', ['default', 'vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'])->middleware('throttle:builder-templates');
         Route::post('publish-all', [BuilderTemplateController::class, 'publishAll'])->middleware('can:storefront.publish');
         // B21: "Build my page in 1 minute" — a draft from the built-in templates (never published).
         Route::post('wizard', BuilderWizardController::class)->middleware('throttle:builder-templates');

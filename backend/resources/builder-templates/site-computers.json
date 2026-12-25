@@ -1,0 +1,1026 @@
+{
+    "schema_version": 1,
+    "theme": {
+        "preset": "computers"
+    },
+    "parts": {
+        "home": {
+            "sections": [
+                {
+                    "id": "s_1",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_1",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_1",
+                                    "type": "hero_slider",
+                                    "props": {
+                                        "title": null,
+                                        "subtitle": null,
+                                        "config": {
+                                            "autoplay_seconds": 6,
+                                            "height": "large"
+                                        },
+                                        "items": [
+                                            {
+                                                "item_type": "banner",
+                                                "banner": {
+                                                    "placement": "hero_slider",
+                                                    "name": "Work laptops",
+                                                    "kicker": "FOR WORK AND STUDY",
+                                                    "title": "Laptops from ৳68,990",
+                                                    "subtitle": "Set up, updated and ready to use when the box arrives.",
+                                                    "button_label": "Shop laptops",
+                                                    "link_url": "/category/laptops",
+                                                    "text_color": "#111827",
+                                                    "text_position": "left",
+                                                    "image": {
+                                                        "asset": "computers/office-laptop-15.jpg"
+                                                    },
+                                                    "translations": {
+                                                        "bn": {
+                                                            "kicker": "কাজ আর পড়াশোনার জন্য",
+                                                            "title": "৳৬৮,৯৯০ থেকে ল্যাপটপ",
+                                                            "subtitle": "সেটআপ আর আপডেট করা, বাক্স খুললেই ব্যবহার শুরু।",
+                                                            "button_label": "ল্যাপটপ দেখুন"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "item_type": "banner",
+                                                "banner": {
+                                                    "placement": "hero_slider",
+                                                    "name": "Built PCs",
+                                                    "kicker": "BUILT AND TESTED",
+                                                    "title": "Tower PCs, assembled for you",
+                                                    "subtitle": "Tell us the work; we choose the parts and test for 24 hours.",
+                                                    "button_label": "Shop desktop PCs",
+                                                    "link_url": "/category/desktops",
+                                                    "text_color": "#111827",
+                                                    "text_position": "left",
+                                                    "image": {
+                                                        "asset": "computers/tower-pc.jpg"
+                                                    },
+                                                    "translations": {
+                                                        "bn": {
+                                                            "kicker": "তৈরি ও পরীক্ষিত",
+                                                            "title": "আপনার জন্য তৈরি টাওয়ার পিসি",
+                                                            "subtitle": "কাজটা বলুন; পার্টস আমরা বাছি, ২৪ ঘণ্টা পরীক্ষা করি।",
+                                                            "button_label": "ডেস্কটপ পিসি দেখুন"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "item_type": "banner",
+                                                "banner": {
+                                                    "placement": "hero_slider",
+                                                    "name": "Monitors",
+                                                    "kicker": "MORE ROOM TO WORK",
+                                                    "title": "A sharper second screen",
+                                                    "subtitle": "27-inch QHD monitors at a lower price this month.",
+                                                    "button_label": "Shop monitors",
+                                                    "link_url": "/category/monitors",
+                                                    "text_color": "#111827",
+                                                    "text_position": "left",
+                                                    "image": {
+                                                        "asset": "computers/monitor-27.jpg"
+                                                    },
+                                                    "translations": {
+                                                        "bn": {
+                                                            "kicker": "কাজের জন্য বেশি জায়গা",
+                                                            "title": "আরও ঝকঝকে দ্বিতীয় স্ক্রিন",
+                                                            "subtitle": "এই মাসে ২৭ ইঞ্চি কিউএইচডি মনিটর কম দামে।",
+                                                            "button_label": "মনিটর দেখুন"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_2",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_2",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_2",
+                                    "type": "features_strip",
+                                    "props": {
+                                        "title": null,
+                                        "subtitle": null,
+                                        "config": {
+                                            "items": [
+                                                {
+                                                    "icon": "shield-check",
+                                                    "title": "Warranty handled by us",
+                                                    "text": "We deal with the service centre"
+                                                },
+                                                {
+                                                    "icon": "store",
+                                                    "title": "Free setup",
+                                                    "text": "On every laptop and PC"
+                                                },
+                                                {
+                                                    "icon": "truck",
+                                                    "title": "Free delivery",
+                                                    "text": "On orders over ৳10,000"
+                                                },
+                                                {
+                                                    "icon": "headset",
+                                                    "title": "Ask a technician",
+                                                    "text": "01700-000010, 10 am to 8 pm"
+                                                }
+                                            ],
+                                            "background": null
+                                        },
+                                        "items": []
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_3",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_3",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_3",
+                                    "type": "category_strip",
+                                    "props": {
+                                        "title": "Shop by department",
+                                        "subtitle": null,
+                                        "config": {
+                                            "source": "top_level",
+                                            "limit": 6
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "বিভাগ অনুযায়ী কিনুন"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_4",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_4",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_4",
+                                    "type": "product_tabs",
+                                    "props": {
+                                        "title": "Popular this week",
+                                        "subtitle": null,
+                                        "config": {
+                                            "limit": 8,
+                                            "tabs": [
+                                                {
+                                                    "label": "Best sellers",
+                                                    "source": "best_sellers"
+                                                },
+                                                {
+                                                    "label": "Just in",
+                                                    "source": "new_arrivals"
+                                                },
+                                                {
+                                                    "label": "Staff picks",
+                                                    "source": "featured"
+                                                }
+                                            ]
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "এই সপ্তাহে জনপ্রিয়"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_5",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_5",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_5",
+                                    "type": "banner_grid",
+                                    "props": {
+                                        "title": null,
+                                        "subtitle": null,
+                                        "config": {
+                                            "layout": "2-col"
+                                        },
+                                        "items": [
+                                            {
+                                                "item_type": "banner",
+                                                "banner": {
+                                                    "placement": "home_promo",
+                                                    "name": "PC parts",
+                                                    "kicker": "UPGRADE",
+                                                    "title": "New life for an old PC",
+                                                    "button_label": "Shop PC parts",
+                                                    "link_url": "/category/components",
+                                                    "text_color": "#111827",
+                                                    "image": {
+                                                        "asset": "computers/graphics-card.jpg"
+                                                    },
+                                                    "translations": {
+                                                        "bn": {
+                                                            "kicker": "আপগ্রেড",
+                                                            "title": "পুরোনো পিসিতে নতুন গতি",
+                                                            "button_label": "পার্টস দেখুন"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "item_type": "banner",
+                                                "banner": {
+                                                    "placement": "home_promo",
+                                                    "name": "Networking",
+                                                    "kicker": "HOME AND OFFICE",
+                                                    "title": "Wi-Fi that reaches every room",
+                                                    "button_label": "Shop networking",
+                                                    "link_url": "/category/networking",
+                                                    "text_color": "#111827",
+                                                    "image": {
+                                                        "asset": "computers/wifi6-router.jpg"
+                                                    },
+                                                    "translations": {
+                                                        "bn": {
+                                                            "kicker": "বাসা ও অফিস",
+                                                            "title": "প্রতিটি ঘরে পৌঁছানো ওয়াই-ফাই",
+                                                            "button_label": "নেটওয়ার্কিং দেখুন"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_6",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_6",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_6",
+                                    "type": "hot_deals",
+                                    "props": {
+                                        "title": "Upgrade week",
+                                        "subtitle": "Parts and network deals, three days only",
+                                        "config": {
+                                            "limit": 4,
+                                            "view_all_url": "/shop",
+                                            "promotion_id": null
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "আপগ্রেড সপ্তাহ",
+                                            "subtitle": "পার্টস ও নেটওয়ার্ক অফার, মাত্র তিন দিন"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_7",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_7",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_7",
+                                    "type": "product_grid",
+                                    "props": {
+                                        "title": "Lower prices",
+                                        "subtitle": "Price cuts on laptops, monitors and PCs",
+                                        "config": {
+                                            "source": "on_sale",
+                                            "category_id": null,
+                                            "limit": 8,
+                                            "columns": 4,
+                                            "view_all_url": "/shop"
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "কম দামে",
+                                            "subtitle": "ল্যাপটপ, মনিটর আর পিসিতে দাম কমেছে"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_8",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_8",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_8",
+                                    "type": "testimonials",
+                                    "props": {
+                                        "title": "What customers say",
+                                        "subtitle": null,
+                                        "config": {
+                                            "items": [
+                                                {
+                                                    "quote": "They built six office PCs in two days, labelled every cable and came back to set up the printer.",
+                                                    "name": "Sabrina A.",
+                                                    "role": "Banani",
+                                                    "rating": 5
+                                                },
+                                                {
+                                                    "quote": "I asked for a costly graphics card. They showed me a cheaper one was enough for my work. Honest people.",
+                                                    "name": "Imran T.",
+                                                    "role": "Mohammadpur",
+                                                    "rating": 5
+                                                },
+                                                {
+                                                    "quote": "The SSD upgrade made my old laptop quick again. Delivery to Khulna took four days.",
+                                                    "name": "Nabila R.",
+                                                    "role": "Khulna",
+                                                    "rating": 4
+                                                }
+                                            ],
+                                            "background": null
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "ক্রেতারা যা বলেন"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_9",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_9",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_9",
+                                    "type": "blog_posts",
+                                    "props": {
+                                        "title": "Buying guides",
+                                        "subtitle": null,
+                                        "config": {
+                                            "limit": 3,
+                                            "view_all_url": "/blog"
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "কেনার গাইড"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_10",
+                    "type": "section",
+                    "props": {
+                        "layout": "full-bleed"
+                    },
+                    "columns": [
+                        {
+                            "id": "c_10",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_10",
+                                    "type": "newsletter",
+                                    "props": {
+                                        "title": "New stock and price cuts",
+                                        "subtitle": null,
+                                        "config": {
+                                            "text": "One short e-mail a week with new arrivals and lower prices. Unsubscribe any time.",
+                                            "button_label": "Subscribe",
+                                            "background": "#1e293b",
+                                            "foreground": "#ffffff",
+                                            "image_media_id": {
+                                                "asset": "computers/mini-pc.jpg"
+                                            }
+                                        },
+                                        "items": []
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "নতুন পণ্য ও কম দামের খবর",
+                                            "text": "সপ্তাহে একটি ছোট ই-মেইল: নতুন পণ্য আর কম দাম। যেকোনো সময় বন্ধ করা যায়।",
+                                            "button_label": "সাবস্ক্রাইব"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "header": {
+            "sections": [
+                {
+                    "id": "s_11",
+                    "type": "section",
+                    "props": {
+                        "layout": "boxed"
+                    },
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            },
+                            "spacing": {
+                                "padding": {
+                                    "top": "14px",
+                                    "bottom": "14px"
+                                }
+                            }
+                        }
+                    },
+                    "columns": [
+                        {
+                            "id": "c_11",
+                            "type": "column",
+                            "width": {
+                                "base": 18
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_11",
+                                    "type": "logo",
+                                    "props": {
+                                        "height": 44,
+                                        "link": {
+                                            "url": "/"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_12",
+                            "type": "column",
+                            "width": {
+                                "base": 50
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_12",
+                                    "type": "search_box",
+                                    "props": {
+                                        "placeholder": "Search laptops, PC parts, printers…",
+                                        "button_label": "Search"
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "placeholder": "ল্যাপটপ, পিসি পার্টস, প্রিন্টার খুঁজুন…",
+                                            "button_label": "খুঁজুন"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_13",
+                            "type": "column",
+                            "width": {
+                                "base": 8
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_13",
+                                    "type": "account_link",
+                                    "props": {
+                                        "show_label": true
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_14",
+                            "type": "column",
+                            "width": {
+                                "base": 8
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_14",
+                                    "type": "wishlist_link",
+                                    "props": {
+                                        "show_label": false
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_15",
+                            "type": "column",
+                            "width": {
+                                "base": 16
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_15",
+                                    "type": "cart_icon",
+                                    "props": {
+                                        "show_count": true,
+                                        "show_total": true
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_12",
+                    "type": "section",
+                    "props": {
+                        "layout": "full"
+                    },
+                    "style": {
+                        "base": {
+                            "layout": {
+                                "align": "center"
+                            },
+                            "spacing": {
+                                "padding": {
+                                    "top": "6px",
+                                    "bottom": "6px"
+                                }
+                            },
+                            "background": {
+                                "type": "color",
+                                "color": "theme:accent"
+                            },
+                            "color": "theme:accent_foreground"
+                        }
+                    },
+                    "when_menu": "main",
+                    "columns": [
+                        {
+                            "id": "c_16",
+                            "type": "column",
+                            "width": {
+                                "base": 85
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_16",
+                                    "type": "menu",
+                                    "props": {
+                                        "menu_ref": "main",
+                                        "layout": "horizontal",
+                                        "show_children": "dropdown"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_17",
+                            "type": "column",
+                            "width": {
+                                "base": 15
+                            },
+                            "style": {
+                                "base": {
+                                    "layout": {
+                                        "justify": "end"
+                                    }
+                                }
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_17",
+                                    "type": "language_switch",
+                                    "props": {
+                                        "style": "select"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "footer": {
+            "sections": [
+                {
+                    "id": "s_13",
+                    "type": "section",
+                    "props": {
+                        "layout": "boxed"
+                    },
+                    "style": {
+                        "base": {
+                            "spacing": {
+                                "padding": {
+                                    "top": "56px",
+                                    "bottom": "32px"
+                                }
+                            },
+                            "layout": {
+                                "gap": "32px"
+                            }
+                        },
+                        "mobile": {
+                            "spacing": {
+                                "padding": {
+                                    "top": "40px",
+                                    "bottom": "24px"
+                                }
+                            }
+                        }
+                    },
+                    "columns": [
+                        {
+                            "id": "c_18",
+                            "type": "column",
+                            "width": {
+                                "base": 30,
+                                "tablet": 50,
+                                "mobile": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_18",
+                                    "type": "logo",
+                                    "props": {
+                                        "height": 40,
+                                        "link": {
+                                            "url": "/"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "e_19",
+                                    "type": "text",
+                                    "props": {
+                                        "html": "<p>Laptops, desktop PCs, parts and office gear, set up so they work on day one.</p>"
+                                    }
+                                },
+                                {
+                                    "id": "e_20",
+                                    "type": "payment_icons",
+                                    "props": {
+                                        "height": 24
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_19",
+                            "type": "column",
+                            "width": {
+                                "base": 20,
+                                "tablet": 50,
+                                "mobile": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_21",
+                                    "type": "heading",
+                                    "props": {
+                                        "text": "Help and information",
+                                        "level": 2,
+                                        "link": null
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "text": "সহায়তা ও তথ্য"
+                                        }
+                                    },
+                                    "when_menu": "footer"
+                                },
+                                {
+                                    "id": "e_22",
+                                    "type": "menu",
+                                    "props": {
+                                        "menu_ref": "footer",
+                                        "layout": "vertical",
+                                        "show_children": "none"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_20",
+                            "type": "column",
+                            "width": {
+                                "base": 25,
+                                "tablet": 50,
+                                "mobile": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_23",
+                                    "type": "heading",
+                                    "props": {
+                                        "text": "Talk to a technician",
+                                        "level": 2,
+                                        "link": null
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "text": "টেকনিশিয়ানের সঙ্গে কথা বলুন"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "e_24",
+                                    "type": "contact_block",
+                                    "props": {
+                                        "show_phone": true,
+                                        "show_email": true,
+                                        "show_address": true,
+                                        "layout": "stacked"
+                                    }
+                                },
+                                {
+                                    "id": "e_25",
+                                    "type": "social_icons",
+                                    "props": {
+                                        "size": 22,
+                                        "style": "circle",
+                                        "color": null
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c_21",
+                            "type": "column",
+                            "width": {
+                                "base": 25,
+                                "tablet": 50,
+                                "mobile": 100
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_26",
+                                    "type": "newsletter_form",
+                                    "props": {
+                                        "title": "New stock and price cuts",
+                                        "text": "One short e-mail a week.",
+                                        "button_label": "Subscribe",
+                                        "layout": "stacked"
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "title": "নতুন পণ্য ও কম দামের খবর",
+                                            "button_label": "সাবস্ক্রাইব"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s_14",
+                    "type": "section",
+                    "props": {
+                        "layout": "full"
+                    },
+                    "style": {
+                        "base": {
+                            "spacing": {
+                                "padding": {
+                                    "top": "14px",
+                                    "bottom": "14px"
+                                }
+                            },
+                            "background": {
+                                "type": "color",
+                                "color": "theme:accent"
+                            },
+                            "color": "theme:accent_foreground"
+                        }
+                    },
+                    "columns": [
+                        {
+                            "id": "c_22",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_27",
+                                    "type": "copyright",
+                                    "props": {
+                                        "text": null
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "listing_top": {
+            "sections": [
+                {
+                    "id": "s_15",
+                    "type": "section",
+                    "props": {
+                        "layout": "boxed"
+                    },
+                    "style": {
+                        "base": {
+                            "spacing": {
+                                "padding": {
+                                    "top": "28px",
+                                    "bottom": "28px"
+                                },
+                                "margin": {
+                                    "bottom": "24px"
+                                }
+                            },
+                            "background": {
+                                "type": "color",
+                                "color": "#dcebe8"
+                            },
+                            "border": {
+                                "radius": {
+                                    "tl": "6px",
+                                    "tr": "6px",
+                                    "br": "6px",
+                                    "bl": "6px"
+                                }
+                            }
+                        }
+                    },
+                    "columns": [
+                        {
+                            "id": "c_23",
+                            "type": "column",
+                            "width": {
+                                "base": 100
+                            },
+                            "style": {
+                                "base": {
+                                    "typography": {
+                                        "align": "center"
+                                    }
+                                }
+                            },
+                            "elements": [
+                                {
+                                    "id": "e_28",
+                                    "type": "heading",
+                                    "props": {
+                                        "text": "Free setup on every laptop and PC",
+                                        "level": 2,
+                                        "link": null
+                                    },
+                                    "translations": {
+                                        "bn": {
+                                            "text": "প্রতিটি ল্যাপটপ ও পিসিতে ফ্রি সেটআপ"
+                                        }
+                                    }
+                                },
+                                {
+                                    "id": "e_29",
+                                    "type": "text",
+                                    "props": {
+                                        "html": "<p>Not sure which part fits your computer? Call us and a technician will check before you order.</p>"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

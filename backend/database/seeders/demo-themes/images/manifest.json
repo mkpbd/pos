@@ -1078,5 +1078,65 @@
         "photographer": "Chloe Bolton",
         "licence": "Unsplash License",
         "alt": "Set of ceramic vases in neutral tones on a wooden surface"
+    },
+    "computers/office-laptop-15.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a silver office laptop with a chart on its screen"
+    },
+    "computers/creator-laptop-16.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a dark laptop with a sunset picture on its screen"
+    },
+    "computers/tower-pc.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a dark tower PC with two fans behind a glass side"
+    },
+    "computers/mini-pc.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a small silver desktop PC with ports on the front"
+    },
+    "computers/monitor-27.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a wide monitor on a silver stand"
+    },
+    "computers/graphics-card.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a graphics card with three fans"
+    },
+    "computers/nvme-ssd-1tb.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of an M.2 solid state drive with a 1 TB label"
+    },
+    "computers/ddr5-ram-kit.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of two desktop memory modules with heat spreaders"
+    },
+    "computers/wifi6-router.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a dark Wi-Fi router with four antennas"
+    },
+    "computers/laser-printer.jpg": {
+        "source": "Drawn for this project (no outside source)",
+        "photographer": "Project artwork",
+        "licence": "Original artwork",
+        "alt": "Drawing of a light grey laser printer with a printed page"
     }
 }

@@ -72,7 +72,7 @@ async function disk(): Promise<{ exists(path: string): boolean; read(path: strin
 
 describe('B11 demo looks: the preset lists', () => {
   it('lists nine demo looks once; the theme, the admin form and the builder read the same list', () => {
-    expect(DEMO_PRESETS).toEqual(['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'])
+    expect(DEMO_PRESETS).toEqual(['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'])
     expect(THEME_PRESET_KEYS).toEqual(['default', ...DEMO_PRESETS])
     expect(THEME_PRESETS).toBe(THEME_PRESET_KEYS)
     expect(TEMPLATE_PRESETS).toBe(DEMO_PRESETS)

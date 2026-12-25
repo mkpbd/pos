@@ -79,6 +79,8 @@ export const storeTheme: Translations<typeof en> = {
   'storeTheme.preset.beauty.description': 'রূপচর্চা ও স্কিনকেয়ার: নরম গোলাপি পটভূমিতে ব্লাশ পিংক ও প্লাম, মার্জিত সেরিফ শিরোনাম, গোল বাটন ও প্রোমো টাইল।',
   'storeTheme.preset.furniture.name': 'ফার্নিচার ও হোম',
   'storeTheme.preset.furniture.description': 'ফার্নিচার ও ঘর সাজানো: লিনেনের ওপর বনসবুজ ও উষ্ণ ওক, মাঝখানে হেডার, শান্ত ছবিপ্রধান পণ্য কার্ড ও প্রায় চৌকো কোণ।',
+  'storeTheme.preset.computers.name': 'কম্পিউটার ও আইটি স্টোর',
+  'storeTheme.preset.computers.description': 'কম্পিউটার ও আইটি পণ্যের দোকান: হালকা ধূসরের ওপর টিল বাটন ও গ্রাফাইট, চওড়া সার্চ বার, মেনু বার, বিস্তারিত পণ্য কার্ড ও তিনটি হিরো টাইল।',
 
   // Branding, logo colours, page width
   'storeTheme.branding.title': 'ব্র্যান্ডিং',

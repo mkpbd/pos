@@ -71,7 +71,7 @@ use Illuminate\Support\Facades\Event;
 use RuntimeException;
 
 /**
- * T2: nine demo online stores (K1 added the fourth, B11 the last five), each its own organization
+ * T2: ten demo online stores (K1 added the fourth, B11 five more, then Port & Pixel), each its own organization
  * with its own host and theme preset (development only; refuses in production). Run after
  * `migrate:fresh --seed`:
  *
@@ -86,6 +86,7 @@ use RuntimeException;
  *   Bazar Fresh     grocery.shop.localhost      owner@grocery.test      / password  coupon FRESH10
  *   Blush & Bloom   beauty.shop.localhost       owner@beauty.test       / password  coupon GLOW15
  *   Kath & Home     furniture.shop.localhost    owner@furniture.test    / password  coupon HOME10
+ *   Port & Pixel    computers.shop.localhost    owner@computers.test    / password  coupon BUILD10
  *
  * Store content lives in database/seeders/demo-themes/<store>.php, photos (with credits in
  * manifest.json) in demo-themes/images/<store>/. Everything is created through the same
@@ -112,7 +113,7 @@ use RuntimeException;
  */
 class DemoThemesSeeder extends Seeder
 {
-    public const STORES = ['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'];
+    public const STORES = ['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'];
 
     /** B11: Bangla labels of the fixed menu items (stores with Bangla on). */
     private const MENU_BN = [

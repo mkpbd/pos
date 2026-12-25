@@ -7,7 +7,7 @@
  */
 
 /** The looks with built-in templates and a demo store, in the order they were added. */
-export const DEMO_PRESETS = ['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture'] as const
+export const DEMO_PRESETS = ['vegan', 'handmade', 'classic', 'kids', 'fashion', 'electronics', 'grocery', 'beauty', 'furniture', 'computers'] as const
 export type DemoPreset = (typeof DEMO_PRESETS)[number]
 
 /** Every theme preset: today's look (`default`, no templates of its own) first, then the demo looks. */
@@ -25,6 +25,7 @@ export const DEMO_PRESET_LABELS: Record<DemoPreset, string> = {
   grocery: 'Grocery',
   beauty: 'Beauty',
   furniture: 'Furniture',
+  computers: 'Computers',
 }
 
 /** B11: the five looks added in this phase (their storefront touches are in storefront.css `[data-sf-preset=…]`). */

@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: Computer & IT Store look
+
+#### Added
+- **A new look, Computer & IT Store**: teal buttons and graphite on cool grey, a wide search bar with a menu bar under it, detailed product cards, three hero tiles and square corners. It is in the theme's list of looks and in *Start from a demo look*.
+- **Its demo store, Port & Pixel** (`computers.shop.localhost`, owner `owner@computers.test`, coupon `BUILD10`): 12 products in six departments (laptops, desktop PCs, monitors, PC parts, networking, printers and power), in English and Bangla.
+- **Nine templates**: the whole site and eight sections (hero tiles, setup and warranty strip, departments, popular tabs, two promo tiles, upgrade deals, custom PC call to action, reviews).
+
+#### Notes
+- The ten product pictures are drawings made for this project, not photos. They can be replaced by photos later without other changes.
+- The picture of the look in the list is a drawn sample of the home page, not a screenshot of the running demo store.
+- The demo store appears after `php artisan db:seed --class=DemoThemesSeeder`. No database change and no new permission.
+
 ### Page builder: list pages part by part (U4)
 
 #### Added

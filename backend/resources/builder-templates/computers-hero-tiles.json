@@ -1,0 +1,112 @@
+{
+    "schema_version": 1,
+    "sections": [
+        {
+            "id": "s_1",
+            "type": "section",
+            "props": {
+                "layout": "full-bleed"
+            },
+            "columns": [
+                {
+                    "id": "c_1",
+                    "type": "column",
+                    "width": {
+                        "base": 100
+                    },
+                    "elements": [
+                        {
+                            "id": "e_1",
+                            "type": "hero_slider",
+                            "props": {
+                                "title": null,
+                                "subtitle": null,
+                                "config": {
+                                    "autoplay_seconds": 6,
+                                    "height": "large"
+                                },
+                                "items": [
+                                    {
+                                        "item_type": "banner",
+                                        "banner": {
+                                            "placement": "hero_slider",
+                                            "name": "Work laptops",
+                                            "kicker": "FOR WORK AND STUDY",
+                                            "title": "Laptops from ৳68,990",
+                                            "subtitle": "Set up, updated and ready to use when the box arrives.",
+                                            "button_label": "Shop laptops",
+                                            "link_url": "/category/laptops",
+                                            "text_color": "#111827",
+                                            "text_position": "left",
+                                            "image": {
+                                                "asset": "computers/office-laptop-15.jpg"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "kicker": "কাজ আর পড়াশোনার জন্য",
+                                                    "title": "৳৬৮,৯৯০ থেকে ল্যাপটপ",
+                                                    "subtitle": "সেটআপ আর আপডেট করা, বাক্স খুললেই ব্যবহার শুরু।",
+                                                    "button_label": "ল্যাপটপ দেখুন"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "item_type": "banner",
+                                        "banner": {
+                                            "placement": "hero_slider",
+                                            "name": "Built PCs",
+                                            "kicker": "BUILT AND TESTED",
+                                            "title": "Tower PCs, assembled for you",
+                                            "subtitle": "Tell us the work; we choose the parts and test for 24 hours.",
+                                            "button_label": "Shop desktop PCs",
+                                            "link_url": "/category/desktops",
+                                            "text_color": "#111827",
+                                            "text_position": "left",
+                                            "image": {
+                                                "asset": "computers/tower-pc.jpg"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "kicker": "তৈরি ও পরীক্ষিত",
+                                                    "title": "আপনার জন্য তৈরি টাওয়ার পিসি",
+                                                    "subtitle": "কাজটা বলুন; পার্টস আমরা বাছি, ২৪ ঘণ্টা পরীক্ষা করি।",
+                                                    "button_label": "ডেস্কটপ পিসি দেখুন"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "item_type": "banner",
+                                        "banner": {
+                                            "placement": "hero_slider",
+                                            "name": "Monitors",
+                                            "kicker": "MORE ROOM TO WORK",
+                                            "title": "A sharper second screen",
+                                            "subtitle": "27-inch QHD monitors at a lower price this month.",
+                                            "button_label": "Shop monitors",
+                                            "link_url": "/category/monitors",
+                                            "text_color": "#111827",
+                                            "text_position": "left",
+                                            "image": {
+                                                "asset": "computers/monitor-27.jpg"
+                                            },
+                                            "translations": {
+                                                "bn": {
+                                                    "kicker": "কাজের জন্য বেশি জায়গা",
+                                                    "title": "আরও ঝকঝকে দ্বিতীয় স্ক্রিন",
+                                                    "subtitle": "এই মাসে ২৭ ইঞ্চি কিউএইচডি মনিটর কম দামে।",
+                                                    "button_label": "মনিটর দেখুন"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
