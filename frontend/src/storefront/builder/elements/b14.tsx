@@ -347,7 +347,7 @@ export function CartBodyElement({ element }: { element: El<'cart_body'> }) {
             <p role="note" className="rounded-sf-card border border-dashed border-sf-border px-4 py-2 text-sm">
               {t('content.builder.template.sampleCart')}
             </p>
-            <CartContent cart={sampleCart(names, store.currency ?? null)} layout={layout} />
+            <CartContent cart={sampleCart(names, store.currency ?? null)} layout={layout} marked />
           </>
         ) : (
           <CartBody layout={layout} />

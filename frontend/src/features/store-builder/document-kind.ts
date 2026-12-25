@@ -1,5 +1,6 @@
 import { documentContext, elementMeta } from '@/storefront/builder/registry'
 import { isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
+import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
 import { isOrderPartType } from '@/storefront/builder/templates/order-parts'
 import { isSafeTemplate, SAFE_TEMPLATE_BLOCKED, TEMPLATE_CORE_ELEMENT, templateKeyOf, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import type { DocumentContext } from '@/storefront/builder/types'
@@ -92,6 +93,7 @@ export function allowedIn(meta: { type: string; allowed_in?: readonly string[] }
   // CB1, OP1: the checkout's own parts only on the checkout, the order page's only there.
   if (isCheckoutPartType(meta.type)) return template === 'checkout'
   if (isOrderPartType(meta.type)) return template === 'order'
+  if (isCartPartType(meta.type)) return template === 'cart'
   // B14: a store page's main part only in its own templates (the product listing also on normal pages).
   return context !== 'template' || !isCoreElement(meta.type) || (template !== null && TEMPLATE_CORE_ELEMENT[template] === meta.type)
 }

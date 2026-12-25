@@ -1,6 +1,7 @@
 import { TEMPLATE_CORE_ELEMENT, type StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { currentI18n, translate } from '@/i18n/use-i18n'
 import { CHECKOUT_FIELDS_MAX, CHECKOUT_PART_TYPES, CHECKOUT_REQUIRED_PARTS } from '@/storefront/builder/templates/checkout-parts'
+import { CART_PART_TYPES, CART_REQUIRED_PARTS } from '@/storefront/builder/templates/cart-parts'
 import { ORDER_PART_TYPES, ORDER_REQUIRED_PARTS } from '@/storefront/builder/templates/order-parts'
 import type { BuilderContent, Element } from '@/storefront/builder/types'
 import { elementName } from './builder-text'
@@ -135,6 +136,7 @@ export const elementsOfType = (content: BuilderContent, type: string): string[] 
 const TEMPLATE_PARTS: Partial<Record<StoreTemplateKey, { types: readonly string[]; required: readonly string[] }>> = {
   checkout: { types: CHECKOUT_PART_TYPES, required: CHECKOUT_REQUIRED_PARTS },
   order: { types: ORDER_PART_TYPES, required: ORDER_REQUIRED_PARTS },
+  cart: { types: CART_PART_TYPES, required: CART_REQUIRED_PARTS },
 }
 
 /** The types of the page's parts it holds (none: it holds its main part, or nothing yet). */
@@ -156,11 +158,12 @@ export function coreInsertRefusal(content: BuilderContent, type: string, templat
     // CB1, OP1: the whole form (or order summary), or its parts — never both; each part once, and a few inputs of the store's own.
     // CB4: adding a part or an own input while the whole is there takes it apart (commands.ts).
     const order = template === 'order'
-    if (type === coreElementOf(template) && partsOf(content, template).length > 0) return translate(order ? 'builderEditor.order.partsThere' : 'builderEditor.core.partsThere')
+    const cart = template === 'cart'
+    if (type === coreElementOf(template) && partsOf(content, template).length > 0) return translate(cart ? 'builderEditor.cart.partsThere' : order ? 'builderEditor.order.partsThere' : 'builderEditor.core.partsThere')
     if (parts.types.includes(type)) {
       const there = elementsOfType(content, type).length
       if (type === 'checkout_field') return there >= CHECKOUT_FIELDS_MAX ? translate('builderEditor.core.fieldsMax', { max: CHECKOUT_FIELDS_MAX }) : null
-      return there > 0 ? translate(order ? 'builderEditor.order.partTaken' : 'builderEditor.core.partTaken', { name: elementName(type) }) : null
+      return there > 0 ? translate(cart ? 'builderEditor.cart.partTaken' : order ? 'builderEditor.order.partTaken' : 'builderEditor.core.partTaken', { name: elementName(type) }) : null
     }
   }
   if (!template || coreElementOf(template) !== type) return null

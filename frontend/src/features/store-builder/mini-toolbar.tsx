@@ -19,6 +19,7 @@ import { QuickBar, type QuickTheme } from './quick-bar'
 import { QUICK_TEXT_TYPES, setNodeStyleValue } from './quick-style'
 import { BREAKPOINT, viewOf } from './inspector/style-model'
 import { placePart, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
+import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
 import { elementName } from './builder-text'
 import { partEntry, stepPartField } from './app-parts-edit'
@@ -92,7 +93,7 @@ function SingleToolbar({ theme, onEditText, onReplacePicture }: { theme?: QuickT
   // CB4: an own input in a checkout box moves among the box's fields; a clicked standard field is what the bin removes.
   const field = info.kind === 'element' && placePart(picked) === info.node.type ? (picked as CheckoutPartField['id']) : null
   // OP1: a clicked card of the whole order summary, or a clicked line of an order card (moved in its card).
-  const card = info.node.type === 'order_summary' && isOrderPartType(picked) ? picked : null
+  const card = (info.node.type === 'order_summary' && isOrderPartType(picked)) || ((info.node.type as string) === 'cart_body' && isCartPartType(picked)) ? picked : null
   const entry = info.kind === 'element' ? orderEntry(info.node as Element, picked) : null
   const line = entry && !entry.fixed && !entry.hidden ? entry : null
   // U1: a clicked column, input or button of an application page's part.

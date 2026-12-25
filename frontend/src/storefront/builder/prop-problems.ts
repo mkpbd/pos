@@ -5,6 +5,7 @@
  */
 
 import { CHECKOUT_FIELD_READ_ONLY_KINDS, CHECKOUT_OPTIONAL_FIELDS, CHECKOUT_PART_ENUMS, CHECKOUT_PART_TEXT, isCheckoutPartType, standardPartFields } from './templates/checkout-parts'
+import { CART_PART_BOXES, CART_PART_DEFAULTS, CART_PART_TEXT_LIMITS, isCartPartType } from './templates/cart-parts'
 import { isOrderPartType, isStandardOrderField, ORDER_FIXED_FIELDS, ORDER_LINES_MAX, ORDER_PART_ENUMS, ORDER_PART_FIELDS, ORDER_PART_TEXT } from './templates/order-parts'
 import { ICON_NAMES } from './icons'
 import { fieldsFor, type StoreTemplateKey } from './templates/types'
@@ -581,6 +582,7 @@ export function elementPropProblems(type: string, props: unknown): PropProblem[]
     ...b14PropProblems(type, props),
     ...checkoutPartPropProblems(type, props),
     ...orderPartPropProblems(type, props),
+    ...cartPartPropProblems(type, props),
     ...b19PropProblems(type, props),
     ...b20PropProblems(type, props),
   ]
@@ -1043,6 +1045,17 @@ export function checkoutPartPropProblems(type: string, props: unknown): PropProb
       break
     }
   }
+  return problems
+}
+
+/** CP1: the client mirror of the server's rules for the cart page's parts (empty = valid; other types []). */
+export function cartPartPropProblems(type: string, props: unknown): PropProblem[] {
+  if (!isCartPartType(type)) return []
+  const p: Obj = isObject(props) ? props : {}
+  const problems: Problems = []
+  if (type !== 'cart_items') enumOf(problems, 'box', p.box, CART_PART_BOXES)
+  for (const [key, max] of Object.entries(CART_PART_TEXT_LIMITS[type])) text(problems, key, p[key], max)
+  for (const key of Object.keys(CART_PART_DEFAULTS[type])) if (key.startsWith('show_')) flag(problems, key, p[key])
   return problems
 }
 

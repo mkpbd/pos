@@ -21,6 +21,7 @@ import { B8aElementContent } from './elements/b8a'
 import { isB8aType } from './elements/b8a-types'
 import { CheckoutPartContent } from './elements/checkout'
 import { FormElement } from './elements/form'
+import { CartPartContent } from './elements/cart'
 import { OrderPartContent } from './elements/order'
 import { OrderFormElement } from './elements/order-form'
 import { ProductElementContent } from './elements/product'
@@ -31,6 +32,7 @@ import { PreviewMark } from './preview-mark'
 import { BoxedFieldsCtx, usePage, type BoxedField } from './render-context'
 import { useKenBurns } from './scroll-link'
 import { boxedFields, isCheckoutPartType } from './templates/checkout-parts'
+import { isCartPartType } from './templates/cart-parts'
 import { isOrderPartType } from './templates/order-parts'
 import type { Device, NodeState, RenderColumn, RenderElement, RenderPageSection } from './types'
 import { useViewportDevice } from './use-viewport-device'
@@ -105,6 +107,8 @@ function StoreElement({ element }: { element: RenderElement }): ReactNode {
       if (isCheckoutPartType(element.type)) return <CheckoutPartContent element={element} />
       // OP1: the order page's own parts (the order template).
       if (isOrderPartType(element.type)) return <OrderPartContent element={element} />
+      // CP1: the cart page's own parts (the cart template).
+      if (isCartPartType(element.type)) return <CartPartContent element={element} />
       // A type this build does not know yet (newer API): skip it rather than break the page.
       return null
   }

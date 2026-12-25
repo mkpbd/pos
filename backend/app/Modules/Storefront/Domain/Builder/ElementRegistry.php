@@ -173,10 +173,20 @@ final class ElementRegistry
 
     public const ORDER_ALIGNS = ['left', 'center'];
 
-    /** CB1, OP1: the store page templates that can be made of parts instead of their one main part. */
-    public const TEMPLATE_PARTS = ['checkout' => self::CHECKOUT, 'order' => self::ORDER];
+    /**
+     * CP1: the cart page's own parts (group `cart`, the cart template only), each one block of
+     * the standard cart page, instead of the whole of it in one piece (`cart_body`). A design
+     * holds one or the other (BuilderDocumentSchema::mainParts).
+     */
+    public const CART = ['cart_items', 'cart_progress', 'cart_coupon', 'cart_totals', 'cart_checkout'];
 
-    public const TEMPLATE_REQUIRED_PARTS = ['checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED];
+    /** CP1: the products in the cart (with its empty and loading states) and the way on to the checkout: a cart made of parts needs both. */
+    public const CART_REQUIRED = ['cart_items', 'cart_checkout'];
+
+    /** CB1, OP1, CP1: the store page templates that can be made of parts instead of their one main part. */
+    public const TEMPLATE_PARTS = ['checkout' => self::CHECKOUT, 'order' => self::ORDER, 'cart' => self::CART];
+
+    public const TEMPLATE_REQUIRED_PARTS = ['checkout' => self::CHECKOUT_REQUIRED, 'order' => self::ORDER_REQUIRED, 'cart' => self::CART_REQUIRED];
 
     /**
      * U1: a part of an application (admin) page — its table, filters, buttons — placed by a design of
@@ -943,6 +953,10 @@ final class ElementRegistry
         'order_address' => ['title' => 80, 'pickup_title' => 80],
         'order_delivery' => ['title' => 80],
         'order_timeline' => ['title' => 80],
+        // CP1: the cart parts' own words ('' = the standard ones).
+        'cart_items' => ['empty_text' => 120, 'empty_button' => 40],
+        'cart_totals' => ['title' => 80],
+        'cart_checkout' => ['label' => 60, 'continue_label' => 60],
         // B20: an icon's accessible name and an illustration's description ('' = decorative).
         'animated_icon' => ['label' => 80],
         'illustration' => ['alt' => 200],
@@ -1030,7 +1044,7 @@ final class ElementRegistry
      */
     public static function types(): array
     {
-        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::APP];
+        return [...self::BASIC, ...array_map(fn (SectionType $t) => $t->value, SectionType::cases()), ...self::B4, ...self::B6, ...self::B8A, ...self::B8B, ...self::P2A, ...self::B17, ...self::B14, ...self::B19, ...self::B20, ...self::PRODUCT, ...self::CHECKOUT, ...self::ORDER, ...self::CART, ...self::APP];
     }
 
     public static function exists(mixed $type): bool
@@ -1046,7 +1060,7 @@ final class ElementRegistry
         return in_array($type, self::BASIC, true) || in_array($type, self::B4, true) || in_array($type, self::B6, true) || in_array($type, self::B8A, true) || in_array($type, self::B8B, true)
             || in_array($type, self::P2A, true) || in_array($type, self::B17, true) || in_array($type, self::B14, true)
             || in_array($type, self::B19, true) || in_array($type, self::B20, true) || in_array($type, self::PRODUCT, true)
-            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::APP, true)
+            || in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true) || in_array($type, self::APP, true)
             ? null
             : SectionType::tryFrom($type);
     }
@@ -1087,8 +1101,8 @@ final class ElementRegistry
         if (in_array($type, self::PRODUCT, true)) {
             return ['product'];
         }
-        // CB1, OP1: the checkout's and the order page's parts only in store page templates (and there only their own).
-        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true)) {
+        // CB1, OP1, CP1: the checkout's, the order page's and the cart's parts only in store page templates (and there only their own).
+        if (in_array($type, self::CHECKOUT, true) || in_array($type, self::ORDER, true) || in_array($type, self::CART, true)) {
             return ['template'];
         }
         // U1: a part of an application page only in the design of that page.
@@ -1145,6 +1159,9 @@ final class ElementRegistry
         }
         if (in_array($type, self::ORDER, true)) {
             return 'order';
+        }
+        if (in_array($type, self::CART, true)) {
+            return 'cart';
         }
         if (in_array($type, self::APP, true)) {
             return 'app';
@@ -1262,6 +1279,12 @@ final class ElementRegistry
             'order_address' => 'Delivery address',
             'order_delivery' => 'Delivery and payment',
             'order_timeline' => 'Order progress',
+            // CP1.
+            'cart_items' => 'Products in the cart',
+            'cart_progress' => 'Free delivery progress',
+            'cart_coupon' => 'Coupon box',
+            'cart_totals' => 'Cart total',
+            'cart_checkout' => 'Checkout button',
             'scroll_story' => 'Scroll story',
             'horizontal_gallery' => 'Horizontal gallery',
             'animated_icon' => 'Animated icon',
@@ -1896,6 +1919,12 @@ final class ElementRegistry
                 'title' => '', 'show_title' => true, 'box' => 'filled',
                 'show_dates' => true, 'newest_first' => false, 'accent_color' => null, 'fields' => self::orderPartFields($type),
             ],
+            // CP1: the cart page's parts.
+            'cart_items' => ['show_count' => true, 'empty_text' => '', 'empty_button' => '', 'show_recent' => true],
+            'cart_progress' => ['box' => 'none'],
+            'cart_coupon' => ['box' => 'filled'],
+            'cart_totals' => ['title' => '', 'show_title' => true, 'box' => 'filled'],
+            'cart_checkout' => ['label' => '', 'show_continue' => true, 'continue_label' => '', 'box' => 'none'],
             // B19: valid as inserted; the pictures are chosen afterwards (until then a placeholder
             // in the editor, and the page check reminds).
             'scroll_story' => [
@@ -2257,6 +2286,9 @@ final class ElementRegistry
                 'order_part_fields' => self::ORDER_PART_FIELDS,
                 'order_fixed_fields' => self::ORDER_FIXED_FIELDS,
                 'order_aligns' => self::ORDER_ALIGNS,
+                // CP1.
+                'cart_parts' => self::CART,
+                'cart_required_parts' => self::CART_REQUIRED,
                 'dynamic_text_tags' => self::DYNAMIC_TEXT_TAGS,
                 'dynamic_text_formats' => self::DYNAMIC_TEXT_FORMATS,
                 'product_listing_scopes' => self::LISTING_SCOPES,

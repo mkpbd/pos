@@ -819,11 +819,11 @@ function addPartIssue(out: Collector, code: string, message: string, id: string,
   out.add({ code, severity: 'error', message, node_id: id, field: null, fix: focus(ct('fix.selectIt'), id, null), details: { element } }, null)
 }
 
-/** CB1, OP1: a checkout or order page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
+/** CB1, OP1, CP1: a checkout, order or cart page made of parts — not the whole as well, no part twice, and nothing shoppers must fill in shown only to some. */
 function checkParts(input: PageCheckInput, out: Collector, template: StoreTemplateKey, parts: readonly string[]): void {
   const whole = coreElementOf(template)
-  const checkout = template === 'checkout'
-  for (const id of elementsOfType(input.content, whole)) addPartIssue(out, checkout ? 'CHECKOUT_PARTS_MIXED' : 'ORDER_PARTS_MIXED', ct(checkout ? 'issue.checkoutMixed' : 'issue.orderMixed'), id, whole)
+  const [mixed, message] = template === 'checkout' ? (['CHECKOUT_PARTS_MIXED', 'issue.checkoutMixed'] as const) : template === 'cart' ? (['CART_PARTS_MIXED', 'issue.cartMixed'] as const) : (['ORDER_PARTS_MIXED', 'issue.orderMixed'] as const)
+  for (const id of elementsOfType(input.content, whole)) addPartIssue(out, mixed, ct(message), id, whole)
   const required = mainPartsOf(input.content, template)
   for (const type of parts) {
     if (type === 'checkout_field' || required.includes(type)) continue

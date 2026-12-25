@@ -145,7 +145,7 @@ import { OpenNodeMenuContext, type MenuPoint } from './node-menu-context'
  * opens with the toolbar, Add / Layers, the canvas and the inspector only.
  */
 /** CB4, OP1: elements a second click opens into their own parts. */
-const OPENS_INTO_PARTS: ReadonlySet<string> = new Set(['checkout_body', 'order_summary'])
+const OPENS_INTO_PARTS: ReadonlySet<string> = new Set(['checkout_body', 'order_summary', 'cart_body'])
 const panelLoading = <LoadingBlock className="m-4 h-64" />
 const PublishDialog = onDemand(() => import('./dialogs').then((m) => m.PublishDialog))
 const LinkPrompt = onDemand(() => import('./dialogs').then((m) => m.LinkPrompt))

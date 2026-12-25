@@ -61,6 +61,7 @@ import {
   ImagesIcon,
   GalleryHorizontalEndIcon,
   AwardIcon,
+  LockIcon,
   MapPinIcon,
   FolderOpenIcon,
   ScanSearchIcon,
@@ -226,6 +227,12 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   order_address: MapPinIcon,
   order_delivery: TruckIcon,
   order_timeline: FootprintsIcon,
+  // CP1: the cart page's own parts.
+  cart_items: ShoppingCartIcon,
+  cart_progress: TruckIcon,
+  cart_coupon: TicketPercentIcon,
+  cart_totals: ReceiptIcon,
+  cart_checkout: LockIcon,
   // U1: a part of an application page (its design only).
   app_part: BlocksIcon,
 }
@@ -247,6 +254,7 @@ const HINT_TYPES = [
   'product_wishlist', 'product_meta', 'product_share', 'product_details', 'product_related', 'product_frequently_bought', 'product_recently_viewed',
   'checkout_contact', 'checkout_address', 'checkout_delivery', 'checkout_payment', 'checkout_extra', 'checkout_notes', 'checkout_summary', 'checkout_submit', 'checkout_field',
   'order_heading', 'order_payment', 'order_items', 'order_totals', 'order_address', 'order_delivery', 'order_timeline',
+  'cart_items', 'cart_progress', 'cart_coupon', 'cart_totals', 'cart_checkout',
   'app_part',
 ] as const
 
@@ -261,7 +269,7 @@ export function translatedRecord<T extends string>(keys: readonly T[], key: (k: 
 export const ELEMENT_HINTS: Record<string, string> = translatedRecord(HINT_TYPES, (type) => `hint.${type}`)
 
 /** B4: the server may group the header / footer parts as `site`; B22b: `product`, the product page's own blocks (only in product layouts); CB1: `checkout`, the checkout's own parts (only on the checkout); OP1: `order`, the order page's (only there). */
-export const GROUP_LABELS: Record<ElementGroup | 'site', string> = translatedRecord(['app', 'checkout', 'order', 'product', 'layout', 'content', 'commerce', 'marketing', 'site', 'media'] as const, (group) => `group.${group}`)
+export const GROUP_LABELS: Record<ElementGroup | 'site', string> = translatedRecord(['app', 'checkout', 'order', 'cart', 'product', 'layout', 'content', 'commerce', 'marketing', 'site', 'media'] as const, (group) => `group.${group}`)
 
 const localized = new WeakMap<ElementsMetadata, ElementsMetadata>()
 
@@ -287,4 +295,4 @@ export function localizeElements(metadata: ElementsMetadata): ElementsMetadata {
   return value
 }
 
-export const GROUP_ORDER: (ElementGroup | 'site')[] = ['app', 'checkout', 'order', 'layout', 'product', 'site', 'content', 'media', 'commerce', 'marketing']
+export const GROUP_ORDER: (ElementGroup | 'site')[] = ['app', 'checkout', 'order', 'cart', 'layout', 'product', 'site', 'content', 'media', 'commerce', 'marketing']

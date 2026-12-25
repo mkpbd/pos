@@ -10,6 +10,7 @@ import { validateSectionDraft } from '@/features/storefront/components/section-d
 import { APP_PART_LABEL_MAX, APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { isWrappedSectionType, matchesTranslatable, NODE_ID } from '@/storefront/builder/registry'
 import { CHECKOUT_PART_TEXT_LIMITS, isCheckoutPartType } from '@/storefront/builder/templates/checkout-parts'
+import { CART_PART_TEXT_LIMITS, isCartPartType } from '@/storefront/builder/templates/cart-parts'
 import { isOrderPartType, ORDER_PART_TEXT_LIMITS } from '@/storefront/builder/templates/order-parts'
 import type { Column, DocumentContext, Element, Section, WrappedElement, WrappedSectionType } from '@/storefront/builder/types'
 import { ICON_NAMES } from '@/storefront/builder/icons'
@@ -50,6 +51,7 @@ import { B20_TYPES, b20Message } from './b20-model'
 import { kenBurnsProblems } from './b19-scroll'
 import { B14_TYPES, b14Problems } from './b14-model'
 import { CHECKOUT_TYPES, checkoutPartProblems } from './checkout-model'
+import { CART_TYPES, cartPartProblems } from './cart-model'
 import { ORDER_TYPES, orderPartProblems } from './order-model'
 import type { StoreTemplateKey } from '@/storefront/builder/templates/types'
 import { audienceProblems } from '../audience/words'
@@ -137,6 +139,7 @@ function ownTranslatableFields(type: string): Record<string, number> {
   if (b14) return b14
   if (isCheckoutPartType(type)) return CHECKOUT_PART_TEXT_LIMITS[type]
   if (isOrderPartType(type)) return ORDER_PART_TEXT_LIMITS[type]
+  if (isCartPartType(type)) return CART_PART_TEXT_LIMITS[type]
   if (type === APP_PART_TYPE) return { 'fields.*.label': APP_PART_LABEL_MAX }
   switch (type) {
     case 'heading':
@@ -623,6 +626,11 @@ function validateElement(node: Element, add: (path: string, message: string) => 
   if (ORDER_TYPES.has(node.type)) {
     // OP1: the order page's own parts.
     for (const problem of orderPartProblems(node.type, node.props)) add(problem.path, problem.message)
+    return
+  }
+  if (CART_TYPES.has(node.type)) {
+    // CP1: the cart page's own parts.
+    for (const problem of cartPartProblems(node.type, node.props)) add(problem.path, problem.message)
     return
   }
   if (P2A_TYPES.has(node.type)) {

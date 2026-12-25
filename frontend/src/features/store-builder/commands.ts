@@ -7,12 +7,14 @@ import { wholePart, type AppPageDefinition } from '@/features/app-designs/define
 import { APP_PART_TYPE } from '@/storefront/builder/app/app-parts'
 import { elementName } from './builder-text'
 import { CHECKOUT_OPTIONAL_FIELDS, isCheckoutPartType, placePart, type CheckoutFieldKind, type CheckoutFieldPlace, type CheckoutFieldProps, type CheckoutPartField } from '@/storefront/builder/templates/checkout-parts'
+import { isCartPartType } from '@/storefront/builder/templates/cart-parts'
 import { isOrderPartType, type OrderPartType } from '@/storefront/builder/templates/order-parts'
 import { boxOf, clickedBoxTarget, elementOfType, insertOwnField, layerBoxTarget, moveOwnField, moveOwnFieldOut, openCheckoutForm, setFieldHidden, stepOwnField, stepsPast, type BoxTarget } from './checkout-fields-edit'
 import { partFieldName, withFieldKind } from './inspector/checkout-model'
 import { pickedItem, revealItem } from './inspector/item-reveal'
 import { orderEntryName } from './inspector/order-model'
 import { appPartName, newPartProps, openPage, partEntry, partsRefusal, setPartFieldHidden, stepPartField } from './app-parts-edit'
+import { openCartBody } from './cart-parts-edit'
 import { openOrderSummary, orderEntry, removeOrderLine, setOrderEntryHidden, stepOrderEntry } from './order-parts-edit'
 import { coreInsertRefusal } from './store-page-core'
 import type { ElementsMetadata } from './api'
@@ -242,11 +244,12 @@ export function useCommands() {
     (item: string | null): boolean => {
       const state = store.getState()
       const form = appPage ? null : openCheckoutForm(state.content, item)
-      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? openOrderSummary(state.content, item))
+      const cart = appPage || form ? null : openCartBody(state.content, item)
+      const opened = appPage ? openPage(state.content, appPage, item) : (form ?? cart ?? openOrderSummary(state.content, item))
       if (!opened || !state.apply(() => opened.content, { select: opened.id })) return false
       revealItem(opened.id, form?.field)
       reveal(opened.id)
-      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : 'builderEditor.order.opened'))
+      toast.info(translate(appPage ? 'appDesigns.opened' : form ? 'builderEditor.checkout.opened' : cart ? 'builderEditor.cart.opened' : 'builderEditor.order.opened'))
       return true
     },
     [appPage, reveal, store],
@@ -270,6 +273,8 @@ export function useCommands() {
       const wholeForm = template === 'checkout' && isCheckoutPartType(type) && elementOfType(state.content, 'checkout_body') !== null
       if (wholeForm && type !== 'checkout_field') return openParts(type)
       if (template === 'order' && isOrderPartType(type) && elementOfType(state.content, 'order_summary')) return openParts(type)
+      // CP1: the whole cart is there: the part is in it already.
+      if (template === 'cart' && isCartPartType(type) && elementOfType(state.content, 'cart_body')) return openParts(type)
       if (appPage && part && part !== wholePart(appPage) && openPage(state.content, appPage)) return openParts(part)
       const existing = collectIds(state.content)
       // B24a: added while editing Bangla, it starts with Bangla texts.
@@ -407,7 +412,7 @@ export function useCommands() {
       }
       return true
     }
-    if (selection && node?.type === 'order_summary' && isOrderPartType(item)) {
+    if (selection && ((node?.type === 'order_summary' && isOrderPartType(item)) || (node?.type === 'cart_body' && isCartPartType(item)))) {
       // A card of the whole summary: opened first, then deleted as any element (asks first).
       const part = openParts(item) ? store.getState().selection : null
       if (part) askDelete(part)

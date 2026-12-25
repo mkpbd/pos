@@ -177,6 +177,9 @@ final class BuilderDocumentSchema
     /** OP1: an order page design holds the whole order summary and parts of it as well. */
     public const ORDER_PARTS_MIXED = 'ORDER_PARTS_MIXED';
 
+    /** CP1: a cart design holds the whole cart in one piece and parts of it as well. */
+    public const CART_PARTS_MIXED = 'CART_PARTS_MIXED';
+
     /** U1: the parts of an application page: placed twice; not there, hidden or shown only sometimes though the page needs it. */
     public const APP_PART_DUPLICATE = 'APP_PART_DUPLICATE';
 
@@ -1227,16 +1230,19 @@ final class BuilderDocumentSchema
             return;
         }
         $checkout = $template === 'checkout';
+        [$wholeName, $pageName, $mixed] = match ($template) {
+            'checkout' => ['checkout form', 'The checkout', self::PARTS_MIXED],
+            'cart' => ['cart', 'The cart page', self::CART_PARTS_MIXED],
+            default => ['order summary', 'The order page', self::ORDER_PARTS_MIXED],
+        };
         foreach (self::coreElements($document, $template) as $whole) {
-            $checkout
-                ? $this->error($whole['path'], $whole['id'], 'This page holds the whole checkout form and parts of it as well. Keep one of them.', self::PARTS_MIXED)
-                : $this->error($whole['path'], $whole['id'], 'This page holds the whole order summary and parts of it as well. Keep one of them.', self::ORDER_PARTS_MIXED);
+            $this->error($whole['path'], $whole['id'], "This page holds the whole {$wholeName} and parts of it as well. Keep one of them.", $mixed);
         }
         foreach ($parts as $type => $found) {
             $most = $type === 'checkout_field' ? ElementRegistry::CHECKOUT_FIELDS_MAX : 1;
             foreach (array_slice($found, $most) as $extra) {
                 $most === 1
-                    ? $this->error($extra['path'], $extra['id'], ($checkout ? 'The checkout' : 'The order page').' can hold '.ElementRegistry::label($type).' only once.', self::CORE_DUPLICATE)
+                    ? $this->error($extra['path'], $extra['id'], $pageName.' can hold '.ElementRegistry::label($type).' only once.', self::CORE_DUPLICATE)
                     : $this->error($extra['path'], $extra['id'], "The checkout can hold at most {$most} input fields of your own.");
             }
         }
@@ -1730,6 +1736,9 @@ final class BuilderDocumentSchema
         }
         if (in_array($type, ElementRegistry::ORDER, true)) {
             return (new OrderElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
+        }
+        if (in_array($type, ElementRegistry::CART, true)) {
+            return (new CartElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->normalize($type, $props);
         }
         if (in_array($type, ElementRegistry::APP, true)) {
             return (new AppElementProps(fn (string $key, string $message) => $this->error("{$path}.{$key}", $id, $message)))->on($this->page)->normalize($type, $props);

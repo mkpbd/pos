@@ -441,6 +441,7 @@ export function CartBodyForm(props: B14FormProps<CartBodyElement>) {
       <SummaryFields props={p} errors={errors} set={set} />
       <ToggleField label={t('builderForms.b14.cart.coupon')} hint={t('builderForms.b14.cart.couponHint')} checked={p.show_coupon} onChange={(show_coupon) => set({ show_coupon })} />
       <ToggleField label={t('builderForms.b14.cart.continue')} checked={p.show_continue} onChange={(show_continue) => set({ show_continue })} />
+      {props.onSplit && <SplitButton text={t('builderForms.cp.splitText')} onSplit={props.onSplit} />}
       <Note>{t('builderForms.b14.safe.note')}</Note>
     </div>
   )

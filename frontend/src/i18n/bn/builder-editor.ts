@@ -789,6 +789,10 @@ export const builderEditor: Translations<typeof en> = {
   'builderEditor.order.removed': '“{name}” আর এখানে দেখাবে না। ডানের তালিকা থেকে ফেরত আনা যায়।',
   'builderEditor.order.partsThere': 'এই অর্ডার পেজ আগেই আলাদা অংশে সাজানো। এক সারাংশে ফিরতে চাইলে আগে অংশগুলো মুছে দিন।',
   'builderEditor.order.partTaken': 'এই অর্ডার পেজে “{name}” আগেই আছে। প্রতিটি অংশ একবারই থাকে — যেটি আছে সেটিই সরান।',
+  // CP1: the cart page, part by part.
+  'builderEditor.cart.opened': 'কার্ট পেজটি এখন আলাদা অংশে: যেকোনো অংশে ক্লিক করে বদলান। আনডু করলে আবার জোড়া লাগে।',
+  'builderEditor.cart.partsThere': 'এই কার্ট পেজ আগেই আলাদা অংশে সাজানো। এক কার্টে ফিরতে চাইলে আগে অংশগুলো মুছুন।',
+  'builderEditor.cart.partTaken': 'এই কার্ট পেজে “{name}” আগেই আছে। প্রতিটি অংশ একবারই থাকে — যেটি আছে সেটিই সরান।',
   'builderEditor.size.noteTablet': '{width} px-এ আপনার দোকানে ট্যাবলেটের ডিজাইন দেখায় (640 px-এর নিচে ফোনে ফোনের ডিজাইন)। এখানে যা বদলাবেন, তা ফোনের ডিজাইনেই যাবে।',
   'builderEditor.size.noteComputer': '{width} px-এ আপনার দোকানে কম্পিউটারের ডিজাইন দেখায় (1024 px-এর নিচে ট্যাবলেটে ট্যাবলেটের ডিজাইন)। এখানে যা বদলাবেন, তা ট্যাবলেটের ডিজাইনেই যাবে।',
   'builderEditor.undo.reset': 'পেজটি অন্য কোথাও বদলানোয় আনডুর ইতিহাস নতুন করে শুরু হয়েছে।',

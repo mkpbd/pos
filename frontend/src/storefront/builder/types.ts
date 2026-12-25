@@ -6,6 +6,7 @@
 
 import type { CheckoutExtraProps, CheckoutFieldProps, CheckoutFieldsPartProps, CheckoutNotesProps, CheckoutOptionsPartProps, CheckoutSubmitProps, CheckoutSummaryProps } from './templates/checkout-parts'
 import type { AppPartProps } from './app/app-parts'
+import type { CartBoxProps, CartCheckoutProps, CartItemsProps, CartTotalsProps } from './templates/cart-parts'
 import type { OrderAddressProps, OrderCardProps, OrderHeadingProps, OrderItemsProps, OrderTimelineProps, OrderTotalsProps } from './templates/order-parts'
 import type { Audience, AudienceCampaigns, Experiment, SectionExperiment } from './audience/types'
 import type { BlogPostBodyProps, BootstrapTemplates, CartBodyProps, CheckoutBodyProps, DynamicTextProps, NotFoundMessageProps, OrderSummaryProps, ProductListingData, ProductListingProps } from './templates/types'
@@ -933,6 +934,14 @@ export type OrderPartElement =
   | ElementOf<'order_delivery', OrderCardProps>
   | ElementOf<'order_timeline', OrderTimelineProps>
 
+/** CP1: the cart page's own parts (group `cart`, only in `template:cart`). Props: ./templates/cart-parts.ts. */
+export type CartPartElement =
+  | ElementOf<'cart_items', CartItemsProps>
+  | ElementOf<'cart_progress', CartBoxProps>
+  | ElementOf<'cart_coupon', CartBoxProps>
+  | ElementOf<'cart_totals', CartTotalsProps>
+  | ElementOf<'cart_checkout', CartCheckoutProps>
+
 /** U1: a block of an application (admin) page (group `app`, only in documents `app:<page>`). Props: ./app/app-parts.ts. */
 export type AppPartElement = ElementOf<'app_part', AppPartProps>
 
@@ -996,6 +1005,7 @@ export type Element =
   | ProductPageElement
   | CheckoutPartElement
   | OrderPartElement
+  | CartPartElement
   | AppPartElement
 
 export type ElementType = Element['type']

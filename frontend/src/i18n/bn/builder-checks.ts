@@ -137,6 +137,7 @@ export const builderChecks: Translations<typeof en> = {
   'builderChecks.issue.coreDuplicate': 'এই দোকান-পেজে {name} একাধিকবার আছে। একটি রাখুন, বাকিগুলো মুছে দিন।',
   'builderChecks.issue.checkoutMixed': 'এই পেজে পুরো চেকআউট ফর্ম আর তার আলাদা অংশ — দুটোই আছে। যেকোনো একটি রাখুন, অন্যটি মুছে দিন।',
   'builderChecks.issue.orderMixed': 'এই পেজে পুরো অর্ডারের সারাংশ আর তার আলাদা অংশ — দুটোই আছে। যেকোনো একটি রাখুন, অন্যটি মুছে দিন।',
+  'builderChecks.issue.cartMixed': 'এই পেজে পুরো কার্ট আর তার আলাদা অংশ — দুটোই আছে। যেকোনো একটি রাখুন: অন্যটি মুছে দিন।',
 
   'builderChecks.issue.productNoTitle': 'এই পণ্যের পেজে পণ্যের নামের ব্লক নেই। ক্রেতা ও সার্চ ইঞ্জিনের নামটি দরকার: যোগ করুন (এটিই পেজের প্রধান হেডিং)।',
   'builderChecks.issue.productNoBuy': 'এই পণ্যের পেজে কিনুন ব্লক নেই, তাই ক্রেতারা অপশন বাছতে বা পণ্যটি কার্টে যোগ করতে পারবেন না। যোগ করুন।',

@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the cart page, part by part (CP1)
+
+#### Added
+- **Click to edit**: on the editor canvas of a Cart design, click the cart, then click any piece of it. The cart opens into its parts: Products in the cart, Free delivery progress, Coupon box, Cart total and Checkout button, the products beside the rest as before. One undo puts it back together. "Edit each part separately" in the cart's settings does the same.
+- **Parts**: each can be moved, put in any column, sized, styled (box, colours, border, spacing, per device), deleted, and added again from **Cart parts** in the Add panel.
+- **Own words**: the total's heading, the checkout button, "Continue shopping" (or leave it out), and what an empty cart says and its button. Item count and recently viewed products on or off. English and Bangla.
+- API: five elements in `template:cart` (`cart_items`, `cart_progress`, `cart_coupon`, `cart_totals`, `cart_checkout`), error code `CART_PARTS_MIXED`, elements metadata `enums` adds `cart_parts` and `cart_required_parts`.
+
+#### Notes
+- **Products in the cart** and **Checkout button** can't be missing, hidden or shown only on some devices: publishing is refused, and a shopper gets the standard cart page if a design lacks either.
+- A coupon already on the cart can always be taken off: without a Coupon box on the page it shows in the Cart total.
+- Opened into parts, the summary is no longer one card that stays in view while scrolling: each part has its own box.
+- Products, prices, discounts and totals always come from the shopper's own cart (one request for all parts). No database change; existing cart designs and the standard page keep their look.
+
 ### Page builder: a hidden main part stays in sight (CB5)
 
 #### Fixed

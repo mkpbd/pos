@@ -147,6 +147,31 @@ class StoreBuilderB23cTest extends TestCase
         $this->assertSame(['id' => 'f_help', 'label' => 'Questions? Call us.', 'hidden' => false], array_replace(['id' => null, 'label' => null, 'hidden' => null], $elements[2]['props']['fields'][0]));
     }
 
+    public function test_a_cart_made_of_parts_needs_its_products_and_the_checkout_button_to_go_live(): void
+    {
+        $cart = $this->create('template:cart');
+        $part = fn (string $type, array $props = []) => ['id' => 'e_'.$type, 'type' => $type, 'props' => $props];
+
+        $mixed = $this->save($cart, self::page([self::cart(), $part('cart_totals')]))->assertUnprocessable();
+        $this->assertSame([['CART_PARTS_MIXED', 'e_cart']], self::errors($mixed));
+
+        $this->save($cart, self::page([$part('cart_items'), $part('cart_totals')]))->assertOk();
+        $this->postJson(self::DOCS."/{$cart}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_MISSING')->assertJsonPath('error.details.element', 'cart_checkout');
+
+        // The way on to the checkout shows to every shopper, on every device.
+        $phonesOnly = [...$part('cart_checkout'), 'visibility' => ['desktop' => false, 'tablet' => true, 'mobile' => true]];
+        $this->save($cart, self::page([$part('cart_items'), $phonesOnly]))->assertOk();
+        $this->postJson(self::DOCS."/{$cart}/publish")->assertUnprocessable()->assertJsonPath('error.code', 'TEMPLATE_CORE_CONDITIONAL');
+
+        $this->save($cart, self::page([$part('cart_items'), $part('cart_totals', ['title' => 'Your total']), $part('cart_checkout', ['label' => 'Order now'])]))->assertOk();
+        $this->postJson(self::DOCS."/{$cart}/publish")->assertOk();
+
+        $this->asVisitor();
+        $elements = $this->getJson('http://berry.test/api/v1/store/builder/templates/cart')->assertOk()->json('data.sections.0.columns.0.elements');
+        $this->assertSame(['cart_items', 'cart_totals', 'cart_checkout'], array_column($elements, 'type'));
+        $this->assertSame('Order now', $elements[2]['props']['label']);
+    }
+
     public function test_the_main_part_is_held_once_only_in_its_own_template_with_layout_props(): void
     {
         $cart = $this->create('template:cart');

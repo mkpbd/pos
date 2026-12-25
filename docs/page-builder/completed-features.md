@@ -1,5 +1,11 @@
 # Page builder — completed in this effort
 
+## CP1 — The cart page, part by part (2026-12-25)
+
+- A second click on the cart opens it into five parts: products, free delivery progress, coupon box, total, checkout button. Each can be moved, styled, deleted and added again; the total's heading, the buttons' words and the empty cart's words can be changed.
+- Products and the checkout button are required to publish and must show to everyone; a design without either gets the standard cart page at run time.
+- No database change; `cart_body` and the standard page still work as before. Rules: `ElementRegistry::CART`, `CartElementProps`; storefront `cart/cart-parts.tsx`; editor `cart-parts-edit.ts`, `inspector/cart-forms.tsx`.
+
 ## OP1 — The order / thank-you page, part by part (2026-12-25)
 
 - A second click on the order summary opens it into seven parts and a button; each card can be moved, styled, deleted and added again.
