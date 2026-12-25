@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import type { Product } from '@/features/products/api'
 import { branchesWithStores, CATALOG_MANAGER_PERMISSIONS, catalogManager, counterCashier, makeCurrentUser } from '@/test/fixtures'
@@ -84,8 +84,10 @@ describe('a refused save (U5)', () => {
     })
     renderRoutes(routes, '/products/p-1')
     await user.type(await screen.findByLabelText('Name'), ' 2')
-    // In no form. With a page design (DESIGNED=reversed) it stands above the form's inputs.
-    document.getElementById('images')!.prepend(Object.assign(document.createElement('p'), { className: 'text-destructive' }))
+    // A message in no form, before every input: it is not the product form's.
+    const stray = Object.assign(document.createElement('p'), { className: 'text-destructive' })
+    document.body.prepend(stray)
+    onTestFinished(() => stray.remove())
     await user.click(screen.getByRole('button', { name: 'Save details' }))
     await waitFor(() => expect(scrolled).toEqual([screen.getByLabelText('Description')]))
   })

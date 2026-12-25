@@ -307,6 +307,18 @@ describe('B19 canvas helpers', () => {
     expect(itemAt(document.getElementById('t'), null)).toBeNull()
   })
 
+  it('U5: finds a switched-off button by its place in a part of an admin page, and nowhere else', () => {
+    document.body.innerHTML = '<div id="part" data-b="el_part"><button data-builder-item="save" style="pointer-events: none">Save</button></div>'
+    const part = document.getElementById('part')!
+    vi.spyOn(part.querySelector('button')!, 'getBoundingClientRect').mockReturnValue({ left: 10, right: 90, top: 10, bottom: 40 } as DOMRect)
+    const at = { clientX: 20, clientY: 20 }
+    expect(itemAt(part, 'el_part', at)).toBeNull()
+    part.className = 'b-app-part'
+    expect(itemAt(part, 'el_part', at)).toBe('save')
+    expect(itemAt(part, 'el_part', { clientX: 95, clientY: 20 })).toBeNull()
+    expect(itemAt(part, 'el_part')).toBeNull()
+  })
+
   it('runs a node from below the fold to past the top, then back into view', () => {
     expect(scrollPreviewPath(2000, 400, 800, 10_000)).toEqual({ from: 1200, to: 2400, back: 1800 })
     expect(scrollPreviewPath(100, 400, 800, 300)).toEqual({ from: 0, to: 300, back: 0 })

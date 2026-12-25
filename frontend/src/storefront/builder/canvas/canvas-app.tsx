@@ -133,6 +133,7 @@ const EDITOR_CSS = `
 html{scroll-behavior:auto}
 .b-picks [data-builder-item]:hover:not(:has([data-builder-item]:hover)){outline:1px dashed var(--builder-accent);outline-offset:4px;border-radius:2px}
 .b-picks :is(th,td)[data-builder-item]:hover:not(:has([data-builder-item]:hover)){outline-offset:-2px;border-radius:0}
+.b-app-part.b-picks :disabled:not(fieldset){pointer-events:none} /* U5: a switched-off control sends no click; what is around it does */
 .b-page [data-b-global]:not(.b-sticky){position:relative}
 .b-page [data-b-global]::before{content:"Global section";position:absolute;top:6px;right:6px;z-index:40;max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:4px;background:#4c1d95;color:#fff;font:600 11px/1.4 system-ui,sans-serif;padding:2px 8px;pointer-events:none}
 .b-page [data-b-global][data-b-global-title]::before{content:"Global section · " attr(data-b-global-title)}

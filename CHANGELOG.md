@@ -74,6 +74,26 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - The demo store appears after `php artisan db:seed --class=DemoThemesSeeder`. No database change and no new permission.
 - A browser test walks through the demo store on a real backend (`frontend/e2e/demo-computers.spec.ts`, opt-in with `E2E_BACKEND=1 E2E_DEMOS=1`): the look and the home sections, Bangla, the "Upgrade week" offer in the cart, an order with `BUILD10` and free delivery, a sold-out product, the owner's theme page and templates, and that another store's owner cannot see the order.
 
+### Page builder: pages for one record and the dashboards, part by part (U5)
+
+#### Added
+- **33 more pages of the admin** can be designed part by part, 107 in all: creating, editing and viewing one record (products, purchase orders, requisitions, RFQs, goods receipts, returns, sales, promotions, imports, stock documents, suppliers, employees, journal entries, campaigns, blog posts, content pages), the dashboard and AI insights.
+- **Inputs** get their own name and help text in English and Bangla, another place, a width in their row, or are left out. The facts of a record, headings of cards and the text below them can be changed too.
+- **Data and rules** in the side panel shows which page a part's data comes from and what the page needs. To read only.
+- What the server asks for, what approves, receives or pays, and warnings about money and stock cannot be hidden. An input that is left out keeps its value; with a mistake in it, it shows again.
+
+#### Changed
+- A designed page keeps the design it was opened with until it is opened again, also when the language is changed. Before, typed text could get lost then.
+- After a failed save, the product editor scrolls to the first input that is wrong. Before, it always stopped at the name.
+
+#### Fixed
+- On the canvas, the bar of the product editor hung over the parts below it (since U2), and a click on a button, text box or switch that is switched off chose only its part or nothing.
+
+#### Notes
+- A page without a design looks as before, and forms send the same data with a design as without one.
+- Windows and forms opened from a page, such as *New supplier*, are not part of a design yet. They follow as a step of their own (U5b).
+- No database change and no new permission. English and Bangla. Report: `docs/page-builder/universal/08-u5-record-pages.md`.
+
 ### Page builder: list pages part by part (U4)
 
 #### Added
