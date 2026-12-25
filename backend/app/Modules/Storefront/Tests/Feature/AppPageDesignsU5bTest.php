@@ -153,7 +153,16 @@ class AppPageDesignsU5bTest extends TestCase
     /** What the server asks for when the window's form is sent empty has an input the window needs. */
     public function test_what_a_window_has_to_send_cannot_be_left_out(): void
     {
-        $forms = [self::WINDOW => 'customers', 'window.customers.group' => 'customer-groups'];
+        $forms = [
+            self::WINDOW => 'customers',
+            'window.customers.group' => 'customer-groups',
+            'window.suppliers.supplier' => 'suppliers',
+            'window.catalog.category' => 'categories',
+            'window.catalog.brand' => 'brands',
+            'window.catalog.unit' => 'units',
+            'window.catalog.tax' => 'tax-rates',
+            'window.catalog.attribute' => 'attributes',
+        ];
         foreach ($forms as $window => $path) {
             $form = AppPages::find($window)['parts']['form'];
             $this->assertTrue($form['required'], $window);
@@ -161,8 +170,45 @@ class AppPageDesignsU5bTest extends TestCase
             $asked = array_keys($this->postJson("/api/v1/{$path}", [])->assertStatus(422)->json('error.details'));
             $this->assertNotSame([], $asked, $window);
             foreach ($asked as $name) {
+                // An error of a line (`values.0.label`) is one of the input that holds the lines.
+                $name = explode('.', (string) $name, 2)[0];
                 $this->assertContains($name, $needed, "{$window}: \"{$name}\" can be left out");
             }
+        }
+    }
+
+    /** The windows of suppliers, the catalog and reviews: each is designed and goes live as the pilot's two. */
+    public function test_each_window_of_the_first_group_can_be_designed_and_goes_live(): void
+    {
+        $windows = [
+            'window.suppliers.supplier' => ['/suppliers', 'suppliers.view'],
+            'window.catalog.category' => ['/catalog', 'products.view'],
+            'window.catalog.brand' => ['/catalog', 'products.view'],
+            'window.catalog.unit' => ['/catalog', 'products.view'],
+            'window.catalog.tax' => ['/catalog', 'products.view'],
+            'window.catalog.attribute' => ['/catalog', 'products.view'],
+            'window.reviews.reject' => ['/reviews', 'reviews.view'],
+        ];
+        $live = [];
+        foreach ($windows as $window => [$route, $permission]) {
+            $definition = AppPages::find($window);
+            $this->assertNotNull($definition, $window);
+            $this->assertSame($route, $definition['route'], $window);
+            $this->assertSame([[$permission]], $definition['permissions'], $window);
+
+            $id = $this->start($window);
+            $elements = $this->content($id)['sections'][0]['columns'][0]['elements'];
+            $this->assertSame([$window.':header', $window.':form', $window.':footer'], array_map(fn (array $e) => $e['props']['part'], $elements), $window);
+            $this->assertSame(array_column($definition['parts']['form']['fields'], 'id'), array_column($elements[1]['props']['fields'], 'id'), $window);
+
+            $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
+            $live[$window] = 1;
+            $this->assertEquals($live, $this->getJson('/api/v1/auth/me')->assertOk()->json('data.app_designs'), $window);
+
+            // Who opens the page it is on gets the design.
+            $this->actingAsUser($this->staff([$permission]));
+            $this->getJson(self::DESIGNS.'/'.$window)->assertOk()->assertJsonPath('data.document.version', 1);
+            $this->actingAsUser($this->t['admin']);
         }
     }
 

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
 import { InDesignOrder, PageItem, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -39,6 +40,8 @@ type Column<T> = { id: string; header: string; cell: (row: T) => ReactNode; clas
 type SectionProps<T extends { id: string; name: string; is_active: boolean }, V extends Record<string, unknown>> = {
   /** Also names the texts: `catalog.<kind>.new`, `.create`, `.loading`, `.empty`, `.inUse`. */
   kind: CatalogKind
+  /** U5b: its window for one record, which can have a design of its own (./catalog-windows.design.ts). */
+  window: string
   rows: T[] | undefined
   isPending: boolean
   error: unknown
@@ -60,8 +63,7 @@ type SectionProps<T extends { id: string; name: string; is_active: boolean }, V 
   rowAction?: { label: (row: T) => string; icon: ReactNode; values: (row: T) => V }
 }
 
-function CatalogSection<T extends { id: string; name: string; is_active: boolean }, V extends Record<string, unknown>>(props: SectionProps<T, V>) {
-  const { kind, rows, isPending, error, onRetry, canManage, columns, fields, toValues, searchTexts, usage, usageLink, blockedBy, rowAction } = props
+function CatalogSection<T extends { id: string; name: string; is_active: boolean }, V extends Record<string, unknown>>({ kind, window: record, rows, isPending, error, onRetry, canManage, columns, fields, toValues, searchTexts, usage, usageLink, blockedBy, rowAction }: SectionProps<T, V>) {
   const t = useT()
   const save = useSaveCatalogRecord(kind)
   const remove = useDeleteCatalogRecord(kind)
@@ -182,6 +184,7 @@ function CatalogSection<T extends { id: string; name: string; is_active: boolean
       )}
 
       <CatalogRecordDialog<V>
+        window={record}
         open={editing !== undefined}
         onOpenChange={(open) => !open && setEditing(undefined)}
         title={editing ? t('catalog.edit', { name: editing.name }) : t(`catalog.${kind}.new`)}
@@ -226,6 +229,8 @@ const MONEY_RATE = decimalPattern(4)
 const FACTOR = decimalPattern(6)
 const TABS = ['categories', 'brands', 'units', 'taxes', 'attributes'] as const
 type Tab = (typeof TABS)[number]
+/** U5b: the window for one record on each tab (features/app-designs/windows.ts). */
+const WINDOWS: Record<Tab, string> = { categories: 'window.catalog.category', brands: 'window.catalog.brand', units: 'window.catalog.unit', taxes: 'window.catalog.tax', attributes: 'window.catalog.attribute' }
 
 export function CatalogPage() {
   const can = useCan()
@@ -237,7 +242,8 @@ export function CatalogPage() {
   const usage = useCatalogUsageQuery().data
   // PC-07: the open tab lives in the address (?tab=units), so reload, Back and links keep it.
   const [params, setParams] = useSearchParams()
-  const asked = TABS.find((tab) => tab === params.get('tab'))
+  // U5b: on the page builder's canvas of one of its windows, the tab that window is on.
+  const asked = TABS.find((tab) => isOpenForDesign(WINDOWS[tab])) ?? TABS.find((tab) => tab === params.get('tab'))
   const tab: Tab = asked && (asked !== 'attributes' || can('attributes.manage')) ? asked : 'categories'
   const openTab = (next: string) =>
     setParams((current) => {
@@ -275,6 +281,7 @@ export function CatalogPage() {
           <PagePart id="categories">
             <CatalogSection<Category & { depth: number; path: string }, { name: string; parent_id: string | null; description: string | null; is_active: boolean }>
               kind="categories"
+              window="window.catalog.category"
               rows={tree}
               isPending={categories.isPending}
               error={categories.error}
@@ -309,6 +316,7 @@ export function CatalogPage() {
           <PagePart id="brands">
             <CatalogSection<Brand, { name: string; description: string | null; is_active: boolean }>
               kind="brands"
+              window="window.catalog.brand"
               rows={brands.data}
               isPending={brands.isPending}
               error={brands.error}
@@ -335,6 +343,7 @@ export function CatalogPage() {
           <PagePart id="units">
             <CatalogSection<Unit, { name: string; code: string; allow_decimal: boolean; base_unit_id: string | null; conversion_factor: string | null; is_active: boolean }>
               kind="units"
+              window="window.catalog.unit"
               rows={units.data}
               isPending={units.isPending}
               error={units.error}
@@ -378,6 +387,7 @@ export function CatalogPage() {
           <PagePart id="taxes">
             <CatalogSection<TaxRate, { name: string; rate: string; is_active: boolean }>
               kind="taxRates"
+              window="window.catalog.tax"
               rows={taxRates.data}
               isPending={taxRates.isPending}
               error={taxRates.error}

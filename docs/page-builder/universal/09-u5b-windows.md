@@ -113,12 +113,12 @@ The editor stays over the budget of `npm run check:builder-bundle` (385.3 KB), a
 
 **Small differences with a design:**
 
-- When a window with a published design opens for the first time after the admin was loaded, grey lines show for a moment while the design is fetched. After that it opens at once. It could be fetched when the page opens; that is not built.
+- A window with a published design opens with its inputs at once: its design is fetched while the page it is on is open (built with the [first group](10-u5b-windows-group-1.md)). Only a window that is put on the page when it opens shows grey lines for a moment the first time.
 - The window's parts have one more wrapper each. With the starting design the window looks the same to the pixel on a desktop screen; on tablet and phone it is not wider than the screen.
 
 **What cannot be changed yet:**
 
-- **The other windows.** Only the two of Customers have marks. Section 8 has the plan.
+- **The other windows.** The two of Customers and the seven of the [first group](10-u5b-windows-group-1.md) have marks. Section 8 has the plan.
 - **Side sheets** (windows that slide in from the edge). They cut the tie to the page's design already; their own design comes with the first sheet that is marked.
 - **Questions to confirm** (*Delete this customer?*). Their words are live and they have no form.
 - **Windows of protected functions** (payments, stock, ledger, access). They come with the protected pages in U8.
@@ -145,7 +145,7 @@ No migration, no new permission, no new setting. Backend and frontend together, 
 
 | Group | Modules | Files |
 |---|---|---:|
-| 1 | Customers (the rest), suppliers, catalog (brands, categories, units, taxes: one shared window), products, online catalog, promotions, labels, reviews | about 14 |
+| 1 | Customers (the rest), suppliers, catalog (brands, categories, units, taxes: one shared window), products, online catalog, promotions, labels, reviews | about 14. Suppliers, catalog and reviews are done: [report](10-u5b-windows-group-1.md), which lists what is left |
 | 2 | HR | 15 |
 | 3 | Purchasing, procurement, supply chain | 17 |
 | 4 | Web orders, web returns, shipping, sales, returns | 23 |

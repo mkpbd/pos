@@ -64,14 +64,15 @@ export const windowPart = (label: AdminMessageKey, entries: Entries = {}, more?:
 
 /**
  * U5b: a window's title and the text below it (`DialogHeader`). `live`: the title says a name or a
- * number, so a design has no words for it. `text: false`: it has a title only.
+ * number, so a design has no words for it. `text`: the same for the text below it; false: it has a
+ * title only.
  */
-export const windowHead = (title: 'words' | 'live' = 'words', text = true): AppPartDefinition =>
+export const windowHead = (title: 'words' | 'live' = 'words', text: boolean | 'live' = true): AppPartDefinition =>
   windowPart(
     'appDesigns.part.windowHead',
     {
       title: { label: 'appDesigns.field.title', required: true, fixed: true, ...(title === 'live' && { words: false as const }) },
-      ...(text && { description: inPlace('appDesigns.field.description') }),
+      ...(text && { description: inPlace('appDesigns.field.description', text === 'live' ? { words: false } : undefined) }),
     },
     { required: true },
   )

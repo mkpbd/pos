@@ -1,4 +1,4 @@
-import { Component, createContext, lazy, Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, createContext, Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { PageHeadCtx } from '@/components/common/page-head'
 import { PagePlacesCtx, type PagePlaces, type PartPlace } from '@/components/common/page-part-context'
@@ -9,6 +9,7 @@ import type { BuilderPage, RenderElement, Visibility } from '@/storefront/builde
 import { useViewportDevice } from '@/storefront/builder/use-viewport-device'
 import { useAppDesignQuery } from './api'
 import { needsOf, wholePart, type AppPageDefinition, type AppPartDefinition } from './define-page'
+import { designedPage } from './designed-page-loader'
 import { designedView, partOf } from './part-view'
 import { usePublishedVersion } from './published-version'
 
@@ -29,8 +30,6 @@ import { usePublishedVersion } from './published-version'
 
 /** The draft on the editor's canvas: the page it is for, and what the canvas draws in its place. */
 export const AppCanvasCtx = createContext<{ page: string; content: ReactNode } | null>(null)
-
-const DesignedPage = lazy(() => import('./designed-page'))
 
 /** `children`: the page as it was built. */
 export function AppPage({ page, children }: { page: AppPageDefinition; children: ReactNode }) {
@@ -198,6 +197,8 @@ function PublishedDesign({ page, version, waiting = <LoadingState rows={5} />, c
   const { locale } = useI18n()
   const { data, isError } = useAppDesignQuery(page.id, version, locale)
   const [opened, setOpened] = useState<BuilderPage | 'original'>()
+  // The code that draws it: if it is there already, the design is drawn in the same go.
+  const [Drawn] = useState<ReturnType<typeof designedPage>>(designedPage)
   const hidden = useHiddenParts(page, opened === 'original' ? undefined : opened)
   if (opened === undefined && (data || isError)) setOpened(data && isComplete(page, data) ? data : 'original')
   if (typeof opened === 'object' && data && data !== opened && data.document.version === opened.document.version) setOpened(data)
@@ -207,7 +208,7 @@ function PublishedDesign({ page, version, waiting = <LoadingState rows={5} />, c
   return (
     <DesignBoundary design={opened} page={page.id} fallback={children}>
       <Suspense fallback={waiting}>
-        <PlacedPage page={page} design={<DesignedPage design={opened} locale={locale} />} hidden={hidden}>
+        <PlacedPage page={page} design={<Drawn design={opened} locale={locale} />} hidden={hidden}>
           {children}
         </PlacedPage>
       </Suspense>

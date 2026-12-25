@@ -15,6 +15,11 @@ export type WindowDesigns = {
   draw: (id: string, content: ReactNode) => ReactNode
   /** On the editor's canvas of this window: it stands open there. */
   open: (id: string) => boolean
+  /**
+   * Beside a window while the page it is opened from is open (nothing to see): what gets its design
+   * ready, so the window opens drawn at once. Only a window that is on the page before it opens has it.
+   */
+  ready?: (id: string) => ReactNode
 }
 
 let designs: WindowDesigns | null = null

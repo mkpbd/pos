@@ -3346,6 +3346,278 @@
       }
     }
   },
+  "window.catalog.category": {
+    "title": "Category: new and edit",
+    "route": "/catalog",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "parent_id", "label": "Parent category", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.catalog.brand": {
+    "title": "Brand: new and edit",
+    "route": "/catalog",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.catalog.unit": {
+    "title": "Unit: new and edit",
+    "route": "/catalog",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "code", "label": "Code", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "allow_decimal", "label": "Allow fractional quantities", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "base_unit_id", "label": "Derived from", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "conversion_factor", "label": "Base units per unit", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.catalog.tax": {
+    "title": "Tax rate: new and edit",
+    "route": "/catalog",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "rate", "label": "Rate (%)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.catalog.attribute": {
+    "title": "Attribute: new and edit",
+    "route": "/catalog",
+    "permissions": [
+      [
+        "products.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "slug", "label": "Filter address", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "display", "label": "Shown as", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_filterable", "label": "Filter in the shop", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "values", "label": "Values, in display order", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "imports": {
     "title": "Imports",
     "route": "/imports",
@@ -7087,6 +7359,68 @@
       }
     }
   },
+  "window.suppliers.supplier": {
+    "title": "Supplier: new and edit",
+    "route": "/suppliers",
+    "permissions": [
+      [
+        "suppliers.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "code", "label": "Code", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "contact_person", "label": "Contact person", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "phone", "label": "Phone", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "email", "label": "E-mail", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "tax_number", "label": "BIN", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "payment_terms_days", "label": "Payment terms (days)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "opening_balance", "label": "Opening balance (we owe)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "address", "label": "Address", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "notes", "label": "Notes", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "suppliers.supplier": {
     "title": "One supplier",
     "route": "/suppliers/:supplierId",
@@ -9704,6 +10038,58 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.reviews.reject": {
+    "title": "Reject a review",
+    "route": "/reviews",
+    "permissions": [
+      [
+        "reviews.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "reason", "label": "Reason (optional)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },

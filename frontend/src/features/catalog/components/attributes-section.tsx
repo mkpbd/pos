@@ -5,7 +5,8 @@ import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Ic
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { PageItem } from '@/components/common/page-part'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -54,15 +55,16 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
         <DialogTitle>{attribute ? t('catalog.attributes.edit', { name: attribute.name }) : t('catalog.attributes.new')}</DialogTitle>
         <DialogDescription>{t('catalog.attributes.formDescription')}</DialogDescription>
       </DialogHeader>
+      <PagePart id="form">
       <form id="attribute-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('catalog.attributes.name')} error={errors.name?.message} hint={t('catalog.attributes.nameHint')}>
+        <PageFields className="grid gap-4 sm:grid-cols-2">
+          <FormField name="name" label={t('catalog.attributes.name')} error={errors.name?.message} hint={t('catalog.attributes.nameHint')}>
             <Input maxLength={60} {...form.register('name')} />
           </FormField>
-          <FormField label={t('catalog.attributes.slug')} error={errors.slug?.message} hint={t('catalog.attributes.slugHint')}>
+          <FormField name="slug" label={t('catalog.attributes.slug')} error={errors.slug?.message} hint={t('catalog.attributes.slugHint')}>
             <Input maxLength={80} spellCheck={false} autoCapitalize="none" {...form.register('slug', { setValueAs: (v: string) => v.trim().toLowerCase() })} />
           </FormField>
-          <FormField label={t('catalog.attributes.shownAs')} error={errors.display?.message}>
+          <FormField name="display" label={t('catalog.attributes.shownAs')} error={errors.display?.message}>
             <Controller control={form.control} name="display" render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger className="w-full" aria-label={t('catalog.attributes.shownAs')}><SelectValue /></SelectTrigger>
@@ -72,17 +74,20 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
               </Select>
             )} />
           </FormField>
-          <Controller control={form.control} name="is_filterable" render={({ field }) => (
-            <div className="flex items-center justify-between gap-3 rounded-md border p-3 sm:mt-6">
-              <div>
-                <Label htmlFor="attribute-filterable">{t('catalog.attributes.filterable')}</Label>
-                <p className="text-xs text-muted-foreground">{t('catalog.attributes.filterableHint')}</p>
+          <PageItem id="is_filterable">
+            {(words, help) => (
+              <div className="flex items-center justify-between gap-3 rounded-md border p-3 sm:mt-6">
+                <div>
+                  <Label htmlFor="attribute-filterable">{words(t('catalog.attributes.filterable'))}</Label>
+                  <p className="text-xs text-muted-foreground">{help(t('catalog.attributes.filterableHint'))}</p>
+                </div>
+                <Controller control={form.control} name="is_filterable" render={({ field }) => <Switch id="attribute-filterable" checked={field.value} onCheckedChange={field.onChange} />} />
               </div>
-              <Switch id="attribute-filterable" checked={field.value} onCheckedChange={field.onChange} />
-            </div>
-          )} />
-        </div>
+            )}
+          </PageItem>
+        </PageFields>
 
+        <PageItem id="values">
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">{t('catalog.attributes.values')}</legend>
           {values.fields.length === 0 && <p className="text-sm text-muted-foreground">{t('catalog.attributes.noValues')}</p>}
@@ -118,13 +123,17 @@ function AttributeForm({ attribute, onDone }: { attribute: Attribute | null; onD
             </Button>
           )}
         </fieldset>
+        </PageItem>
       </form>
+      </PagePart>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
-        <Button type="submit" form="attribute-form" disabled={save.isPending}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {attribute ? t('catalog.saveChanges') : t('catalog.attributes.create')}
-        </Button>
+        <PageItem id="cancel">{(words) => <Button type="button" variant="outline" onClick={onDone}>{words(t('common.cancel'))}</Button>}</PageItem>
+        <PageItem id="submit">
+          <Button type="submit" form="attribute-form" disabled={save.isPending}>
+            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+            {attribute ? t('catalog.saveChanges') : t('catalog.attributes.create')}
+          </Button>
+        </PageItem>
       </DialogFooter>
     </>
   )
@@ -215,9 +224,10 @@ export function AttributesSection({ usage }: { usage?: Record<string, CatalogUse
         </div>
       )}
 
-      <Dialog open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
+      <Dialog window="window.catalog.attribute" open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-          {editing !== undefined && <AttributeForm key={editing?.id ?? 'new'} attribute={editing} onDone={() => setEditing(undefined)} />}
+          {/* U5b: on the page builder's canvas of this window it shows the form for a new attribute. */}
+          {(editing !== undefined || isOpenForDesign('window.catalog.attribute')) && <AttributeForm key={editing?.id ?? 'new'} attribute={editing ?? null} onDone={() => setEditing(undefined)} />}
         </DialogContent>
       </Dialog>
 

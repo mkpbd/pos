@@ -1,4 +1,7 @@
+import { attributeWindowParts, brandWindowParts, categoryWindowParts, taxWindowParts, unitWindowParts } from '@/features/catalog/components/catalog-windows.design'
 import { customerGroupWindowParts, customerWindowParts } from '@/features/customers/components/customer-windows.design'
+import { rejectReviewWindowParts } from '@/features/reviews/components/review-windows.design'
+import { supplierWindowParts } from '@/features/suppliers/components/supplier-window.design'
 import type { AppPageDefinition, AppPartDefinition, PageName } from './define-page'
 import type { Frame } from './frames'
 
@@ -20,6 +23,13 @@ type Window = readonly [id: string, page: string, title: PageName, parts: AppPag
 const WINDOWS: readonly Window[] = [
   ['window.customers.customer', 'customers.list', named('Customer: new and edit', 'কাস্টমার: নতুন ও এডিট'), customerWindowParts],
   ['window.customers.group', 'customers.list', named('Customer group: new and edit', 'কাস্টমার গ্রুপ: নতুন ও এডিট'), customerGroupWindowParts],
+  ['window.suppliers.supplier', 'suppliers', named('Supplier: new and edit', 'সাপ্লায়ার: নতুন ও এডিট'), supplierWindowParts],
+  ['window.catalog.category', 'catalog', named('Category: new and edit', 'ক্যাটাগরি: নতুন ও এডিট'), categoryWindowParts],
+  ['window.catalog.brand', 'catalog', named('Brand: new and edit', 'ব্র্যান্ড: নতুন ও এডিট'), brandWindowParts],
+  ['window.catalog.unit', 'catalog', named('Unit: new and edit', 'ইউনিট: নতুন ও এডিট'), unitWindowParts],
+  ['window.catalog.tax', 'catalog', named('Tax rate: new and edit', 'ট্যাক্স রেট: নতুন ও এডিট'), taxWindowParts],
+  ['window.catalog.attribute', 'catalog', named('Attribute: new and edit', 'অ্যাট্রিবিউট: নতুন ও এডিট'), attributeWindowParts],
+  ['window.reviews.reject', 'reviews', named('Reject a review', 'রিভিউ বাতিল'), rejectReviewWindowParts],
 ]
 
 /** The window as one part, as every page has it (U2): it stays as it is, with content around it. */

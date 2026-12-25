@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FormField } from '@/components/common/form-field'
 import { PagePart } from '@/components/common/page-part'
 import { PagePlacesCtx, PartViewCtx, type PagePlaces, type PartView } from '@/components/common/page-part-context'
@@ -33,8 +33,8 @@ const design = (window: string, ...elements: unknown[]) =>
 /** The window in its parts, as a new design has it. */
 const parts = (window: string, form: Record<string, unknown>[] = [], footer: Record<string, unknown>[] = []) => design(window, el(window, 'header'), el(window, 'form', ...form), el(window, 'footer', ...footer))
 
-function CustomerWindow() {
-  const [open, setOpen] = useState(true)
+function CustomerWindow({ shut = false }: { shut?: boolean }) {
+  const [open, setOpen] = useState(!shut)
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
@@ -45,7 +45,10 @@ function CustomerWindow() {
 
 type Sent = Record<string, unknown>
 
-function show(window: string, payload: BuilderPage | null, { designed = true, at = '/customers', refuse }: { designed?: boolean; at?: string; refuse?: Record<string, string[]> } = {}) {
+type Shown = { designed?: boolean; at?: string; refuse?: Record<string, string[]>; shut?: boolean }
+
+/** `shut`: the window is on the page, and not open yet. */
+function show(window: string, payload: BuilderPage | null, { designed = true, at = '/customers', refuse, shut }: Shown = {}) {
   const sent: Sent[] = []
   const fetchMock = mockApi({
     'GET /auth/me': ok({ ...catalogManager(), app_designs: designed ? { [window]: 1 } : {} }),
@@ -57,9 +60,11 @@ function show(window: string, payload: BuilderPage | null, { designed = true, at
   })
   // `?original=1` is the page's address, as the browser has it.
   globalThis.window.history.replaceState(null, '', at)
-  renderRoutes([{ element: <RequireAuth />, children: [{ path: '*', element: <CustomerWindow /> }] }], at)
+  const { queryClient } = renderRoutes([{ element: <RequireAuth />, children: [{ path: '*', element: <CustomerWindow shut={shut} /> }] }], at)
   const asked = () => fetchMock.mock.calls.filter(([input]) => String(input).includes('/app-designs/')).length
-  return { sent, asked }
+  /** How far the fetching of the window's design is. */
+  const fetched = () => queryClient.getQueryCache().findAll({ queryKey: ['app-designs', 'page', window] })[0]?.state.status
+  return { sent, asked, fetched }
 }
 
 const dialog = () => screen.findByRole('dialog')
@@ -182,6 +187,48 @@ describe('a window with a design', () => {
     await within(await dialog()).findByRole('textbox', { name: 'Mobile number' })
     // A published version never changes: asked for once.
     expect(asked()).toBe(1)
+  })
+})
+
+describe('a window that is on its page before it opens', () => {
+  it('has its design fetched while the page is open, and opens with its inputs at once', async () => {
+    const { asked, fetched } = show(CUSTOMER, parts(CUSTOMER, [{ id: 'phone', label: 'Mobile number' }]), { shut: true })
+    const open = await screen.findByRole('button', { name: 'Open' })
+    await waitFor(() => expect(fetched()).toBe('success'))
+    await vi.dynamicImportSettled()
+    fireEvent.click(open)
+    // Nothing is waited for: no grey lines first.
+    const box = screen.getByRole('dialog')
+    expect(within(box).getByRole('textbox', { name: 'Mobile number' })).toBeInTheDocument()
+    expect(within(box).getByRole('heading', { name: 'New customer' })).toBeInTheDocument()
+    expect(box.querySelectorAll('.b-app-part')).toHaveLength(3)
+    expect(asked()).toBe(1)
+  })
+
+  it('asks for nothing when the window has no published design, or `?original=1` wants it as it was built', async () => {
+    const none = show(CUSTOMER, null, { designed: false, shut: true })
+    await screen.findByRole('button', { name: 'Open' })
+    await vi.dynamicImportSettled()
+    expect(none.fetched()).toBeUndefined()
+    expect(none.asked()).toBe(0)
+  })
+
+  it('… or `?original=1` wants it as it was built', async () => {
+    const { asked, fetched } = show(CUSTOMER, parts(CUSTOMER, [{ id: 'tax_number', hidden: true }]), { at: '/customers?original=1', shut: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
+    expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'BIN' })).toBeInTheDocument()
+    expect(fetched()).toBeUndefined()
+    expect(asked()).toBe(0)
+  })
+
+  it('opens as it was built when the design could not be fetched meanwhile', async () => {
+    const { fetched } = show(CUSTOMER, null, { shut: true })
+    const open = await screen.findByRole('button', { name: 'Open' })
+    await waitFor(() => expect(fetched()).toBe('error'))
+    fireEvent.click(open)
+    const box = await dialog()
+    expect(await within(box).findByRole('textbox', { name: 'BIN' })).toBeInTheDocument()
+    expect(box.querySelector('[data-b]')).toBeNull()
   })
 })
 

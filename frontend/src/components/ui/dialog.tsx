@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { InDesignOrder, PageItem, PagePart } from "@/components/common/page-part"
 import { WindowContent } from "@/components/common/page-window"
-import { isOpenForDesign, WindowCtx } from "@/components/common/page-window-designs"
+import { isOpenForDesign, WindowCtx, windowDesigns } from "@/components/common/page-window-designs"
 import { XIcon } from "lucide-react"
 import { useCloseLabel } from "@/components/ui/close-label"
 
@@ -24,6 +24,7 @@ function Dialog({
   const shown = isOpenForDesign(id)
   return (
     <WindowCtx value={id ?? null}>
+      {id !== undefined && windowDesigns()?.ready?.(id)}
       <DialogPrimitive.Root data-slot="dialog" {...props} {...(shown && { open: true, modal: false })} />
     </WindowCtx>
   )

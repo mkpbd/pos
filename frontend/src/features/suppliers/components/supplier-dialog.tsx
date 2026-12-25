@@ -5,6 +5,7 @@ import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -71,40 +72,46 @@ export function SupplierDialog({ supplier, open, onOpenChange }: { supplier: Sup
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog window="window.suppliers.supplier" open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{supplier ? t('suppliers.form.edit', { name: supplier.name }) : t('suppliers.form.new')}</DialogTitle>
           <DialogDescription>{t('suppliers.form.description')}</DialogDescription>
         </DialogHeader>
-        <form id="supplier-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+        <PagePart id="form">
+        <PageFields as="form" id="supplier-form" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
           {/* UX-SU-07 */}
           <p className="text-sm text-muted-foreground sm:col-span-2">{t('common.requiredNote')}</p>
-          <FormField required label={t('suppliers.form.name')} error={errors.name?.message}><Input {...form.register('name')} /></FormField>
-          <FormField label={t('suppliers.form.code')} error={errors.code?.message}><Input className="uppercase" placeholder={t('suppliers.form.codePlaceholder')} {...form.register('code')} /></FormField>
-          <FormField label={t('suppliers.form.contact')} error={errors.contact_person?.message}><Input {...form.register('contact_person')} /></FormField>
-          <FormField label={t('suppliers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
-          <FormField label={t('suppliers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
-          <FormField label={t('suppliers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
-          <FormField label={t('suppliers.form.terms')} error={errors.payment_terms_days?.message}><Input inputMode="numeric" {...form.register('payment_terms_days')} /></FormField>
-          <FormField label={t('suppliers.form.opening')} error={errors.opening_balance?.message} hint={t('suppliers.form.openingHint')}>
+          <FormField name="name" required label={t('suppliers.form.name')} error={errors.name?.message}><Input {...form.register('name')} /></FormField>
+          <FormField name="code" label={t('suppliers.form.code')} error={errors.code?.message}><Input className="uppercase" placeholder={t('suppliers.form.codePlaceholder')} {...form.register('code')} /></FormField>
+          <FormField name="contact_person" label={t('suppliers.form.contact')} error={errors.contact_person?.message}><Input {...form.register('contact_person')} /></FormField>
+          <FormField name="phone" label={t('suppliers.form.phone')} error={errors.phone?.message}><Input type="tel" {...form.register('phone')} /></FormField>
+          <FormField name="email" label={t('suppliers.form.email')} error={errors.email?.message}><Input type="email" {...form.register('email')} /></FormField>
+          <FormField name="tax_number" label={t('suppliers.form.bin')} error={errors.tax_number?.message}><Input {...form.register('tax_number')} /></FormField>
+          <FormField name="payment_terms_days" label={t('suppliers.form.terms')} error={errors.payment_terms_days?.message}><Input inputMode="numeric" {...form.register('payment_terms_days')} /></FormField>
+          <FormField name="opening_balance" label={t('suppliers.form.opening')} error={errors.opening_balance?.message} hint={t('suppliers.form.openingHint')}>
             <Input inputMode="decimal" {...form.register('opening_balance')} />
           </FormField>
-          <FormField label={t('suppliers.form.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
-          <FormField label={t('suppliers.form.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
-          <Controller control={form.control} name="is_active" render={({ field }) => (
-            <div className="flex items-center gap-2 sm:col-span-2">
-              <Switch id="supplier-active" checked={field.value} onCheckedChange={field.onChange} />
-              <Label htmlFor="supplier-active">{t('suppliers.form.active')}</Label>
-            </div>
-          )} />
-        </form>
+          <FormField name="address" label={t('suppliers.form.address')} error={errors.address?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('address')} /></FormField>
+          <FormField name="notes" label={t('suppliers.form.notes')} error={errors.notes?.message} className="sm:col-span-2"><Textarea rows={2} {...form.register('notes')} /></FormField>
+          <PageItem id="is_active">
+            {(words) => (
+              <div className="flex items-center gap-2 sm:col-span-2">
+                <Controller control={form.control} name="is_active" render={({ field }) => <Switch id="supplier-active" checked={field.value} onCheckedChange={field.onChange} />} />
+                <Label htmlFor="supplier-active">{words(t('suppliers.form.active'))}</Label>
+              </div>
+            )}
+          </PageItem>
+        </PageFields>
+        </PagePart>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
-          <Button type="submit" form="supplier-form" disabled={save.isPending}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {supplier ? t('suppliers.form.saveChanges') : t('suppliers.form.create')}
-          </Button>
+          <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => onOpenChange(false)}>{words(t('common.cancel'))}</Button>}</PageItem>
+          <PageItem id="submit">
+            <Button type="submit" form="supplier-form" disabled={save.isPending}>
+              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {supplier ? t('suppliers.form.saveChanges') : t('suppliers.form.create')}
+            </Button>
+          </PageItem>
         </DialogFooter>
       </DialogContent>
     </Dialog>

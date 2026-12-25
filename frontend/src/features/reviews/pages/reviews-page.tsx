@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -168,6 +169,8 @@ export function ReviewsPage() {
         onDone?.()
       },
     })
+  // U5b: the window needs a review; on the page builder's canvas of the window, the first of the list.
+  const toReject = rejecting ?? (isOpenForDesign('window.reviews.reject') ? reviews.data?.items[0] : undefined) ?? null
 
   return (
     <div className="flex flex-col gap-6">
@@ -251,14 +254,14 @@ export function ReviewsPage() {
         </Card>
       </PagePart>
 
-      {rejecting && (
+      {toReject && (
         <RejectReviewDialog
-          key={rejecting.id}
-          review={rejecting}
+          key={toReject.id}
+          review={toReject}
           pending={moderate.isPending}
           error={rejectError}
           onClose={() => setRejecting(null)}
-          onReject={(reason) => run({ id: rejecting.id, action: 'reject', reason }, () => setRejecting(null))}
+          onReject={(reason) => run({ id: toReject.id, action: 'reject', reason }, () => setRejecting(null))}
         />
       )}
       <ConfirmDialog

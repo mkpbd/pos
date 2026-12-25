@@ -18,6 +18,13 @@ import { WINDOW_PARTS } from './windows'
 const WINDOW_SOURCES: Readonly<Record<string, readonly [file: string, component: string]>> = {
   'window.customers.customer': ['features/customers/components/customer-dialog', 'CustomerDialog'],
   'window.customers.group': ['features/customers/pages/customers-page', 'CustomersPage'],
+  'window.suppliers.supplier': ['features/suppliers/components/supplier-dialog', 'SupplierDialog'],
+  'window.catalog.category': ['features/catalog/pages/catalog-page', 'CatalogPage'],
+  'window.catalog.brand': ['features/catalog/pages/catalog-page', 'CatalogPage'],
+  'window.catalog.unit': ['features/catalog/pages/catalog-page', 'CatalogPage'],
+  'window.catalog.tax': ['features/catalog/pages/catalog-page', 'CatalogPage'],
+  'window.catalog.attribute': ['features/catalog/components/attributes-section', 'AttributesSection'],
+  'window.reviews.reject': ['features/reviews/components/reject-review-dialog', 'RejectReviewDialog'],
 }
 
 const pages = pagesByRoute()

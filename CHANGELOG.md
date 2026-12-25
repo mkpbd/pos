@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: windows of suppliers, the catalog and reviews (U5b, first group)
+
+#### Added
+- **Seven more windows can have a design of their own:** the supplier (new and edit), the category, the brand, the unit, the tax rate and the attribute of the catalog, and the rejection of a review. Each is reached by *Design a window of this page* on its page and stands below its page in the list of page designs.
+- The windows for a category, a brand and a unit have the same design where the product form opens them (*Quick add*).
+
+#### Changed
+- **A window with a published design opens with its inputs at once.** Its design is fetched while the page it is opened from is open; before, grey lines showed for a moment at the first opening. A window that is not on its page before it opens (the rejection of a review) still shows them once.
+
+#### Notes
+- What the server asks for cannot be left out: the name everywhere, the code of a unit, the rate of a tax rate, and for an attribute its values, *Shown as* and *Filter in the shop*.
+- A window without a published design looks and works as before; one with a design sends the same data. No database change and no new permission. English and Bangla.
+- Not part of this group yet: the windows of the web categories and brands, coupons, label pickers, bulk edit of products and the AI writer. Report: `docs/page-builder/universal/10-u5b-windows-group-1.md`.
+
 ### Customers: money and activity on the list, smart filters, row menu, keys and bulk actions (CU1a)
 
 #### Added

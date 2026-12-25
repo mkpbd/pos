@@ -6,6 +6,9 @@ import { useT } from '@/i18n/use-i18n'
 
 export type QuickAdd = { kind: 'categories' | 'brands' | 'units'; name: string }
 
+/** U5b: the window is the Catalog page's for that record, so a design of it shows here too. */
+const WINDOWS = { categories: 'window.catalog.category', brands: 'window.catalog.brand', units: 'window.catalog.unit' } as const
+
 type Values = { name: string; parent_id?: string | null; code?: string; allow_decimal?: boolean }
 
 /**
@@ -38,6 +41,7 @@ export function QuickAddDialog({ kind, name, onClose, onCreated }: QuickAdd & { 
 
   return (
     <CatalogRecordDialog<Values>
+      window={WINDOWS[kind]}
       open
       onOpenChange={(open) => !open && onClose()}
       title={t(`catalog.${kind}.new`)}
