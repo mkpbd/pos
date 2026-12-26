@@ -9093,10 +9093,64 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "export", "label": "Download CSV", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "branch", "label": "Branch", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "month", "label": "Month", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "table": {
+        "label": "List",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "employee", "label": "Employee", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "present", "label": "Present", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "late", "label": "Late", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "half_day", "label": "Half day", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "absent", "label": "Absent", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "leave_paid", "label": "Paid leave", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "leave_unpaid", "label": "Unpaid leave", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "holidays", "label": "Holidays", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "weekly_off", "label": "Weekly off", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "unmarked", "label": "Not marked", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "worked_hours", "label": "Hours worked", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "overtime_hours", "label": "Overtime hours", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "late_minutes", "label": "Minutes late", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "early_leave", "label": "Left early", "required": false, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -9116,10 +9170,57 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "branch", "label": "Branch", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "month", "label": "Month", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "table": {
+        "label": "List",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "employee", "label": "Employee", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "late", "label": "Late", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "late_minutes", "label": "Minutes late", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "early_leave", "label": "Left early", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "early_minutes", "label": "Minutes early", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "half_day", "label": "Half day", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "absent", "label": "Absent", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "unmarked", "label": "Not marked", "required": false, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -9967,10 +10068,56 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "branch", "label": "Branch", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "month", "label": "Month", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "table": {
+        "label": "List",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "employee", "label": "Employee", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "percent", "label": "Rate", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "sale_count", "label": "Sales", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "sales", "label": "Sold", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "returns", "label": "Returned", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "net", "label": "Net", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "commission", "label": "Commission", "required": false, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

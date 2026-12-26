@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,16 +36,27 @@ export function LateAbsencePage() {
 
   return (
     <HrPage title={t('hr.lateReport.title')} description={t('hr.lateReport.description')}>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label>{t('hr.field.branch')}</Label>
-          <BranchSelect value={branchId} onChange={setBranchId} label={t('hr.field.branch')} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="late-month">{t('hr.lateReport.month')}</Label>
-          <Input id="late-month" type="month" className="w-44" max={todayIso().slice(0, 7)} value={month} onChange={(e) => setMonth(e.target.value || month)} />
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="branch">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label>{words(t('hr.field.branch'))}</Label>
+                <BranchSelect value={branchId} onChange={setBranchId} label={t('hr.field.branch')} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="month">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="late-month">{words(t('hr.lateReport.month'))}</Label>
+                <Input id="late-month" type="month" className="w-44" max={todayIso().slice(0, 7)} value={month} onChange={(e) => setMonth(e.target.value || month)} />
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
       {!branchId ? (
         <EmptyState title={t('hr.chooseBranch')} />
       ) : report.isPending ? (
@@ -58,8 +70,8 @@ export function LateAbsencePage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('hr.col.employee')}</TableHead>
-                {COUNTS.map(([key, label]) => <TableHead key={key} className="text-right">{t(label as 'hr.lateReport.late')}</TableHead>)}
+                <TableHead column="employee">{t('hr.col.employee')}</TableHead>
+                {COUNTS.map(([key, label]) => <TableHead key={key} column={key} className="text-right">{t(label as 'hr.lateReport.late')}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -68,7 +80,7 @@ export function LateAbsencePage() {
                 return (
                   <Fragment key={r.employee_id}>
                     <TableRow data-testid={`late-row-${r.code}`}>
-                      <TableCell>
+                      <TableCell column="employee">
                         <Button variant="ghost" size="sm" className="-ml-2 h-auto px-2 py-1" aria-expanded={shown} aria-label={t(shown ? 'hr.lateReport.hideDays' : 'hr.lateReport.showDays', { name: r.name })} onClick={() => setOpen(shown ? null : r.employee_id)}>
                           {shown ? <ChevronDownIcon data-icon="inline-start" /> : <ChevronRightIcon data-icon="inline-start" />}
                           <span className="text-left">
@@ -77,7 +89,7 @@ export function LateAbsencePage() {
                           </span>
                         </Button>
                       </TableCell>
-                      {COUNTS.map(([key]) => <TableCell key={key} className="text-right font-mono">{r[key] as number}</TableCell>)}
+                      {COUNTS.map(([key]) => <TableCell key={key} column={key} className="text-right font-mono">{r[key] as number}</TableCell>)}
                     </TableRow>
                     {shown && (
                       <TableRow className="bg-muted/30 hover:bg-muted/30">
@@ -114,6 +126,7 @@ export function LateAbsencePage() {
           </Table>
         </div>
       )}
+      </PagePart>
     </HrPage>
   )
 }

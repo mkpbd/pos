@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DownloadIcon } from 'lucide-react'
+import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,18 +34,29 @@ export function AttendanceSummaryPage() {
     <HrPage
       title={t('hr.summary.title')}
       description={t('hr.summary.description')}
-      actions={<Button variant="outline" onClick={download} disabled={!summary.data?.length}><DownloadIcon data-icon="inline-start" /> {t('hr.summary.download')}</Button>}
+      actions={<PageItem id="export">{(words) => <Button variant="outline" onClick={download} disabled={!summary.data?.length}><DownloadIcon data-icon="inline-start" /> {words(t('hr.summary.download'))}</Button>}</PageItem>}
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label>{t('hr.field.branch')}</Label>
-          <BranchSelect value={branchId} onChange={setBranchId} label={t('hr.field.branch')} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="summary-month">{t('hr.summary.month')}</Label>
-          <Input id="summary-month" type="month" className="w-44" max={todayIso().slice(0, 7)} value={month} onChange={(e) => setMonth(e.target.value || month)} />
-        </div>
-      </div>
+      <PagePart id="filters">
+        <PageItems className="flex flex-wrap items-end gap-3">
+          <PageItem id="branch">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label>{words(t('hr.field.branch'))}</Label>
+                <BranchSelect value={branchId} onChange={setBranchId} label={t('hr.field.branch')} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="month">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="summary-month">{words(t('hr.summary.month'))}</Label>
+                <Input id="summary-month" type="month" className="w-44" max={todayIso().slice(0, 7)} value={month} onChange={(e) => setMonth(e.target.value || month)} />
+              </div>
+            )}
+          </PageItem>
+        </PageItems>
+      </PagePart>
+      <PagePart id="table">
       {!branchId ? (
         <EmptyState title={t('hr.chooseBranch')} />
       ) : summary.isPending ? (
@@ -58,24 +70,25 @@ export function AttendanceSummaryPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('hr.col.employee')}</TableHead>
-                {COLUMNS.map(([key, label]) => <TableHead key={key} className="text-right">{t(label)}</TableHead>)}
+                <TableHead column="employee">{t('hr.col.employee')}</TableHead>
+                {COLUMNS.map(([key, label]) => <TableHead key={key} column={key} className="text-right">{t(label)}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>
               {summary.data.map((r) => (
                 <TableRow key={r.employee_id}>
-                  <TableCell>
+                  <TableCell column="employee">
                     <div className="font-medium">{r.name}</div>
                     <div className="font-mono text-xs text-muted-foreground">{r.code}</div>
                   </TableCell>
-                  {COLUMNS.map(([key]) => <TableCell key={key} className="text-right font-mono">{r[key]}</TableCell>)}
+                  {COLUMNS.map(([key]) => <TableCell key={key} column={key} className="text-right font-mono">{r[key]}</TableCell>)}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
       )}
+      </PagePart>
     </HrPage>
   )
 }

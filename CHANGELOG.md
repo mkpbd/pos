@@ -4,6 +4,17 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: the report pages of HR (U6, first group)
+
+#### Added
+- **Three report pages can be designed in parts:** *Attendance: month summary*, *Late and absence* and *Sales commission*. Their title, tabs, filters and list are parts that can be moved, hidden and styled; filters and columns can get other words, columns a width, an order, or be left out.
+- On *Sales commission* the row of totals follows the columns.
+
+#### Notes
+- The column *Employee* cannot be left out. *Download CSV* gives every column under its own name, whatever the design shows.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- The other settings and report pages follow in groups. Report: `docs/page-builder/universal/13-u6-reports-hr.md`.
+
 ### Customers: a page for each customer, with one timeline and staff notes (CU1b)
 
 #### Added

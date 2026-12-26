@@ -23,6 +23,7 @@ import { advancesParts } from '@/features/hr/pages/advances-page.design'
 import { employeeParts } from '@/features/hr/pages/employee-page.design'
 import { employeesParts } from '@/features/hr/pages/employees-page.design'
 import { holidaysParts } from '@/features/hr/pages/holidays-page.design'
+import { attendanceSummaryParts, commissionParts, lateAbsenceParts } from '@/features/hr/pages/report-pages.design'
 import { leaveRequestsParts, myLeaveParts } from '@/features/hr/pages/leave-pages.design'
 import { myPayslipsParts } from '@/features/hr/pages/my-payslips-page.design'
 import { myRosterParts } from '@/features/hr/pages/my-roster-page.design'
@@ -161,6 +162,9 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'hr.leave': myLeaveParts,
   'hr.leave.requests': leaveRequestsParts,
   'hr.holidays': holidaysParts,
+  'hr.attendance.summary': attendanceSummaryParts,
+  'hr.attendance.late': lateAbsenceParts,
+  'hr.commission': commissionParts,
   'hr.payroll': payrollRunsParts,
   'hr.advances': advancesParts,
   'hr.payslips': myPayslipsParts,
