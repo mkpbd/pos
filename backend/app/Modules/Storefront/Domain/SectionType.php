@@ -247,6 +247,12 @@ enum SectionType: string
             $result[$key] = array_key_exists($key, $config) ? $config[$key] : $default;
         }
 
+        // As wide as the page's content instead of the screen. Full width is the standard and is not stored,
+        // so sliders saved before this setting keep their config as it is.
+        if ($this === self::HeroSlider && ($config['width'] ?? null) === 'boxed') {
+            $result['width'] = 'boxed';
+        }
+
         if ($this === self::FeaturesStrip) {
             $result['items'] = array_map(fn (array $i) => [
                 'icon' => $i['icon'] ?? 'star',

@@ -211,6 +211,7 @@ export const storeAdmin = {
   'storeAdmin.config.width': 'Width',
   'storeAdmin.config.narrow': 'Narrow (easy reading)',
   'storeAdmin.config.fullWidth': 'Full width',
+  'storeAdmin.config.boxed': 'Page width (boxed)',
   'storeAdmin.config.newsletterHint': 'Optional line under the title.',
   'storeAdmin.config.newsletterPicture': 'Newsletter picture',
   'storeAdmin.section.saved': 'Section saved.',

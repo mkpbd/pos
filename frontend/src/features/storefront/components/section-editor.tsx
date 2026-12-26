@@ -296,6 +296,16 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
               </SelectContent>
             </Select>
           </FormField>
+          <FormField label={t('storeAdmin.config.width')}>
+            {/* Full width is the standard: it is not stored, as the server does not store it. */}
+            <Select value={c.width ?? 'full'} onValueChange={(v) => onChange(v === 'boxed' ? { ...c, width: 'boxed' } : { autoplay_seconds: c.autoplay_seconds, height: c.height })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="full">{t('storeAdmin.config.fullWidth')}</SelectItem>
+                <SelectItem value="boxed">{t('storeAdmin.config.boxed')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
         </div>
       )
     }

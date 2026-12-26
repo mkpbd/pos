@@ -207,6 +207,7 @@ export const storeAdmin: Translations<typeof en> = {
   'storeAdmin.config.width': 'প্রস্থ',
   'storeAdmin.config.narrow': 'সরু (পড়তে সহজ)',
   'storeAdmin.config.fullWidth': 'পুরো চওড়া',
+  'storeAdmin.config.boxed': 'পেজের সমান চওড়া (বক্সড)',
   'storeAdmin.config.newsletterHint': 'শিরোনামের নিচে ঐচ্ছিক একটি লাইন।',
   'storeAdmin.config.newsletterPicture': 'নিউজলেটারের ছবি',
   'storeAdmin.section.saved': 'সেকশন সেভ হয়েছে।',

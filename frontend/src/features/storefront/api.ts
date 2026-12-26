@@ -359,7 +359,8 @@ export type ProductTab = { label: string; source: TabSource; category_id: string
 
 /** Section configs exactly as the API stores them (backend Domain/SectionType). */
 export type SectionConfigs = {
-  hero_slider: { autoplay_seconds: number; height: 'medium' | 'large' }
+  /** `width`: absent = as wide as the screen. */
+  hero_slider: { autoplay_seconds: number; height: 'medium' | 'large'; width?: 'full' | 'boxed' }
   banner_grid: { layout: BannerGridLayout }
   rich_text: { body_html: string; alignment: 'left' | 'center'; width: 'narrow' | 'wide'; background: string | null }
   features_strip: { items: FeatureItem[]; background: string | null }

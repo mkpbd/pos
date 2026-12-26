@@ -141,6 +141,13 @@ class HomepageBuilderTest extends TestCase
             ->assertJsonPath('data.banner_ids', [$hero])
             ->assertJsonPath('data.config', ['autoplay_seconds' => 0, 'height' => 'large']);
 
+        // The slider's width: the page width is kept, full width is the standard and is not stored, anything else is refused.
+        $this->patchJson("/api/v1/storefront/homepage-sections/{$slider}", ['config' => ['autoplay_seconds' => 0, 'width' => 'boxed']])->assertOk();
+        $this->getJson("/api/v1/storefront/homepage-sections/{$slider}")->assertOk()->assertJsonPath('data.config', ['autoplay_seconds' => 0, 'height' => 'large', 'width' => 'boxed']);
+        $this->patchJson("/api/v1/storefront/homepage-sections/{$slider}", ['config' => ['autoplay_seconds' => 0, 'width' => 'huge']])->assertUnprocessable()->assertJsonValidationErrors('config.width', 'error.details');
+        $this->patchJson("/api/v1/storefront/homepage-sections/{$slider}", ['config' => ['autoplay_seconds' => 0, 'width' => 'full']])->assertOk();
+        $this->getJson("/api/v1/storefront/homepage-sections/{$slider}")->assertOk()->assertJsonPath('data.config', ['autoplay_seconds' => 0, 'height' => 'large']);
+
         // A banner shown by a section can be neither deleted nor moved to another placement.
         $this->deleteJson("/api/v1/storefront/banners/{$hero}")->assertUnprocessable()
             ->assertJsonPath('error.code', 'IN_USE')->assertJsonPath('error.details.sections.0.id', $slider);

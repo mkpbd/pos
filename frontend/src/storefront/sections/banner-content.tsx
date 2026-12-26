@@ -49,7 +49,7 @@ const SCRIM_DIRECTION = { left: 'to right', center: 'to right', right: 'to left'
  * when the banner has text. `below`: under that width the text sits below the picture (not on it),
  * so there is no scrim there.
  */
-export function BannerScrim({ banner, from, below }: { banner: StoreBanner; from: keyof typeof SCRIM_DIRECTION; below?: 'sm' | 'md' }) {
+export function BannerScrim({ banner, from, below }: { banner: StoreBanner; from: keyof typeof SCRIM_DIRECTION; below?: 'sm' | 'md' | 'lg' }) {
   const hasText = banner.kicker || banner.title || banner.subtitle || banner.button_label || banner.secondary_button_label
   if (!hasText) return null
   const tone = isLightColor(banner.text_color) ? '0 0 0' : '255 255 255'
@@ -59,13 +59,13 @@ export function BannerScrim({ banner, from, below }: { banner: StoreBanner; from
       : `linear-gradient(${SCRIM_DIRECTION[from]}, rgb(${tone} / 0.7) 0%, rgb(${tone} / 0.45) 40%, rgb(${tone} / 0) 75%)`
 
   if (from === 'bottom') {
-    return <div aria-hidden="true" data-testid="banner-scrim" className={cn('pointer-events-none absolute inset-0', below === 'sm' && 'max-sm:hidden', below === 'md' && 'max-md:hidden')} style={{ background }} />
+    return <div aria-hidden="true" data-testid="banner-scrim" className={cn('pointer-events-none absolute inset-0', below === 'sm' && 'max-sm:hidden', below === 'md' && 'max-md:hidden', below === 'lg' && 'max-lg:hidden')} style={{ background }} />
   }
 
   // Below md the text spans the whole slide, so the wash is even instead of one-sided.
   return (
     <>
-      <div aria-hidden="true" data-testid="banner-scrim" className="pointer-events-none absolute inset-0 hidden md:block" style={{ background }} />
+      <div aria-hidden="true" data-testid="banner-scrim" className={cn('pointer-events-none absolute inset-0 hidden', below === 'lg' ? 'lg:block' : 'md:block')} style={{ background }} />
       {!below && <div aria-hidden="true" data-testid="banner-scrim-mobile" className="pointer-events-none absolute inset-0 md:hidden" style={{ background: `rgb(${tone} / 0.55)` }} />}
     </>
   )

@@ -45,6 +45,7 @@ final class SectionConfigRules
             SectionType::HeroSlider => [
                 'config.autoplay_seconds' => ['sometimes', 'integer', Rule::in([0, ...range(3, 15)])],
                 'config.height' => ['sometimes', Rule::in(['medium', 'large'])],
+                'config.width' => ['sometimes', Rule::in(['full', 'boxed'])],
             ],
             SectionType::BannerGrid => [
                 'config.layout' => ['required_with:config', Rule::in(SectionType::BANNER_GRID_LAYOUTS)],

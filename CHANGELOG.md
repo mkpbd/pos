@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Store: hero slider width, and whole pictures on tablets
+
+#### Added
+- **The hero slider has a width setting:** *Full width* (from edge to edge, as before) or *Page width (boxed)*, as wide as the page's content with rounded corners. It is set where the slider's height is set: in *Online store → Homepage* and in the store builder.
+
+#### Changed
+- **On tablets the slider shows every picture whole.** Between 768 and 1024 px the slide takes the shape of its picture and the text and buttons stand below it, as on phones; before, the picture was cut at the sides to fit a fixed height. Phones get the phone picture, tablets the computer picture. From 1024 px the slider is as before.
+
+#### Notes
+- Sliders saved before keep their settings: full width is the standard and is not stored. No database change.
+- Checked by unit tests, a server test and the built style sheet; not looked at in a browser with real banners.
+
 ### Page builder: the report pages of HR (U6, first group)
 
 #### Added

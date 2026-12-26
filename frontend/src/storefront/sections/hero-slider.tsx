@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MenuLink } from '../components/menu-link'
@@ -7,7 +7,7 @@ import { useStoreLayout } from '../theme'
 import type { StoreBanner, StoreSection } from '../types'
 import { bannerFallbackClass } from './banner-colors'
 import { BannerPicture, BannerScrim, BannerText, SaleBannerText } from './banner-content'
-import { bannerHasText, phoneBannerRatio } from './banner-shape'
+import { bannerHasText, heroBannerRatios, phoneBannerRatio } from './banner-shape'
 
 type Props = { section: Extract<StoreSection, { type: 'hero_slider' }> }
 
@@ -46,18 +46,21 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
 
   const go = (next: number) => setIndex((next + count) % count)
   /*
-   * Phones (below 768 px): every slide shows its whole picture in the picture's own shape (never
-   * cropped), with the slide's text and buttons in a band below it instead of over it. The slides
-   * share one grid cell, so the box is as tall as the tallest slide. From 768 px: the fixed
-   * height with the text over the picture, as before.
+   * Phones and tablets (below 1024 px): every slide shows its whole picture in the picture's own
+   * shape (never cropped), with the slide's text and buttons in a band below it instead of over it.
+   * Phones get the phone picture, tablets the computer one, each in its own shape. The slides share
+   * one grid cell, so the box is as tall as the tallest slide. From 1024 px: the fixed height with
+   * the text over the picture, as before.
    */
   const large = config.height === 'large'
+  const boxed = config.width === 'boxed'
 
   return (
+    <Boxed on={boxed}>
     <section
       aria-roledescription="carousel"
       aria-label={section.title ?? t('content.section.featured')}
-      className="relative overflow-hidden bg-sf-heading"
+      className={cn('relative overflow-hidden bg-sf-heading', boxed && 'rounded-sf-card')}
       data-hero-style={sale ? 'sale' : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -67,20 +70,20 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
       <div
         aria-live={playing ? 'off' : 'polite'}
         data-testid="hero-box"
-        className={cn('relative w-full max-md:grid', large ? 'md:h-[40rem]' : 'md:h-[28rem]')}
+        className={cn('relative w-full max-lg:grid', large ? 'lg:h-[40rem]' : 'lg:h-[28rem]')}
       >
         {banners.map((banner, i) => {
           const linkWhole = banner.link_url && !banner.button_label && !banner.secondary_button_label
           const content = (
             <>
               {/* `w-full`: with an auto width, Chrome can grow an aspect-ratio box sideways. */}
-              <div data-testid="hero-picture" className="relative w-full max-md:aspect-(--sf-banner-ratio) md:absolute md:inset-0" style={phoneBannerRatio(banner, 16 / 9)}>
-                <BannerPicture banner={banner} sizes="100vw" priority={i === 0} className="absolute inset-0 max-md:object-contain" />
+              <div data-testid="hero-picture" className="relative w-full max-md:aspect-(--sf-banner-ratio) md:max-lg:aspect-(--sf-banner-wide-ratio) lg:absolute lg:inset-0" style={heroBannerRatios(banner, 16 / 9)}>
+                <BannerPicture banner={banner} sizes="100vw" priority={i === 0} className="absolute inset-0 max-lg:object-contain" />
               </div>
-              <BannerScrim banner={banner} from={sale ? 'left' : banner.text_position} below="md" />
+              <BannerScrim banner={banner} from={sale ? 'left' : banner.text_position} below="lg" />
               {bannerHasText(banner) && (
-                <div data-testid="hero-text" className={cn('flex items-center md:absolute md:inset-0', sale ? JUSTIFY.left : JUSTIFY[banner.text_position])}>
-                  <div className="mx-auto w-full max-w-sf px-6 py-6 md:py-0 lg:px-4">
+                <div data-testid="hero-text" className={cn('flex items-center lg:absolute lg:inset-0', sale ? JUSTIFY.left : JUSTIFY[banner.text_position])}>
+                  <div className="mx-auto w-full max-w-sf px-6 py-6 lg:px-4 lg:py-0">
                     {sale ? <SaleBannerText banner={banner} /> : <BannerText banner={banner} size="hero" />}
                   </div>
                 </div>
@@ -97,7 +100,7 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
               aria-hidden={i !== current}
               inert={i !== current}
               data-b-banner={banner.id}
-              className={cn('transition-opacity duration-700 max-md:[grid-area:1/1] motion-reduce:transition-none md:absolute md:inset-0', bannerFallbackClass(banner), i === current ? 'opacity-100' : 'pointer-events-none opacity-0')}
+              className={cn('transition-opacity duration-700 max-lg:[grid-area:1/1] motion-reduce:transition-none lg:absolute lg:inset-0', bannerFallbackClass(banner), i === current ? 'opacity-100' : 'pointer-events-none opacity-0')}
             >
               {linkWhole ? (
                 <MenuLink url={banner.link_url!} aria-label={banner.title ?? banner.image.alt ?? t('content.section.openOffer')} className="block size-full">
@@ -112,8 +115,8 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
       </div>
 
       {count > 1 && (
-        // R1: on phones the controls sit in a strip under the picture, not over its (baked-in) text.
-        <div className="flex items-center justify-center gap-3 py-3 md:absolute md:inset-x-0 md:bottom-4 md:py-0" data-testid="hero-controls">
+        // R1: on phones and tablets the controls sit in a strip under the picture, not over its (baked-in) text.
+        <div className="flex items-center justify-center gap-3 py-3 lg:absolute lg:inset-x-0 lg:bottom-4 lg:py-0" data-testid="hero-controls">
           <button type="button" aria-label={t('content.section.previousSlide')} onClick={() => go(current - 1)} className="grid size-10 place-items-center rounded-full bg-white/90 text-sf-heading shadow hover:bg-white">
             <ChevronLeftIcon className="size-5" />
           </button>
@@ -151,7 +154,13 @@ function HeroCarousel({ section, sale }: Props & { sale: boolean }) {
         </div>
       )}
     </section>
+    </Boxed>
   )
+}
+
+/** `config.width` "boxed": as wide as the page's content, with the corners of a card. Otherwise the slides run from edge to edge. */
+function Boxed({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <div className="mx-auto max-w-sf px-4 pt-4 lg:pt-6" data-hero-width="boxed">{children}</div> : children
 }
 
 /** At most three banners as tiles: side by side from `md`, stacked below. */

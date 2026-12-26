@@ -21,3 +21,15 @@ export function phoneBannerRatio(banner: StoreBanner, fallback: number): CSSProp
   const clamped = Math.max(PHONE_MIN_RATIO, ratio)
   return { '--sf-banner-ratio': String(Math.round(clamped * 10000) / 10000) } as CSSProperties
 }
+
+/**
+ * The hero slider's picture box: the phone picture's shape on phones (`phoneBannerRatio`), and on
+ * tablets the shape of the computer picture, which is the one browsers show there, as
+ * `--sf-banner-wide-ratio` for `md:max-lg:aspect-(--sf-banner-wide-ratio)`. So a tablet shows the
+ * slide whole too. Never taller than a square.
+ */
+export function heroBannerRatios(banner: StoreBanner, fallback: number): CSSProperties {
+  const { width, height } = banner.image
+  const wide = Math.max(1, width > 0 && height > 0 ? width / height : fallback)
+  return { ...phoneBannerRatio(banner, fallback), '--sf-banner-wide-ratio': String(Math.round(wide * 10000) / 10000) } as CSSProperties
+}

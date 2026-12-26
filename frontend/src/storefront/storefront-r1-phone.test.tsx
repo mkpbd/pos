@@ -53,14 +53,37 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
+describe('hero slider width', () => {
+  it('runs from edge to edge unless the section asks for the page width', () => {
+    const section = hero([banner('b-1')])
+    const { unmount } = withStore(<HeroSlider section={section} />)
+    expect(screen.getByTestId('hero-box').closest('[data-hero-width]')).toBeNull()
+    unmount()
+
+    withStore(<HeroSlider section={{ ...section, config: { ...section.config, width: 'boxed' } }} />)
+    const box = screen.getByTestId('hero-box').closest('[data-hero-width="boxed"]')
+    expect(box).toHaveClass('mx-auto', 'max-w-sf')
+    expect(box?.querySelector('section')).toHaveClass('rounded-sf-card')
+  })
+})
+
+describe('hero slider on tablets', () => {
+  it('shows the computer picture whole, in its own shape: the box takes that shape between 768 and 1024 px', () => {
+    withStore(<HeroSlider section={hero([banner('b-1')])} />)
+    const picture = screen.getByTestId('hero-picture')
+    expect(picture).toHaveClass('md:max-lg:aspect-(--sf-banner-wide-ratio)')
+    expect(Number(picture.style.getPropertyValue('--sf-banner-wide-ratio'))).toBeGreaterThanOrEqual(1)
+  })
+})
+
 describe('hero slider on phones', () => {
   it('a picture-only slide: the picture box takes the phone picture’s shape and shows it whole; computers keep the fixed height', () => {
     const { container } = withStore(<HeroSlider section={hero([banner('b-1')])} />)
     const box = screen.getByTestId('hero-box')
-    expect(box).toHaveClass('max-md:grid', 'md:h-[28rem]')
+    expect(box).toHaveClass('max-lg:grid', 'lg:h-[28rem]')
     expect(box.className).not.toContain('min-h')
     const picture = screen.getByTestId('hero-picture')
-    expect(picture).toHaveClass('max-md:aspect-(--sf-banner-ratio)', 'md:absolute', 'md:inset-0')
+    expect(picture).toHaveClass('max-md:aspect-(--sf-banner-ratio)', 'md:max-lg:aspect-(--sf-banner-wide-ratio)', 'lg:absolute', 'lg:inset-0')
     expect(ratioOf(picture)).toBe('0.8')
     expect(screen.queryByTestId('hero-text')).toBeNull()
 
@@ -69,7 +92,7 @@ describe('hero slider on phones', () => {
     expect(source).toHaveAttribute('srcset', phone.srcset)
     expect(source).toHaveAttribute('width', '1080')
     expect(source).toHaveAttribute('height', '1350')
-    expect(container.querySelector('img')).toHaveClass('object-cover', 'max-md:object-contain')
+    expect(container.querySelector('img')).toHaveClass('object-cover', 'max-lg:object-contain')
   })
 
   it('without a phone picture the desktop picture’s shape is used, however wide', () => {
@@ -81,32 +104,32 @@ describe('hero slider on phones', () => {
     expect(ratioOf(screen.getByTestId('hero-picture'))).toBe('5')
   })
 
-  it('a slide with text: the whole picture with the text below it on phones (no min height, no phone scrim), over it from 768 px', () => {
+  it('a slide with text: the whole picture with the text below it on phones and tablets (no min height, no phone scrim), over it from 1024 px', () => {
     withStore(<HeroSlider section={hero([banner('b-1', { title: 'Eid sale', mobile_image: null })], 'large')} />)
     const box = screen.getByTestId('hero-box')
-    expect(box).toHaveClass('md:h-[40rem]')
+    expect(box).toHaveClass('lg:h-[40rem]')
     expect(box.className).not.toContain('min-h')
     expect(ratioOf(screen.getByTestId('hero-picture'))).toBe('2.6667')
     const text = screen.getByTestId('hero-text')
-    expect(text).toHaveClass('md:absolute', 'md:inset-0')
+    expect(text).toHaveClass('lg:absolute', 'lg:inset-0')
     expect(text).not.toHaveClass('absolute')
     expect(within(text).getByRole('heading', { name: 'Eid sale' })).toBeInTheDocument()
-    expect(screen.getByTestId('banner-scrim')).toHaveClass('hidden', 'md:block')
+    expect(screen.getByTestId('banner-scrim')).toHaveClass('hidden', 'lg:block')
     expect(screen.queryByTestId('banner-scrim-mobile')).toBeNull()
   })
 
-  it('slides share one grid cell on phones (box as tall as the tallest), stacked absolutely from 768 px', () => {
+  it('slides share one grid cell on phones and tablets (box as tall as the tallest), stacked absolutely from 1024 px', () => {
     withStore(<HeroSlider section={hero([banner('b-1'), banner('b-2', { title: 'Two', mobile_image: null })])} />)
     const slides = screen.getAllByRole('group', { hidden: true })
-    for (const slide of slides) expect(slide).toHaveClass('max-md:[grid-area:1/1]', 'md:absolute', 'md:inset-0')
+    for (const slide of slides) expect(slide).toHaveClass('max-lg:[grid-area:1/1]', 'lg:absolute', 'lg:inset-0')
     expect(slides.map((s) => ratioOf(s.querySelector('[data-testid="hero-picture"]')!))).toEqual(['0.8', '2.6667'])
   })
 
   it('the sale style uses the same layout; the controls sit under the slides on phones, over them on computers', () => {
     withStore(<HeroSlider section={hero([banner('b-1'), banner('b-2', { title: 'Two' })])} />, { hero_style: 'sale' })
-    expect(screen.getByTestId('hero-box')).toHaveClass('max-md:grid')
+    expect(screen.getByTestId('hero-box')).toHaveClass('max-lg:grid')
     expect(within(screen.getByTestId('hero-text')).getByTestId('sale-banner-text')).toBeInTheDocument()
-    expect(screen.getByTestId('hero-controls')).toHaveClass('md:absolute', 'md:bottom-4')
+    expect(screen.getByTestId('hero-controls')).toHaveClass('lg:absolute', 'lg:bottom-4')
     expect(screen.getByTestId('hero-controls')).not.toHaveClass('absolute')
   })
 
