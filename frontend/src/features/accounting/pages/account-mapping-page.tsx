@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
+import { InDesignOrder, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   useAccountMappingsQuery,
@@ -26,15 +28,15 @@ import { fieldErrorMap } from '@/lib/forms'
 const DEFAULT = '__default__'
 const EXPENSE_CATEGORY = 'expense_category:'
 
-/** The page's sections, in order; expense categories join the last one. */
-const GROUPS: { key: string; purposes: string[] }[] = [
-  { key: 'money', purposes: ['cash', 'card', 'mobile', 'mobile_bkash', 'mobile_nagad', 'mobile_rocket', 'mobile_upay', 'bank', 'cash_transfers'] },
-  { key: 'sales', purposes: ['sales', 'sales_returns', 'delivery_income', 'other_income', 'promotional_vouchers', 'cash_over_short'] },
-  { key: 'stock', purposes: ['inventory', 'cogs', 'inventory_adjustments', 'payables', 'vat_input'] },
-  { key: 'customers', purposes: ['receivables', 'courier_receivables', 'courier_charges', 'vat_output', 'store_credit', 'gift_cards'] },
-  { key: 'staff', purposes: ['salaries', 'salaries_payable', 'tds_payable', 'pf_payable', 'employee_advances'] },
-  { key: 'expenses', purposes: ['expenses'] },
-]
+/** The page's sections; expense categories join the last one. */
+const GROUPS = {
+  money: ['cash', 'card', 'mobile', 'mobile_bkash', 'mobile_nagad', 'mobile_rocket', 'mobile_upay', 'bank', 'cash_transfers'],
+  sales: ['sales', 'sales_returns', 'delivery_income', 'other_income', 'promotional_vouchers', 'cash_over_short'],
+  stock: ['inventory', 'cogs', 'inventory_adjustments', 'payables', 'vat_input'],
+  customers: ['receivables', 'courier_receivables', 'courier_charges', 'vat_output', 'store_credit', 'gift_cards'],
+  staff: ['salaries', 'salaries_payable', 'tds_payable', 'pf_payable', 'employee_advances'],
+  expenses: ['expenses'],
+}
 
 const slot = (purpose: string, branchId: string | null) => `${purpose}|${branchId ?? ''}`
 
@@ -95,7 +97,8 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
     })
   }
 
-  const row = (p: MappingPurpose, branch: { id: string; name: string } | null) => {
+  /** `called`: what the page calls the purpose (a page design can give it other words). */
+  const row = (p: MappingPurpose, called: string, branch: { id: string; name: string } | null) => {
     const key = slot(p.purpose, branch?.id ?? null)
     const current = choices[key]
     // WAL1: an unmapped wallet posts where Mobile banking does (for this branch, then the shop).
@@ -107,7 +110,7 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
       : p.default_account_id
         ? t('accounting.mapping.default', { account: label(byId.get(p.default_account_id)) })
         : t('accounting.mapping.categoryDefault')
-    const name = branch ? branch.name : purposeLabel(p)
+    const name = branch ? branch.name : called
     const id = `mapping-${key.replace(/[^a-z0-9]/gi, '-')}`
     return (
       <div key={key} className={branch ? 'grid gap-1 pl-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-center' : 'grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-center'}>
@@ -117,7 +120,7 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
         </label>
         <div className="flex flex-col gap-1">
           <Select value={current ?? DEFAULT} onValueChange={(v) => set(key, v)} disabled={!canEdit || save.isPending}>
-            <SelectTrigger id={id} className="w-full" aria-label={branch ? `${purposeLabel(p)} — ${branch.name}` : purposeLabel(p)} aria-invalid={!!errors[key]}>
+            <SelectTrigger id={id} className="w-full" aria-label={branch ? `${called} — ${branch.name}` : called} aria-invalid={!!errors[key]}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -134,50 +137,73 @@ function MappingForm({ data, accounts, canEdit }: { data: AccountMappings; accou
   const purposes = new Map(data.purposes.map((p) => [p.purpose, p]))
   const categories = data.purposes.filter((p) => p.purpose.startsWith(EXPENSE_CATEGORY))
 
-  return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <UnsavedGuard when={canEdit && dirty} leavingRef={leavingRef} />
-      {GROUPS.map((group) => {
-        const list = [...group.purposes.flatMap((k) => purposes.get(k) ?? []), ...(group.key === 'expenses' ? categories : [])]
-        if (list.length === 0) return null
-        return (
-          <Card key={group.key}>
-            <CardHeader>
-              <CardTitle>{t(`accounting.mapping.group.${group.key}` as AdminMessageKey)}</CardTitle>
-              <CardDescription>{t(`accounting.mapping.groupHint.${group.key}` as AdminMessageKey)}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {list.map((p) => (
-                <div key={p.purpose} className="flex flex-col gap-2">
-                  {row(p, null)}
-                  {p.money && me.branches.length > 1 && (
-                    perBranch.has(p.purpose)
-                      ? me.branches.map((b) => row(p, b))
-                      : canEdit && (
-                        <Button type="button" variant="link" size="sm" className="self-start px-0" onClick={() => setPerBranch((s) => new Set(s).add(p.purpose))}>
-                          {t('accounting.mapping.perBranch', { purpose: purposeLabel(p) })}
-                        </Button>
-                      )
-                  )}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )
-      })}
-      {canEdit && (
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
-          <p className="mr-auto text-sm text-muted-foreground">{t('accounting.mapping.fromNow')}</p>
-          <Button type="button" variant="outline" disabled={!dirty || save.isPending} onClick={() => { setChoices(saved); setErrors({}) }}>
-            {t('accounting.mapping.undo')}
-          </Button>
-          <Button type="button" disabled={!dirty || save.isPending} onClick={submit}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('accounting.mapping.save')}
-          </Button>
-        </div>
+  /** The row of a purpose, and those of the branches below it. */
+  const block = (p: MappingPurpose, called: string) => (
+    <div className="flex flex-col gap-2">
+      {row(p, called, null)}
+      {p.money && me.branches.length > 1 && (
+        perBranch.has(p.purpose)
+          ? me.branches.map((b) => row(p, called, b))
+          : canEdit && (
+            <Button type="button" variant="link" size="sm" className="self-start px-0" onClick={() => setPerBranch((s) => new Set(s).add(p.purpose))}>
+              {t('accounting.mapping.perBranch', { purpose: called })}
+            </Button>
+          )
       )}
     </div>
+  )
+
+  const card = (group: keyof typeof GROUPS) => {
+    const list = [...GROUPS[group].flatMap((k) => purposes.get(k) ?? []), ...(group === 'expenses' ? categories : [])]
+    if (list.length === 0) return null
+    return (
+      <Card>
+        <CardHead title={t(`accounting.mapping.group.${group}` as AdminMessageKey)} description={t(`accounting.mapping.groupHint.${group}` as AdminMessageKey)} />
+        <CardContent className="flex flex-col gap-4">
+          <InDesignOrder>
+            {list.map((p) => (
+              <PageItem key={p.purpose} id={p.purpose} stays={Object.keys(errors).some((key) => key.startsWith(slot(p.purpose, null)))}>
+                {(words) => block(p, words(purposeLabel(p)))}
+              </PageItem>
+            ))}
+          </InDesignOrder>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <PageLayout className="flex max-w-4xl flex-col gap-6">
+      <UnsavedGuard when={canEdit && dirty} leavingRef={leavingRef} />
+      <PagePart id="money">{card('money')}</PagePart>
+      <PagePart id="sales">{card('sales')}</PagePart>
+      <PagePart id="stock">{card('stock')}</PagePart>
+      <PagePart id="customers">{card('customers')}</PagePart>
+      <PagePart id="staff">{card('staff')}</PagePart>
+      <PagePart id="expenses">{card('expenses')}</PagePart>
+      {canEdit && (
+        <PagePart id="actions">
+          <PageItems className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
+            <PageItem id="note">{(words) => <p className="mr-auto text-sm text-muted-foreground">{words(t('accounting.mapping.fromNow'))}</p>}</PageItem>
+            <PageItem id="undo">
+              {(words) => (
+                <Button type="button" variant="outline" disabled={!dirty || save.isPending} onClick={() => { setChoices(saved); setErrors({}) }}>
+                  {words(t('accounting.mapping.undo'))}
+                </Button>
+              )}
+            </PageItem>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="button" disabled={!dirty || save.isPending} onClick={submit}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('accounting.mapping.save'))}
+                </Button>
+              )}
+            </PageItem>
+          </PageItems>
+        </PagePart>
+      )}
+    </PageLayout>
   )
 }
 

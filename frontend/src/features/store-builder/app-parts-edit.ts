@@ -108,8 +108,9 @@ export function partsRefusal(before: BuilderContent, after: BuilderContent, page
 
 const isEmpty = (value: unknown) => !isObj(value) || Object.keys(value).length === 0
 
-/** Pixels between two parts beyond a column's own 16. */
-const below = (gap: number | undefined): ResponsiveStyle => (gap ? { base: { spacing: { margin: { bottom: `${gap}px` } } } } : {})
+/** Pixels between two parts beyond a column's own 16; `width`: at most as wide (U6). */
+const below = (gap: number | undefined, width?: string): ResponsiveStyle =>
+  gap || width ? { base: { ...(width && { size: { max_width: width } }), ...(gap && { spacing: { margin: { bottom: `${gap}px` } } }) } } : {}
 
 /** U5: as wide as the page has it at most, and in the middle then. */
 function inTheMiddle(style: ResponsiveStyle, width: string | undefined): ResponsiveStyle {
@@ -141,7 +142,7 @@ export function openPage(content: BuilderContent, page: AppPageDefinition, wante
     // The page's title and description, as the design had them.
     const words = new Map(id === 'header' ? partEntries(before).map(({ field }) => [field.id, field]) : [])
     const own = { props: { ...props, fields: props.fields.map((field) => words.get(field.id) ?? field) }, ...(id === 'header' && { translations: before.translations ?? {} }) }
-    made.set(id, element(APP_PART_TYPE, below(last ? 0 : page.parts[id]!.gap), own))
+    made.set(id, element(APP_PART_TYPE, below(last ? 0 : page.parts[id]!.gap, page.parts[id]!.width), own))
     return made.get(id)!
   }
   const row = (style: ResponsiveStyle, columns: Column[]) => element('inner_row', style, { columns }) as unknown as InnerRowElement as unknown as Element

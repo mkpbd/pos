@@ -140,7 +140,11 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   16 steps) does the same for supplier performance, stock valuation and the account ledger: sorting, the
   row of totals, the opening and closing lines, and the period filters on the page of one supplier.
   `scenarios/app-design-reports-3.mjs` (U6, 19 steps) does the reports overview, one report and the financial
-  statements: groups and blocks named, moved and left out, a search, the export, the warnings. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
+  statements: groups and blocks named, moved and left out, a search, the export, the warnings.
+  `scenarios/app-design-settings.mjs` (U6, 18 steps) does the settings of purchasing, inventory and accounting
+  and the account mapping: what each form sends with and without a design, and the server's errors at their
+  inputs; `ONLY=purchasing` (or `inventory`, `accounting`, `mapping`) runs one page, all four at once take
+  40 s. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
   commit; all five can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that

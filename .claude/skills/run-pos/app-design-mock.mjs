@@ -1,6 +1,6 @@
 // Mocked backend for the page builder on the admin's own pages (U1; Customers unless `target` names
 // another page of app-pages.json, U2; `also`: pages the list shows besides it, each with a design of
-// its own once one is made (U4, `backend.others`); `answers`: their data). The person
+// its own once one is made (U4, `backend.others`); `answers`: their data; `branches`: those the person works in). The person
 // signed in may design and publish admin pages and has no right to the online store, so any call
 // the server would refuse them is answered 403 and logged in `backend.refused`.
 // The starting design is built from the server's own list of pages (app-pages.json) the way
@@ -27,9 +27,9 @@ const CUSTOMERS = NAMES.map((name, i) => ({ id: `c-${i + 1}`, code: `CUS-${Strin
 export function starter(target) {
   const { parts, layout } = PAGES[target]
   const single = Object.keys(parts).filter((id) => !parts[id].whole)
-  const below = (gap) => (gap > 0 ? { base: { spacing: { margin: { bottom: `${gap}px` } } } } : {})
+  const below = (gap, width) => (gap > 0 || width ? { base: { ...(width && { size: { max_width: width } }), ...(gap > 0 && { spacing: { margin: { bottom: `${gap}px` } } }) } } : {})
   const node = (rest) => ({ ...rest, visibility: VIS, hidden: false, schedule: null, translations: {} })
-  const element = (id, gap = parts[id].gap) => node({ id: `p-${id.replaceAll('_', '-')}`, type: 'app_part', props: { part: `${target}:${id}`, fields: parts[id].fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) }, style: below(gap) })
+  const element = (id, gap = parts[id].gap) => node({ id: `p-${id.replaceAll('_', '-')}`, type: 'app_part', props: { part: `${target}:${id}`, fields: parts[id].fields.map((f) => ({ id: f.id, label: '', hidden: false, width: null })) }, style: below(gap, parts[id].width) })
   const elements = (layout?.parts ?? (single.length > 0 ? single : Object.keys(parts))).map((entry, i) =>
     typeof entry === 'string'
       ? element(entry)
@@ -56,7 +56,7 @@ function render({ id, page, content }, lang) {
   return { document: { id, key: `app:${page}`, title: PAGES[page].title, version: 1, source: 'published' }, sections: content.sections.filter((s) => !s.hidden).map(node), device_order: null, media: {}, data: {} }
 }
 
-export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [], target = 'customers.list', also = [], answers: more = {} } = {}) {
+export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [], target = 'customers.list', also = [], answers: more = {}, branches = [{ id: 'b-1', code: 'MAIN', name: 'Main Branch', is_active: true }] } = {}) {
   const others = {}
   const b = { id: APP_DOC_ID, page: target, content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale, others, ai: false }
   const designs = () => [b, ...Object.values(others)]
@@ -65,7 +65,7 @@ export async function mockAppDesigns(page, { locale = 'en', content = null, perm
     organization: { id: 'o-1', name: 'Green Basket', slug: 'green-basket', base_currency: 'BDT', timezone: 'Asia/Dhaka', tax_mode: 'exclusive', status: 'active', ai_enabled: b.ai },
     roles: [{ id: 'r-1', name: 'Organization Admin', system_key: 'organization_admin' }],
     permissions: ['app_design.manage', 'app_design.publish', 'customers.view', 'customers.create', 'customers.manage', 'dashboard.view', 'sales.view', ...permissions],
-    branches: [{ id: 'b-1', code: 'MAIN', name: 'Main Branch', is_active: true }],
+    branches,
     ai_enabled: b.ai,
     app_designs: Object.fromEntries(designs().filter((d) => d.live).map((d) => [d.page, d.liveVersion])),
   })

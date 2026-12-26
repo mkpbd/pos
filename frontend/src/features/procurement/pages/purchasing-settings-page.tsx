@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/common/page-header'
+import { PageLayout, PagePart } from '@/components/common/page-part'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PURCHASING_TABS } from '@/features/inventory/sections'
 import { ApprovalSettingsCard } from '@/features/procurement/components/approval-settings-card'
@@ -12,10 +13,10 @@ export function PurchasingSettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('procurement.page.title')} description={t('procurement.settings.pageDescription')} />
       <SectionTabs tabs={PURCHASING_TABS} label={t('procurement.page.sections')} />
-      <div className="flex max-w-3xl flex-col gap-6">
-        <ApprovalSettingsCard />
-        <BranchLimitsCard />
-      </div>
+      <PageLayout className="flex max-w-3xl flex-col gap-6">
+        <PagePart id="approval"><ApprovalSettingsCard /></PagePart>
+        <PagePart id="branch_limits"><BranchLimitsCard /></PagePart>
+      </PageLayout>
     </div>
   )
 }

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -42,10 +44,7 @@ function SettingsForm({ settings }: { settings: AccountingSettings }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('accounting.settings.books')}</CardTitle>
-        <CardDescription>{t('accounting.settings.booksHint')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('accounting.settings.books')} description={t('accounting.settings.booksHint')} />
       <CardContent>
         <form
           noValidate
@@ -58,26 +57,36 @@ function SettingsForm({ settings }: { settings: AccountingSettings }) {
             })
           }}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t('accounting.settings.yearStart')} error={errors.fiscal_year_start_month} hint={settings.current_fiscal_year_start ? t('accounting.settings.yearBegan', { date: settings.current_fiscal_year_start }) : undefined}>
-              <Select value={month} onValueChange={setMonth}>
-                <SelectTrigger className="w-full" aria-label={t('accounting.settings.yearStart')}><SelectValue /></SelectTrigger>
-                <SelectContent>{MONTHS.map((m) => <SelectItem key={m} value={String(m)}>{t(`accounting.month.${m}`)}</SelectItem>)}</SelectContent>
-              </Select>
+          <PageFields className="grid gap-4 sm:grid-cols-2">
+            <FormField name="fiscal_year_start_month" label={t('accounting.settings.yearStart')} error={errors.fiscal_year_start_month} hint={settings.current_fiscal_year_start ? t('accounting.settings.yearBegan', { date: settings.current_fiscal_year_start }) : undefined}>
+              {(label) => (
+                <Select value={month} onValueChange={setMonth}>
+                  <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                  <SelectContent>{MONTHS.map((m) => <SelectItem key={m} value={String(m)}>{t(`accounting.month.${m}`)}</SelectItem>)}</SelectContent>
+                </Select>
+              )}
             </FormField>
-            <FormField label={t('accounting.settings.postedFrom')} error={errors.posted_from} hint={t('accounting.settings.postedFromHint')}>
+            <FormField name="posted_from" label={t('accounting.settings.postedFrom')} error={errors.posted_from} hint={t('accounting.settings.postedFromHint')}>
               <Input type="date" value={postedFrom} onChange={(e) => setPostedFrom(e.target.value)} />
             </FormField>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="posting-enabled" checked={enabled} onCheckedChange={setEnabled} />
-            <Label htmlFor="posting-enabled" className="font-normal">{t('accounting.settings.auto')}</Label>
-          </div>
-          {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
-          <Button type="submit" className="self-start" disabled={save.isPending}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('accounting.settings.save')}
-          </Button>
+          </PageFields>
+          <PageItem id="posting_enabled">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id="posting-enabled" checked={enabled} onCheckedChange={setEnabled} />
+                <Label htmlFor="posting-enabled" className="font-normal">{words(t('accounting.settings.auto'))}</Label>
+              </div>
+            )}
+          </PageItem>
+          {(errors.posting_enabled ?? errors.form) && <p role="alert" className="text-sm text-destructive">{errors.posting_enabled ?? errors.form}</p>}
+          <PageItem id="save">
+            {(words) => (
+              <Button type="submit" className="self-start" disabled={save.isPending}>
+                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('accounting.settings.save'))}
+              </Button>
+            )}
+          </PageItem>
         </form>
       </CardContent>
     </Card>
@@ -101,20 +110,22 @@ function PeriodLockCard({ settings }: { settings: AccountingSettings }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('accounting.lock.title')}</CardTitle>
-        <CardDescription>
-          {settings.locked_through ? rich(t('accounting.lock.lockedThrough'), { date: <span className="font-medium" data-testid="locked-through">{settings.locked_through}</span> }) : t('accounting.lock.open')}
-        </CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('accounting.lock.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">
+          <CardDescription>
+            {settings.locked_through ? rich(t('accounting.lock.lockedThrough'), { date: <span className="font-medium" data-testid="locked-through">{settings.locked_through}</span> }) : t('accounting.lock.open')}
+          </CardDescription>
+        </PageItem>
       </CardHeader>
       <CardContent>
         <form noValidate className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (through) lock(through) }}>
-          <FormField label={t('accounting.lock.label')} error={error ?? undefined} hint={t('accounting.lock.hint')}>
+          <FormField name="locked_through" label={t('accounting.lock.label')} error={error ?? undefined} hint={t('accounting.lock.hint')}>
             <Input type="date" className="w-44" max={todayIso()} value={through} onChange={(e) => setThrough(e.target.value)} />
           </FormField>
-          <div className="flex gap-2">
-            <Button type="submit" disabled={save.isPending || !through || through === settings.locked_through}>{t('accounting.lock.lock')}</Button>
-            <Button type="button" variant="outline" disabled={save.isPending || !settings.locked_through} onClick={() => lock(null)}>{t('accounting.lock.clear')}</Button>
-          </div>
+          <PageItems className="flex gap-2">
+            <PageItem id="lock">{(words) => <Button type="submit" disabled={save.isPending || !through || through === settings.locked_through}>{words(t('accounting.lock.lock'))}</Button>}</PageItem>
+            <PageItem id="clear">{(words) => <Button type="button" variant="outline" disabled={save.isPending || !settings.locked_through} onClick={() => lock(null)}>{words(t('accounting.lock.clear'))}</Button>}</PageItem>
+          </PageItems>
         </form>
       </CardContent>
     </Card>
@@ -132,10 +143,7 @@ function PostingStatusCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('accounting.posting.title')}</CardTitle>
-        <CardDescription>{t('accounting.posting.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('accounting.posting.title')} description={t('accounting.posting.description')} />
       <CardContent className="flex flex-col gap-4">
         {status.isPending ? (
           <LoadingState rows={3} label={t('accounting.posting.loading')} />
@@ -143,22 +151,24 @@ function PostingStatusCard() {
           <ErrorState error={status.error} onRetry={() => status.refetch()} />
         ) : (
           <>
-            <div className="flex flex-wrap gap-2 text-sm" aria-label={t('accounting.posting.unposted')} data-testid="unposted-counts">
-              {unposted.length === 0 ? (
-                <Badge variant="success">{t('accounting.posting.allPosted')}</Badge>
-              ) : (
-                unposted.map(([type, n]) => <Badge key={type} variant="warning">{t('accounting.posting.count', { source: sourceLabel(type), count: n })}</Badge>)
-              )}
-            </div>
+            <PageItem id="unposted">
+              <div className="flex flex-wrap gap-2 text-sm" aria-label={t('accounting.posting.unposted')} data-testid="unposted-counts">
+                {unposted.length === 0 ? (
+                  <Badge variant="success">{t('accounting.posting.allPosted')}</Badge>
+                ) : (
+                  unposted.map(([type, n]) => <Badge key={type} variant="warning">{t('accounting.posting.count', { source: sourceLabel(type), count: n })}</Badge>)
+                )}
+              </div>
+            </PageItem>
             {status.data.failures.length > 0 && (
               <div className="overflow-x-auto rounded-md border">
                 <Table aria-label={t('accounting.posting.failures')}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('accounting.posting.document')}</TableHead>
-                      <TableHead>{t('accounting.posting.error')}</TableHead>
-                      <TableHead className="text-right">{t('accounting.posting.attempts')}</TableHead>
-                      <TableHead className="hidden sm:table-cell">{t('accounting.posting.lastAttempt')}</TableHead>
+                      <TableHead column="document">{t('accounting.posting.document')}</TableHead>
+                      <TableHead column="error">{t('accounting.posting.error')}</TableHead>
+                      <TableHead column="attempts" className="text-right">{t('accounting.posting.attempts')}</TableHead>
+                      <TableHead column="last_attempt" className="hidden sm:table-cell">{t('accounting.posting.lastAttempt')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -166,10 +176,10 @@ function PostingStatusCard() {
                       const link = sourceLink(f.source_type, f.source_id)
                       return (
                         <TableRow key={`${f.source_type}-${f.source_id}`}>
-                          <TableCell className="text-sm">{link && can(link.permission) ? <Link to={link.to} className="underline underline-offset-4">{sourceLabel(f.source_type)}</Link> : sourceLabel(f.source_type)}</TableCell>
-                          <TableCell className="text-sm text-destructive">{f.error}</TableCell>
-                          <TableCell className="text-right font-mono">{f.attempts}</TableCell>
-                          <TableCell className="hidden text-sm sm:table-cell">{f.last_attempt_at ? dateTime(f.last_attempt_at) : '—'}</TableCell>
+                          <TableCell column="document" className="text-sm">{link && can(link.permission) ? <Link to={link.to} className="underline underline-offset-4">{sourceLabel(f.source_type)}</Link> : sourceLabel(f.source_type)}</TableCell>
+                          <TableCell column="error" className="text-sm text-destructive">{f.error}</TableCell>
+                          <TableCell column="attempts" className="text-right font-mono">{f.attempts}</TableCell>
+                          <TableCell column="last_attempt" className="hidden text-sm sm:table-cell">{f.last_attempt_at ? dateTime(f.last_attempt_at) : '—'}</TableCell>
                         </TableRow>
                       )
                     })}
@@ -189,14 +199,22 @@ function PostingStatusCard() {
             })
           }}
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="repost-from">{t('accounting.posting.from')}</Label>
-            <Input id="repost-from" type="date" className="w-44" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <Button type="submit" variant="outline" disabled={repost.isPending}>
-            {repost.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <RefreshCwIcon data-icon="inline-start" />}
-            {t('accounting.posting.repost')}
-          </Button>
+          <PageItem id="from">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="repost-from">{words(t('accounting.posting.from'))}</Label>
+                <Input id="repost-from" type="date" className="w-44" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="repost">
+            {(words) => (
+              <Button type="submit" variant="outline" disabled={repost.isPending}>
+                {repost.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <RefreshCwIcon data-icon="inline-start" />}
+                {words(t('accounting.posting.repost'))}
+              </Button>
+            )}
+          </PageItem>
         </form>
       </CardContent>
     </Card>
@@ -210,19 +228,20 @@ export function AccountingSettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <AccountingHeader description={t('accounting.settings.description')} />
-      <div className="flex max-w-3xl flex-col gap-6">
-        {settings.isPending ? (
-          <LoadingState rows={3} label={t('accounting.settings.loading')} />
-        ) : settings.error ? (
-          <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
-        ) : (
-          <>
+      <PageLayout className="flex max-w-3xl flex-col gap-6">
+        {/* It also says that the settings load, or that they could not. */}
+        <PagePart id="books">
+          {settings.isPending ? (
+            <LoadingState rows={3} label={t('accounting.settings.loading')} />
+          ) : settings.error ? (
+            <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
+          ) : (
             <SettingsForm settings={settings.data} />
-            <PeriodLockCard settings={settings.data} />
-          </>
-        )}
-        <PostingStatusCard />
-      </div>
+          )}
+        </PagePart>
+        <PagePart id="lock">{settings.isSuccess && <PeriodLockCard settings={settings.data} />}</PagePart>
+        <PagePart id="posting"><PostingStatusCard /></PagePart>
+      </PageLayout>
     </div>
   )
 }

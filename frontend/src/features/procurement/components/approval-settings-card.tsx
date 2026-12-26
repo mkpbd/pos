@@ -5,6 +5,7 @@ import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -73,10 +74,12 @@ export function ApprovalSettingsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('procurement.settings.title')}</CardTitle>
-        <CardDescription>
-          {t('procurement.settings.description', { currency: currency ?? '' })}
-        </CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('procurement.settings.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">
+          <CardDescription>
+            {t('procurement.settings.description', { currency: currency ?? '' })}
+          </CardDescription>
+        </PageItem>
       </CardHeader>
       {settings.isPending ? (
         <CardContent><LoadingState rows={3} label={t('procurement.settings.loading')} /></CardContent>
@@ -84,48 +87,62 @@ export function ApprovalSettingsCard() {
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
         <form onSubmit={onSubmit} noValidate>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t('procurement.settings.auto', { currency: String(currency) })} error={errors.auto_approve_limit?.message} hint={t('procurement.settings.autoHint')}>
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <FormField name="auto_approve_limit" label={t('procurement.settings.auto', { currency: String(currency) })} error={errors.auto_approve_limit?.message} hint={t('procurement.settings.autoHint')}>
               <Input inputMode="decimal" {...form.register('auto_approve_limit')} />
             </FormField>
-            <FormField label={t('procurement.settings.manager', { currency: String(currency) })} error={errors.manager_limit?.message} hint={t('procurement.settings.managerHint')}>
+            <FormField name="manager_limit" label={t('procurement.settings.manager', { currency: String(currency) })} error={errors.manager_limit?.message} hint={t('procurement.settings.managerHint')}>
               <Input inputMode="decimal" {...form.register('manager_limit')} />
             </FormField>
-            <FormField label={t('procurement.settings.tolerance')} error={errors.price_tolerance_percent?.message} hint={t('procurement.settings.toleranceHint')}>
+            <FormField name="price_tolerance_percent" label={t('procurement.settings.tolerance')} error={errors.price_tolerance_percent?.message} hint={t('procurement.settings.toleranceHint')}>
               <Input inputMode="decimal" {...form.register('price_tolerance_percent')} />
             </FormField>
-            <div className="flex items-start gap-3 sm:col-span-2">
-              <Controller
-                control={form.control}
-                name="require_po_approval"
-                render={({ field }) => <Switch id="require-po-approval" checked={field.value} onCheckedChange={field.onChange} />}
-              />
-              <Label htmlFor="require-po-approval" className="flex flex-col items-start gap-0.5 font-normal">
-                <span>{t('procurement.settings.requirePo')}</span>
-                <span className="text-xs text-muted-foreground">
-                  {t('procurement.settings.requirePoHint', { amount: money(autoLimit || '0', currency) })}
-                </span>
-              </Label>
-            </div>
-            <div className="flex items-start gap-3 sm:col-span-2">
-              <Controller
-                control={form.control}
-                name="inspection_required"
-                render={({ field }) => <Switch id="inspection-required" checked={field.value} onCheckedChange={field.onChange} />}
-              />
-              <Label htmlFor="inspection-required" className="flex flex-col items-start gap-0.5 font-normal">
-                <span>{t('procurement.settings.inspection')}</span>
-                <span className="text-xs text-muted-foreground">
-                  {t('procurement.settings.inspectionHint')}
-                </span>
-              </Label>
-            </div>
-          </CardContent>
+            <PageItem id="require_po_approval">
+              {(words) => (
+                <div className="flex items-start gap-3 sm:col-span-2">
+                  <Controller
+                    control={form.control}
+                    name="require_po_approval"
+                    render={({ field }) => <Switch id="require-po-approval" checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                  <Label htmlFor="require-po-approval" className="flex flex-col items-start gap-0.5 font-normal">
+                    <span>{words(t('procurement.settings.requirePo'))}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('procurement.settings.requirePoHint', { amount: money(autoLimit || '0', currency) })}
+                    </span>
+                    {errors.require_po_approval?.message && <span className="text-sm text-destructive">{errors.require_po_approval.message}</span>}
+                  </Label>
+                </div>
+              )}
+            </PageItem>
+            <PageItem id="inspection_required" stays={!!errors.inspection_required}>
+              {(words, help) => (
+                <div className="flex items-start gap-3 sm:col-span-2">
+                  <Controller
+                    control={form.control}
+                    name="inspection_required"
+                    render={({ field }) => <Switch id="inspection-required" checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                  <Label htmlFor="inspection-required" className="flex flex-col items-start gap-0.5 font-normal">
+                    <span>{words(t('procurement.settings.inspection'))}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {help(t('procurement.settings.inspectionHint'))}
+                    </span>
+                    {errors.inspection_required?.message && <span className="text-sm text-destructive">{errors.inspection_required.message}</span>}
+                  </Label>
+                </div>
+              )}
+            </PageItem>
+          </PageFields>
           <CardFooter className="justify-end pt-4">
-            <Button type="submit" disabled={save.isPending || !isDirty}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('procurement.settings.save')}
-            </Button>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" disabled={save.isPending || !isDirty}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('procurement.settings.save'))}
+                </Button>
+              )}
+            </PageItem>
           </CardFooter>
         </form>
       )}

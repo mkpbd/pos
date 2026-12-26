@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/common/page-header'
+import { PageLayout, PagePart } from '@/components/common/page-part'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { WriteOffSettingsCard } from '@/features/inventory/components/write-off-settings-card'
 import { INVENTORY_TABS } from '@/features/inventory/sections'
@@ -12,10 +13,10 @@ export function InventorySettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('supplyChain.inventorySettings.title')} description={t('supplyChain.inventorySettings.description')} />
       <SectionTabs tabs={INVENTORY_TABS} label={t('supplyChain.inventorySettings.sections')} />
-      <div className="flex max-w-3xl flex-col gap-6">
-        <ReplenishmentSettingsCard />
-        <WriteOffSettingsCard />
-      </div>
+      <PageLayout className="flex max-w-3xl flex-col gap-6">
+        <PagePart id="replenishment"><ReplenishmentSettingsCard /></PagePart>
+        <PagePart id="write_off"><WriteOffSettingsCard /></PagePart>
+      </PageLayout>
     </div>
   )
 }

@@ -211,7 +211,7 @@ Each step ends with tests, documents and a check with the owner.
 | **U4** | List pages, in groups by module (75 with the pilot; built for 74, the error log page cannot have a design) | P3 |
 | **U5** | Create, edit and detail pages without protected functions (32), dashboards (2). Built for 33, the page of one error cannot have a design | P3 |
 | **U5b** | Windows and forms opened from a page, such as *New supplier*. Split off from U5 when U4 and U5 were built. Pilot built: the two windows of Customers; the others follow in groups by module | P3 |
-| **U6** | Settings, reports and other pages at level 2 (26). Built so far: the three [report pages of HR](13-u6-reports-hr.md); [supplier performance, stock valuation and the account ledger](14-u6-reports-2.md); [the reports overview, one report and the financial statements](15-u6-reports-3.md) | P3 |
+| **U6** | Settings, reports and other pages at level 2 (26). Built so far: the three [report pages of HR](13-u6-reports-hr.md); [supplier performance, stock valuation and the account ledger](14-u6-reports-2.md); [the reports overview, one report and the financial statements](15-u6-reports-3.md); [purchasing, inventory and accounting settings and the account mapping](16-u6-settings-1.md) | P3 |
 | **U7** | Admin styles: colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark | P2 |
 | **U8** | Protected pages (37), one module at a time, POS last | P3 |
 | **U9** | The remaining store pages (18), account order page first | P3 |

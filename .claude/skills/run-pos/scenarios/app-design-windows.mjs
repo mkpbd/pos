@@ -59,7 +59,8 @@ export default async ({ page, canvas, shot, expect }) => {
       await Promise.all(box.getAnimations().map((animation) => animation.finished.catch(() => null)))
       const corner = box.getBoundingClientRect()
       const round = (n) => Math.round(n * 2) / 2
-      const all = [...box.querySelectorAll('h2, p, label, input, textarea, button, [role="combobox"], [role="switch"]')].filter((el) => el.getClientRects().length > 0)
+      // Without the unseen input under a switch: it gets its exact size a frame after the switch itself.
+      const all = [...box.querySelectorAll('h2, p, label, input:not([aria-hidden="true"]), textarea, button, [role="combobox"], [role="switch"]')].filter((el) => el.getClientRects().length > 0)
       return {
         size: [round(corner.width), round(corner.height)],
         pieces: all.map((el) => {

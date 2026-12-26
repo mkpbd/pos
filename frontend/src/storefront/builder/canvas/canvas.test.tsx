@@ -186,6 +186,11 @@ describe('builder canvas app', () => {
     heading.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }))
     expect(posted.at(-1)).toMatchObject({ type: 'click', id: 'e_heading', meta: true })
 
+    // U6: what a switch tells its form by a "click" of its own selects nothing.
+    const before = posted.length
+    heading.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }))
+    expect(posted).toHaveLength(before)
+
     // Shift+click: the mouse down is swallowed (no text selection), the click selects a range.
     const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, shiftKey: true })
     heading.dispatchEvent(down)

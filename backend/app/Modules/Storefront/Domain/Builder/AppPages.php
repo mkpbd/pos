@@ -137,11 +137,13 @@ final class AppPages
         $parts = $definition['parts'] ?? [];
         $single = array_filter($parts, fn (array $part) => ! ($part['whole'] ?? false));
         $below = fn (int $gap): array => $gap > 0 ? ['base' => ['spacing' => ['margin' => ['bottom' => $gap.'px']]]] : [];
+        // A part can be narrower than its page (U6).
+        $within = fn (?string $width): array => $width === null ? [] : ['base' => ['size' => ['max_width' => $width]]];
         $element = fn (string $id, int $gap): array => [
             'id' => 'p-'.str_replace('_', '-', $id),
             'type' => 'app_part',
             'props' => ['part' => "{$page}:{$id}", 'fields' => self::fields($parts[$id])],
-            'style' => $below($gap),
+            'style' => array_merge_recursive($within($parts[$id]['width'] ?? null), $below($gap)),
         ];
 
         $elements = [];

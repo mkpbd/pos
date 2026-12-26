@@ -92,6 +92,37 @@ class AppPageDesignsU5Test extends TestCase
         $this->getJson('/api/v1/app-designs/sales.sale')->assertOk()->assertJsonPath('data.sections.0.columns.0.elements.3.columns.1.elements.0.props.part', 'sales.sale:totals');
     }
 
+    /** U6: cards that are narrower than their page, and the inputs of a settings page. */
+    public function test_a_part_starts_as_narrow_as_the_page_has_it(): void
+    {
+        $id = $this->start('purchasing.settings');
+        $content = $this->content($id);
+        $elements = $content['sections'][0]['columns'][0]['elements'];
+        $this->assertSame(['purchasing.settings:header', 'purchasing.settings:tabs', 'purchasing.settings:approval', 'purchasing.settings:branch_limits'], array_column(array_column($elements, 'props'), 'part'));
+        $this->assertEquals([
+            ['spacing' => ['margin' => ['bottom' => '8px']]],
+            ['spacing' => ['margin' => ['bottom' => '8px']]],
+            ['size' => ['max_width' => '48rem'], 'spacing' => ['margin' => ['bottom' => '8px']]],
+            ['size' => ['max_width' => '48rem']],
+        ], array_map(fn (array $element) => $element['style']['base'], $elements));
+
+        // A switch can be left out; a limit the form cannot do without, and the card itself, cannot.
+        $leaveOut = function (string $field) use ($content): array {
+            $fields = &$content['sections'][0]['columns'][0]['elements'][2]['props']['fields'];
+            $fields = array_map(fn (array $entry) => $entry['id'] === $field ? ['hidden' => true] + $entry : $entry, $fields);
+
+            return $content;
+        };
+        $this->save($id, $leaveOut('manager_limit'))->assertStatus(422);
+        $this->save($id, $leaveOut('inspection_required'))->assertOk();
+        $without = $content;
+        array_splice($without['sections'][0]['columns'][0]['elements'], 2, 1);
+        $this->save($id, $without);
+        $this->postJson(self::DOCS."/{$id}/publish")->assertStatus(422);
+        $this->assertEquals($content, $this->save($id, $content)->assertOk()->json('data.content'));
+        $this->postJson(self::DOCS."/{$id}/publish")->assertOk();
+    }
+
     public function test_every_page_with_columns_holds_each_of_its_parts_once(): void
     {
         $pages = array_filter(AppPages::all(), fn (array $page) => isset($page['layout']));

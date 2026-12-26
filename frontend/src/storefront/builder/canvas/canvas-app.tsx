@@ -756,7 +756,8 @@ export function CanvasApp({ parent = window.parent, origin = window.location.ori
         return
       }
       // B12: the modifiers select several nodes (the swallowed mousedown keeps Shift from selecting text).
-      if (event.type === 'click') {
+      // U6: a switch in a form tells the form of its saved value by a "click" of its own, no mouse event: nobody clicked.
+      if (event.type === 'click' && event instanceof MouseEvent) {
         const id = idAt(event.target)
         // B19: the story step / gallery item clicked inside the node.
         const item = itemAt(event.target, id, event)

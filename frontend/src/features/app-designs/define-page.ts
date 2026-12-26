@@ -40,6 +40,8 @@ export type AppPartDefinition = {
   whole?: true
   /** Pixels under the part on the standard page beyond the usual 16 (the starting design keeps them). */
   gap?: number
+  /** U6: the greatest width of the part where the page is wider (`48rem`): it stands at the left then (the starting design keeps it). */
+  width?: string
   was?: readonly string[]
   fields?: Readonly<Record<string, AppFieldDefinition>>
 }

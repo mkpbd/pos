@@ -1,3 +1,5 @@
+import { accountMappingParts } from '@/features/accounting/pages/account-mapping-page.design'
+import { accountingSettingsParts } from '@/features/accounting/pages/accounting-settings-page.design'
 import { chartOfAccountsParts } from '@/features/accounting/pages/accounts-page.design'
 import { statementsLayout, statementsParts } from '@/features/accounting/pages/financial-reports-page.design'
 import { journalParts, journalsParts } from '@/features/accounting/pages/journal-pages.design'
@@ -50,6 +52,7 @@ import { mediaParts } from '@/features/media/pages/media-library-page.design'
 import { productListingLayout, productListingParts } from '@/features/online-catalog/pages/product-listing-page.design'
 import { webBrandsParts, webCategoriesParts } from '@/features/online-catalog/pages/web-taxonomy-pages.design'
 import { customerPaymentsParts, paymentsParts } from '@/features/payments/pages/payment-pages.design'
+import { purchasingSettingsParts } from '@/features/procurement/pages/purchasing-settings-page.design'
 import { newRequisitionLayout, newRequisitionParts, requisitionLayout, requisitionParts, requisitionsParts } from '@/features/procurement/pages/requisition-pages.design'
 import { newRfqLayout, newRfqParts, rfqLayout, rfqParts, rfqsParts } from '@/features/procurement/pages/rfq-pages.design'
 import { newProductLayout, newProductParts, productLayout, productParts } from '@/features/products/pages/product-editor-page.design'
@@ -76,6 +79,7 @@ import { bannersParts } from '@/features/storefront/pages/banners-page.design'
 import { festivalsParts } from '@/features/storefront/pages/festivals-page.design'
 import { redirectsParts } from '@/features/storefront/pages/redirects-page.design'
 import { sizeGuidesParts } from '@/features/storefront/pages/size-guides-page.design'
+import { inventorySettingsParts } from '@/features/supply-chain/pages/inventory-settings-page.design'
 import { supplierPerformanceParts } from '@/features/supplier-performance/pages/supplier-performance-page.design'
 import { suppliersParts } from '@/features/suppliers/pages/suppliers-page.design'
 import { demandEventsParts } from '@/features/supply-chain/pages/demand-events-page.design'
@@ -137,6 +141,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'inventory.assemblies.assembly': assemblyParts,
   'inventory.stocktakes': stocktakesParts,
   'inventory.locations': locationsParts,
+  'inventory.settings': inventorySettingsParts,
   'purchasing.orders': purchaseOrdersParts,
   'purchasing.orders.new': newPurchaseOrderParts,
   'purchasing.orders.order': purchaseOrderParts,
@@ -156,6 +161,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'purchasing.supplier-performance': supplierPerformanceParts,
   'purchasing.bills': billsParts,
   'purchasing.supplier-refunds': supplierRefundsParts,
+  'purchasing.settings': purchasingSettingsParts,
   suppliers: suppliersParts,
   'suppliers.supplier': supplierParts,
   payments: paymentsParts,
@@ -167,6 +173,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'accounting.journals': journalsParts,
   'accounting.journals.journal': journalParts,
   'accounting.reconciliations': reconciliationsParts,
+  'accounting.mapping': accountMappingParts,
+  'accounting.settings': accountingSettingsParts,
   'hr.employees': employeesParts,
   'hr.employees.employee': employeeParts,
   'hr.shifts': shiftsParts,

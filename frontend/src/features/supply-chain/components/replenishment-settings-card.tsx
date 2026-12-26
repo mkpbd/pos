@@ -4,10 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useBranchesQuery } from '@/features/branches/api'
@@ -52,12 +54,12 @@ const toValues = (s: ReplenishmentSettings | undefined): Values => ({
 
 const METHODS: ForecastMethod[] = ['seasonal', 'recent']
 
-function SourceStoreSelect({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid?: boolean }) {
+function SourceStoreSelect({ label, value, onChange, invalid }: { label: string; value: string; onChange: (v: string) => void; invalid?: boolean }) {
   const t = useT()
   const branches = useBranchesQuery({ page: 1, per_page: 100, is_active: true })
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full" aria-label={t('supplyChain.settings.centralStore')} aria-invalid={invalid || undefined}><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-full" aria-label={label} aria-invalid={invalid || undefined}><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={NONE}>{t('supplyChain.settings.noCentralStore')}</SelectItem>
         {(branches.data?.items ?? []).map((b) => {
@@ -109,55 +111,58 @@ export function ReplenishmentSettingsCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('supplyChain.settings.title')}</CardTitle>
-        <CardDescription>{t('supplyChain.settings.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('supplyChain.settings.title')} description={t('supplyChain.settings.description')} />
       {settings.isPending ? (
         <CardContent><LoadingState rows={3} label={t('supplyChain.settings.loading')} /></CardContent>
       ) : settings.error ? (
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
         <form onSubmit={onSubmit} noValidate>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t('supplyChain.settings.centralStore')} error={errors.source_store_id?.message} hint={t('supplyChain.settings.centralStoreHint')} className="sm:col-span-2">
-              <Controller control={form.control} name="source_store_id" render={({ field }) => <SourceStoreSelect value={field.value} onChange={field.onChange} invalid={!!errors.source_store_id} />} />
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <FormField name="source_store_id" label={t('supplyChain.settings.centralStore')} error={errors.source_store_id?.message} hint={t('supplyChain.settings.centralStoreHint')} className="sm:col-span-2">
+              {(label) => <Controller control={form.control} name="source_store_id" render={({ field }) => <SourceStoreSelect label={label} value={field.value} onChange={field.onChange} invalid={!!errors.source_store_id} />} />}
             </FormField>
-            <FormField label={t('supplyChain.settings.coverage')} error={errors.coverage_days?.message} hint={t('supplyChain.settings.coverageHint')}>
+            <FormField name="coverage_days" label={t('supplyChain.settings.coverage')} error={errors.coverage_days?.message} hint={t('supplyChain.settings.coverageHint')}>
               <Input inputMode="numeric" {...form.register('coverage_days')} />
             </FormField>
-            <FormField label={t('supplyChain.settings.velocity')} error={errors.velocity_days?.message} hint={t('supplyChain.settings.velocityHint')}>
+            <FormField name="velocity_days" label={t('supplyChain.settings.velocity')} error={errors.velocity_days?.message} hint={t('supplyChain.settings.velocityHint')}>
               <Input inputMode="numeric" {...form.register('velocity_days')} />
             </FormField>
-            <FormField label={t('supplyChain.settings.safety')} error={errors.safety_days?.message} hint={t('supplyChain.settings.safetyHint')}>
+            <FormField name="safety_days" label={t('supplyChain.settings.safety')} error={errors.safety_days?.message} hint={t('supplyChain.settings.safetyHint')}>
               <Input inputMode="numeric" {...form.register('safety_days')} />
             </FormField>
-            <FormField label={t('supplyChain.settings.method')} error={errors.forecast_method?.message} hint={t('supplyChain.settings.methodHint')}>
-              <Controller
-                control={form.control}
-                name="forecast_method"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full" aria-label={t('supplyChain.settings.method')}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {METHODS.map((value) => <SelectItem key={value} value={value}>{t(`supplyChain.settings.method.${value}`)}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
+            <FormField name="forecast_method" label={t('supplyChain.settings.method')} error={errors.forecast_method?.message} hint={t('supplyChain.settings.methodHint')}>
+              {(label) => (
+                <Controller
+                  control={form.control}
+                  name="forecast_method"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {METHODS.map((value) => <SelectItem key={value} value={value}>{t(`supplyChain.settings.method.${value}`)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              )}
             </FormField>
-            <FormField label={t('supplyChain.settings.trendAtLeast')} error={errors.trend_min?.message} hint={t('supplyChain.settings.trendAtLeastHint')}>
+            <FormField name="trend_min" label={t('supplyChain.settings.trendAtLeast')} error={errors.trend_min?.message} hint={t('supplyChain.settings.trendAtLeastHint')}>
               <Input inputMode="decimal" {...form.register('trend_min')} />
             </FormField>
-            <FormField label={t('supplyChain.settings.trendAtMost')} error={errors.trend_max?.message} hint={t('supplyChain.settings.trendAtMostHint')}>
+            <FormField name="trend_max" label={t('supplyChain.settings.trendAtMost')} error={errors.trend_max?.message} hint={t('supplyChain.settings.trendAtMostHint')}>
               <Input inputMode="decimal" {...form.register('trend_max')} />
             </FormField>
-          </CardContent>
+          </PageFields>
           <CardFooter className="justify-end pt-4">
-            <Button type="submit" disabled={save.isPending || !isDirty}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('supplyChain.settings.save')}
-            </Button>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" disabled={save.isPending || !isDirty}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('supplyChain.settings.save'))}
+                </Button>
+              )}
+            </PageItem>
           </CardFooter>
         </form>
       )}

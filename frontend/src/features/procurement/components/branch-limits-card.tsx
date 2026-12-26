@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Loader2Icon, PencilIcon, RotateCcwIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useBranchesQuery } from '@/features/branches/api'
@@ -59,16 +60,16 @@ function BranchRow({ branchId, name, limit, fallback, currency }: { branchId: st
   if (draft) {
     return (
       <TableRow>
-        <TableCell className="font-medium">{name}</TableCell>
-        <TableCell className="align-top">
+        <TableCell column="branch" className="font-medium">{name}</TableCell>
+        <TableCell column="auto_approve_limit" className="align-top">
           <Input aria-label={t('procurement.branchLimits.autoAria', { name })} inputMode="decimal" className="h-8 w-32 font-mono" value={draft.auto} aria-invalid={!!errors.auto || undefined} onChange={(e) => setDraft({ ...draft, auto: e.target.value })} />
           {errors.auto && <p className="mt-1 text-xs text-destructive">{message(errors.auto)}</p>}
         </TableCell>
-        <TableCell className="align-top">
+        <TableCell column="manager_limit" className="align-top">
           <Input aria-label={t('procurement.branchLimits.managerAria', { name })} inputMode="decimal" className="h-8 w-32 font-mono" value={draft.manager} aria-invalid={!!errors.manager || undefined} onChange={(e) => setDraft({ ...draft, manager: e.target.value })} />
           {errors.manager && <p className="mt-1 text-xs text-destructive">{message(errors.manager)}</p>}
         </TableCell>
-        <TableCell className="text-right align-top whitespace-nowrap">
+        <TableCell column="actions" className="text-right align-top whitespace-nowrap">
           <Button type="button" size="sm" disabled={save.isPending} onClick={onSave} aria-label={t('procurement.branchLimits.saveAria', { name })}>
             {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
             {t('common.save')}
@@ -81,13 +82,13 @@ function BranchRow({ branchId, name, limit, fallback, currency }: { branchId: st
 
   return (
     <TableRow>
-      <TableCell>
+      <TableCell column="branch">
         <div className="font-medium">{name}</div>
         {!limit && <Badge variant="outline">{t('procurement.branchLimits.orgDefault')}</Badge>}
       </TableCell>
-      <TableCell className={limit ? 'font-mono' : 'font-mono text-muted-foreground'}>{money(limit?.auto_approve_limit ?? fallback.auto, currency)}</TableCell>
-      <TableCell className={limit ? 'font-mono' : 'font-mono text-muted-foreground'}>{money(limit?.manager_limit ?? fallback.manager, currency)}</TableCell>
-      <TableCell className="text-right whitespace-nowrap">
+      <TableCell column="auto_approve_limit" className={limit ? 'font-mono' : 'font-mono text-muted-foreground'}>{money(limit?.auto_approve_limit ?? fallback.auto, currency)}</TableCell>
+      <TableCell column="manager_limit" className={limit ? 'font-mono' : 'font-mono text-muted-foreground'}>{money(limit?.manager_limit ?? fallback.manager, currency)}</TableCell>
+      <TableCell column="actions" className="text-right whitespace-nowrap">
         <Button
           type="button"
           variant="ghost"
@@ -118,10 +119,7 @@ export function BranchLimitsCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('procurement.branchLimits.title')}</CardTitle>
-        <CardDescription>{t('procurement.branchLimits.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('procurement.branchLimits.title')} description={t('procurement.branchLimits.description')} />
       <CardContent>
         {settings.isPending || branches.isPending ? (
           <LoadingState rows={2} label={t('procurement.branchLimits.loading')} />
@@ -132,10 +130,10 @@ export function BranchLimitsCard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('procurement.branchLimits.col.branch')}</TableHead>
-                  <TableHead>{t('procurement.branchLimits.col.auto')}</TableHead>
-                  <TableHead>{t('procurement.branchLimits.col.manager')}</TableHead>
-                  <TableHead className="w-36"><span className="sr-only">{t('procurement.branchLimits.col.actions')}</span></TableHead>
+                  <TableHead column="branch">{t('procurement.branchLimits.col.branch')}</TableHead>
+                  <TableHead column="auto_approve_limit">{t('procurement.branchLimits.col.auto')}</TableHead>
+                  <TableHead column="manager_limit">{t('procurement.branchLimits.col.manager')}</TableHead>
+                  <TableHead column="actions" className="w-36"><span className="sr-only">{t('procurement.branchLimits.col.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -74,6 +74,8 @@
 :where(.app-design) :is(.b-app-cell:empty, .b-app-row:empty, [data-slot='card-header']:is(:empty, :has(> [data-slot='card-title']:empty:only-child))) { display: none; }
 /* A bar that stays in view while its page scrolls does so in the design's column too, not only in its own place. */
 :where(.app-design) .b-app-part:has(> .b-app-place > .sticky) { position: sticky; top: var(--topbar-height); z-index: 10; }
+/* U6: one that stays at the foot of the window (the buttons below a long form). */
+:where(.app-design) .b-app-part:has(> .b-app-place > .sticky.bottom-0) { top: auto; bottom: 0; }
 /* U5: one that reaches up to the top bar (a negative margin) does so only as the first of its column, and sticks that much lower. */
 :where(.app-design) .b-app-part:not(:first-child) > .b-app-place > .sticky { margin-top: 0; }
 :where(.app-design) .b-app-part:first-child:has(> .b-app-place > .sticky.-mt-4) { top: calc(var(--topbar-height) + 1rem); }

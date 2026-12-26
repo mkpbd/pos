@@ -75,7 +75,7 @@ U6 has 29 pages at "title and text only"; nine are done. Next groups:
 
 | Group | Pages |
 |---|---|
-| Settings made of cards with their own forms | purchasing, inventory, accounting (settings and mapping), HR, loyalty, tracking, product feeds, text messages |
+| Settings made of cards with their own forms | purchasing, inventory, accounting (settings and mapping): done since, see [the fourth group](16-u6-settings-1.md); HR, loyalty, tracking, product feeds, text messages |
 | Settings of the store | store settings, theme, menus, homepage, shipping, assistant |
 | Settings with protected content | organization, profile, webhooks, tills, payment methods: names, help and styles only, as the inventory says |
 

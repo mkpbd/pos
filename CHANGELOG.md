@@ -4,6 +4,22 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: purchasing, inventory and accounting settings, account mapping (U6, fourth group)
+
+#### Added
+- **Four settings pages can be designed in parts:** the settings of *Purchasing*, *Inventory* and *Accounting*, and *Account mapping*. Cards can be moved, resized and styled; inputs, columns and purposes can get other words, another place, or be left out.
+- A part of a page can have a greatest width of its own; a new design starts with the width the page has.
+
+#### Fixed
+- The editor no longer opens with a switch selected that nobody clicked, on pages whose form has a switch.
+- If the server refuses one of the switches of the purchasing or accounting settings, the message now shows at the switch.
+
+#### Notes
+- The forms send the same data with and without a design. A setting that is left out keeps its value; if the server refuses it, the input shows again with the message.
+- Cannot be left out: the cards themselves, inputs the form does not accept empty, *Purchase orders need approval* and *Post journals automatically*. The shop's own expense categories are not items.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/16-u6-settings-1.md`.
+
 ### Page builder: reports overview, one report and the financial statements (U6, third group)
 
 #### Added

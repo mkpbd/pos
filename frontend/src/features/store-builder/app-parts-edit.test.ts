@@ -126,6 +126,18 @@ describe('a design that holds the page as a whole (U2, U4)', () => {
     expect(opened.id).toBe(header.id)
   })
 
+  it('U6: keeps a part as narrow as it is on the page, and the others as wide', () => {
+    const settings = appPage('purchasing.settings')!
+    const opened = openPage(content(section([{ ...part('page'), props: newPartProps(settings, 'page') } as unknown as Element])), settings)!
+    const styles = Object.fromEntries(elementsOf(opened.content).map((element) => [(element.props as { part: string }).part.split(':')[1], element.style]))
+    expect(styles).toEqual({
+      header: { base: { spacing: { margin: { bottom: '8px' } } } },
+      tabs: { base: { spacing: { margin: { bottom: '8px' } } } },
+      approval: { base: { size: { max_width: '48rem' }, spacing: { margin: { bottom: '8px' } } } },
+      branch_limits: { base: { size: { max_width: '48rem' } } },
+    })
+  })
+
   it('selects the part that was asked for', () => {
     const opened = openPage(inOne(), page, 'table')!
     expect(appPartName(elementsOf(opened.content).find((element) => element.id === opened.id))).toBe('Customer list')
