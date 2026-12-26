@@ -48,6 +48,20 @@ export const batchesParts: PageParts = {
   }),
 }
 
+/** /inventory/valuation */
+export const valuationParts: PageParts = {
+  header: stockHeader,
+  tabs: tabs(),
+  filters: filters({
+    as_of: 'inventory.valuation.asOf',
+  }),
+  table: list({
+    store: needed('inventory.col.store'),
+    products: 'inventory.col.products',
+    value: 'inventory.col.value',
+  }),
+}
+
 /** /inventory/movements */
 export const movementsParts: PageParts = {
   header: stockHeader,

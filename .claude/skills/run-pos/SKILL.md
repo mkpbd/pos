@@ -136,7 +136,11 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   store, whose record is loaded inside the window, and for the usage limit of a coupon code on the page of
   one promotion (`promotion-mock.mjs`); `backend.ai = true` turns AI on.
   `scenarios/app-design-reports.mjs` (U6, 16 steps) designs three report pages of HR: columns, the row of
-  totals, rows that open, and the download with a design live. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
+  totals, rows that open, and the download with a design live. `scenarios/app-design-reports-2.mjs` (U6,
+  16 steps) does the same for supplier performance, stock valuation and the account ledger: sorting, the
+  row of totals, the opening and closing lines, and the period filters on the page of one supplier.
+  `scenarios/app-design-reports-3.mjs` (U6, 19 steps) does the reports overview, one report and the financial
+  statements: groups and blocks named, moved and left out, a search, the export, the warnings. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
   commit; all five can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that

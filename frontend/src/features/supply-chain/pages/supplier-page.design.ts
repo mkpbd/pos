@@ -66,7 +66,12 @@ export const supplierParts: PageParts = {
     amount: 'supplyChain.bills.col.amount',
     actions: needed('supplyChain.col.actions', { words: false }),
   }), { required: true }),
-  performance: part('supplyChain.supplier.tab.performance', {}, { required: true }),
+  // The period and branch of the figures (PerformanceFilters, shared with /purchasing/supplier-performance).
+  performance: part('supplyChain.supplier.tab.performance', {
+    from: 'supplierPerformance.filter.from',
+    to: 'supplierPerformance.filter.to',
+    branch: 'supplierPerformance.filter.branch',
+  }, { required: true }),
   details: part('supplyChain.supplier.tab.details', values({
     contact_person: 'supplyChain.supplier.contactPerson',
     phone: 'supplyChain.supplier.phone',

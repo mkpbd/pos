@@ -1,5 +1,7 @@
 import { chartOfAccountsParts } from '@/features/accounting/pages/accounts-page.design'
+import { statementsLayout, statementsParts } from '@/features/accounting/pages/financial-reports-page.design'
 import { journalParts, journalsParts } from '@/features/accounting/pages/journal-pages.design'
+import { ledgerParts } from '@/features/accounting/pages/ledger-page.design'
 import { reconciliationsParts } from '@/features/accounting/pages/reconcile-pages.design'
 import { aiInsightsLayout, aiInsightsParts } from '@/features/ai/pages/ai-insights-page.design'
 import { auditLogParts } from '@/features/audit/pages/audit-log-page.design'
@@ -36,7 +38,7 @@ import { batchTraceLayout, batchTraceParts } from '@/features/inventory/pages/ba
 import { locationsParts } from '@/features/inventory/pages/locations-page.design'
 import { recallsParts } from '@/features/inventory/pages/recalls-page.design'
 import { serialsParts } from '@/features/inventory/pages/serials-page.design'
-import { batchesParts, movementsParts, stockParts } from '@/features/inventory/pages/stock-page.design'
+import { batchesParts, movementsParts, stockParts, valuationParts } from '@/features/inventory/pages/stock-page.design'
 import { stocktakesParts } from '@/features/inventory/pages/stocktake-pages.design'
 import { stockRequestLayout, stockRequestParts, transfersParts } from '@/features/inventory/pages/transfer-pages.design'
 import { landedCostsParts } from '@/features/landed-cost/pages/voucher-pages.design'
@@ -61,6 +63,8 @@ import { purchaseReturnsParts, receiptLayout, receiptParts, receiptsParts } from
 import { supplierRefundsParts } from '@/features/purchasing/pages/refund-pages.design'
 import { purchaseReturnLayout, purchaseReturnParts } from '@/features/purchasing/pages/return-page.design'
 import { cashRegistersParts, registerSessionsParts } from '@/features/registers/pages/register-pages.design'
+import { reportParts } from '@/features/reports/pages/report-page.design'
+import { reportsParts } from '@/features/reports/pages/reports-page.design'
 import { saleReturnLayout, saleReturnParts, saleReturnsParts } from '@/features/returns/pages/return-pages.design'
 import { questionsParts } from '@/features/reviews/pages/questions-page.design'
 import { reviewsParts } from '@/features/reviews/pages/reviews-page.design'
@@ -72,6 +76,7 @@ import { bannersParts } from '@/features/storefront/pages/banners-page.design'
 import { festivalsParts } from '@/features/storefront/pages/festivals-page.design'
 import { redirectsParts } from '@/features/storefront/pages/redirects-page.design'
 import { sizeGuidesParts } from '@/features/storefront/pages/size-guides-page.design'
+import { supplierPerformanceParts } from '@/features/supplier-performance/pages/supplier-performance-page.design'
 import { suppliersParts } from '@/features/suppliers/pages/suppliers-page.design'
 import { demandEventsParts } from '@/features/supply-chain/pages/demand-events-page.design'
 import { supplierLayout, supplierParts } from '@/features/supply-chain/pages/supplier-page.design'
@@ -92,6 +97,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'customers.list': customersParts,
   'customers.customer': customerParts,
   dashboard: dashboardParts,
+  reports: reportsParts,
+  'reports.report': reportParts,
   ai: aiInsightsParts,
   sales: salesParts,
   'sales.sale': saleParts,
@@ -117,6 +124,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'imports.import': importParts,
   inventory: stockParts,
   'inventory.movements': movementsParts,
+  'inventory.valuation': valuationParts,
   'inventory.serials': serialsParts,
   'inventory.batches': batchesParts,
   'inventory.batches.batch': batchTraceParts,
@@ -145,6 +153,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'purchasing.returns': purchaseReturnsParts,
   'purchasing.returns.return': purchaseReturnParts,
   'purchasing.landed-costs': landedCostsParts,
+  'purchasing.supplier-performance': supplierPerformanceParts,
   'purchasing.bills': billsParts,
   'purchasing.supplier-refunds': supplierRefundsParts,
   suppliers: suppliersParts,
@@ -153,6 +162,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'payments.customers': customerPaymentsParts,
   expenses: expensesParts,
   accounting: chartOfAccountsParts,
+  'accounting.ledger': ledgerParts,
+  'accounting.statements': statementsParts,
   'accounting.journals': journalsParts,
   'accounting.journals.journal': journalParts,
   'accounting.reconciliations': reconciliationsParts,
@@ -230,6 +241,7 @@ export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   'purchasing.returns.return': purchaseReturnLayout,
   'suppliers.supplier': supplierLayout,
   'customers.customer': customerLayout,
+  'accounting.statements': statementsLayout,
   'marketing.campaigns.campaign': campaignLayout,
   'marketing.newsletter.campaign': newsletterCampaignLayout,
   'content.pages.new': newContentPageLayout,

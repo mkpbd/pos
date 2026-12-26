@@ -60,7 +60,7 @@ U6 has 29 pages at "title and text only" in the inventory's types *Settings* (20
 
 | Group | Pages |
 |---|---|
-| Other reports | ledger, financial statements, stock valuation, supplier performance, the reports overview and one report |
+| Other reports | ledger, stock valuation and supplier performance are done: [second group](14-u6-reports-2.md). The reports overview, one report and the financial statements: [third group](15-u6-reports-3.md) |
 | Settings made of cards with their own forms | purchasing, inventory, accounting (settings and mapping), HR, loyalty, tracking, product feeds, text messages |
 | Settings of the store | store settings, theme, menus, homepage, shipping, assistant |
 | Settings with protected content | organization, profile, webhooks, tills, payment methods: names, help and styles only, as the inventory says |

@@ -601,10 +601,45 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "search", "label": "Search", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "groups": {
+        "label": "Reports",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "sales", "label": "Sales", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "inventory", "label": "Inventory", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "purchasing", "label": "Purchasing", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "finance", "label": "Finance", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "customers", "label": "Customers", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -626,10 +661,92 @@
       ]
     ],
     "parts": {
+      "back": {
+        "label": "All reports",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "link", "label": "All reports", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "export", "label": "Export button", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "notes": {
+        "label": "Note",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "figures", "label": "Currency and time of the figures", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "cost_hidden", "label": "Note about hidden cost columns", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "check": {
+        "label": "Balance check",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
+      "aging": {
+        "label": "Stock aging by last received",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
+      "chart": {
+        "label": "Chart",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
+      "table": {
+        "label": "Figures of the report",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
+      "pagination": {
+        "label": "Page numbers",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "per_page", "label": "Rows per page", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -4284,10 +4401,55 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "export", "label": "Export button", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "import", "label": "Import button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "transfer", "label": "New transfer", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "create", "label": "New adjustment", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "as_of", "label": "As of", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "table": {
+        "label": "List",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "store", "label": "Store", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "products", "label": "Products", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "value", "label": "Value", "required": false, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -7481,10 +7643,71 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "export", "label": "Export button", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "from", "label": "From", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "to", "label": "To", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "branch", "label": "Branch", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "table": {
+        "label": "List",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "supplier", "label": "Supplier", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "score", "label": "Score", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "orders", "label": "Orders", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "spend", "label": "Spend", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "on_time_rate", "label": "On time", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "fill_rate", "label": "Fill rate", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "avg_lead_days", "label": "Lead time", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "return_rate", "label": "Returns", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "quality_rate", "label": "Quality", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "price_change_pct", "label": "Price change", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "quote_response_rate", "label": "Quote response", "required": false, "words": false, "width": true, "was": [] },
+          { "id": "quotes_won", "label": "Quotes won", "required": false, "words": false, "width": true, "was": [] }
+        ]
+      },
+      "pagination": {
+        "label": "Page numbers",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -7811,7 +8034,11 @@
         "required": true,
         "gap": 8,
         "was": [],
-        "fields": []
+        "fields": [
+          { "id": "from", "label": "From", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "to", "label": "To", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "branch", "label": "Branch", "required": false, "words": true, "width": false, "was": [] }
+        ]
       },
       "details": {
         "label": "Details",
@@ -8389,10 +8616,60 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "transfer", "label": "Transfer money", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "export", "label": "Export button", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "account", "label": "Ledger account", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "from", "label": "From", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "to", "label": "To", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "branch", "label": "Ledger branch", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "table": {
+        "label": "List",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "date", "label": "Date", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "journal", "label": "Journal", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "details", "label": "Details", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "debit", "label": "Debit", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "credit", "label": "Credit", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "balance", "label": "Balance", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "reconciled", "label": "Reconciled", "required": false, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -8411,11 +8688,115 @@
         "accounting.view"
       ]
     ],
+    "layout": {
+      "width": null,
+      "parts": [
+        "header",
+        "tabs",
+        [
+          {
+            "width": {
+              "base": 25,
+              "laptop": 33,
+              "tablet": 100
+            },
+            "parts": [
+              "statements"
+            ]
+          },
+          {
+            "width": {
+              "base": 75,
+              "laptop": 67,
+              "tablet": 100
+            },
+            "parts": [
+              "filters",
+              "view",
+              "sheet"
+            ]
+          }
+        ]
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "export", "label": "Export button", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "print", "label": "Print", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "statements": {
+        "label": "Statements",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "financial_position", "label": "Statement of financial position", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "profit_and_loss", "label": "Profit and loss", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "cash_flow", "label": "Statement of cash flows", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "trial_balance", "label": "Trial balance", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "general_ledger", "label": "General ledger", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "day_book", "label": "Day book", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "filters": {
+        "label": "Search and filters",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "as_of", "label": "As of", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "from", "label": "From", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "to", "label": "To", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "compare", "label": "Compare with", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "compare_as_of", "label": "Compare as of", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "compare_from", "label": "Compare from", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "compare_to", "label": "Compare to", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "account", "label": "Ledger account", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "branch", "label": "Branch", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "view": {
+        "label": "View",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "level", "label": "Level of detail", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "hide_zero", "label": "Hide zero accounts", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "sheet": {
+        "label": "The statement",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -29,28 +30,40 @@ export function PerformanceFilters({ value, onChange }: { value: FilterValues; o
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="performance-from">{t('supplierPerformance.filter.from')}</Label>
-          <Input id="performance-from" type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => changeDates(e.target.value, to)} aria-invalid={!!error || undefined} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="performance-to">{t('supplierPerformance.filter.to')}</Label>
-          <Input id="performance-to" type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => changeDates(from, e.target.value)} aria-invalid={!!error || undefined} />
-        </div>
+      <PageItems className="flex flex-wrap items-end gap-3">
+        <PageItem id="from">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="performance-from">{words(t('supplierPerformance.filter.from'))}</Label>
+              <Input id="performance-from" type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => changeDates(e.target.value, to)} aria-invalid={!!error || undefined} />
+            </div>
+          )}
+        </PageItem>
+        <PageItem id="to">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="performance-to">{words(t('supplierPerformance.filter.to'))}</Label>
+              <Input id="performance-to" type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => changeDates(from, e.target.value)} aria-invalid={!!error || undefined} />
+            </div>
+          )}
+        </PageItem>
         {me.branches.length > 1 && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="performance-branch">{t('supplierPerformance.filter.branch')}</Label>
-            <Select value={value.branch_id || ALL} onValueChange={(v) => onChange({ ...value, branch_id: v === ALL ? '' : v })}>
-              <SelectTrigger id="performance-branch" className="w-48" aria-label={t('supplierPerformance.filter.branch')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('supplierPerformance.filter.allBranches')}</SelectItem>
-                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+          <PageItem id="branch">
+            {(words) => (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="performance-branch">{words(t('supplierPerformance.filter.branch'))}</Label>
+                <Select value={value.branch_id || ALL} onValueChange={(v) => onChange({ ...value, branch_id: v === ALL ? '' : v })}>
+                  <SelectTrigger id="performance-branch" className="w-48" aria-label={t('supplierPerformance.filter.branch')}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t('supplierPerformance.filter.allBranches')}</SelectItem>
+                    {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </PageItem>
         )}
-      </div>
+      </PageItems>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   )

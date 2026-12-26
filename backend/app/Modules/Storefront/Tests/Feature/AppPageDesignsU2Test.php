@@ -43,14 +43,14 @@ class AppPageDesignsU2Test extends TestCase
     }
 
     /**
-     * Save the starter design with changes of the page part's fields (field id => changes).
+     * Save the starter design with changes of the fields of one of its parts (field id => changes): the first, unless another is named.
      *
      * @param  array<string, array<string, mixed>>  $fields
      */
-    private function saveFields(string $id, array $fields): TestResponse
+    private function saveFields(string $id, array $fields, int $element = 0): TestResponse
     {
         $content = $this->getJson(self::DOCS."/{$id}")->assertOk()->json('data.content');
-        $props = &$content['sections'][0]['columns'][0]['elements'][0]['props'];
+        $props = &$content['sections'][0]['columns'][0]['elements'][$element]['props'];
         $props['fields'] = array_map(fn (array $field) => ($fields[$field['id']] ?? []) + $field, $props['fields']);
         unset($props);
         $revision = $this->inTenant($this->t['organization'], fn () => BuilderDocument::query()->findOrFail($id)->draft_revision);
@@ -111,11 +111,13 @@ class AppPageDesignsU2Test extends TestCase
     public function test_live_words_are_not_replaced(): void
     {
         // The title is the report's name, the description its live text: words sent for it are dropped.
-        $this->assertSame(['description'], array_column(AppPages::find('reports.report')['parts']['page']['fields'], 'id'));
+        $this->assertSame(['back', 'header'], array_slice(array_keys(AppPages::find('reports.report')['parts']), 0, 2));
+        $this->assertSame(['description', 'export'], array_column(AppPages::find('reports.report')['parts']['header']['fields'], 'id'));
         $id = $this->start('reports.report');
-        $fields = $this->saveFields($id, ['description' => ['label' => 'Old words', 'hidden' => true]])->assertOk()
-            ->json('data.content.sections.0.columns.0.elements.0.props.fields');
-        $this->assertEquals([['id' => 'description', 'label' => '', 'hidden' => true, 'width' => null]], $fields);
+        $fields = $this->saveFields($id, ['description' => ['label' => 'Old words', 'hidden' => true]], 1)->assertOk()
+            ->json('data.content.sections.0.columns.0.elements.1.props.fields');
+        $this->assertEquals(['id' => 'description', 'label' => '', 'hidden' => true, 'width' => null], $fields[0]);
+        $this->assertSame(['description', 'export'], array_column($fields, 'id'));
     }
 
     /** Every page of the list, as its designer gets it first: valid, unchanged by saving, complete. */

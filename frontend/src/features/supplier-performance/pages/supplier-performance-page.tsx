@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -43,25 +44,27 @@ function parseSort(value: string | null): { key: PerformanceSort; desc: boolean 
   return SORT_KEYS.includes(key) ? { key, desc } : { key: 'score', desc: true }
 }
 
-function SortHeader({ label, column, sort, onSort, className, help }: {
+type Sort = { key: PerformanceSort; desc: boolean }
+
+const ariaSort = (sort: Sort, key: PerformanceSort) => (sort.key !== key ? 'none' : sort.desc ? 'descending' : 'ascending')
+
+/** The button of a heading that sorts. The heading itself stands in the row, where a page design can place it. */
+function SortButton({ label, by, sort, onSort, help }: {
   label: string
-  column: PerformanceSort
-  sort: { key: PerformanceSort; desc: boolean }
+  by: PerformanceSort
+  sort: Sort
   onSort: (column: PerformanceSort) => void
-  className?: string
   help: string
 }) {
   const { t } = useI18n()
-  const active = sort.key === column
+  const active = sort.key === by
   const Icon = !active ? ArrowUpDownIcon : sort.desc ? ArrowDownIcon : ArrowUpIcon
   return (
-    <TableHead className={cn('text-right', className)} aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" className="inline-flex items-center gap-1 font-medium hover:text-foreground" title={help} onClick={() => onSort(column)}>
-        {label}
-        <Icon className={cn('size-3.5', !active && 'text-muted-foreground/60')} aria-hidden />
-        <span className="sr-only">{t(active ? (sort.desc ? 'supplierPerformance.sort.desc' : 'supplierPerformance.sort.asc') : 'supplierPerformance.sort.none')}</span>
-      </button>
-    </TableHead>
+    <button type="button" className="inline-flex items-center gap-1 font-medium hover:text-foreground" title={help} onClick={() => onSort(by)}>
+      {label}
+      <Icon className={cn('size-3.5', !active && 'text-muted-foreground/60')} aria-hidden />
+      <span className="sr-only">{t(active ? (sort.desc ? 'supplierPerformance.sort.desc' : 'supplierPerformance.sort.asc') : 'supplierPerformance.sort.none')}</span>
+    </button>
   )
 }
 
@@ -101,44 +104,50 @@ export function SupplierPerformancePage() {
       <PageHeader
         title={t('purchasing.title')}
         description={t('supplierPerformance.description')}
-        actions={<ExportMenu list="supplierPerformance" title={t('supplierPerformance.export')} query={query} disabled={!data?.items.length} />}
+        actions={<PageItem id="export"><ExportMenu list="supplierPerformance" title={t('supplierPerformance.export')} query={query} disabled={!data?.items.length} /></PageItem>}
       />
       <SectionTabs tabs={PURCHASING_TABS} label={t('purchasing.sections')} />
-      <PerformanceFilters value={filters} onChange={(v) => update(v)} />
-      {isPending ? (
-        <LoadingState rows={5} label={t('supplierPerformance.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : data.items.length === 0 ? (
-        <EmptyState title={t('supplierPerformance.empty')} description={t('supplierPerformance.emptyDescription')} />
-      ) : (
-        <>
+      <PagePart id="filters"><PerformanceFilters value={filters} onChange={(v) => update(v)} /></PagePart>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={5} label={t('supplierPerformance.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data.items.length === 0 ? (
+          <EmptyState title={t('supplierPerformance.empty')} description={t('supplierPerformance.emptyDescription')} />
+        ) : (
           <div className="overflow-x-auto rounded-md border">
             <Table aria-label={t('supplierPerformance.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('supplierPerformance.col.supplier')}</TableHead>
-                  <SortHeader label={label('score')} column="score" sort={sort} onSort={onSort} help={help('score')} className="text-left" />
-                  {COLUMNS.map((c) => <SortHeader key={c.key} label={label(c.key)} column={c.key} sort={sort} onSort={onSort} help={help(c.key)} className={c.className} />)}
+                  <TableHead column="supplier">{t('supplierPerformance.col.supplier')}</TableHead>
+                  <TableHead column="score" className="text-left" aria-sort={ariaSort(sort, 'score')}>
+                    <SortButton label={label('score')} by="score" sort={sort} onSort={onSort} help={help('score')} />
+                  </TableHead>
+                  {COLUMNS.map((c) => (
+                    <TableHead key={c.key} column={c.key} className={cn('text-right', c.className)} aria-sort={ariaSort(sort, c.key)}>
+                      <SortButton label={label(c.key)} by={c.key} sort={sort} onSort={onSort} help={help(c.key)} />
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map((row) => (
                   <TableRow key={row.supplier.id}>
-                    <TableCell>
+                    <TableCell column="supplier">
                       <Link to={`/suppliers/${row.supplier.id}?tab=performance`} className="font-medium underline-offset-4 hover:underline">{row.supplier.name}</Link>
                       {row.supplier.code && <div className="font-mono text-xs text-muted-foreground">{row.supplier.code}</div>}
                     </TableCell>
-                    <TableCell><ScoreBadge score={row.score} /></TableCell>
-                    {COLUMNS.map((c) => <TableCell key={c.key} className={cn('text-right font-mono', c.className)}>{c.cell(row, money, currency)}</TableCell>)}
+                    <TableCell column="score"><ScoreBadge score={row.score} /></TableCell>
+                    {COLUMNS.map((c) => <TableCell key={c.key} column={c.key} className={cn('text-right font-mono', c.className)}>{c.cell(row, money, currency)}</TableCell>)}
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-          <PaginationBar pagination={data.pagination} onPageChange={setPage} />
-        </>
-      )}
+        )}
+      </PagePart>
+      {!isPending && !error && data.items.length > 0 && <PagePart id="pagination"><PaginationBar pagination={data.pagination} onPageChange={setPage} /></PagePart>}
     </div>
   )
 }

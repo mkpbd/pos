@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { AlertTriangleIcon, ArrowLeftIcon, CheckCircle2Icon, EyeOffIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
@@ -47,14 +48,14 @@ export function ReportPage() {
   // Translated once per definition and language, so the view's memoised query stays put.
   const definition = useMemo(() => (found ? localizeDefinition(i18n, found) : undefined), [found, i18n])
 
-  if (registry.isPending) return <LoadingState rows={4} label={t('reports.loadingOne')} />
-  if (registry.error) return <ErrorState error={registry.error} onRetry={() => registry.refetch()} />
+  if (registry.isPending) return <PagePart id="table"><LoadingState rows={4} label={t('reports.loadingOne')} /></PagePart>
+  if (registry.error) return <PagePart id="table"><ErrorState error={registry.error} onRetry={() => registry.refetch()} /></PagePart>
 
   if (!definition) {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <EmptyState title={t('reports.notFound')} description={t('reports.notFoundHint')} action={<Button asChild variant="outline"><Link to="/reports">{t('reports.all')}</Link></Button>} />
+        <PagePart id="table"><EmptyState title={t('reports.notFound')} description={t('reports.notFoundHint')} action={<Button asChild variant="outline"><Link to="/reports">{t('reports.all')}</Link></Button>} /></PagePart>
       </div>
     )
   }
@@ -64,9 +65,15 @@ export function ReportPage() {
 function BackLink() {
   const t = useT()
   return (
-    <Link to="/reports" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-      <ArrowLeftIcon className="size-4" aria-hidden /> {t('reports.all')}
-    </Link>
+    <PagePart id="back">
+      <PageItem id="link">
+        {(words) => (
+          <Link to="/reports" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            <ArrowLeftIcon className="size-4" aria-hidden /> {words(t('reports.all'))}
+          </Link>
+        )}
+      </PageItem>
+    </PagePart>
   )
 }
 
@@ -115,64 +122,74 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
         title={definition.title}
         description={definition.description ?? undefined}
         actions={
-          <ExportMenu
-            list="report"
-            pathParams={{ key: definition.key }}
-            query={exportQuery}
-            title={definition.title}
-            disabled={problem !== null || !run.data || isEmpty || run.isFetching}
-          />
+          <PageItem id="export">
+            <ExportMenu
+              list="report"
+              pathParams={{ key: definition.key }}
+              query={exportQuery}
+              title={definition.title}
+              disabled={problem !== null || !run.data || isEmpty || run.isFetching}
+            />
+          </PageItem>
         }
       />
-      <ReportFilters definition={definition} values={values} onChange={update} />
+      <PagePart id="filters"><ReportFilters definition={definition} values={values} onChange={update} /></PagePart>
 
       {problem ? (
-        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{problem}</p>
+        <PagePart id="table"><p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{problem}</p></PagePart>
       ) : run.isPending ? (
-        <LoadingState rows={6} label={t('reports.loadingNamed', { title: definition.title })} />
+        <PagePart id="table"><LoadingState rows={6} label={t('reports.loadingNamed', { title: definition.title })} /></PagePart>
       ) : run.error ? (
-        <RunError error={run.error} onRetry={() => run.refetch()} />
+        <PagePart id="table"><RunError error={run.error} onRetry={() => run.refetch()} /></PagePart>
       ) : (
-        <div className={run.isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={run.isFetching}>
-          <div className="flex flex-col gap-4">
+        <PageLayout className={run.isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={run.isFetching}>
+          <PageLayout className="flex flex-col gap-4">
             <RunNotes run={run.data} currency={currency} hiddenCost={hiddenCost} timeZone={timeZone} />
-            <BalanceCheck run={run.data} currency={currency} />
+            <PagePart id="check"><BalanceCheck run={run.data} currency={currency} /></PagePart>
             {isEmpty ? (
-              <EmptyState title={t('reports.empty')} description={t('reports.emptyHint')} action={filtersChanged ? <Button variant="outline" onClick={resetFilters}>{t('reports.resetFilters')}</Button> : undefined} />
+              <PagePart id="table"><EmptyState title={t('reports.empty')} description={t('reports.emptyHint')} action={filtersChanged ? <Button variant="outline" onClick={resetFilters}>{t('reports.resetFilters')}</Button> : undefined} /></PagePart>
             ) : statement ? (
-              <PnlStatement title={definition.title} statement={statement} currency={currency} />
+              <PagePart id="table"><PnlStatement title={definition.title} statement={statement} currency={currency} /></PagePart>
             ) : (
               <>
-                <AgingSummary aging={run.data.meta.aging} currency={currency} />
-                {CHARTED_REPORTS.has(definition.key) && <ReportTrendChart definition={definition} columns={columns} rows={run.data.rows} partial={(pagination?.last_page ?? 1) > 1} />}
-                <ReportTable
-                  title={definition.title}
-                  columns={columns}
-                  rows={run.data.rows}
-                  totals={definition.has_totals || run.data.totals ? run.data.totals : null}
-                  sort={sortValue(definition, search)}
-                  onSort={(sort) => update({ sort })}
-                  timeZone={timeZone}
-                  note={currency ? t('reports.amountsIn', { currency }) : undefined}
-                />
+                <PagePart id="aging"><AgingSummary aging={run.data.meta.aging} currency={currency} /></PagePart>
+                {CHARTED_REPORTS.has(definition.key) && <PagePart id="chart"><ReportTrendChart definition={definition} columns={columns} rows={run.data.rows} partial={(pagination?.last_page ?? 1) > 1} /></PagePart>}
+                <PagePart id="table">
+                  <ReportTable
+                    title={definition.title}
+                    columns={columns}
+                    rows={run.data.rows}
+                    totals={definition.has_totals || run.data.totals ? run.data.totals : null}
+                    sort={sortValue(definition, search)}
+                    onSort={(sort) => update({ sort })}
+                    timeZone={timeZone}
+                    note={currency ? t('reports.amountsIn', { currency }) : undefined}
+                  />
+                </PagePart>
                 {pagination && pagination.total > 0 && (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2 text-sm">
-                      <Label htmlFor="report-per-page" className="font-normal text-muted-foreground">{t('reports.perPage')}</Label>
-                      <Select value={String(per_page)} onValueChange={(v) => update({ per_page: Number(v) === DEFAULT_PER_PAGE ? null : v })}>
-                        <SelectTrigger id="report-per-page" size="sm" className="w-20"><SelectValue /></SelectTrigger>
-                        <SelectContent>{PER_PAGE_OPTIONS.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                      </Select>
+                  <PagePart id="pagination">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <PageItem id="per_page">
+                        {(words) => (
+                          <div className="flex items-center gap-2 text-sm">
+                            <Label htmlFor="report-per-page" className="font-normal text-muted-foreground">{words(t('reports.perPage'))}</Label>
+                            <Select value={String(per_page)} onValueChange={(v) => update({ per_page: Number(v) === DEFAULT_PER_PAGE ? null : v })}>
+                              <SelectTrigger id="report-per-page" size="sm" className="w-20"><SelectValue /></SelectTrigger>
+                              <SelectContent>{PER_PAGE_OPTIONS.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </div>
+                        )}
+                      </PageItem>
+                      <div className="sm:ml-auto sm:min-w-80">
+                        <PaginationBar pagination={pagination} onPageChange={(page) => update({ page: page === 1 ? null : String(page) })} />
+                      </div>
                     </div>
-                    <div className="sm:min-w-80">
-                      <PaginationBar pagination={pagination} onPageChange={(page) => update({ page: page === 1 ? null : String(page) })} />
-                    </div>
-                  </div>
+                  </PagePart>
                 )}
               </>
             )}
-          </div>
-        </div>
+          </PageLayout>
+        </PageLayout>
       )}
     </div>
   )
@@ -187,15 +204,19 @@ function RunNotes({ run, currency, hiddenCost, timeZone }: { run: ReportRun; cur
   const t = useT()
   const parts = [currency ? t('reports.amountsIn', { currency }) : null, run.generated_at ? t('reports.generated', { date: formatDateCell(run.generated_at, timeZone) }) : null].filter(Boolean)
   return (
-    <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-      {parts.length > 0 && <p>{parts.join(' · ')}</p>}
-      {hiddenCost.length > 0 && (
-        <p className="flex items-center gap-1.5" data-testid="cost-hidden-note">
-          <EyeOffIcon className="size-3.5" aria-hidden />
-          {t('reports.costHidden', { count: hiddenCost.length, columns: hiddenCost.map((c) => c.label).join(', ') })}
-        </p>
-      )}
-    </div>
+    <PagePart id="notes">
+      <PageItems className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        {parts.length > 0 && <PageItem id="figures"><p>{parts.join(' · ')}</p></PageItem>}
+        {hiddenCost.length > 0 && (
+          <PageItem id="cost_hidden">
+            <p className="flex items-center gap-1.5" data-testid="cost-hidden-note">
+              <EyeOffIcon className="size-3.5" aria-hidden />
+              {t('reports.costHidden', { count: hiddenCost.length, columns: hiddenCost.map((c) => c.label).join(', ') })}
+            </p>
+          </PageItem>
+        )}
+      </PageItems>
+    </PagePart>
   )
 }
 

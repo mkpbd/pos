@@ -201,6 +201,9 @@ export function marksOf(file: string, component: string, window: string | null =
         const callee = node.callee as Node
         if (callee.type === 'Identifier') variable(nameOf(callee), at)
         if (callee.type === 'MemberExpression') draw(callee.object as Node, at)
+        // `(() => { … })()`: what it gives back is drawn there.
+        const called = callee.type === 'ParenthesizedExpression' ? (callee.expression as Node) : callee
+        if (isFunction(called)) draw(called, at)
         return drawAll(list(node.arguments).filter((argument) => argument.type !== 'Identifier'), at)
       }
     }

@@ -389,46 +389,54 @@ export function ValuationPage() {
   return (
     <div className="flex flex-col gap-6">
       <Header exportMenu={<ExportMenu list="valuation" title={t('inventory.export.valuation')} query={filters} disabled={!rows.length} />} />
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="as-of">{t('inventory.valuation.asOf')}</Label>
-        <Input id="as-of" type="date" className="w-44" max={today} value={asOf} aria-invalid={!valid || undefined} onChange={(e) => setAsOf(e.target.value)} />
-        {!valid && <p className="text-xs text-destructive">{t('inventory.valuation.invalid')}</p>}
-      </div>
+      <PagePart id="filters">
+        <PageItem id="as_of">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="as-of">{words(t('inventory.valuation.asOf'))}</Label>
+              <Input id="as-of" type="date" className="w-44" max={today} value={asOf} aria-invalid={!valid || undefined} onChange={(e) => setAsOf(e.target.value)} />
+              {!valid && <p className="text-xs text-destructive">{t('inventory.valuation.invalid')}</p>}
+            </div>
+          )}
+        </PageItem>
+      </PagePart>
 
-      {isPending ? (
-        <LoadingState rows={4} label={t('inventory.valuation.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState title={t('inventory.valuation.empty')} description={t('inventory.valuation.emptyHint', { date: longDate(shown, i18n) })} />
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table aria-label={t('inventory.valuation.table')}>
-            <caption className="px-3 py-2 text-left text-sm font-medium">{t('inventory.valuation.caption', { date: longDate(shown, i18n) })}</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('inventory.col.store')}</TableHead>
-                <TableHead className="text-right">{t('inventory.col.products')}</TableHead>
-                <TableHead className="text-right">{t('inventory.col.value')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, i) => (
-                <TableRow key={row.store?.id ?? i}>
-                  <TableCell className="text-sm">{row.store?.name ?? '—'}<div className="text-xs text-muted-foreground">{row.store?.branch_name}</div></TableCell>
-                  <TableCell className="text-right font-mono">{row.products}</TableCell>
-                  <TableCell className="text-right font-mono">{money(row.value, currency)}</TableCell>
+      <PagePart id="table">
+        {isPending ? (
+          <LoadingState rows={4} label={t('inventory.valuation.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState title={t('inventory.valuation.empty')} description={t('inventory.valuation.emptyHint', { date: longDate(shown, i18n) })} />
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
+            <Table aria-label={t('inventory.valuation.table')}>
+              <caption className="px-3 py-2 text-left text-sm font-medium">{t('inventory.valuation.caption', { date: longDate(shown, i18n) })}</caption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead column="store">{t('inventory.col.store')}</TableHead>
+                  <TableHead column="products" className="text-right">{t('inventory.col.products')}</TableHead>
+                  <TableHead column="value" className="text-right">{t('inventory.col.value')}</TableHead>
                 </TableRow>
-              ))}
-              <TableRow className="font-medium">
-                <TableCell>{t('inventory.total')}</TableCell>
-                <TableCell />
-                <TableCell className="text-right font-mono" data-testid="valuation-total">{money(data?.total ?? '0', currency)}</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHeader>
+              <TableBody>
+                {rows.map((row, i) => (
+                  <TableRow key={row.store?.id ?? i}>
+                    <TableCell column="store" className="text-sm">{row.store?.name ?? '—'}<div className="text-xs text-muted-foreground">{row.store?.branch_name}</div></TableCell>
+                    <TableCell column="products" className="text-right font-mono">{row.products}</TableCell>
+                    <TableCell column="value" className="text-right font-mono">{money(row.value, currency)}</TableCell>
+                  </TableRow>
+                ))}
+                <TableRow className="font-medium">
+                  <TableCell column="store">{t('inventory.total')}</TableCell>
+                  <TableCell column="products" />
+                  <TableCell column="value" className="text-right font-mono" data-testid="valuation-total">{money(data?.total ?? '0', currency)}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </PagePart>
     </div>
   )
 }

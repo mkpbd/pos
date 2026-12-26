@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useUrlFilters } from '@/lib/use-url-filters'
 import { AlertTriangleIcon, CheckCircle2Icon, PrinterIcon } from 'lucide-react'
 import { ExportMenu } from '@/components/common/export-menu'
+import { InDesignOrder, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -449,121 +450,173 @@ export function FinancialReportsPage() {
         description={t('accounting.statement.description')}
         actions={(
           <>
-            <ExportMenu
-              list="financialStatement"
-              title={t(`accounting.statement.kind.${statement}`)}
-              pathParams={{ statement }}
-              query={{ ...statementQuery(statement, params), ...(levelled ? { level, hide_zero: hideZero ? 1 : 0 } : {}) }}
-              disabled={!data || result.isFetching || !ready}
-            />
-            <Button variant="outline" onClick={() => window.print()} disabled={!data || result.isFetching}><PrinterIcon data-icon="inline-start" /> {t('accounting.statement.print')}</Button>
+            <PageItem id="export">
+              <ExportMenu
+                list="financialStatement"
+                title={t(`accounting.statement.kind.${statement}`)}
+                pathParams={{ statement }}
+                query={{ ...statementQuery(statement, params), ...(levelled ? { level, hide_zero: hideZero ? 1 : 0 } : {}) }}
+                disabled={!data || result.isFetching || !ready}
+              />
+            </PageItem>
+            <PageItem id="print">{(words) => <Button variant="outline" onClick={() => window.print()} disabled={!data || result.isFetching}><PrinterIcon data-icon="inline-start" /> {words(t('accounting.statement.print'))}</Button>}</PageItem>
           </>
         )}
       />
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <nav aria-label={t('accounting.statement.list')} className="flex flex-wrap gap-2 lg:w-56 lg:shrink-0 lg:flex-col print:hidden">
-          {STATEMENTS.map((s) => (
-            <Button key={s} variant={s === statement ? 'secondary' : 'ghost'} className="justify-start" aria-current={s === statement ? 'page' : undefined} onClick={() => choose(s)}>
-              {t(`accounting.statement.kind.${s}`)}
-            </Button>
-          ))}
-        </nav>
+      <PageLayout className="flex flex-col gap-6 lg:flex-row">
+        <PagePart id="statements">
+          <nav aria-label={t('accounting.statement.list')} className="flex flex-wrap gap-2 lg:w-56 lg:shrink-0 lg:flex-col print:hidden">
+            <InDesignOrder>
+              {STATEMENTS.map((s) => (
+                <PageItem key={s} id={s}>
+                  <Button variant={s === statement ? 'secondary' : 'ghost'} className="justify-start" aria-current={s === statement ? 'page' : undefined} onClick={() => choose(s)}>
+                    {t(`accounting.statement.kind.${s}`)}
+                  </Button>
+                </PageItem>
+              ))}
+            </InDesignOrder>
+          </nav>
+        </PagePart>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className="flex flex-wrap items-end gap-3 print:hidden">
-            {position ? (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="statement-as-of">{t('accounting.statement.asOfLabel')}</Label>
-                <Input id="statement-as-of" type="date" className="w-40" value={asOf} onChange={(e) => setFilters({ as_of: e.target.value || asOf })} />
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="statement-from">{t('accounting.from')}</Label>
-                  <Input id="statement-from" type="date" className="w-40" value={shownFrom} max={to} onChange={(e) => setFilters({ from: e.target.value })} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="statement-to">{t('accounting.to')}</Label>
-                  <Input id="statement-to" type="date" className="w-40" value={to} min={shownFrom || undefined} onChange={(e) => setFilters({ to: e.target.value || to })} />
-                </div>
-              </>
-            )}
-            {compares.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="statement-compare">{t('accounting.statement.compare')}</Label>
-                <Select value={effectiveCompare} onValueChange={(v) => setFilters({ compare: v })}>
-                  <SelectTrigger id="statement-compare" className="w-48"><SelectValue /></SelectTrigger>
-                  <SelectContent>{compares.map((c) => <SelectItem key={c} value={c}>{t(`accounting.statement.compareWith.${c}`)}</SelectItem>)}</SelectContent>
+        <PageLayout className="flex min-w-0 flex-1 flex-col gap-4">
+          <PagePart id="filters">
+            <PageItems className="flex flex-wrap items-end gap-3 print:hidden">
+              {position ? (
+                <PageItem id="as_of">
+                  {(words) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="statement-as-of">{words(t('accounting.statement.asOfLabel'))}</Label>
+                      <Input id="statement-as-of" type="date" className="w-40" value={asOf} onChange={(e) => setFilters({ as_of: e.target.value || asOf })} />
+                    </div>
+                  )}
+                </PageItem>
+              ) : (
+                <>
+                  <PageItem id="from">
+                    {(words) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="statement-from">{words(t('accounting.from'))}</Label>
+                        <Input id="statement-from" type="date" className="w-40" value={shownFrom} max={to} onChange={(e) => setFilters({ from: e.target.value })} />
+                      </div>
+                    )}
+                  </PageItem>
+                  <PageItem id="to">
+                    {(words) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="statement-to">{words(t('accounting.to'))}</Label>
+                        <Input id="statement-to" type="date" className="w-40" value={to} min={shownFrom || undefined} onChange={(e) => setFilters({ to: e.target.value || to })} />
+                      </div>
+                    )}
+                  </PageItem>
+                </>
+              )}
+              {compares.length > 0 && (
+                <PageItem id="compare">
+                  {(words) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="statement-compare">{words(t('accounting.statement.compare'))}</Label>
+                      <Select value={effectiveCompare} onValueChange={(v) => setFilters({ compare: v })}>
+                        <SelectTrigger id="statement-compare" className="w-48"><SelectValue /></SelectTrigger>
+                        <SelectContent>{compares.map((c) => <SelectItem key={c} value={c}>{t(`accounting.statement.compareWith.${c}`)}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </PageItem>
+              )}
+              {effectiveCompare === 'custom' && (position ? (
+                <PageItem id="compare_as_of">
+                  {(words) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="statement-compare-as-of">{words(t('accounting.statement.compareAsOf'))}</Label>
+                      <Input id="statement-compare-as-of" type="date" className="w-40" value={compareAsOf} onChange={(e) => setFilters({ compare_as_of: e.target.value })} />
+                    </div>
+                  )}
+                </PageItem>
+              ) : (
+                <>
+                  <PageItem id="compare_from">
+                    {(words) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="statement-compare-from">{words(t('accounting.statement.compareFrom'))}</Label>
+                        <Input id="statement-compare-from" type="date" className="w-40" value={compareFrom} max={compareTo || undefined} onChange={(e) => setFilters({ compare_from: e.target.value })} />
+                      </div>
+                    )}
+                  </PageItem>
+                  <PageItem id="compare_to">
+                    {(words) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="statement-compare-to">{words(t('accounting.statement.compareTo'))}</Label>
+                        <Input id="statement-compare-to" type="date" className="w-40" value={compareTo} min={compareFrom || undefined} onChange={(e) => setFilters({ compare_to: e.target.value })} />
+                      </div>
+                    )}
+                  </PageItem>
+                </>
+              ))}
+              {statement === 'general_ledger' && (
+                <PageItem id="account">
+                  <Select value={accountId} onValueChange={(account) => setFilters({ account })}>
+                    <SelectTrigger className="w-64" aria-label={t('accounting.ledger.account')}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>{t('accounting.statement.allAccounts')}</SelectItem>
+                      {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </PageItem>
+              )}
+              <PageItem id="branch">
+                <Select value={branchId} onValueChange={(branch) => setFilters({ branch })}>
+                  <SelectTrigger className="w-48" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
+                    {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                  </SelectContent>
                 </Select>
-              </div>
-            )}
-            {effectiveCompare === 'custom' && (position ? (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="statement-compare-as-of">{t('accounting.statement.compareAsOf')}</Label>
-                <Input id="statement-compare-as-of" type="date" className="w-40" value={compareAsOf} onChange={(e) => setFilters({ compare_as_of: e.target.value })} />
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="statement-compare-from">{t('accounting.statement.compareFrom')}</Label>
-                  <Input id="statement-compare-from" type="date" className="w-40" value={compareFrom} max={compareTo || undefined} onChange={(e) => setFilters({ compare_from: e.target.value })} />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="statement-compare-to">{t('accounting.statement.compareTo')}</Label>
-                  <Input id="statement-compare-to" type="date" className="w-40" value={compareTo} min={compareFrom || undefined} onChange={(e) => setFilters({ compare_to: e.target.value })} />
-                </div>
-              </>
-            ))}
-            {statement === 'general_ledger' && (
-              <Select value={accountId} onValueChange={(account) => setFilters({ account })}>
-                <SelectTrigger className="w-64" aria-label={t('accounting.ledger.account')}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>{t('accounting.statement.allAccounts')}</SelectItem>
-                  {(accounts.data ?? []).map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            <Select value={branchId} onValueChange={(branch) => setFilters({ branch })}>
-              <SelectTrigger className="w-48" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('accounting.allBranches')}</SelectItem>
-                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+              </PageItem>
+            </PageItems>
+          </PagePart>
 
           {levelled && (
-            <div className="flex flex-wrap items-center gap-4 print:hidden">
-              <div role="group" aria-label={t('accounting.statement.view')} className="inline-flex rounded-md border p-0.5">
-                {LEVELS.map((l) => (
-                  <Button key={l} size="sm" variant={l === level ? 'secondary' : 'ghost'} aria-pressed={l === level} onClick={() => setFilters({ level: l })}>
-                    {t(`accounting.statement.level.${l}`)}
-                  </Button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch id="statement-hide-zero" checked={hideZero} disabled={level === 'summary'} onCheckedChange={(on) => setFilters({ hide_zero: on ? '1' : '0' })} />
-                <Label htmlFor="statement-hide-zero" className="font-normal">{t('accounting.statement.hideZero')}</Label>
-              </div>
-            </div>
+            <PagePart id="view">
+              <PageItems className="flex flex-wrap items-center gap-4 print:hidden">
+                <PageItem id="level">
+                  <div role="group" aria-label={t('accounting.statement.view')} className="inline-flex rounded-md border p-0.5">
+                    {LEVELS.map((l) => (
+                      <Button key={l} size="sm" variant={l === level ? 'secondary' : 'ghost'} aria-pressed={l === level} onClick={() => setFilters({ level: l })}>
+                        {t(`accounting.statement.level.${l}`)}
+                      </Button>
+                    ))}
+                  </div>
+                </PageItem>
+                <PageItem id="hide_zero">
+                  {(words) => (
+                    <div className="flex items-center gap-2">
+                      <Switch id="statement-hide-zero" checked={hideZero} disabled={level === 'summary'} onCheckedChange={(on) => setFilters({ hide_zero: on ? '1' : '0' })} />
+                      <Label htmlFor="statement-hide-zero" className="font-normal">{words(t('accounting.statement.hideZero'))}</Label>
+                    </div>
+                  )}
+                </PageItem>
+              </PageItems>
+            </PagePart>
           )}
 
-          {!ready ? (
-            <p className="text-sm text-muted-foreground">{t('accounting.statement.pickCompare')}</p>
-          ) : result.isPending ? (
-            <LoadingState rows={10} label={t('accounting.statement.loading')} />
-          ) : result.error ? (
-            <ErrorState error={result.error} onRetry={() => result.refetch()} />
-          ) : data && (
-            <>
-              <Checks checks={data.checks} data={data} />
-              <div className={cn(result.isFetching && 'opacity-60')}>
-                <Sheet data={data} level={level} hideZero={hideZero} branchName={branchName} />
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+          <PagePart id="sheet">
+            {!ready ? (
+              <p className="text-sm text-muted-foreground">{t('accounting.statement.pickCompare')}</p>
+            ) : result.isPending ? (
+              <LoadingState rows={10} label={t('accounting.statement.loading')} />
+            ) : result.error ? (
+              <ErrorState error={result.error} onRetry={() => result.refetch()} />
+            ) : data && (
+              <>
+                <Checks checks={data.checks} data={data} />
+                <div className={cn(result.isFetching && 'opacity-60')}>
+                  <Sheet data={data} level={level} hideZero={hideZero} branchName={branchName} />
+                </div>
+              </>
+            )}
+          </PagePart>
+        </PageLayout>
+      </PageLayout>
     </div>
   )
 }

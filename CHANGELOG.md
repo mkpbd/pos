@@ -4,6 +4,32 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: reports overview, one report and the financial statements (U6, third group)
+
+#### Added
+- **The last three report pages can be designed in parts:** *Reports*, the page of one report, and *Financial reports* under Accounting. Blocks can be moved, hidden and styled.
+- *Reports*: the groups can be renamed, moved and left out. A search still finds a report in a group that is left out.
+- One report: one design for all reports, with the way back, the notes, the stock aging and the chart as parts that can be left out.
+- *Financial reports*: the list of statements, the filters and the view are parts with their own items.
+
+#### Notes
+- Cannot be left out: the filters, the balance check, the figures and the page numbers of a report; the filters and the sheet of a statement, and *Statement of financial position* in the list. The filters and columns of a report come from the server and are not items. Exports stay complete.
+- On the account ledger the block of filters cannot be deleted any more, because the account is chosen there.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/15-u6-reports-3.md`.
+
+### Page builder: supplier performance, stock valuation and the account ledger (U6, second group)
+
+#### Added
+- **Three more report pages can be designed in parts:** *Supplier performance*, *Stock valuation* and *Account ledger*. Their title, tabs, filters and list are parts that can be moved, hidden and styled; filters and columns can get other words, columns a width, an order, or be left out.
+- The row of totals of the valuation, and the opening and closing lines of the ledger, follow the columns.
+- On the page of one supplier, the period and branch of the part *Performance* are items too.
+
+#### Notes
+- Cannot be left out: the column *Supplier*, the column *Store*, and on the ledger the choice of the account and the column *Date*. A column that sorts keeps its own words. Exports are made by the server and stay complete.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/14-u6-reports-2.md`.
+
 ### Store: hero slider width, and whole pictures on tablets
 
 #### Added
