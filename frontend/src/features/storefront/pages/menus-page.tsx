@@ -4,6 +4,7 @@ import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -68,26 +69,34 @@ function MenuEditor({ menu, canManage, onDeleted, onDirtyChange }: { menu: MenuD
     // overflow-visible: the card would otherwise hold its sticky parts ("Add to menu", the save bar).
     <Card className="overflow-visible">
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          {menu.name} <Badge variant="outline">{enumLabel(t, 'storeAdmin.menuLocation', menu.location, menu.location_label)}</Badge>
-          {!menu.is_active && <Badge variant="warning">{t('storeAdmin.menus.hidden')}</Badge>}
-        </CardTitle>
-        <CardDescription>{t('storeAdmin.menus.description', { max: MAX_MENU_ITEMS })}</CardDescription>
+        <PageItem id="heading">
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            {menu.name} <Badge variant="outline">{enumLabel(t, 'storeAdmin.menuLocation', menu.location, menu.location_label)}</Badge>
+            {!menu.is_active && <Badge variant="warning">{t('storeAdmin.menus.hidden')}</Badge>}
+          </CardTitle>
+        </PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('storeAdmin.menus.description', { max: MAX_MENU_ITEMS }))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {canManage && (
-          <div className="flex flex-wrap items-end gap-3">
-            <FormField label={t('storeAdmin.menus.name')} className="min-w-56 flex-1">
+          <PageItems className="flex flex-wrap items-end gap-3">
+            <FormField name="name" label={t('storeAdmin.menus.name')} className="min-w-56 flex-1">
               <Input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
             </FormField>
+            <PageItem id="rename">
+            {(words) => (
             <Button
               type="button"
               variant="outline"
               disabled={saveMenu.isPending || !name.trim() || name.trim() === menu.name}
               onClick={() => saveMenu.mutate({ id: menu.id, input: { name: name.trim() } }, { onSuccess: () => toast.success(t('storeAdmin.menus.renamed')), onError: (e) => toast.error(errorMessage(e)) })}
             >
-              {t('storeAdmin.menus.rename')}
+              {words(t('storeAdmin.menus.rename'))}
             </Button>
+            )}
+            </PageItem>
+            <PageItem id="is_active">
+            {(words) => (
             <div className="flex items-center gap-2 pb-2">
               <Switch
                 id="menu-active"
@@ -95,12 +104,18 @@ function MenuEditor({ menu, canManage, onDeleted, onDirtyChange }: { menu: MenuD
                 disabled={saveMenu.isPending}
                 onCheckedChange={(v) => saveMenu.mutate({ id: menu.id, input: { is_active: v } }, { onSuccess: () => toast.success(v ? t('storeAdmin.menus.shownToast') : t('storeAdmin.menus.hiddenToast')), onError: (e) => toast.error(errorMessage(e)) })}
               />
-              <Label htmlFor="menu-active">{t('storeAdmin.menus.shown')}</Label>
+              <Label htmlFor="menu-active">{words(t('storeAdmin.menus.shown'))}</Label>
             </div>
-            <Button type="button" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2Icon data-icon="inline-start" /> {t('storeAdmin.menus.delete')}
-            </Button>
-          </div>
+            )}
+            </PageItem>
+            <PageItem id="delete">
+              {(words) => (
+                <Button type="button" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
+                  <Trash2Icon data-icon="inline-start" /> {words(t('storeAdmin.menus.delete'))}
+                </Button>
+              )}
+            </PageItem>
+          </PageItems>
         )}
 
         <div className="[--menu-palette-top:calc(var(--topbar-height)+0.5rem)]"><MenuItemsEditor menu={menu} canManage={canManage} onDirtyChange={onDirtyChange} /></div>
@@ -158,11 +173,12 @@ export function MenusPage() {
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {menus.isPending ? (
-        <LoadingState rows={4} label={t('storeAdmin.menus.loadingAll')} />
+        <PagePart id="menu"><LoadingState rows={4} label={t('storeAdmin.menus.loadingAll')} /></PagePart>
       ) : menus.error ? (
-        <ErrorState error={menus.error} onRetry={() => menus.refetch()} />
+        <PagePart id="menu"><ErrorState error={menus.error} onRetry={() => menus.refetch()} /></PagePart>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <PageLayout className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <PagePart id="locations">
           <nav aria-label={t('storeAdmin.menus.locations')}>
             <ul className="flex flex-col gap-1">
               {MENU_LOCATIONS.map((location) => {
@@ -183,9 +199,11 @@ export function MenusPage() {
                       <div className="flex w-full items-center justify-between px-3 py-2 text-sm text-muted-foreground">
                         <span>{MENU_LOCATION_LABELS[location]}</span>
                         {canManage && (
-                          <Button type="button" variant="ghost" size="sm" aria-label={t('storeAdmin.menus.createFor', { location: MENU_LOCATION_LABELS[location] })} onClick={() => setCreating(location)}>
-                            <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menus.createShort')}
-                          </Button>
+                          <PageItem id="create">
+                            <Button type="button" variant="ghost" size="sm" aria-label={t('storeAdmin.menus.createFor', { location: MENU_LOCATION_LABELS[location] })} onClick={() => setCreating(location)}>
+                              <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menus.createShort')}
+                            </Button>
+                          </PageItem>
                         )}
                       </div>
                     )}
@@ -194,7 +212,9 @@ export function MenusPage() {
               })}
             </ul>
           </nav>
+          </PagePart>
 
+          <PagePart id="menu">
           {selectedId === null ? (
             <p className="text-sm text-muted-foreground">{t('storeAdmin.menus.none')}{canManage ? t('storeAdmin.menus.noneHint') : ''}</p>
           ) : menu.isPending ? (
@@ -205,7 +225,8 @@ export function MenusPage() {
             // Keyed by menu so switching menus reseeds the editor (renaming keeps unsaved item edits).
             <MenuEditor key={menu.data.id} menu={menu.data} canManage={canManage} onDeleted={() => go(null)} onDirtyChange={setUnsaved} />
           )}
-        </div>
+          </PagePart>
+        </PageLayout>
       )}
 
       <CreateMenuDialog

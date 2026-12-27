@@ -146,7 +146,9 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   inputs; `ONLY=purchasing` (or `inventory`, `accounting`, `mapping`) runs one page, all four at once take
   40 s. `scenarios/app-design-settings-2.mjs` (U6, 23 steps) does the same for HR with the window of a leave
   type, loyalty, tracking, product feeds and text messages (`ONLY=hr`, `loyalty`, `tracking`, `feeds`, `sms`).
-  Both use `settings-walk.mjs`: a new settings page is one entry there. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
+  `scenarios/app-design-settings-3.mjs` (U6, 20 steps) does it for shipping zones, menus, homepage and assistant
+  (`ONLY=shipping`, `menus`, `homepage`, `assistant`), with a page dragged into a menu while a design is live.
+  All three use `settings-walk.mjs`: a new settings page is one entry there. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
   commit; all five can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that

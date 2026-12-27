@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { Loader2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -128,26 +129,38 @@ export function MenuItemsEditor({ menu, canManage, onSaved, onDirtyChange }: {
       {canManage && (
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t bg-card py-3">
           <span className="text-sm text-muted-foreground">{t('storeAdmin.menus.count', { count: total })}{dirty ? t('storeAdmin.menus.unsaved') : ''}</span>
-          <Button type="button" variant="ghost" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.length === 0 || replaceItems.isPending} onClick={undo}>
-            <Undo2Icon data-icon="inline-start" /> {t('storeAdmin.menus.undo')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!dirty || replaceItems.isPending}
-            onClick={() => {
-              setNodes(fromApi(menu.items))
-              setHistory([])
-              setErrors({})
-              setDirty(false)
-            }}
-          >
-            {t('storeAdmin.menus.discard')}
-          </Button>
-          <Button type="button" disabled={!dirty || replaceItems.isPending} onClick={saveItems}>
-            {replaceItems.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('storeAdmin.menus.saveItems')}
-          </Button>
+          <PageItem id="undo">
+            {(words) => (
+              <Button type="button" variant="ghost" aria-keyshortcuts="Control+Z Meta+Z" disabled={history.length === 0 || replaceItems.isPending} onClick={undo}>
+                <Undo2Icon data-icon="inline-start" /> {words(t('storeAdmin.menus.undo'))}
+              </Button>
+            )}
+          </PageItem>
+          <PageItem id="discard">
+            {(words) => (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!dirty || replaceItems.isPending}
+                onClick={() => {
+                  setNodes(fromApi(menu.items))
+                  setHistory([])
+                  setErrors({})
+                  setDirty(false)
+                }}
+              >
+                {words(t('storeAdmin.menus.discard'))}
+              </Button>
+            )}
+          </PageItem>
+          <PageItem id="save">
+            {(words) => (
+              <Button type="button" disabled={!dirty || replaceItems.isPending} onClick={saveItems}>
+                {replaceItems.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('storeAdmin.menus.saveItems'))}
+              </Button>
+            )}
+          </PageItem>
         </div>
       )}
     </div>

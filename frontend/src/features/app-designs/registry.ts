@@ -78,9 +78,13 @@ import { reviewsParts } from '@/features/reviews/pages/reviews-page.design'
 import { saleLayout, saleParts, salesParts } from '@/features/sales/pages/sales-pages.design'
 import { couriersParts } from '@/features/shipping/pages/couriers-page.design'
 import { pickupPointsParts } from '@/features/shipping/pages/pickup-points-page.design'
+import { shippingParts } from '@/features/shipping/pages/shipping-page.design'
 import { storePagesParts } from '@/features/store-builder/pages/pages-page.design'
+import { assistantParts } from '@/features/storefront/pages/assistant-page.design'
 import { bannersParts } from '@/features/storefront/pages/banners-page.design'
 import { festivalsParts } from '@/features/storefront/pages/festivals-page.design'
+import { homepageParts } from '@/features/storefront/pages/homepage-page.design'
+import { menusLayout, menusParts } from '@/features/storefront/pages/menus-page.design'
 import { redirectsParts } from '@/features/storefront/pages/redirects-page.design'
 import { sizeGuidesParts } from '@/features/storefront/pages/size-guides-page.design'
 import { inventorySettingsParts } from '@/features/supply-chain/pages/inventory-settings-page.design'
@@ -212,6 +216,10 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'storefront.categories': webCategoriesParts,
   'storefront.brands': webBrandsParts,
   'storefront.size-guides': sizeGuidesParts,
+  'storefront.menus': menusParts,
+  'storefront.homepage': homepageParts,
+  'storefront.assistant': assistantParts,
+  'storefront.shipping': shippingParts,
   'storefront.shipping.couriers': couriersParts,
   'storefront.shipping.pickup-points': pickupPointsParts,
   'storefront.redirects': redirectsParts,
@@ -235,6 +243,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
 export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   loyalty: loyaltyLayout,
   'settings.sms': smsLayout,
+  'storefront.menus': menusLayout,
   dashboard: dashboardLayout,
   ai: aiInsightsLayout,
   'sales.sale': saleLayout,

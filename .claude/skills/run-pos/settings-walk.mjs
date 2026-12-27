@@ -4,7 +4,7 @@ import { partsOf } from './app-design-mock.mjs'
 
 /**
  * `pages`: `id` of the design, `short` name, address `at`, number of `parts`, what is `there` once it shows,
- * the `work` a person does on it and what it `sends`. The first is the `target` of mockAppDesigns.
+ * the `work` a person does on it and what it `sends`. `slack`: how far to the side its columns may stand (they are parts of the row in %). The first is the `target` of mockAppDesigns.
  */
 export function settingsWalk({ page, canvas, shot, expect, backend, state, sent, saved, pages }) {
   const start = structuredClone(saved)
@@ -148,7 +148,7 @@ export function settingsWalk({ page, canvas, shot, expect, backend, state, sent,
         await arrive(p)
         await expect(page.locator('.b-app-part')).toHaveCount(p.parts)
         await page.waitForTimeout(300)
-        same(p.original, await lookOf(), 'live')
+        same(p.original, await lookOf(), 'live', p.slack)
         await works(p)
       })
     }

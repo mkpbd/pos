@@ -85,7 +85,7 @@ U6 has 29 pages at "title and text only"; 18 are done. Next groups:
 
 | Group | Pages |
 |---|---|
-| Settings of the store | store settings, theme, menus, homepage, shipping, assistant |
+| Settings of the store | menus, homepage, shipping, assistant: done, see [the next report](18-u6-settings-3.md); store settings and theme are next |
 | Settings with protected content | organization, profile, webhooks, tills, payment methods: names, help and styles only, as the inventory says |
 
 ## 8. Update on a server

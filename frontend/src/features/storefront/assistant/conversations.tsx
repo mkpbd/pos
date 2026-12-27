@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { ArrowRightLeftIcon, BotIcon, SearchIcon, UserIcon, WrenchIcon } from 'lucide-react'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -42,22 +43,27 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
 
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-4">
-      <h2 id={`${id}-title`} className="text-base font-semibold">{t('storeAssistant.chats.title')}</h2>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="relative w-full max-w-xs">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            type="search"
-            aria-label={t('storeAssistant.chats.search')}
-            placeholder={t('storeAssistant.chats.searchPlaceholder')}
-            className="pl-8"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
-            }}
-          />
-        </div>
+      <PageItem id="title">{(words) => <h2 id={`${id}-title`} className="text-base font-semibold">{words(t('storeAssistant.chats.title'))}</h2>}</PageItem>
+      <PageItems className="flex flex-wrap items-end gap-3">
+        <PageItem id="search">
+          {(words) => (
+            <div className="relative w-full max-w-xs">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                type="search"
+                aria-label={words(t('storeAssistant.chats.search'))}
+                placeholder={words(t('storeAssistant.chats.searchPlaceholder'))}
+                className="pl-8"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+              />
+            </div>
+          )}
+        </PageItem>
+        <PageItem id="filter">
         <Select
           value={handedOff}
           onValueChange={(v) => {
@@ -72,7 +78,8 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
             <SelectItem value="no">{t('storeAssistant.chats.notHandedOff')}</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+        </PageItem>
+      </PageItems>
 
       {conversations.isPending ? (
         <LoadingState rows={4} label={t('storeAssistant.chats.loading')} />
@@ -89,28 +96,28 @@ export function AssistantConversations({ range, timeZone }: { range: SummaryRang
             <Table aria-label={t('storeAssistant.chats.table')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('storeAssistant.chats.started')}</TableHead>
-                  <TableHead>{t('storeAssistant.chats.firstMessage')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('storeAssistant.chats.shopper')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('storeAssistant.chats.language')}</TableHead>
-                  <TableHead className="hidden sm:table-cell text-right">{t('storeAssistant.chats.messages')}</TableHead>
-                  <TableHead>{t('storeAssistant.chats.handedOff')}</TableHead>
-                  <TableHead className="text-right"><span className="sr-only">{t('storeAssistant.chats.actions')}</span></TableHead>
+                  <TableHead column="started">{t('storeAssistant.chats.started')}</TableHead>
+                  <TableHead column="first_message">{t('storeAssistant.chats.firstMessage')}</TableHead>
+                  <TableHead column="shopper" className="hidden md:table-cell">{t('storeAssistant.chats.shopper')}</TableHead>
+                  <TableHead column="language" className="hidden sm:table-cell">{t('storeAssistant.chats.language')}</TableHead>
+                  <TableHead column="messages" className="hidden sm:table-cell text-right">{t('storeAssistant.chats.messages')}</TableHead>
+                  <TableHead column="handed_off">{t('storeAssistant.chats.handedOff')}</TableHead>
+                  <TableHead column="actions" className="text-right"><span className="sr-only">{t('storeAssistant.chats.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((c) => (
                   <TableRow key={c.id} data-testid={`chat-${c.id}`}>
-                    <TableCell className="whitespace-nowrap">{when(c.started_at)}</TableCell>
-                    <TableCell className="max-w-72">
+                    <TableCell column="started" className="whitespace-nowrap">{when(c.started_at)}</TableCell>
+                    <TableCell column="first_message" className="max-w-72">
                       <span className="line-clamp-2" lang={c.language}>{c.preview || <span className="text-muted-foreground">{t('storeAssistant.chats.noMessage')}</span>}</span>
                       <span className="block text-xs text-muted-foreground md:hidden">{shopperWords(t, c)}<span className="sm:hidden"> · {t(LANGUAGE_WORDS[c.language])} · {t('storeAssistant.summary.messages', { count: c.message_count })}</span></span>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{shopperWords(t, c)}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{t(LANGUAGE_WORDS[c.language])}</TableCell>
-                    <TableCell className="hidden sm:table-cell text-right tabular-nums">{c.message_count}</TableCell>
-                    <TableCell>{c.handed_off ? <Badge variant="info"><ArrowRightLeftIcon aria-hidden data-icon="inline-start" />{t('storeAssistant.chats.yes')}</Badge> : <span className="text-muted-foreground">{t('storeAssistant.chats.no')}</span>}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell column="shopper" className="hidden md:table-cell">{shopperWords(t, c)}</TableCell>
+                    <TableCell column="language" className="hidden sm:table-cell">{t(LANGUAGE_WORDS[c.language])}</TableCell>
+                    <TableCell column="messages" className="hidden sm:table-cell text-right tabular-nums">{c.message_count}</TableCell>
+                    <TableCell column="handed_off">{c.handed_off ? <Badge variant="info"><ArrowRightLeftIcon aria-hidden data-icon="inline-start" />{t('storeAssistant.chats.yes')}</Badge> : <span className="text-muted-foreground">{t('storeAssistant.chats.no')}</span>}</TableCell>
+                    <TableCell column="actions" className="text-right">
                       <Button size="sm" variant="outline" aria-label={t('storeAssistant.chats.readLabel', { when: when(c.started_at) })} onClick={() => setOpen(c)}>{t('storeAssistant.chats.read')}</Button>
                     </TableCell>
                   </TableRow>

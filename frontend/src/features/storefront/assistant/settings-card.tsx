@@ -1,6 +1,7 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageFields, PageForm, PageItem } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -80,7 +81,7 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
   }
 
   const describedBy = (field: AssistantField, hint: boolean) => (shown[field] || hint ? `${id}-${field}-message` : undefined)
-  const message = (field: AssistantField, hint?: string) =>
+  const message = (field: AssistantField, hint?: ReactNode) =>
     shown[field] ? (
       <p id={`${id}-${field}-message`} className="text-sm text-destructive">{shown[field]}</p>
     ) : hint ? (
@@ -90,25 +91,35 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          {t('storeAssistant.settings.title')}
-          <Badge variant={saved.enabled ? 'success' : 'outline'} data-testid="assistant-state">{t(saved.enabled ? 'storeAssistant.settings.on' : 'storeAssistant.settings.off')}</Badge>
-        </CardTitle>
-        <CardDescription>{t('storeAssistant.settings.description')}</CardDescription>
+        <PageItem id="heading">
+          {(words) => (
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              {words(t('storeAssistant.settings.title'))}
+              <Badge variant={saved.enabled ? 'success' : 'outline'} data-testid="assistant-state">{t(saved.enabled ? 'storeAssistant.settings.on' : 'storeAssistant.settings.off')}</Badge>
+            </CardTitle>
+          )}
+        </PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('storeAssistant.settings.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent>
-        <form onSubmit={submit} noValidate className="flex flex-col gap-5" aria-label={t('storeAssistant.settings.form')}>
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Switch id={`${id}-enabled`} checked={form.enabled} aria-describedby={`${id}-enabled-help`} onCheckedChange={(on) => set('enabled', on)} />
-              <Label htmlFor={`${id}-enabled`}>{t('storeAssistant.settings.enabled')}</Label>
-            </div>
-            <p id={`${id}-enabled-help`} className="text-sm text-muted-foreground">{t('storeAssistant.settings.enabledHelp')}</p>
-          </div>
+        <PageFields as={PageForm} errors={shown} onSubmit={submit} noValidate className="flex flex-col gap-5" aria-label={t('storeAssistant.settings.form')}>
+          <PageItem id="enabled">
+            {(words, help) => (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <Switch id={`${id}-enabled`} checked={form.enabled} aria-describedby={`${id}-enabled-help`} onCheckedChange={(on) => set('enabled', on)} />
+                  <Label htmlFor={`${id}-enabled`}>{words(t('storeAssistant.settings.enabled'))}</Label>
+                </div>
+                <p id={`${id}-enabled-help`} className="text-sm text-muted-foreground">{help(t('storeAssistant.settings.enabledHelp'))}</p>
+              </div>
+            )}
+          </PageItem>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <PageFields className="grid gap-4 md:grid-cols-2">
+            <PageItem id="name">
+            {(words, help) => (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-name`}>{t('storeAssistant.settings.name')}</Label>
+              <Label htmlFor={`${id}-name`}>{words(t('storeAssistant.settings.name'))}</Label>
               <Input
                 id={`${id}-name`}
                 value={form.name}
@@ -116,10 +127,14 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
                 aria-describedby={describedBy('name', true)}
                 onChange={(e) => set('name', e.target.value)}
               />
-              {message('name', t('storeAssistant.settings.nameHint', { max: String(ASSISTANT_LIMITS.name) }))}
+              {message('name', help(t('storeAssistant.settings.nameHint', { max: String(ASSISTANT_LIMITS.name) })))}
             </div>
+            )}
+            </PageItem>
+            <PageItem id="daily_conversation_limit">
+            {(words, help) => (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-daily_conversation_limit`}>{t('storeAssistant.settings.daily')}</Label>
+              <Label htmlFor={`${id}-daily_conversation_limit`}>{words(t('storeAssistant.settings.daily'))}</Label>
               <Input
                 id={`${id}-daily_conversation_limit`}
                 type="number"
@@ -133,13 +148,18 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
                 aria-describedby={describedBy('daily_conversation_limit', true)}
                 onChange={(e) => set('daily_conversation_limit', e.target.value)}
               />
-              {message('daily_conversation_limit', t('storeAssistant.settings.dailyHint', { min: String(ASSISTANT_LIMITS.dailyMin), max: String(ASSISTANT_LIMITS.dailyMax) }))}
+              {message('daily_conversation_limit', help(t('storeAssistant.settings.dailyHint', { min: String(ASSISTANT_LIMITS.dailyMin), max: String(ASSISTANT_LIMITS.dailyMax) })))}
             </div>
-          </div>
+            )}
+            </PageItem>
+          </PageFields>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          {/* The two below count what is typed, so a design has no help text for them. */}
+          <PageFields className="grid gap-4 md:grid-cols-2">
+            <PageItem id="greeting">
+            {(words) => (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-greeting`}>{t('storeAssistant.settings.greeting')}</Label>
+              <Label htmlFor={`${id}-greeting`}>{words(t('storeAssistant.settings.greeting'))}</Label>
               <Textarea
                 id={`${id}-greeting`}
                 rows={3}
@@ -150,8 +170,12 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
               />
               {message('greeting', t('storeAssistant.settings.greetingHint', { used: String(form.greeting.trim().length), max: String(ASSISTANT_LIMITS.greeting) }))}
             </div>
+            )}
+            </PageItem>
+            <PageItem id="greeting_bn">
+            {(words) => (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-greeting_bn`}>{t('storeAssistant.settings.greetingBn')}</Label>
+              <Label htmlFor={`${id}-greeting_bn`}>{words(t('storeAssistant.settings.greetingBn'))}</Label>
               <Textarea
                 id={`${id}-greeting_bn`}
                 rows={3}
@@ -164,10 +188,14 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
               />
               {message('greeting_bn', t('storeAssistant.settings.greetingBnHint', { used: String(form.greeting_bn.trim().length), max: String(ASSISTANT_LIMITS.greeting) }))}
             </div>
-          </div>
+            )}
+            </PageItem>
+          </PageFields>
 
+          <PageItem id="handoff">
+          {(words) => (
           <fieldset className="flex flex-col gap-2" aria-describedby={shown.handoff ? `${id}-handoff-message` : undefined}>
-            <legend className="mb-1 text-sm font-medium">{t('storeAssistant.settings.handoff')}</legend>
+            <legend className="mb-1 text-sm font-medium">{words(t('storeAssistant.settings.handoff'))}</legend>
             {HANDOFF_CHOICES.map((choice) => {
               const disabled = choice.value === 'whatsapp' && !hasWhatsapp && form.handoff !== 'whatsapp'
               return (
@@ -195,13 +223,19 @@ export function AssistantSettingsCard({ settings }: { settings: StorefrontSettin
             })}
             {message('handoff')}
           </fieldset>
+          )}
+          </PageItem>
 
           {shown.form && <p role="alert" className="text-sm text-destructive">{shown.form}</p>}
-          <Button type="submit" className="self-start" disabled={save.isPending || !dirty}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('storeAssistant.settings.save')}
-          </Button>
-        </form>
+          <PageItem id="save">
+            {(words) => (
+              <Button type="submit" className="self-start" disabled={save.isPending || !dirty}>
+                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('storeAssistant.settings.save'))}
+              </Button>
+            )}
+          </PageItem>
+        </PageFields>
       </CardContent>
     </Card>
   )

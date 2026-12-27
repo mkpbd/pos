@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: shipping zones, menus, homepage and assistant (U6, sixth group, first half)
+
+#### Added
+- **Four pages of the online store's settings can be designed in parts:** *Shipping* (zones), *Menus*, *Homepage* and *Assistant*. Parts can be moved, resized and styled; buttons, inputs, figures and columns can get other words, another place, or be left out.
+- On the menus page, the list of places and the chosen menu stand in one row whose widths can be set for desktop, laptop and tablet.
+
+#### Notes
+- The forms send the same data with and without a design. A greeting of the assistant that is left out keeps what is saved; if the server refuses it, it shows again with the message.
+- Cannot be left out: the districts without delivery, what the homepage shows now, whether a menu or the assistant is on, and the buttons that save or edit.
+- The windows opened from these pages keep their look for now.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/18-u6-settings-3.md`.
+
 ### Page builder: settings of HR, loyalty, tracking, product feeds and text messages (U6, fifth group)
 
 #### Added

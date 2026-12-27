@@ -12318,11 +12318,88 @@
         "storefront.view"
       ]
     ],
+    "layout": {
+      "width": null,
+      "parts": [
+        "header",
+        "tabs",
+        [
+          {
+            "width": {
+              "base": 25,
+              "laptop": 35,
+              "tablet": 100
+            },
+            "parts": [
+              "locations"
+            ]
+          },
+          {
+            "width": {
+              "base": 75,
+              "laptop": 65,
+              "tablet": 100
+            },
+            "parts": [
+              "menu"
+            ]
+          }
+        ]
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "locations": {
+        "label": "Menu locations",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "create", "label": "Create", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "menu": {
+        "label": "The menu and its items",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "name", "label": "Menu name", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "rename", "label": "Rename", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "is_active", "label": "Shown on the storefront", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "delete", "label": "Delete menu", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "add_item", "label": "Add item", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "undo", "label": "Undo", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "discard", "label": "Discard", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save items", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -12342,10 +12419,48 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "sections": {
+        "label": "Homepage sections",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "preview", "label": "Preview", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "add", "label": "Add section", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "state", "label": "What the store shows now", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "shown", "label": "Switch to show or hide a section", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "move", "label": "Up and down buttons", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "edit", "label": "Edit button of a section", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "copy", "label": "Copy button of a section", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "delete", "label": "Delete button of a section", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -12829,10 +12944,60 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "intro": {
+        "label": "Intro and button",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "note", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "create", "label": "New zone", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "zones": {
+        "label": "Delivery zones",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "uncovered", "label": "Note about districts without delivery", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "edit_zone", "label": "Edit zone", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "areas", "label": "Areas", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "delete_zone", "label": "Delete button of a zone", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "method", "label": "Method", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "fee", "label": "Fee", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "cod", "label": "Cash on delivery", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "eta", "label": "Delivery time", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "status", "label": "Status", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] },
+          { "id": "add_method", "label": "Add method", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -13110,10 +13275,104 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "intro": {
+        "label": "About the assistant",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "text", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "settings": {
+        "label": "Settings",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "enabled", "label": "Show the assistant on my store", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "name", "label": "Assistant name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "daily_conversation_limit", "label": "New chats per day", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "greeting", "label": "Greeting", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "greeting_bn", "label": "Greeting in Bangla", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "handoff", "label": "When the assistant cannot help", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "save", "label": "Save assistant settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "dates": {
+        "label": "What shoppers asked",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "kept", "label": "How long chats are kept", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "from", "label": "From", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "to", "label": "To", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "reset", "label": "Button back to the usual days", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "summary": {
+        "label": "Summary",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "chats", "label": "Chats", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "handed_off", "label": "Handed off", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "standard_replies", "label": "Standard replies", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "top_tools", "label": "Most used lookups", "required": false, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "chats": {
+        "label": "Chats",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title of the list", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "search", "label": "Search chats", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "filter", "label": "Filter by hand-off", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "started", "label": "Started", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "first_message", "label": "First message", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "shopper", "label": "Shopper", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "language", "label": "Language", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "messages", "label": "Messages", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "handed_off", "label": "Handed off", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

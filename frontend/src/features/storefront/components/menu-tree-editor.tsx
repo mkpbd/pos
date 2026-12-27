@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, MeasuringStrategy, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type Active, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
 import { ArrowDownIcon, ArrowUpIcon, BanIcon, CornerDownRightIcon, GripVerticalIcon, IndentDecreaseIcon, IndentIncreaseIcon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -549,9 +550,13 @@ export function MenuTreeEditor(props: Props) {
             )}
             <p role="status" aria-live="polite" className="sr-only" data-testid="menu-moves-status">{announcement}</p>
             {!readOnly && (
-              <Button type="button" variant="outline" className="self-start" onClick={() => onChange(addNode(nodes, []), true)}>
-                <PlusIcon data-icon="inline-start" /> {t('storeAdmin.menuTree.addItem')}
-              </Button>
+              <PageItem id="add_item">
+                {(words) => (
+                  <Button type="button" variant="outline" className="self-start" onClick={() => onChange(addNode(nodes, []), true)}>
+                    <PlusIcon data-icon="inline-start" /> {words(t('storeAdmin.menuTree.addItem'))}
+                  </Button>
+                )}
+              </PageItem>
             )}
           </div>
         </div>

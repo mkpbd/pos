@@ -1,4 +1,5 @@
 import { ErrorState, LoadingState } from '@/components/common/state-views'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useT } from '@/i18n/use-i18n'
 import { useAssistantSummaryQuery, type SummaryRange } from './api'
@@ -35,13 +36,21 @@ export function AssistantSummaryCards({ range }: { range: SummaryRange }) {
   ].filter(Boolean)
 
   return (
-    <section aria-label={t('storeAssistant.summary.label')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="assistant-summary">
-      <Stat label={t('storeAssistant.summary.chats')} value={s.conversations.toLocaleString('en-US')} note={t('storeAssistant.summary.messages', { count: s.messages })} />
-      <Stat label={t('storeAssistant.summary.handedOff')} value={`${s.handed_off_percent}%`} note={t('storeAssistant.summary.handedOffNote', { count: s.handed_off })} />
-      <Stat label={t('storeAssistant.summary.standardReplies')} value={fallbacks.toLocaleString('en-US')} note={fallbackParts.length > 0 ? fallbackParts.join(' · ') : t('storeAssistant.summary.allAnswered')} />
+    <PageFields as="section" aria-label={t('storeAssistant.summary.label')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="assistant-summary">
+      <PageItem id="chats">
+        {(words) => <Stat label={words(t('storeAssistant.summary.chats'))} value={s.conversations.toLocaleString('en-US')} note={t('storeAssistant.summary.messages', { count: s.messages })} />}
+      </PageItem>
+      <PageItem id="handed_off">
+        {(words) => <Stat label={words(t('storeAssistant.summary.handedOff'))} value={`${s.handed_off_percent}%`} note={t('storeAssistant.summary.handedOffNote', { count: s.handed_off })} />}
+      </PageItem>
+      <PageItem id="standard_replies">
+        {(words) => <Stat label={words(t('storeAssistant.summary.standardReplies'))} value={fallbacks.toLocaleString('en-US')} note={fallbackParts.length > 0 ? fallbackParts.join(' · ') : t('storeAssistant.summary.allAnswered')} />}
+      </PageItem>
+      <PageItem id="top_tools">
+      {(words) => (
       <Card size="sm">
         <CardHeader>
-          <CardTitle>{t('storeAssistant.summary.topTools')}</CardTitle>
+          <CardTitle>{words(t('storeAssistant.summary.topTools'))}</CardTitle>
         </CardHeader>
         <CardContent>
           {s.top_tools.length === 0 ? (
@@ -58,6 +67,8 @@ export function AssistantSummaryCards({ range }: { range: SummaryRange }) {
           )}
         </CardContent>
       </Card>
-    </section>
+      )}
+      </PageItem>
+    </PageFields>
   )
 }
