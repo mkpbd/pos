@@ -41,6 +41,7 @@ import {
 import { CustomerAccountSheet } from '@/features/customers/components/customer-account-sheet'
 import { CustomerBulkActions } from '@/features/customers/components/customer-bulk-actions'
 import { CustomerDialog } from '@/features/customers/components/customer-dialog'
+import { DuplicatesTab } from '@/features/customers/components/duplicates-tab'
 import { ReceivePaymentDialog } from '@/features/customers/components/receive-payment-dialog'
 import { useLoyaltyBalancesQuery, useLoyaltySettingsQuery } from '@/features/loyalty/api'
 import { useCustomerBalancesQuery } from '@/features/sales/api'
@@ -335,6 +336,7 @@ export function CustomersPage() {
             <InDesignOrder>
               <PageItem id="customers">{(words) => <TabsTrigger value="customers">{words(t('customers.tab.customers'))}</TabsTrigger>}</PageItem>
               <PageItem id="groups">{(words) => <TabsTrigger value="groups">{words(t('customers.tab.groups'))}</TabsTrigger>}</PageItem>
+              {canManage && <PageItem id="duplicates">{(words) => <TabsTrigger value="duplicates">{words(t('customers.tab.duplicates'))}</TabsTrigger>}</PageItem>}
             </InDesignOrder>
           </TabsList>
         </PagePart>
@@ -469,6 +471,8 @@ export function CustomersPage() {
             <GroupsTab canManage={canManage} />
           </PagePart>
         </TabsContent>
+        {/* CU1c: in the place of the customers list, so a page design made before this tab still fits the page. */}
+        {canManage && <TabsContent value="duplicates" className="pt-4"><PagePart id="table"><DuplicatesTab /></PagePart></TabsContent>}
       </Tabs>
 
       {canCreate && (

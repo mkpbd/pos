@@ -10,6 +10,8 @@ export const customersParts: PageParts = {
   tabs: tabs({
     customers: needed('customers.tab.customers'),
     groups: 'customers.tab.groups',
+    // CU1c: with customers.manage. Its list takes the place of the customers list (`table`).
+    duplicates: 'customers.tab.duplicates',
   }),
   // Inside the tab the blocks stand 16 px apart.
   filters: filters(

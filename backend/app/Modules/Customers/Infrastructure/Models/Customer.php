@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property ?string $notes
  * @property bool $is_active
  * @property ?CarbonImmutable $date_of_birth LOY2: for birthday points
+ * @property ?string $merged_into_id CU1c: the customer this archived duplicate was merged into
+ * @property ?CarbonImmutable $merged_at
  */
 #[Fillable([
     'organization_id', 'customer_group_id', 'code', 'name', 'phone', 'email', 'address', 'tax_number',
@@ -49,6 +51,7 @@ class Customer extends Model
             'opening_balance' => 'decimal:2',
             'is_active' => 'boolean',
             'date_of_birth' => 'immutable_date',
+            'merged_at' => 'immutable_datetime',
         ];
     }
 
@@ -58,5 +61,15 @@ class Customer extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class, 'customer_group_id');
+    }
+
+    /**
+     * CU1c: who an archived duplicate was merged into.
+     *
+     * @return BelongsTo<self, $this>
+     */
+    public function mergedInto(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'merged_into_id')->withTrashed();
     }
 }

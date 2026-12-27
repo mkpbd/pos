@@ -26,6 +26,10 @@ class ArchiveCustomer
     public function restore(Customer $customer): Customer
     {
         return DB::transaction(function () use ($customer) {
+            // CU1c: everything a merged duplicate had is with the other customer now.
+            if ($customer->merged_into_id !== null) {
+                throw new BusinessRuleViolation('CUSTOMER_MERGED', "{$customer->code} was merged into another customer and cannot be restored.", ['merged_into_id' => $customer->merged_into_id]);
+            }
             if ($customer->phone !== null && Customer::query()->where('phone', $customer->phone)->exists()) {
                 throw new BusinessRuleViolation('PHONE_IN_USE', 'Another customer now uses this phone number. Change it before restoring.');
             }

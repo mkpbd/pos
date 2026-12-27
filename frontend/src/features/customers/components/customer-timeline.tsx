@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { Link } from 'react-router'
-import { BanknoteIcon, GlobeIcon, Loader2Icon, MessageSquareIcon, PackageXIcon, PinIcon, ShoppingBagIcon, StarIcon, StickyNoteIcon, Undo2Icon, UserPlusIcon, WalletIcon } from 'lucide-react'
+import { BanknoteIcon, GlobeIcon, Loader2Icon, MergeIcon, MessageSquareIcon, PackageXIcon, PinIcon, ShoppingBagIcon, StarIcon, StickyNoteIcon, Undo2Icon, UserPlusIcon, WalletIcon } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,7 @@ const ICONS: Record<CustomerTimelineType, ComponentType<{ className?: string }>>
   sms: MessageSquareIcon,
   note: StickyNoteIcon,
   joined: UserPlusIcon,
+  merged: MergeIcon,
 }
 
 const LINKS: Partial<Record<CustomerTimelineType, string>> = {
@@ -33,6 +34,7 @@ const LINKS: Partial<Record<CustomerTimelineType, string>> = {
   sale_return: '/returns/',
   web_order: '/web-orders/',
   web_return: '/web-returns/',
+  merged: '/customers/',
 }
 
 function Event({ event: e }: { event: CustomerTimelineEvent }) {
@@ -56,6 +58,8 @@ function Event({ event: e }: { event: CustomerTimelineEvent }) {
     detail = [enumLabel(t, 'customers.loyalty.type', e.kind ?? '', LOYALTY_TRANSACTION_LABELS[e.kind as keyof typeof LOYALTY_TRANSACTION_LABELS] ?? e.kind), e.text].filter(Boolean).join(' · ')
   } else if (e.type === 'store_credit') {
     detail = [enumLabel(t, 'customers.credit.entry', e.kind ?? '', STORE_CREDIT_ENTRY_LABELS[e.kind as keyof typeof STORE_CREDIT_ENTRY_LABELS] ?? e.kind), e.text].filter(Boolean).join(' · ')
+  } else if (e.type === 'merged') {
+    detail = e.text
   } else if (e.type === 'sms') {
     detail = enumLabel(t, 'sms.purpose', e.kind ?? '', PURPOSE_LABELS[e.kind as keyof typeof PURPOSE_LABELS] ?? e.kind)
     if (e.status === 'failed' || e.status === 'skipped') badge = { label: enumLabel(t, 'customers.timeline.sms', e.status), variant: 'destructive' }

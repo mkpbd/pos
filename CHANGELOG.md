@@ -4,6 +4,21 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Customers: find and merge duplicates (CU1c)
+
+#### Added
+- **A tab *Duplicates* on the Customers page.** It shows customers with the same mobile number or e-mail address, also when the number is only on their online account. That is the usual case: someone buys in the shop, later signs up online, and exists twice.
+- **Merge two customers into one.** Both stand side by side with their phone, orders and balance; staff choose who is kept, see what will move, and confirm that it is the same person. Sales, payments, web orders, returns, points, store credit, addresses, notes, chats and the rest move to the kept customer; what they owe adds up.
+- *Merge a duplicate* is also in the menu of a customer's page. It suggests likely duplicates, or finds anyone by name, phone, code or e-mail.
+- **The online login keeps working.** If only the duplicate has one, it moves with the orders. If both have one, the kept customer's login stays and the other one stops.
+- The timeline of the kept customer shows the merge, with the old code, phone and e-mail. The old customer's page still opens and leads to the kept one.
+
+#### Notes
+- **A merge cannot be undone**, and a merged customer cannot be restored. Whoever signs in with the login will see the orders of both, so the window asks to be sure first.
+- The kept customer's own details, group and credit limit stay; empty details are filled from the duplicate. Accounting entries are not rewritten: posted lines keep the name of that day.
+- **Upgrade:** `php artisan migrate` (two columns, and changed triggers on the payment, points, store credit and offer tables: they still refuse every change except the customer of a recorded merge). No new permission: *Edit customers* (`customers.manage`) may merge.
+- New endpoints: `GET /customers/duplicates`, `GET /customers/{id}/merge-preview`, `POST /customers/{id}/merge`. English and Bangla.
+
 ### Live chat: quick replies, cards, pictures, opening hours, history (LC1b)
 
 #### Added

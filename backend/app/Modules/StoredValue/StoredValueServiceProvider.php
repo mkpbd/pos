@@ -2,6 +2,7 @@
 
 namespace App\Modules\StoredValue;
 
+use App\Modules\Customers\Application\Contracts\CustomerMergeStep;
 use App\Modules\Customers\Application\Contracts\CustomerStoreCredit;
 use App\Modules\Customers\Application\Contracts\CustomerTimelineSource;
 use App\Modules\Sales\Application\Contracts\GiftCards;
@@ -9,6 +10,7 @@ use App\Modules\Sales\Application\Contracts\StoreCredit;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use App\Modules\StoredValue\Application\Services\EloquentGiftCards;
 use App\Modules\StoredValue\Application\Services\EloquentStoreCredit;
+use App\Modules\StoredValue\Infrastructure\MergeCustomerStoredValue;
 use App\Modules\StoredValue\Infrastructure\StoreCreditCustomerTimeline;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,6 +29,8 @@ class StoredValueServiceProvider extends ModuleServiceProvider
         $this->app->bind(CustomerStoreCredit::class, EloquentStoreCredit::class);
         // CU1b: store credit entries on a customer's timeline.
         $this->app->tag([StoreCreditCustomerTimeline::class], CustomerTimelineSource::TAG);
+        // CU1c: merging duplicate customers.
+        $this->app->tag([MergeCustomerStoredValue::class], CustomerMergeStep::TAG);
         // §2: gift cards / vouchers / credit notes for Sales (tenders and return refunds).
         $this->app->bind(GiftCards::class, EloquentGiftCards::class);
     }

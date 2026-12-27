@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventory;
 
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Imports\Application\Contracts\ImportHandler;
 use App\Modules\Inventory\Application\Contracts\BatchDirectory;
 use App\Modules\Inventory\Application\Contracts\PendingWriteOffs;
@@ -60,6 +61,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
         $this->app->tag([OpeningStockImport::class], ImportHandler::TAG);
         // SC6: write-offs waiting for approval (the Purchasing approvals inbox reads them).
         $this->app->bind(PendingWriteOffs::class, EloquentPendingWriteOffs::class);
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'batch_recall_notices');
     }
 
     public function boot(): void

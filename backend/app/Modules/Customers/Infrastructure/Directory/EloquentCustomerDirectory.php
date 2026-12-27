@@ -21,6 +21,7 @@ class EloquentCustomerDirectory implements CustomerDirectory
             'phone' => $customer->phone,
             'is_active' => $customer->is_active,
             'archived' => $customer->trashed(),
+            'merged' => $customer->merged_into_id !== null,
             'credit_limit' => $customer->credit_limit,
             'opening_balance' => $customer->opening_balance,
             'group_discount_percent' => $customer->group?->discount_percent ?? '0.00',

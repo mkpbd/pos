@@ -33,11 +33,14 @@ class AdjustStoreCredit
      * @param  array{amount: string|int|float, reason: string}  $data
      * @return array{entry: StoreCreditEntry, balance: string}
      *
-     * @throws BusinessRuleViolation INSUFFICIENT_STORE_CREDIT
+     * @throws BusinessRuleViolation INSUFFICIENT_STORE_CREDIT, CUSTOMER_MERGED
      */
     public function __invoke(TenantUser $actor, string $customerId, array $data): array
     {
         $customer = $this->customers->find($customerId, $this->context->organizationId()) ?? throw new NotFoundHttpException;
+        if ($customer['merged']) {
+            throw new BusinessRuleViolation('CUSTOMER_MERGED', "{$customer['code']} was already merged into another customer.");
+        }
         $currency = $this->context->currency();
         $amount = Money::of((string) $data['amount'], $currency);
         if ($amount->isZero()) {

@@ -12,6 +12,7 @@ use App\Modules\Loyalty\Infrastructure\Models\LoyaltyTransaction;
 use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Support\Changes;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
+use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -150,7 +151,8 @@ class LoyaltyController
     /**
      * Adjust points
      *
-     * `{points (signed, non-zero), notes}` — goodwill credits or corrections.
+     * `{points (signed, non-zero), notes}` — goodwill credits or corrections. CUSTOMER_MERGED for a
+     * duplicate that was merged into another customer.
      */
     public function adjust(Request $request, string $customerId, PointsLedger $ledger): JsonResponse
     {
@@ -159,6 +161,9 @@ class LoyaltyController
             'notes' => ['required', 'string', 'max:255'],
         ]);
         $customer = $this->customers->find($customerId, $this->tenant->requireOrganization()) ?? throw new NotFoundHttpException;
+        if ($customer['merged']) {
+            throw new BusinessRuleViolation('CUSTOMER_MERGED', "{$customer['code']} was already merged into another customer.");
+        }
 
         $transaction = DB::transaction(function () use ($ledger, $customer, $data) {
             $transaction = $ledger->post($customer['id'], (int) $data['points'], ['type' => 'adjustment', 'source_type' => 'manual', 'notes' => trim($data['notes'])]);

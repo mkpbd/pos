@@ -3,6 +3,7 @@
 namespace App\Modules\Customers;
 
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
+use App\Modules\Customers\Application\Contracts\CustomerMergeStep;
 use App\Modules\Customers\Application\Contracts\CustomerOnlineAccounts;
 use App\Modules\Customers\Application\Contracts\CustomerReviewStats;
 use App\Modules\Customers\Application\Contracts\CustomerShoppingLists;
@@ -10,6 +11,7 @@ use App\Modules\Customers\Application\Contracts\CustomerStoreCredit;
 use App\Modules\Customers\Application\Contracts\CustomerTimelineSource;
 use App\Modules\Customers\Application\Contracts\CustomerWebOrders;
 use App\Modules\Customers\Application\Imports\CustomersImport;
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Customers\Application\Services\NoOnlineAccounts;
 use App\Modules\Customers\Application\Services\NoStoreCredit;
 use App\Modules\Customers\Application\Services\NoWebActivity;
@@ -17,6 +19,7 @@ use App\Modules\Customers\Infrastructure\Console\SendDueRemindersCommand;
 use App\Modules\Customers\Infrastructure\CustomerOwnTimeline;
 use App\Modules\Customers\Infrastructure\CustomerSmsTimeline;
 use App\Modules\Customers\Infrastructure\Directory\EloquentCustomerDirectory;
+use App\Modules\Customers\Infrastructure\MergeCustomerAddresses;
 use App\Modules\Imports\Application\Contracts\ImportHandler;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -44,6 +47,9 @@ class CustomersServiceProvider extends ModuleServiceProvider
         $this->app->tag([CustomersImport::class], ImportHandler::TAG);
         // CU1b: notes, joining and text messages on the customer's timeline.
         $this->app->tag([CustomerOwnTimeline::class, CustomerSmsTimeline::class], CustomerTimelineSource::TAG);
+        // CU1c: merging duplicate customers — every module with a customer key tags its step.
+        $this->app->tag([MergeCustomerAddresses::class], CustomerMergeStep::TAG);
+        MoveCustomerRows::register($this->app, 'customer_notes');
     }
 
     public function boot(): void

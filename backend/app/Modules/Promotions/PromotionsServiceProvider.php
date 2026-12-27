@@ -2,6 +2,7 @@
 
 namespace App\Modules\Promotions;
 
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Promotions\Application\Contracts\CatalogPromotions;
 use App\Modules\Promotions\Application\Contracts\PromotionPricing;
 use App\Modules\Promotions\Application\Contracts\PromotionRedemptions;
@@ -28,6 +29,8 @@ class PromotionsServiceProvider extends ModuleServiceProvider
         $this->app->bind(PromotionRedemptions::class, EloquentPromotionRedemptions::class);
         // B4: countdown and discount elements of the store builder.
         $this->app->bind(PromotionShowcase::class, EloquentPromotionShowcase::class);
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'promotion_redemptions');
     }
 
     protected function permissions(): array

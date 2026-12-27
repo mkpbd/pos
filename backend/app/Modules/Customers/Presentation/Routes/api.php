@@ -3,6 +3,7 @@
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerBulkController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerGroupController;
+use App\Modules\Customers\Presentation\Http\Controllers\CustomerMergeController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerNoteController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerTimelineController;
 use App\Modules\Customers\Presentation\Http\Controllers\CustomerWebActivityController;
@@ -19,6 +20,10 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::post('customers/bulk/group', [CustomerBulkController::class, 'group'])->middleware('can:customers.manage');
     Route::post('customers/bulk/message', [CustomerBulkController::class, 'message'])->middleware(['can:customers.manage', 'throttle:10,1', 'idempotent']);
     Route::post('customers', [CustomerController::class, 'store'])->middleware('can:customers.create');
+    // CU1c: duplicates (before customers/{customer}).
+    Route::get('customers/duplicates', [CustomerMergeController::class, 'duplicates'])->middleware('can:customers.manage');
+    Route::get('customers/{customer}/merge-preview', [CustomerMergeController::class, 'preview'])->middleware('can:customers.manage');
+    Route::post('customers/{customer}/merge', [CustomerMergeController::class, 'store'])->middleware('can:customers.manage');
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->middleware('can:customers.view')->withTrashed();
     // CU1b: the customer page — one timeline and staff notes (archived customers too).
     Route::get('customers/{customer}/timeline', CustomerTimelineController::class)->middleware('can:customers.view')->withTrashed();

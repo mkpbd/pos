@@ -136,7 +136,7 @@ export function LoyaltyTab({ customer, currency }: { customer: Customer; currenc
         </div>
       )}
 
-      {can('loyalty.manage') && (
+      {can('loyalty.manage') && !customer.merged_into && (
         <form onSubmit={submit} noValidate className="grid gap-2 rounded-md border p-3 sm:grid-cols-[7rem_1fr_auto] sm:items-end">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="adjust-points">{tr('customers.loyalty.adjustPoints')}</Label>

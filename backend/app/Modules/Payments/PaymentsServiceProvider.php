@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payments;
 
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Infrastructure\Console\SendOpenRegisterRemindersCommand;
 use App\Modules\Payments\Infrastructure\Ledger\EloquentPaymentLedger;
@@ -20,6 +21,8 @@ class PaymentsServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(PaymentLedger::class, EloquentPaymentLedger::class);
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'payments');
     }
 
     public function boot(): void

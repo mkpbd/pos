@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { ArchiveIcon, ArchiveRestoreIcon, ArrowLeftIcon, BanknoteIcon, MessageCircleIcon, MoreHorizontalIcon, PencilIcon, PhoneIcon } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ArchiveIcon, ArchiveRestoreIcon, ArrowLeftIcon, BanknoteIcon, MergeIcon, MessageCircleIcon, MoreHorizontalIcon, PencilIcon, PhoneIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -16,6 +16,7 @@ import { LoyaltyTab, StatementTab } from '@/features/customers/components/custom
 import { CustomerDialog } from '@/features/customers/components/customer-dialog'
 import { CustomerNotes } from '@/features/customers/components/customer-notes'
 import { CustomerTimeline } from '@/features/customers/components/customer-timeline'
+import { MergeCustomersDialog } from '@/features/customers/components/merge-customers-dialog'
 import { OnlineAccountCard } from '@/features/customers/components/online-account-card'
 import { ReceivePaymentDialog } from '@/features/customers/components/receive-payment-dialog'
 import { StoreCreditCard } from '@/features/customers/components/store-credit-card'
@@ -85,6 +86,8 @@ export function CustomerPage() {
   const [editing, setEditing] = useState(false)
   const [receiving, setReceiving] = useState(false)
   const [archiving, setArchiving] = useState(false)
+  const [merging, setMerging] = useState(false)
+  const navigate = useNavigate()
 
   const archived = !!c?.archived_at
   const chat = whatsappNumber(c?.phone ?? null)
@@ -101,7 +104,7 @@ export function CustomerPage() {
             <PageItem id="back">{(words) => <Button variant="ghost" asChild><Link to={backTo}><ArrowLeftIcon data-icon="inline-start" /> {words(t('customers.page.back'))}</Link></Button>}</PageItem>
             {c && canCollect && !archived && <PageItem id="receive">{(words) => <Button variant="outline" onClick={() => setReceiving(true)}><BanknoteIcon data-icon="inline-start" /> {words(t('customers.statement.receive'))}</Button>}</PageItem>}
             {c && canManage && !archived && <PageItem id="edit">{(words) => <Button variant="outline" onClick={() => setEditing(true)}><PencilIcon data-icon="inline-start" /> {words(t('customers.page.edit'))}</Button>}</PageItem>}
-            {c && (c.phone || chat || canManage) && (
+            {c && (c.phone || chat || (canManage && !c.merged_into)) && (
               <PageItem id="more">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -110,9 +113,10 @@ export function CustomerPage() {
                   <DropdownMenuContent align="end" className="w-max">
                     {c.phone && <DropdownMenuItem asChild><a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}><PhoneIcon /> {t('customers.call')}</a></DropdownMenuItem>}
                     {chat && <DropdownMenuItem asChild><a href={`https://wa.me/${chat}`} target="_blank" rel="noopener noreferrer"><MessageCircleIcon /> WhatsApp</a></DropdownMenuItem>}
-                    {canManage && (
+                    {canManage && !c.merged_into && (
                       <>
                         {(c.phone || chat) && <DropdownMenuSeparator />}
+                        {!archived && <DropdownMenuItem onSelect={() => setMerging(true)}><MergeIcon /> {t('customers.merge.item')}</DropdownMenuItem>}
                         {archived
                           ? <DropdownMenuItem onSelect={restore}><ArchiveRestoreIcon /> {t('customers.restoreItem')}</DropdownMenuItem>
                           : <DropdownMenuItem onSelect={() => setArchiving(true)}><ArchiveIcon /> {t('customers.archiveItem')}</DropdownMenuItem>}
@@ -136,6 +140,8 @@ export function CustomerPage() {
               <PageItem id="status">
                 {archived ? <Badge variant="outline">{t('customers.archived')}</Badge> : <Badge variant={c.is_active ? 'success' : 'outline'}>{c.is_active ? t('customers.active') : t('customers.inactive')}</Badge>}
               </PageItem>
+              {/* CU1c: the page of a merged duplicate leads to the customer who was kept. */}
+              {c.merged_into && <Link to={`/customers/${c.merged_into.id}`} className="text-sm font-medium underline underline-offset-4">{t('customers.merge.mergedInto', { name: c.merged_into.name, code: c.merged_into.code })}</Link>}
               {c.group && <PageItem id="group"><Badge variant="secondary">{c.group.name}</Badge></PageItem>}
               {c.has_online_account && <PageItem id="online"><Badge variant="outline">{t('customers.page.onlineAccount')}</Badge></PageItem>}
               {c.created_at && <PageItem id="joined"><span className="text-sm text-muted-foreground">{t('customers.page.since', { date: date(c.created_at, { month: 'short', year: 'numeric' }) })}</span></PageItem>}
@@ -185,15 +191,19 @@ export function CustomerPage() {
               </TabsContent>
               <TabsContent value="details" className="pt-4"><PagePart id="details"><Details c={c} currency={currency} /></PagePart></TabsContent>
             </Tabs>
-            <aside className="flex flex-col gap-4">
-              <PagePart id="notes"><CustomerNotes customerId={c.id} /></PagePart>
-              {can('store_credit.view') && <PagePart id="store_credit"><StoreCreditCard customer={c} /></PagePart>}
-            </aside>
+            {/* The notes and store credit of a merged duplicate are with the customer who was kept. */}
+            {!c.merged_into && (
+              <aside className="flex flex-col gap-4">
+                <PagePart id="notes"><CustomerNotes customerId={c.id} /></PagePart>
+                {can('store_credit.view') && <PagePart id="store_credit"><StoreCreditCard customer={c} /></PagePart>}
+              </aside>
+            )}
           </PageLayout>
 
           {canManage && (
             <CustomerDialog open={editing} onOpenChange={setEditing} customer={c} groups={groups.data ?? []} canSetTerms={canManage} currency={currency} />
           )}
+          {merging && <MergeCustomersDialog customer={c} onClose={() => setMerging(false)} onMerged={(kept) => kept.id !== c.id && void navigate(`/customers/${kept.id}`)} />}
           {canCollect && <ReceivePaymentDialog open={receiving} onOpenChange={setReceiving} customer={receiving ? c : null} />}
           <ConfirmDialog
             open={archiving}

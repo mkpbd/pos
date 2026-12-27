@@ -45,6 +45,8 @@ export type Customer = {
   has_online_account?: boolean
   /** CU1: list rows and (CU1b) the detail, only for users with sales.view. Money as NUMERIC strings. */
   figures?: CustomerFigures
+  /** CU1c: who this archived duplicate was merged into; detail only. */
+  merged_into?: { id: string; code: string; name: string } | null
 }
 
 /** CU1: what the customer owes, spent and bought, shop and online together (server-computed). */
@@ -59,6 +61,9 @@ export type OnlineAccountStatus = 'active' | 'disabled'
 
 export type OnlineAccount = {
   email: string
+  /** CU1c: absent on older servers. */
+  phone?: string | null
+  phone_verified_at?: string | null
   email_verified_at: string | null
   last_login_at: string | null
   status: OnlineAccountStatus
@@ -138,8 +143,9 @@ export function customerListQuery(params: Omit<CustomerListParams, 'page'> & { p
   }
 }
 
-export function useCustomersQuery(params: CustomerListParams) {
+export function useCustomersQuery(params: CustomerListParams, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...customerKeys.all, params],
     queryFn: ({ signal }) => api.get<Customer[]>('/customers', { signal, query: customerListQuery(params) }).then(toPaginated),
     placeholderData: (previous) => previous,
@@ -198,6 +204,45 @@ export function useArchiveCustomerMutation() {
   })
 }
 
+// ── CU1c: duplicates ─────────────────────────────────────────────────────────
+
+/** Customers who share a phone number or e-mail address, oldest first (at most 10 of `size`). */
+export type DuplicateGroup = { matches: { type: 'phone' | 'email'; value: string }[]; size: number; customers: Customer[] }
+
+export type MergePreview = { into: Customer; from: Customer; moves: { table: string; count: number }[] }
+
+export function useCustomerDuplicatesQuery(params: { page: number; customer_id?: string }) {
+  return useQuery({
+    queryKey: [...customerKeys.all, 'duplicates', params] as const,
+    queryFn: ({ signal }) => api.get<DuplicateGroup[]>('/customers/duplicates', { signal, query: params }).then(toPaginated),
+    placeholderData: (previous) => previous,
+  })
+}
+
+/** What merging `from` into `into` would move. */
+export function useMergePreviewQuery(into: string, from: string | undefined) {
+  return useQuery({
+    queryKey: [...customerKeys.all, 'merge-preview', into, from] as const,
+    queryFn: ({ signal }) => api.get<MergePreview>(`/customers/${into}/merge-preview`, { signal, query: { from } }).then((r) => r.data),
+    enabled: !!from,
+    placeholderData: (previous) => previous,
+    staleTime: 0,
+  })
+}
+
+/** Cannot be undone. Sales, points, credit, orders and chats change hands, so every list reloads. */
+export function useMergeCustomersMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ into, from }: { into: string; from: string }) => api.post<Customer>(`/customers/${into}/merge`, { from }).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: [...customerKeys.all, 'merge-preview'] })
+      void queryClient.invalidateQueries()
+    },
+  })
+}
+
 /** CU1: put the selected customers in a group, or take them out of theirs (null). */
 export function useAssignCustomerGroupMutation() {
   const queryClient = useQueryClient()
@@ -241,7 +286,7 @@ export function useDeleteCustomerGroupMutation() {
 
 // ── CU1b: the customer page — one timeline and staff notes ──────────────────
 
-export type CustomerTimelineType = 'sale' | 'sale_return' | 'payment' | 'web_order' | 'web_return' | 'loyalty' | 'store_credit' | 'sms' | 'note' | 'joined'
+export type CustomerTimelineType = 'sale' | 'sale_return' | 'payment' | 'web_order' | 'web_return' | 'loyalty' | 'store_credit' | 'sms' | 'note' | 'joined' | 'merged'
 
 /** One thing that happened with the customer; the fields that fit its type are there. */
 export type CustomerTimelineEvent = {

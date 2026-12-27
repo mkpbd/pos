@@ -3,6 +3,7 @@
 namespace App\Modules\Pos;
 
 use App\Modules\Authentication\Application\Contracts\TillDevices;
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Pos\Application\Contracts\DrawerOpenings;
 use App\Modules\Pos\Application\Contracts\TillApprovals;
 use App\Modules\Pos\Application\Services\EloquentDrawerOpenings;
@@ -30,6 +31,8 @@ class PosServiceProvider extends ModuleServiceProvider
         $this->app->bind(TillApprovals::class, EloquentTillApprovals::class);
         // POS1d: no-sale drawer openings for the register session documents (Payments).
         $this->app->bind(DrawerOpenings::class, EloquentDrawerOpenings::class);
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'held_sales');
     }
 
     public function boot(): void

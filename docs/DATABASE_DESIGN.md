@@ -869,6 +869,14 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - Migration `2027_02_03_100100_add_sms_messages_phone_index` (Sms): index `sms_messages (organization_id, to_phone, created_at DESC)` for the messages sent to one phone. Additive; on a busy production table it can be built with `CREATE INDEX CONCURRENTLY` outside a transaction (manual SQL in the migration).
 - The timeline has no table of its own: each owning module answers through the tagged contract `CustomerTimelineSource` (Sales: `sales`, `sale_returns`, `customer_payments`, limited to the viewer's branches; Orders: `orders`, `order_returns`; Loyalty: `loyalty_transactions` without `sale_id` / `order_id`; StoredValue: `store_credit_entries`; Customers: `customer_notes`, the joining date, and `sms_messages` through the Sms contract `SmsHistory`). Each source reads its newest rows at or before the page's `before`, using existing indexes on `customer_id`.
 
+### Merging duplicate customers CU1c (implemented)
+
+- Migration `2027_02_07_100000_add_customer_merges` (Customers; additive, manual SQL in its comment): `customers.merged_into_id` (FK `customers`, restrict; partial index where not null) and `merged_at`. CHECK `customers_merged_check`: a merged customer is archived, has `merged_at`, and is not merged into itself. When the kept customer is merged later, earlier duplicates point at the last one.
+- **Append-only tables stay append-only.** The triggers of `payments`, `customer_payments`, `loyalty_transactions`, `promotion_redemptions` and `store_credit_entries` (functions `prevent_*_mutation`) let one more change through: `customer_id` from a duplicate to the customer it was merged into, every other column unchanged (`follows_customer_merge(old, new)`). The merge must already be recorded in `customers`; no session setting switches the triggers off.
+- Loyalty and store credit balances are joined into the kept customer's account; opening balances are added. Journals are not changed: a posted line keeps its party.
+- `down` restores the five trigger functions and keeps the two columns, the only record of where a merged customer went.
+- **A new table with a foreign key to `customers` needs a merge step** (`CustomerMergeStep`, see [MODULE_STRUCTURE.md](MODULE_STRUCTURE.md)); `CustomerMergeTest` fails without one.
+
 ## 3. Indexing strategy
 
 - Every tenant table: composite index starting with `(organization_id, …)`; branch tables `(organization_id, branch_id, …)`.

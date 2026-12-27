@@ -4,6 +4,7 @@ namespace App\Modules\Sales;
 
 use App\Modules\Customers\Application\Contracts\CustomerDues;
 use App\Modules\Customers\Application\Contracts\CustomerListFigures;
+use App\Modules\Customers\Application\Contracts\CustomerMergeStep;
 use App\Modules\Customers\Application\Contracts\CustomerTimelineSource;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Sales\Application\Contracts\SaleBaskets;
@@ -13,6 +14,7 @@ use App\Modules\Sales\Application\Services\IssuedCreditNotes;
 use App\Modules\Sales\Application\Services\NoLoyaltyProgram;
 use App\Modules\Sales\Infrastructure\EloquentSaleBaskets;
 use App\Modules\Sales\Infrastructure\EloquentStaffSales;
+use App\Modules\Sales\Infrastructure\MergeCustomerSales;
 use App\Modules\Sales\Infrastructure\Models\ReturnReason;
 use App\Modules\Sales\Infrastructure\Models\Sale;
 use App\Modules\Sales\Infrastructure\Models\SaleReturn;
@@ -47,6 +49,8 @@ class SalesServiceProvider extends ModuleServiceProvider
         // CU1: shop / online / account / loyalty figures of the customer list.
         $this->app->tag([SalesCustomerListFigures::class], CustomerListFigures::TAG);
         $this->app->tag([SalesCustomerTimeline::class], CustomerTimelineSource::TAG);
+        // CU1c: merging duplicate customers.
+        $this->app->tag([MergeCustomerSales::class], CustomerMergeStep::TAG);
     }
 
     public function boot(): void

@@ -76,6 +76,7 @@ AI assistant and insights (Phase 8 / AI1, optional, **off by default**): *AI Ins
 | 8 / AI2b | Shop assistant on the online store (off by default, per store): read-only tools over products, prices, delivery, payment, returns, FAQ and offers (no coupon codes), the signed-in shopper's own orders; server-built product cards and links only to the store's own pages; per-IP, per-store-day and budget limits with a WhatsApp / contact hand-off; 30-day transcripts for staff | ✅ (live API call pending) |
 | 8 / LC1a | Live chat of the online store with staff (off by default): chat button for guests and signed-in shoppers, staff inbox with assign, close and a number in the menu; both sides poll, no websockets | ✅ |
 | 8 / LC1b | Live chat: quick replies, product cards, order status, private pictures, opening hours, the shopper's chats in *My account* | ✅ |
+| 8 / CU1c | Customers: find duplicates by phone or e-mail and merge them (sales, dues, points, store credit, web orders and online login move to the kept customer) | ✅ |
 | 9 | Test hardening, security review, performance: G1a–G1c (sign-in security, operations, deployment files, CI, production-size performance), Phase 9 part 1, H2a (security sweep, route guard test, dependency patches, performance of the newer features) | ◐ (slow paths on very large shops open, see PERFORMANCE.md) |
 | 10 | Production deployment and documentation | ☐ |
 

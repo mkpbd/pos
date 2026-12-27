@@ -6,7 +6,7 @@ namespace App\Modules\Customers\Application\Contracts;
  * Read access to customers for modules that sell to them (Sales, POS, later Payments).
  *
  * @phpstan-type CustomerInfo array{
- *   id: string, code: string, name: string, phone: ?string, is_active: bool, archived: bool,
+ *   id: string, code: string, name: string, phone: ?string, is_active: bool, archived: bool, merged: bool,
  *   credit_limit: string, opening_balance: string, group_discount_percent: string,
  *   price_level: 'retail'|'wholesale'
  * }

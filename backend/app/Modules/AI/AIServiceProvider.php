@@ -11,6 +11,7 @@ use App\Modules\AI\Infrastructure\Console\PruneAssistantConversationsCommand;
 use App\Modules\AI\Infrastructure\Providers\AnthropicLanguageModel;
 use App\Modules\AI\Infrastructure\Providers\FakeLanguageModel;
 use App\Modules\AI\Infrastructure\Providers\NullLanguageModel;
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Shared\Application\Contracts\AiFeatures;
 use App\Modules\Shared\Application\Contracts\AiJsonWriter;
 use App\Modules\Shared\Application\Contracts\AiTextWriter;
@@ -37,6 +38,8 @@ class AIServiceProvider extends ModuleServiceProvider
         $this->app->bind(AiTextWriter::class, AiTextService::class);
         // AI2a: structured (JSON) answers for other modules (online store texts, drafts, suggestions).
         $this->app->bind(AiJsonWriter::class, AiJsonService::class);
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'assistant_conversations');
     }
 
     public function boot(): void

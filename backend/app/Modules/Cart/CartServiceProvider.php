@@ -6,10 +6,12 @@ use App\Modules\Cart\Domain\CartOwner;
 use App\Modules\Cart\Infrastructure\Console\PruneCartsCommand;
 use App\Modules\Cart\Infrastructure\Console\SendCartRemindersCommand;
 use App\Modules\Cart\Infrastructure\EloquentCustomerShoppingLists;
+use App\Modules\Cart\Infrastructure\MergeCustomerLists;
 use App\Modules\Cart\Presentation\Http\Support\CartCookie;
 use App\Modules\Cart\Presentation\Http\Support\CartIdempotencyScope;
 use App\Modules\Cart\Presentation\Http\Support\CookieGuestCartMerger;
 use App\Modules\CustomerAccounts\Application\Contracts\GuestCartMerger;
+use App\Modules\Customers\Application\Contracts\CustomerMergeStep;
 use App\Modules\Customers\Application\Contracts\CustomerShoppingLists;
 use App\Modules\Shared\Infrastructure\Http\Middleware\ShopperIdempotencyScope;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -32,6 +34,8 @@ class CartServiceProvider extends ModuleServiceProvider
         $this->app->bind(ShopperIdempotencyScope::class, CartIdempotencyScope::class);
         // E10b: wishlist and cart on the admin customer card.
         $this->app->bind(CustomerShoppingLists::class, EloquentCustomerShoppingLists::class);
+        // CU1c: merging duplicate customers.
+        $this->app->tag([MergeCustomerLists::class], CustomerMergeStep::TAG);
     }
 
     public function boot(): void

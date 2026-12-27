@@ -293,7 +293,7 @@ class CustomerAccountTest extends TestCase
         $this->assertArrayNotHasKey('online_account', $this->getJson('/api/v1/customers')->json('data.0'));
 
         $this->patchJson("/api/v1/customer-accounts/{$customerId}", ['status' => 'disabled'])->assertOk()
-            ->assertExactJsonStructure(['success', 'data' => ['email', 'email_verified_at', 'last_login_at', 'status', 'created_at'], 'meta'])
+            ->assertExactJsonStructure(['success', 'data' => ['email', 'phone', 'email_verified_at', 'phone_verified_at', 'last_login_at', 'status', 'created_at'], 'meta'])
             ->assertJsonPath('data.status', 'disabled');
         $this->assertDatabaseHas('audit_logs', ['action' => 'customer_account.status_changed']);
         $this->patchJson("/api/v1/customer-accounts/{$walkIn->id}", ['status' => 'disabled'])->assertNotFound();

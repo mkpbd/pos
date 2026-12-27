@@ -30,7 +30,8 @@
         "was": [],
         "fields": [
           { "id": "customers", "label": "Customers", "required": true, "words": true, "width": false, "was": [] },
-          { "id": "groups", "label": "Groups", "required": false, "words": true, "width": false, "was": [] }
+          { "id": "groups", "label": "Groups", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "duplicates", "label": "Duplicates", "required": false, "words": true, "width": false, "was": [] }
         ]
       },
       "filters": {

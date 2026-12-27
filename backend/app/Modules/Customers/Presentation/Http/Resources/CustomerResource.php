@@ -98,6 +98,8 @@ class CustomerResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             ...($this->withOnlineAccount ? [
+                // CU1c: where an archived duplicate went (null = not merged).
+                'merged_into' => $this->merged_into_id === null ? null : $this->mergedInto?->only(['id', 'code', 'name']),
                 'online_account' => app(CustomerOnlineAccounts::class)->forCustomer($this->id),
                 // R1: WhatsApp click-to-chat with the due reminder text; null without a mobile
                 // number or a due, and for users who may not send reminders.

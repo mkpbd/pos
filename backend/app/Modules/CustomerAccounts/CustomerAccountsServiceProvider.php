@@ -7,7 +7,9 @@ use App\Modules\CustomerAccounts\Application\Services\NoGuestCart;
 use App\Modules\CustomerAccounts\Infrastructure\AccountCustomerListFigures;
 use App\Modules\CustomerAccounts\Infrastructure\Auth\StorefrontCustomerProvider;
 use App\Modules\CustomerAccounts\Infrastructure\EloquentCustomerOnlineAccounts;
+use App\Modules\CustomerAccounts\Infrastructure\MergeCustomerLogin;
 use App\Modules\Customers\Application\Contracts\CustomerListFigures;
+use App\Modules\Customers\Application\Contracts\CustomerMergeStep;
 use App\Modules\Customers\Application\Contracts\CustomerOnlineAccounts;
 use App\Modules\Shared\Domain\BangladeshMobile;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -29,6 +31,8 @@ class CustomerAccountsServiceProvider extends ModuleServiceProvider
         $this->app->bind(CustomerOnlineAccounts::class, EloquentCustomerOnlineAccounts::class);
         // CU1: shop / online / account / loyalty figures of the customer list.
         $this->app->tag([AccountCustomerListFigures::class], CustomerListFigures::TAG);
+        // CU1c: merging duplicate customers.
+        $this->app->tag([MergeCustomerLogin::class], CustomerMergeStep::TAG);
         // Replaced by the Cart module when it is installed.
         $this->app->bindIf(GuestCartMerger::class, NoGuestCart::class);
     }

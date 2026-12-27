@@ -41,6 +41,7 @@ function open({ path = '/customers', design: payload, permissions = [], locale, 
   const api = mockApi({
     'GET /auth/me': ok({ ...me, user: { ...me.user, ...(locale ? { locale } : {}) }, permissions: [...me.permissions, ...permissions], app_designs: appDesigns }),
     'GET /customers': (_init, url) => ok(CUSTOMERS.filter((c) => c.name.toLowerCase().includes((url.searchParams.get('search') ?? '').toLowerCase())), { pagination: { current_page: Number(url.searchParams.get('page') ?? 1), per_page: 2, total: 4, last_page: 2 } }),
+    'GET /customers/duplicates': ok([], { pagination: { current_page: 1, per_page: 25, total: 0, last_page: 1 } }),
     'GET /customer-groups': ok(GROUPS),
     'GET /sales/customer-balances': ok({ 'c-1': '75.00', 'c-2': '0.00' }),
     [`GET /app-designs/${PAGE}`]: payload && 'sections' in payload ? ok(payload) : (payload ?? fail(404, 'NO_APP_DESIGN')),
@@ -98,13 +99,22 @@ describe('Customers page with a design (U1)', () => {
     expect(screen.queryByRole('combobox', { name: 'Filter by group' })).not.toBeInTheDocument()
     expect(before(screen.getByRole('button', { name: 'Add a member' }), screen.getByRole('button', { name: 'Export' }))).toBe(true)
     expect(screen.queryByRole('link', { name: 'Import customers' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Clubs', 'Everyone'])
+    // "Duplicates" (CU1c) is younger than this design: it stands where it belongs, after the groups.
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Clubs', 'Duplicates', 'Everyone'])
     // Columns: heading and cells move together.
     expect(headings()).toEqual(['', 'Owes', 'Member', 'Group', 'Status', 'Actions'])
     expect(screen.getByRole('columnheader', { name: 'Owes' })).toHaveStyle({ width: '180px' })
     await waitFor(() => expect(within(screen.getByRole('row', { name: /Rina Akter/ })).getAllByRole('cell')[1]).toHaveTextContent('BDT 75.00'))
     // Nothing of the editor on the live page.
     expect(document.querySelector('[data-builder-item]')).toBeNull()
+  })
+
+  it('a design made before the Duplicates tab still opens it (CU1c)', async () => {
+    const user = userEvent.setup()
+    const { requests } = open({ design: design([part('header'), part('tabs', [{ id: 'customers' }, { id: 'groups' }]), part('table'), part('pagination'), part('groups')]) })
+    await user.click(await screen.findByRole('tab', { name: 'Duplicates' }))
+    expect(await screen.findByText('No duplicates found')).toBeInTheDocument()
+    expect(requests('/customers/duplicates')).toHaveLength(1)
   })
 
   it('search, paging, tabs, dialogs and rights work on the designed page', async () => {

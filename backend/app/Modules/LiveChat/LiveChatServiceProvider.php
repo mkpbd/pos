@@ -2,6 +2,7 @@
 
 namespace App\Modules\LiveChat;
 
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\LiveChat\Application\Contracts\StoreLiveChat;
 use App\Modules\LiveChat\Application\Queries\LiveChatSettings;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
@@ -18,6 +19,8 @@ class LiveChatServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(StoreLiveChat::class, LiveChatSettings::class);
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'live_chats');
     }
 
     public function boot(): void

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Layaways;
 
+use App\Modules\Customers\Application\Services\MoveCustomerRows;
 use App\Modules\Layaways\Infrastructure\Console\LayawayRemindersCommand;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 
@@ -12,6 +13,12 @@ use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
  */
 class LayawaysServiceProvider extends ModuleServiceProvider
 {
+    public function register(): void
+    {
+        // CU1c: merging duplicate customers.
+        MoveCustomerRows::register($this->app, 'layaways');
+    }
+
     public function boot(): void
     {
         parent::boot();

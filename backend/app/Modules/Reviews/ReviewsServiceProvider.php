@@ -2,6 +2,7 @@
 
 namespace App\Modules\Reviews;
 
+use App\Modules\Customers\Application\Contracts\CustomerMergeStep;
 use App\Modules\Customers\Application\Contracts\CustomerReviewStats;
 use App\Modules\OnlineCatalog\Application\Contracts\ProductQuestionCounts;
 use App\Modules\OnlineCatalog\Application\Contracts\ProductRatings;
@@ -14,6 +15,7 @@ use App\Modules\Reviews\Infrastructure\EloquentOrderLineReviews;
 use App\Modules\Reviews\Infrastructure\EloquentProductQuestionCounts;
 use App\Modules\Reviews\Infrastructure\EloquentProductRatings;
 use App\Modules\Reviews\Infrastructure\EloquentReviewShowcase;
+use App\Modules\Reviews\Infrastructure\MergeCustomerReviews;
 use App\Modules\Reviews\Infrastructure\Notifications\SendProductQuestionNotifications;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,6 +40,8 @@ class ReviewsServiceProvider extends ModuleServiceProvider
         $this->app->bind(OrderLineReviews::class, EloquentOrderLineReviews::class);
         // E10b: review counts on the admin customer card.
         $this->app->bind(CustomerReviewStats::class, EloquentCustomerReviewStats::class);
+        // CU1c: merging duplicate customers.
+        $this->app->tag([MergeCustomerReviews::class], CustomerMergeStep::TAG);
         // B8a: the store builder's review wall and ratings chart.
         $this->app->bind(ReviewShowcase::class, EloquentReviewShowcase::class);
         // P1b: published question counts on the product page.

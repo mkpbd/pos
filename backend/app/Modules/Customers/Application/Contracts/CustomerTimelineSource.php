@@ -28,7 +28,7 @@ interface CustomerTimelineSource
      * The customer's events at or before `$before` (null = all), newest first, at most `$limit`.
      *
      * Each event: `type` (sale, sale_return, payment, web_order, web_return, loyalty,
-     * store_credit, sms, note, joined), `at`, and as it fits: `id`, `number`, `amount` and
+     * store_credit, sms, note, joined, merged), `at`, and as it fits: `id`, `number`, `amount` and
      * `currency` (a NUMERIC string; the type says which way the money went, store credit is
      * signed: + put in, − taken out), `due`, `status`, `status_label`, `kind` (the entry's own
      * type: birthday, top_up, cash...), `points` (signed), `text`,
