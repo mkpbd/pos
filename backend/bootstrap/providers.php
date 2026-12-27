@@ -16,6 +16,7 @@ use App\Modules\Hr\HrServiceProvider;
 use App\Modules\Imports\ImportsServiceProvider;
 use App\Modules\Inventory\InventoryServiceProvider;
 use App\Modules\Layaways\LayawaysServiceProvider;
+use App\Modules\LiveChat\LiveChatServiceProvider;
 use App\Modules\Loyalty\LoyaltyServiceProvider;
 use App\Modules\Marketing\MarketingServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
@@ -90,6 +91,8 @@ return [
     // BD1a: text messages (SMS gateway, order messages, one-time phone codes).
     SmsServiceProvider::class,
     WebhooksServiceProvider::class,
+    // LC1a: live chat between shoppers and staff.
+    LiveChatServiceProvider::class,
     // POS1b: store credit (customer advances) and gift cards / vouchers.
     StoredValueServiceProvider::class,
     // ACC1: double-entry books (chart of accounts, journals posted from the documents above, ledger).

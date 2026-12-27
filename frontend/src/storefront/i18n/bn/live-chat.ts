@@ -1,0 +1,31 @@
+import type { Translations } from '../types'
+import type { liveChat as en } from '../en/live-chat'
+
+export const liveChat: Translations<typeof en> = {
+  'livechat.launcher': 'আমাদের কর্মীর সাথে চ্যাট করুন',
+  'livechat.launcherNew': { one: 'আমাদের কর্মীর সাথে চ্যাট: {count}টি নতুন মেসেজ', other: 'আমাদের কর্মীর সাথে চ্যাট: {count}টি নতুন মেসেজ' },
+  'livechat.title': '{store}-এর সাথে চ্যাট',
+  'livechat.notice': 'আমাদের কর্মীরা এখানে উত্তর দেন। পেজ ছেড়ে গেলেও চ্যাট থেকে যাবে।',
+  'livechat.greeting': 'নমস্কার! কীভাবে সাহায্য করতে পারি?',
+  'livechat.loading': 'আপনার চ্যাট লোড হচ্ছে…',
+  'livechat.messages': 'মেসেজ',
+  'livechat.you': 'আপনি:',
+  'livechat.staff': 'কর্মী:',
+  'livechat.answered': 'কর্মী উত্তর দিয়েছেন: {text}',
+  'livechat.sending': 'পাঠানো হচ্ছে…',
+  'livechat.closed': 'এই চ্যাট বন্ধ করা হয়েছে। আবার লিখলেই চালু হবে।',
+  'livechat.close': 'চ্যাট বন্ধ করুন',
+  'livechat.form': 'আমাদের কর্মীকে লিখুন',
+  'livechat.name': 'আপনার নাম',
+  'livechat.name.required': 'আপনার নাম লিখুন।',
+  'livechat.phone': 'মোবাইল নম্বর',
+  'livechat.phone.required': 'আপনার মোবাইল নম্বর লিখুন।',
+  'livechat.phone.invalid': 'বাংলাদেশি মোবাইল নম্বর লিখুন, যেমন 01712345678।',
+  'livechat.input': 'আপনার মেসেজ',
+  'livechat.placeholder': 'আপনার মেসেজ লিখুন…',
+  'livechat.send': 'পাঠান',
+  'livechat.retry': 'আবার পাঠান',
+  'livechat.error.failed': 'পাঠানো যায়নি।',
+  'livechat.error.busy': 'অনেক বেশি মেসেজ। একটু অপেক্ষা করুন।',
+  'livechat.error.off': 'এই মুহূর্তে চ্যাট বন্ধ আছে।',
+}

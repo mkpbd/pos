@@ -2598,6 +2598,20 @@ All under `/api/v1`, `auth:sanctum` + tenant. Nothing here saves or publishes on
 - `GET /storefront/assistant/summary?from=&to=` (store-local dates, default last 30 days) → `{from, to, conversations, messages, handed_off, handed_off_share (0–1), unavailable, limit, budget, top_tools: [{name, count}] ≤ 5}`.
 - Usage feature `store_assistant` (one row per AI turn, no user). `storefront:prune-assistant` (daily) removes conversations 30 days after their last message. **Upgrade:** `php artisan migrate` (assistant settings columns, `assistant_conversations`, `assistant_messages`).
 
+### Live chat (LC1a)
+
+**Store** (store host, session, optional shopper sign-in, `Cache-Control: no-store, private`). The browser makes a random token (32–100 of `A-Za-z0-9_-`) and sends it as the header `X-Chat-Token`. Bootstrap: `live_chat: {enabled, greeting|null (payload language; null = the store's own words)}`.
+- `GET /store/live-chat?after=` → `{chat: {status open|closed, name}|null, messages: [{id, position, role shopper|staff, text, created_at}]}`, only messages after `after`. `chat` is null for an unknown token and for a chat of someone else; a signed-in shopper without a token gets their own chat. Limit 60 a minute per address and token, 1200 per address; not counted by the general API limit.
+- `POST /store/live-chat/messages {message 1–1000, client_id uuid, language en|bn, after?, name?, phone?}` → the same. A guest's first message needs `name` and a Bangladeshi mobile number (422 by field). The same `client_id` again adds nothing. 409 `LIVE_CHAT_OFF`, 409 `LIVE_CHAT_TOKEN` (the token is someone else's: start with a new one), 429 `LIVE_CHAT_BUSY` (20 new chats per hour and address) or the limit of 30 a minute and 400 an hour per address.
+
+**Staff** (`live_chat.answer`)
+- `GET /live-chats?status=open|closed&assigned=mine|none&search=&page=&per_page=` → `[{id, name, phone, language, status, signed_in, customer {id, name, code}|null (only with customers.view), assignee {id, name}|null, unread, preview, last_role, last_position, started_at, last_message_at, closed_at}]`, newest message first.
+- `GET /live-chats/waiting` → `{count}`: open chats with something new that are yours or nobody's. `GET /live-chats/staff` → `[{id, name}]`, who can be given a chat.
+- `GET /live-chats/{id}?after=|before=` → row + `messages: [{id, position, role, text, author|null, created_at}]` (100 at most, oldest first) and `has_older`.
+- `POST /live-chats/{id}/messages {message, client_id}` → the message; opens a closed chat, and takes a chat nobody has.
+- `POST /live-chats/{id}/read {position}`, `/assign {user_id|null}`, `/close`, `/reopen` → the row.
+- `GET / PATCH /storefront/live-chat/settings` (`storefront.manage`) `{enabled, greeting|null ≤ 200, greeting_bn|null ≤ 200}`.
+
 ### Page designs of the admin (U1, U2, U4, U5)
 
 The page builder also designs pages of the admin itself. Such a design is a builder document of kind `app` with the key `app:<page>` (`app:customers.list`), saved, versioned and published through the builder endpoints below. It holds layout, words and pictures only: what the page shows still comes from the page's own permission-checked requests.

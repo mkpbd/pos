@@ -154,6 +154,9 @@ const pages = {
   productListing: page(() => import('@/features/online-catalog/pages/product-listing-page'), 'ProductListingPage'),
   // AI2a: Online store → AI help (drafts, category suggestions, bundle ideas).
   onlineAiHelp: page(() => import('@/features/online-catalog/pages/ai-help-page'), 'AiHelpPage'),
+  // LC1a: the online store's live chat (inbox, settings).
+  liveChats: page(() => import('@/features/live-chat/pages/live-chats-page'), 'LiveChatsPage'),
+  liveChatSettings: page(() => import('@/features/live-chat/pages/live-chat-settings-page'), 'LiveChatSettingsPage'),
   // AI2b: Online store → Assistant (shopper support assistant settings, summary and chats).
   storefrontAssistant: page(() => import('@/features/storefront/pages/assistant-page'), 'AssistantPage'),
   contentPages: page(() => import('@/features/content/pages/pages-page'), 'PagesPage'),
@@ -326,6 +329,8 @@ export const routes: RouteObject[] = [
               // Viewers see returns read-only; approve / reject / receive / refund need web_orders.refund (E10b).
               guarded('web_orders.view', 'web-returns', pages.webReturns),
               guarded('web_orders.view', 'web-returns/:returnId', pages.webReturn),
+              guarded('live_chat.answer', 'live-chats/:chatId?', pages.liveChats),
+              guarded('storefront.manage', 'live-chats/settings', pages.liveChatSettings),
               guarded('web_orders.remit', 'cod-remittances', pages.codRemittances),
               guarded('web_orders.remit', 'cod-remittances/new', pages.newCodRemittance),
               guarded('web_orders.remit', 'cod-remittances/:remittanceId', pages.codRemittance),

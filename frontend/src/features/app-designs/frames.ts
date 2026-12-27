@@ -68,6 +68,8 @@ const PAGES: readonly (readonly [group: AdminMessageKey, pages: readonly Page[]]
     ['/web-orders/blocked-numbers', 'nav.blockedNumbers'],
     ['/web-returns', 'nav.webReturns'],
     ['/web-returns/:returnId', named('One web return', 'একটি অনলাইন ফেরত'), 'none', 'protected'],
+    ['/live-chats/:chatId?', 'nav.liveChats'],
+    ['/live-chats/settings', 'liveChats.settings.title'],
     ['/cod-remittances', 'nav.codRemittances'],
     ['/cod-remittances/new', 'cod.new.title', 'title', 'protected'],
     ['/cod-remittances/:remittanceId', named('One COD remittance', 'একটি COD জমা'), 'none'],

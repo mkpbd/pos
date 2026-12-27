@@ -2,6 +2,7 @@
 
 namespace App\Modules\Storefront\Application\Queries;
 
+use App\Modules\LiveChat\Application\Contracts\StoreLiveChat;
 use App\Modules\Media\Application\Contracts\MediaLibrary;
 use App\Modules\Organizations\Application\Contracts\OrganizationDirectory;
 use App\Modules\Shared\Application\Contracts\AiFeatures;
@@ -60,6 +61,7 @@ class StorefrontBootstrap
         private readonly AiFeatures $ai,
         private readonly CheckoutContact $contact,
         private readonly StoreTracking $tracking,
+        private readonly StoreLiveChat $liveChat,
     ) {}
 
     /**
@@ -87,6 +89,8 @@ class StorefrontBootstrap
     {
         return [
             'assistant' => $this->assistant(),
+            // LC1a: `{enabled, greeting}` of the live chat with staff.
+            'live_chat' => $this->liveChat->current($this->locale->current()),
             'checkout' => [
                 'email' => $this->contact->emailMode(),
                 'phone_verification' => $this->contact->phoneVerification(),

@@ -10,6 +10,7 @@ import { common } from './bn/common'
 import { content } from './bn/content'
 import { demos } from './bn/demos'
 import { landing } from './bn/landing'
+import { liveChat } from './bn/live-chat'
 import { orders } from './bn/orders'
 import { receipts } from './bn/receipts'
 import { payments } from './bn/payments'
@@ -41,4 +42,5 @@ export const bn: Translations<typeof en> = {
   ...landing,
   ...social,
   ...assistant,
+  ...liveChat,
 }

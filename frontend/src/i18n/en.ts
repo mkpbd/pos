@@ -54,6 +54,7 @@ import { notifications } from './en/notifications'
 import { storeAdmin } from './en/store-admin'
 import { storeTheme } from './en/store-theme'
 import { festivals } from './en/festivals'
+import { liveChats } from './en/live-chat'
 import { storeAssistant } from './en/store-assistant'
 import { onlineCatalog } from './en/online-catalog'
 import { aiHelp } from './en/ai-help'
@@ -133,6 +134,7 @@ export const en = {
   ...storeAdmin,
   ...storeTheme,
   ...festivals,
+  ...liveChats,
   ...storeAssistant,
   ...onlineCatalog,
   ...aiHelp,

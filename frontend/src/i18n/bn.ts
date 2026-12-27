@@ -55,6 +55,7 @@ import { notifications } from './bn/notifications'
 import { storeAdmin } from './bn/store-admin'
 import { storeTheme } from './bn/store-theme'
 import { festivals } from './bn/festivals'
+import { liveChats } from './bn/live-chat'
 import { storeAssistant } from './bn/store-assistant'
 import { onlineCatalog } from './bn/online-catalog'
 import { aiHelp } from './bn/ai-help'
@@ -131,6 +132,7 @@ export const bn: Translations<typeof en> = {
   ...storeAdmin,
   ...storeTheme,
   ...festivals,
+  ...liveChats,
   ...storeAssistant,
   ...onlineCatalog,
   ...aiHelp,

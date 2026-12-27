@@ -57,6 +57,9 @@ export const errors: Translations<typeof en> = {
   'errors.PAYMENT_EXCEEDS_BALANCE': 'পেমেন্ট কাস্টমারের বাকির ({outstanding}) চেয়ে বেশি।',
   'errors.NO_DUE': 'কোনো বাকি নেই।',
   // LAY1: লে-অ্যাওয়ে।
+  'errors.LIVE_CHAT_OFF': 'এই মুহূর্তে লাইভ চ্যাট বন্ধ আছে।',
+  'errors.LIVE_CHAT_TOKEN': 'এই চ্যাট শেষ হয়েছে। নতুন করে শুরু করুন।',
+  'errors.LIVE_CHAT_BUSY': 'এই সংযোগ থেকে অনেক বেশি নতুন চ্যাট। পরে আবার চেষ্টা করুন।',
   'errors.LAYAWAY_OFF': 'এই দোকানে লে-অ্যাওয়ে বন্ধ আছে।',
   'errors.LAYAWAY_CUSTOMER_REQUIRED': 'লে-অ্যাওয়েতে কাস্টমার লাগবে।',
   'errors.LAYAWAY_SERIALS_UNSUPPORTED': 'সিরিয়াল-ট্র্যাক করা পণ্য লে-অ্যাওয়েতে রাখা যায় না।',

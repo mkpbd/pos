@@ -5,6 +5,7 @@ import { BootstrapContext } from '../api'
 import { AssistantLauncher } from '../assistant/launcher'
 import { CartDrawerProvider } from '../cart/mini-cart'
 import { QuickViewProvider } from '../catalog/quick-view'
+import { LiveChatLauncher } from '../live-chat/launcher'
 import { LocaleContext, useLocale } from '../i18n/locale'
 import { useLocaleController } from '../i18n/use-locale-controller'
 import { PopupHost } from '../builder/popups/popup-host'
@@ -49,6 +50,8 @@ export function StorefrontLayout() {
               <WhatsAppChatButton />
               {/* AI2b: the shop assistant's chat button, when the store's assistant is on (its panel is a lazy chunk). */}
               <AssistantLauncher />
+              {/* LC1a: the chat with the shop's staff, when live chat is on. */}
+              <LiveChatLauncher />
               {/* BD1c: the store's ad pixels and their page views (never in a preview); after the page, so its title is set. */}
               <TrackingHost />
             </CartDrawerProvider>

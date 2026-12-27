@@ -71,4 +71,11 @@ class EloquentCustomerDirectory implements CustomerDirectory
             ->map(fn ($balance) => (string) $balance)
             ->all();
     }
+
+    public function idByPhone(string $organizationId, string $phone): ?string
+    {
+        return Customer::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organizationId)
+            ->where('phone', $phone)->value('id');
+    }
 }

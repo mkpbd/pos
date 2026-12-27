@@ -7,6 +7,7 @@ export const nav = {
   'nav.sales': 'Sales',
   'nav.webOrders': 'Web orders',
   'nav.webReturns': 'Web returns',
+  'nav.liveChats': 'Live chats',
   'nav.blockedNumbers': 'Blocked numbers',
   'nav.codRemittances': 'COD remittances',
   'nav.promotions': 'Promotions',

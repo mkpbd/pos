@@ -2686,6 +2686,52 @@
       }
     }
   },
+  "live-chats.chat": {
+    "title": "Live chats",
+    "route": "/live-chats/:chatId?",
+    "permissions": [
+      [
+        "live_chat.answer"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
+  "live-chats.settings": {
+    "title": "Live chat settings",
+    "route": "/live-chats/settings",
+    "permissions": [
+      [
+        "storefront.manage"
+      ]
+    ],
+    "parts": {
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": true,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
   "cod-remittances": {
     "title": "COD remittances",
     "route": "/cod-remittances",

@@ -57,6 +57,9 @@ export const errors = {
   'errors.PAYMENT_EXCEEDS_BALANCE': 'The payment is more than the customer owes ({outstanding}).',
   'errors.NO_DUE': 'Nothing is due.',
   // LAY1: layaways.
+  'errors.LIVE_CHAT_OFF': 'Live chat is closed at the moment.',
+  'errors.LIVE_CHAT_TOKEN': 'This chat has ended. Start a new one.',
+  'errors.LIVE_CHAT_BUSY': 'Too many new chats from this connection. Try again later.',
   'errors.LAYAWAY_OFF': 'Layaways are switched off for this shop.',
   'errors.LAYAWAY_CUSTOMER_REQUIRED': 'A layaway needs a customer.',
   'errors.LAYAWAY_SERIALS_UNSUPPORTED': 'Serial-tracked items cannot be put on layaway.',

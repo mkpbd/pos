@@ -1,0 +1,31 @@
+import type { Messages } from '../types'
+
+/** LC1a live chat with the shop's staff: the button and the chat panel. */
+export const liveChat = {
+  'livechat.launcher': 'Chat with our staff',
+  'livechat.launcherNew': { one: 'Chat with our staff: {count} new message', other: 'Chat with our staff: {count} new messages' },
+  'livechat.title': 'Chat with {store}',
+  'livechat.notice': 'Our staff answer here. You can leave this page; your chat stays.',
+  'livechat.greeting': 'Hello! How can we help you?',
+  'livechat.loading': 'Loading your chat…',
+  'livechat.messages': 'Messages',
+  'livechat.you': 'You:',
+  'livechat.staff': 'Staff:',
+  'livechat.answered': 'Staff answered: {text}',
+  'livechat.sending': 'Sending…',
+  'livechat.closed': 'This chat was closed. Write again to go on.',
+  'livechat.close': 'Close chat',
+  'livechat.form': 'Write to our staff',
+  'livechat.name': 'Your name',
+  'livechat.name.required': 'Enter your name.',
+  'livechat.phone': 'Mobile number',
+  'livechat.phone.required': 'Enter your mobile number.',
+  'livechat.phone.invalid': 'Enter a Bangladeshi mobile number, for example 01712345678.',
+  'livechat.input': 'Your message',
+  'livechat.placeholder': 'Write your message…',
+  'livechat.send': 'Send',
+  'livechat.retry': 'Send again',
+  'livechat.error.failed': 'Not sent.',
+  'livechat.error.busy': 'Too many messages. Wait a moment.',
+  'livechat.error.off': 'Chat is closed at the moment.',
+} satisfies Messages

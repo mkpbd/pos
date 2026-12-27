@@ -71,6 +71,9 @@ class RouteGuardsTest extends TestCase
             'POST api/v1/store/products/{slug}/questions', 'POST api/v1/store/products/{slug}/notify',
             'GET api/v1/store/assistant/conversations/current', 'POST api/v1/store/assistant/messages',
         ],
+        "LC1a: a shopper's live chat: the browser's random token, or the signed-in shopper's own (throttle:live-chat / live-chat-poll)" => [
+            'GET api/v1/store/live-chat', 'POST api/v1/store/live-chat/messages',
+        ],
         'Storefront visit and insight beacons (write-only, throttled)' => [
             'POST api/v1/store/visits', 'POST api/v1/store/insights/events',
         ],

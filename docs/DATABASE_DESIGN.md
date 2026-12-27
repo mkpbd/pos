@@ -853,6 +853,14 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - No new table. The customer list computes `due`, `total_spent`, `orders_count`, `last_purchase_at` and `has_online_account` per row with correlated subqueries on `customers.id`. Each owning module supplies its own part through the tagged contract `CustomerListFigures` (Sales: `sales`, `sale_returns`, `customer_payments`; Orders: `orders`; CustomerAccounts: `customer_accounts`; Loyalty: the tier filter on `loyalty_accounts.lifetime_earned`). Customers wraps them in a derived table so the figures can be filtered and sorted. Every subquery is built from the owning module's model, so it keeps the organization scope.
 - Migration `2027_02_02_100000_add_customer_message_sms_purpose` (Sms): `sms_messages.purpose` CHECK gains `customer_message` (staff-written texts to selected customers, related `customer`). `down` restores the previous list.
 
+### Live chat LC1a (implemented)
+
+- Migration `2027_02_05_100000_create_live_chat_tables` (LiveChat; additive, its comment has the manual SQL and the undo):
+  - `live_chat_settings`: one row per organization once saved (`enabled` false, `greeting`, `greeting_bn` varchar(200)). No row = off.
+  - `live_chats`: `token_hash` char(64) unique (sha256 of the browser's token; the token itself is not stored), `customer_id` (nullable, set null), `signed_in` (false: the customer was only found by the phone number a guest typed), `name`, `phone` varchar(11), `language` en|bn, `status` open|closed, `assigned_to`, `last_position`, `shopper_position`, `staff_read_position`, `started_at`, `last_message_at`, `closed_at`, `closed_by`. Index (`organization_id`, `status`, `last_message_at`). Unread for staff = `shopper_position > staff_read_position`.
+  - `live_chat_messages`: `chat_id` (cascade), `position` 1, 2, 3 … (unique per chat), `role` shopper|staff, `user_id` (staff), `client_id` uuid (unique per chat), `body` text (not blank), `created_at`. Never changed.
+- No IP address or user agent is stored. Chats have no time limit yet.
+
 ### Customer page: timeline and staff notes CU1b (implemented)
 
 - Migration `2027_02_03_100000_create_customer_notes_table` (Customers): `customer_notes` — `id` uuid, `organization_id` (FK restrict), `customer_id` (FK `customers`, restrict), `body` varchar(2000) with CHECK `length(btrim(body)) > 0`, `is_pinned` boolean default false, `created_by` / `updated_by` (FK `users`, set null), `created_at` / `updated_at` timestamptz; index `(customer_id, created_at)`. Tenant-scoped (`BelongsToOrganization`). Not append-only: the author or a user with `customers.manage` edits or removes a note; the audit log keeps the text of every change. Additive; `down` drops the table.

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, LayoutTemplateIcon, BadgePercentIcon, MegaphoneIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon, WebhookIcon } from 'lucide-react'
+import { ActivityIcon, SparklesIcon, ChartColumnIcon, LayoutDashboardIcon, LayoutTemplateIcon, BadgePercentIcon, MegaphoneIcon, MessagesSquareIcon, MessageSquareTextIcon, MonitorSmartphoneIcon, BanknoteIcon, BoxesIcon, BuildingIcon, Building2Icon, ClipboardListIcon, ContactIcon, ContactRoundIcon, FileTextIcon, GiftIcon, GlobeIcon, HandCoinsIcon, ImagesIcon, LandmarkIcon, PackageCheckIcon, PackageIcon, PackageXIcon, PhoneOffIcon, ReceiptIcon, ReceiptTextIcon, ScanBarcodeIcon, ScrollTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, StarIcon, StoreIcon, TagsIcon, TicketIcon, TruckIcon, Undo2Icon, UsersIcon, WalletIcon, WebhookIcon } from 'lucide-react'
 import { effectivePermissions } from '@/features/auth/permissions'
 import type { CurrentUser } from '@/features/auth/types'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -15,6 +15,8 @@ export type NavItem = {
   platform?: boolean
   /** U1: only while page designs are switched on for this server (auth/me `app_designs`). */
   appDesigns?: true
+  /** LC1a: a live number beside the name. */
+  badge?: 'live-chats'
   /** Hidden for users holding any of these (they reach the page through another entry). */
   unless?: string[]
 }
@@ -29,6 +31,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/sales', label: 'nav.sales', icon: ReceiptTextIcon, permission: 'sales.view' },
   { to: '/web-orders', label: 'nav.webOrders', icon: ShoppingBagIcon, permission: 'web_orders.view' },
   { to: '/web-returns', label: 'nav.webReturns', icon: PackageXIcon, permission: 'web_orders.view' },
+  // LC1a: shoppers' chats; the number beside it is how many wait.
+  { to: '/live-chats', label: 'nav.liveChats', icon: MessagesSquareIcon, permission: 'live_chat.answer', badge: 'live-chats' },
   // BD1b: numbers that may not order with cash on delivery.
   { to: '/web-orders/blocked-numbers', label: 'nav.blockedNumbers', icon: PhoneOffIcon, permission: 'web_orders.view' },
   { to: '/cod-remittances', label: 'nav.codRemittances', icon: BanknoteIcon, permission: 'web_orders.remit' },

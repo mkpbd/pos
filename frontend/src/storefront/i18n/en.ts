@@ -8,6 +8,7 @@ import { common } from './en/common'
 import { content } from './en/content'
 import { demos } from './en/demos'
 import { landing } from './en/landing'
+import { liveChat } from './en/live-chat'
 import { orders } from './en/orders'
 import { receipts } from './en/receipts'
 import { payments } from './en/payments'
@@ -43,6 +44,7 @@ export const en = {
   ...landing,
   ...social,
   ...assistant,
+  ...liveChat,
 }
 
 export type MessageKey = keyof typeof en

@@ -8,6 +8,7 @@ import { BranchSwitcher } from '@/app/layouts/branch-switcher'
 import { UserMenu } from '@/app/layouts/user-menu'
 import { NotificationBell } from '@/features/notifications/notification-bell'
 import { visibleNavItems } from '@/app/navigation'
+import { WaitingBadge } from '@/features/live-chat/components/waiting-badge'
 import { useTillLockStore } from '@/features/pos/till-lock'
 import { useTillViewStore } from '@/features/pos/till-view'
 import { useAuth } from '@/features/auth/use-auth'
@@ -42,7 +43,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav aria-label={t('shell.mainNav')} className="flex flex-col gap-0.5 py-3 pr-3">
-      {items.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, icon: Icon, badge }) => (
         <Link
           key={to}
           to={to}
@@ -62,6 +63,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             <Icon className="size-5" aria-hidden />
           </span>
           <span className="truncate">{t(label)}</span>
+          {badge === 'live-chats' && <WaitingBadge />}
         </Link>
       ))}
     </nav>

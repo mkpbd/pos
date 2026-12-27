@@ -125,6 +125,8 @@ enum SystemRole: string
                 // B1: publishes store builder pages.
                 'storefront.view', 'storefront.manage', 'storefront.publish', 'media.*', 'cms.*', 'online_catalog.*', 'attributes.manage',
                 'promotions.*', 'shipping.*', 'web_orders.*', 'reviews.*',
+                // LC1a: answers the store's live chats.
+                'live_chat.*',
                 // B8b: what visitors send with store builder forms.
                 'forms.*',
                 // P2a: campaigns, short links and their stats.

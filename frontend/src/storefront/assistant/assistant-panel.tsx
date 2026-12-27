@@ -1,13 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useLocation } from 'react-router'
 import { Dialog } from 'radix-ui'
-import { BotMessageSquareIcon, SendHorizontalIcon, SquarePenIcon, XIcon } from 'lucide-react'
+import { BotMessageSquareIcon, MessagesSquareIcon, SendHorizontalIcon, SquarePenIcon, XIcon } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import { useStorefront } from '../api'
 import { useMediaQuery } from '../components/use-media-query'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
+import { openLiveChat } from '../live-chat/open'
 import type { StoreAssistantBootstrap } from '../types'
 import {
   fetchCurrentConversation,
@@ -368,6 +369,21 @@ export default function AssistantPanel({ assistant, open, onOpenChange, returnFo
                   </p>
                 )}
               </form>
+            )}
+            {/* LC1a: a person of the shop, when live chat is on. */}
+            {bootstrap.live_chat?.enabled && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange(false)
+                  openLiveChat()
+                }}
+                className="inline-flex min-h-10 items-center gap-2 self-start text-xs font-semibold text-sf-accent underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-sf-accent"
+                data-testid="assistant-live-chat"
+              >
+                <MessagesSquareIcon aria-hidden className="size-4" />
+                {t('livechat.launcher')}
+              </button>
             )}
             {fallbackHandoff && (
               <HandoffButton target={fallbackHandoff} onNavigate={closeOnPhone} className="self-start border-none px-0 text-xs underline underline-offset-2 hover:no-underline" testId="assistant-talk-to-person" />

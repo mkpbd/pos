@@ -249,6 +249,8 @@ export type StorefrontBootstrap = {
   entry_path?: string | null
   /** AI2b: the shopper support assistant; absent / null / `enabled: false` = no chat button. */
   assistant?: StoreAssistantBootstrap | null
+  /** LC1a: the live chat with staff; absent on older servers. */
+  live_chat?: StoreLiveChatBootstrap | null
   /** BD1a: the checkout's e-mail field and SMS-code check of the mobile number; absent = e-mail required, no check. */
   checkout?: {
     email: CheckoutEmailMode
@@ -288,6 +290,9 @@ export type StoreAssistantBootstrap = {
   /** Where the hand-off goes: the contact page's path or the store's wa.me link; absent on older payloads. */
   handoff_url?: string | null
 }
+
+/** LC1a: `greeting` in the payload's language; null = the widget's own. */
+export type StoreLiveChatBootstrap = { enabled: boolean; greeting: string | null }
 
 /** GET /api/v1/store/homepage — see backend Storefront\Application\Queries\StorefrontHomepage. */
 

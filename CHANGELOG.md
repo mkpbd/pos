@@ -4,6 +4,21 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Live chat between shoppers and staff (LC1a)
+
+#### Added
+- **A chat button on the online store.** Shoppers write to the shop's staff from any store page. A guest gives a name and a mobile number with the first message; a signed-in shopper just writes. New answers appear by themselves, also after a reload, and are counted on the button while the chat is closed.
+- **An inbox for staff:** *Live chats* in the admin menu, with the number of chats that wait. Staff read and answer, give a chat to a colleague, close it and open it again, and search by name or phone number. Works on phones.
+- The first person who answers a chat nobody has gets it. A closed chat opens again when either side writes.
+- **Live chat settings:** on or off, and the first words in English and Bangla. Off until the shop switches it on.
+- When the shop assistant is on too, it offers *Chat with our staff*.
+
+#### Notes
+- **Upgrade:** `php artisan migrate` (three new tables) and `php artisan pos:permissions:sync` (new permission `live_chat.answer`: Organization Admin and Online Store Manager; give it to other roles by hand). Settings need `storefront.manage`.
+- No websockets: an open chat asks for new messages every 3 seconds, a closed one every 20. Never cache `/api/v1/store/live-chat*`.
+- A guest is matched to a customer by the phone number they typed. Staff see that this is not proven, and the shopper never sees anything of that customer. A signed-in shopper's chat is shown to no one else, even on the same device.
+- Chats are kept; nothing deletes them yet. Not in this step: quick replies, product cards, order status, pictures, opening hours and the history in *My account*.
+
 ### Page builder: purchasing, inventory and accounting settings, account mapping (U6, fourth group)
 
 #### Added

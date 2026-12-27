@@ -7,6 +7,7 @@ export const nav: Translations<typeof en> = {
   'nav.sales': 'বিক্রি',
   'nav.webOrders': 'অনলাইন অর্ডার',
   'nav.webReturns': 'অনলাইন ফেরত',
+  'nav.liveChats': 'লাইভ চ্যাট',
   'nav.blockedNumbers': 'ব্লক করা নম্বর',
   'nav.codRemittances': 'COD জমা',
   'nav.promotions': 'অফার',

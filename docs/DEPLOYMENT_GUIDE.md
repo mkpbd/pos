@@ -32,6 +32,8 @@ The PHP-FPM hosts also need Node.js ≥ 22.12 and a Chromium for PDF exports (X1
 
 Serving the SPA and API from the **same origin** is required for Sanctum cookie authentication without third-party cookies.
 
+**Live chat (LC1a):** `php artisan migrate` (three new tables, nothing changed in existing ones), `php artisan pos:permissions:sync` (`live_chat.answer` for Organization Admin and Online Store Manager; custom roles by hand), then `php artisan optimize` and build the frontend. Off until someone switches it on under *Live chats → Settings*. No websocket server is needed: each open chat sends a small request every 3 seconds, so exclude `/api/v1/store/live-chat*` from every CDN cache rule and keep `TRUSTED_PROXIES` right, or all shoppers share one request limit. Rollback: deploy the earlier release; the tables stay and are ignored.
+
 **Page designs of the admin (U1, U2):** no database change. Run `php artisan pos:permissions:sync` (adds `app_design.manage` and `app_design.publish`; Organization Admin through `*`, custom roles need them added by hand), then `php artisan optimize` and build the frontend. Until someone publishes a design every page looks as before. `APP_DESIGNS_ENABLED=false` in `backend/.env` switches all designs off at once: every page shows its original look and nothing is deleted. Rollback: deploy the earlier release; rows of kind `app` in `builder_documents` stay and are ignored.
 
 **Page builder, editor items (U3):** no database change, no new permission. Deploy backend and frontend together (an older backend drops the new values from a draft when it is saved), then `php artisan optimize` and build the frontend.

@@ -39,4 +39,10 @@ interface CustomerDirectory
      * @return array<string, string> opening balance keyed by customer id
      */
     public function openingBalances(string $organizationId, array $customerIds): array;
+
+    /**
+     * LC1a: the customer with this Bangladeshi mobile number (01XXXXXXXXX), archived ones left
+     * out. The number is what someone typed: it does not prove who they are.
+     */
+    public function idByPhone(string $organizationId, string $phone): ?string;
 }
