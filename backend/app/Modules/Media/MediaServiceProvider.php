@@ -3,8 +3,10 @@
 namespace App\Modules\Media;
 
 use App\Modules\Media\Application\Contracts\MediaLibrary;
+use App\Modules\Media\Application\Contracts\PictureCleaner;
 use App\Modules\Media\Infrastructure\Console\OptimizeMediaCommand;
 use App\Modules\Media\Infrastructure\EloquentMediaLibrary;
+use App\Modules\Media\Infrastructure\Imaging\GdImageProcessor;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +21,7 @@ class MediaServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(MediaLibrary::class, EloquentMediaLibrary::class);
+        $this->app->bind(PictureCleaner::class, GdImageProcessor::class);
     }
 
     public function boot(): void

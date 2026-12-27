@@ -9,6 +9,7 @@ use App\Modules\Customers\Application\Contracts\CustomerTimelineSource;
 use App\Modules\Customers\Application\Contracts\CustomerWebOrders;
 use App\Modules\Marketing\Application\Contracts\AttributedOrders;
 use App\Modules\Marketing\Application\Contracts\ConversionOrders;
+use App\Modules\Orders\Application\Contracts\ChatOrders;
 use App\Modules\Orders\Application\Contracts\CustomerOrderStatus;
 use App\Modules\Orders\Application\Contracts\OrderBaskets;
 use App\Modules\Orders\Application\Contracts\OrderLineReviews;
@@ -26,6 +27,7 @@ use App\Modules\Orders\Application\Services\NoOrderLoyalty;
 use App\Modules\Orders\Infrastructure\Console\ExpirePendingOrdersCommand;
 use App\Modules\Orders\Infrastructure\Console\SyncCourierStatusesCommand;
 use App\Modules\Orders\Infrastructure\EloquentAttributedOrders;
+use App\Modules\Orders\Infrastructure\EloquentChatOrders;
 use App\Modules\Orders\Infrastructure\EloquentConversionOrders;
 use App\Modules\Orders\Infrastructure\EloquentCustomerOrderStatus;
 use App\Modules\Orders\Infrastructure\EloquentCustomerWebOrders;
@@ -88,6 +90,8 @@ class OrdersServiceProvider extends ModuleServiceProvider
         $this->app->bind(OrderPreviews::class, EloquentOrderPreviews::class);
         // AI2b: the signed-in shopper's own orders for the shop assistant (AI).
         $this->app->bind(CustomerOrderStatus::class, EloquentCustomerOrderStatus::class);
+        // LC1b: orders staff send into a live chat.
+        $this->app->bind(ChatOrders::class, EloquentChatOrders::class);
         // BD1c: placed orders for the Meta Conversions API (declared by Marketing).
         $this->app->bind(ConversionOrders::class, EloquentConversionOrders::class);
     }

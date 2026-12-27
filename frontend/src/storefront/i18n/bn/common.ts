@@ -40,6 +40,7 @@ export const common: Translations<typeof en> = {
   'common.account.orders': 'অর্ডারসমূহ',
   'common.account.returns': 'রিটার্ন',
   'common.account.reviews': 'রিভিউ',
+  'common.account.chats': 'চ্যাট',
   'common.account.profile': 'প্রোফাইল',
   'common.account.addresses': 'ঠিকানাসমূহ',
   'common.account.wishlist': 'উইশলিস্ট',

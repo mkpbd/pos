@@ -16,10 +16,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $enabled
  * @property ?string $greeting
  * @property ?string $greeting_bn
+ * @property array<string, array{0: string, 1: string}|null>|null $hours null = always open (Domain\OpeningHours)
+ * @property ?string $away_message
+ * @property ?string $away_message_bn
+ * @property list<array{shortcut: string, text: string, text_bn: ?string}>|null $quick_replies
  * @property ?string $updated_by
  */
 #[Table('live_chat_settings')]
-#[Fillable(['organization_id', 'enabled', 'greeting', 'greeting_bn', 'updated_by'])]
+#[Fillable(['organization_id', 'enabled', 'greeting', 'greeting_bn', 'hours', 'away_message', 'away_message_bn', 'quick_replies', 'updated_by'])]
 class LiveChatSetting extends Model
 {
     use BelongsToOrganization, HasUuids;
@@ -28,6 +32,6 @@ class LiveChatSetting extends Model
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean'];
+        return ['enabled' => 'boolean', 'hours' => 'array', 'quick_replies' => 'array'];
     }
 }

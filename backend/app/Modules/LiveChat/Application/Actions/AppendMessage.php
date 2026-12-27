@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class AppendMessage
 {
-    public function __invoke(LiveChat $chat, string $role, string $body, string $clientId, ?string $userId = null): LiveChatMessage
+    /** @param array<string, mixed>|null $attachment */
+    public function __invoke(LiveChat $chat, string $role, string $body, string $clientId, ?string $userId = null, ?array $attachment = null): LiveChatMessage
     {
-        return DB::transaction(function () use ($chat, $role, $body, $clientId, $userId) {
+        return DB::transaction(function () use ($chat, $role, $body, $clientId, $userId, $attachment) {
             /** @var LiveChat $locked */
             $locked = LiveChat::query()->lockForUpdate()->findOrFail($chat->id);
             $sent = $locked->messages()->where('client_id', $clientId)->first();
@@ -34,6 +35,7 @@ final class AppendMessage
                 'user_id' => $userId,
                 'client_id' => $clientId,
                 'body' => $body,
+                'attachment' => $attachment,
                 'created_at' => $now,
             ]);
 

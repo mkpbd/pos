@@ -4,6 +4,23 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Live chat: quick replies, cards, pictures, opening hours, history (LC1b)
+
+#### Added
+- **Quick replies.** Answers the shop writes often are saved once, in English and Bangla. In a chat, staff type `/` or press *Quick replies*, choose one, and can still change it before it goes. A shopper who writes in Bangla gets the Bangla one.
+- **Product cards.** Staff find a product of the store and send it: picture, name, today's price and whether it is sold out. The shopper opens it with one tap.
+- **Order status.** Staff send the status of one of the shopper's web orders. A signed-in shopper sees the whole number and can open the order.
+- **Pictures**, from both sides. The browser makes them smaller first, so photos from a phone fit.
+- **Opening hours** for the chat, day by day, also past midnight. Outside them the store says when the shop is back, and shoppers can leave a message.
+- **Chats in *My account*:** a signed-in shopper reads their earlier chats there.
+
+#### Notes
+- **Upgrade:** `php artisan migrate` (new columns only; no new permission). Back up the folder `storage/app/private/live-chat` with the other files: the pictures are there.
+- A guest only types a phone number; nobody proves it. So a guest gets an order's status with only the end of its number: number and phone together would open the order's tracking page.
+- Sending an order also needs the permission to see web orders, and shows only orders of one's own branches.
+- Pictures are not public. Their addresses stop working after one to two days; the chat gives new ones. Data of the camera (place, model) is removed.
+- Quick replies and opening hours are set under *Live chats → Settings*. Without opening hours the chat is always open, as before.
+
 ### Live chat between shoppers and staff (LC1a)
 
 #### Added
@@ -17,7 +34,7 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - **Upgrade:** `php artisan migrate` (three new tables) and `php artisan pos:permissions:sync` (new permission `live_chat.answer`: Organization Admin and Online Store Manager; give it to other roles by hand). Settings need `storefront.manage`.
 - No websockets: an open chat asks for new messages every 3 seconds, a closed one every 20. Never cache `/api/v1/store/live-chat*`.
 - A guest is matched to a customer by the phone number they typed. Staff see that this is not proven, and the shopper never sees anything of that customer. A signed-in shopper's chat is shown to no one else, even on the same device.
-- Chats are kept; nothing deletes them yet. Not in this step: quick replies, product cards, order status, pictures, opening hours and the history in *My account*.
+- Chats are kept; nothing deletes them yet.
 
 ### Page builder: purchasing, inventory and accounting settings, account mapping (U6, fourth group)
 

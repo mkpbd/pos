@@ -8,13 +8,13 @@ use App\Modules\Shared\Application\Contracts\AuditTrail;
 use Illuminate\Support\Facades\DB;
 
 /**
- * LC1a: switches live chat on or off and saves its greeting.
+ * LC1a: switches live chat on or off and saves its words, opening hours and quick replies.
  */
 final class SaveLiveChatSettings
 {
     public function __construct(private readonly LiveChatSettings $settings, private readonly AuditTrail $audit) {}
 
-    /** @param array{enabled?: bool, greeting?: ?string, greeting_bn?: ?string} $changes */
+    /** @param array<string, mixed> $changes the model's own columns, already checked */
     public function __invoke(array $changes, string $userId): LiveChatSetting
     {
         return DB::transaction(function () use ($changes, $userId) {

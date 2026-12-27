@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { useLiveChatsQuery, type LiveChatFilters } from '@/features/live-chat/api'
+import { cardLabel } from '@/features/live-chat/card-label'
 import { useI18n } from '@/i18n/use-i18n'
 import { cn } from '@/lib/utils'
 
@@ -63,7 +64,7 @@ export function InboxList({ selected }: { selected: string | null }) {
                   </span>
                   <span className={cn('truncate', chat.unread ? 'text-foreground' : 'text-muted-foreground')}>
                     {chat.last_role === 'staff' && `${t('liveChats.answered')} `}
-                    {chat.preview}
+                    {chat.preview ?? (chat.last_card && cardLabel(t, chat.last_card))}
                   </span>
                   <span className="flex items-center gap-2 text-xs text-muted-foreground">
                     {chat.assignee ? <span className="truncate">{chat.assignee.name}</span> : chat.status === 'open' && <Badge variant="outline">{t('liveChats.nobody')}</Badge>}

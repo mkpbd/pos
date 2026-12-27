@@ -292,7 +292,8 @@ export type StoreAssistantBootstrap = {
 }
 
 /** LC1a: `greeting` in the payload's language; null = the widget's own. */
-export type StoreLiveChatBootstrap = { enabled: boolean; greeting: string | null }
+/** LC1b: `open` / `opens_at` by the shop's opening hours; absent (older server) = always open. */
+export type StoreLiveChatBootstrap = { enabled: boolean; greeting: string | null; away_message?: string | null; open?: boolean; opens_at?: string | null }
 
 /** GET /api/v1/store/homepage — see backend Storefront\Application\Queries\StorefrontHomepage. */
 

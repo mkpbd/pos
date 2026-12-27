@@ -2,6 +2,7 @@
 
 namespace App\Modules\Media\Infrastructure\Imaging;
 
+use App\Modules\Media\Application\Contracts\PictureCleaner;
 use App\Modules\Media\Domain\ImageEdit;
 use App\Modules\Media\Domain\RenditionPlan;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
@@ -19,7 +20,7 @@ use GdImage;
  * every channel as CSS does; saturation blends with a grey copy (pictures with
  * transparency are blended pixel by pixel, because GD's merge drops transparency).
  */
-final class GdImageProcessor
+final class GdImageProcessor implements PictureCleaner
 {
     /** Supported for scaling and editing; GIFs are left alone so animations survive. */
     public const EDITABLE = ['image/jpeg', 'image/png', 'image/webp'];
@@ -63,6 +64,28 @@ final class GdImageProcessor
         $image = $this->fitWithin($image, RenditionPlan::MAX_SIDE);
 
         return ['bytes' => $this->encode($image, $mime), 'width' => imagesx($image), 'height' => imagesy($image)];
+    }
+
+    /** LC1b: always written anew, also when neither size nor orientation asks for it. */
+    public function clean(string $path, int $maxSide): array
+    {
+        $info = @getimagesize($path);
+        if ($info === false || ! in_array($info['mime'], self::EDITABLE, true)) {
+            throw new BusinessRuleViolation('INVALID_IMAGE', 'The file is not a readable image.');
+        }
+        $mime = $info['mime'];
+        $this->reserveMemory($info[0], $info[1], 2);
+        $image = $this->decode((string) file_get_contents($path));
+        $image = $this->orient($image, $mime === 'image/jpeg' ? $this->orientation($path) : 1);
+        $image = $this->fitWithin($image, $maxSide);
+
+        return [
+            'bytes' => $this->encode($image, $mime),
+            'mime' => $mime,
+            'extension' => ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime],
+            'width' => imagesx($image),
+            'height' => imagesy($image),
+        ];
     }
 
     /**

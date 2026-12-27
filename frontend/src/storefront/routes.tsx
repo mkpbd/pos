@@ -31,6 +31,7 @@ function lazyPage<M extends Record<string, unknown>>(load: () => Promise<M>, nam
 
 const account = () => import('./account/account-pages')
 const auth = () => import('./account/auth-pages')
+const chats = () => import('./live-chat/account-chats-page')
 const blog = () => import('./blog/blog-pages')
 const newsletter = () => import('./pages/newsletter-pages')
 
@@ -90,6 +91,8 @@ export const storefrontRoutes: RouteObject[] = [
           { path: 'account/orders/:number', element: lazyPage(() => import('./orders/account-order-page'), 'AccountOrderPage') },
           { path: 'account/returns', element: lazyPage(() => import('./orders/account-returns-page'), 'AccountReturnsPage') },
           { path: 'account/reviews', element: lazyPage(() => import('./reviews/my-reviews-page'), 'MyReviewsPage') },
+          { path: 'account/chats', element: lazyPage(chats, 'AccountChatsPage') },
+          { path: 'account/chats/:chatId', element: lazyPage(chats, 'AccountChatPage') },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

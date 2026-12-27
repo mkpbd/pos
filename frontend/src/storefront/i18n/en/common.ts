@@ -40,6 +40,7 @@ export const common = {
   'common.account.orders': 'Orders',
   'common.account.returns': 'Returns',
   'common.account.reviews': 'Reviews',
+  'common.account.chats': 'Chats',
   'common.account.profile': 'Profile',
   'common.account.addresses': 'Addresses',
   'common.account.wishlist': 'Wishlist',

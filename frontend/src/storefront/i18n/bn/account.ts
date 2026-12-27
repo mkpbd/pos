@@ -118,6 +118,7 @@ export const account: Translations<typeof en> = {
   'account.tile.reviews': 'কেনা পণ্য নিয়ে আপনার মতামত।',
   'account.tile.profile': 'আপনার নাম, মোবাইল নম্বর ও পাসওয়ার্ড।',
   'account.tile.addresses': 'যেখানে আমরা আপনার অর্ডার পৌঁছে দিই।',
+  'account.tile.chats': 'আমাদের কর্মীদের সাথে আপনার চ্যাট পড়ুন।',
   'account.tile.wishlist': 'পরে কেনার জন্য সংরক্ষিত পণ্য।',
   'account.tile.cart': 'আপনি যা কিনতে যাচ্ছেন।',
 

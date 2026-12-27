@@ -3,8 +3,11 @@
 namespace App\Modules\LiveChat\Presentation\Http\Controllers;
 
 use App\Modules\LiveChat\Application\Actions\StaffChats;
+use App\Modules\LiveChat\Application\Queries\ChatCards;
 use App\Modules\LiveChat\Application\Queries\ChatInbox;
+use App\Modules\LiveChat\Application\Queries\LiveChatSettings;
 use App\Modules\LiveChat\Infrastructure\Models\LiveChat;
+use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +26,7 @@ class LiveChatController
      *
      * `?status=open|closed (open)&assigned=mine|none&search= (name, phone)&page=&per_page=` →
      * `[{id, name, phone, language, status, signed_in, customer: {id, name, code}|null, assignee:
-     * {id, name}|null, unread, preview, last_role, last_position, started_at, last_message_at,
+     * {id, name}|null, unread, preview, last_card, last_role, last_position, started_at, last_message_at,
      * closed_at}]`, the last written in first, 30 per page. `signed_in` false: the customer was found
      * by the phone number the guest typed.
      */
@@ -67,7 +70,7 @@ class LiveChatController
      * One live chat
      *
      * `?after=` or `?before=` (position) → the row of the list plus `messages: [{id, position, role:
-     * shopper|staff, text, author, created_at}]` (oldest first, at most 100) and `has_older`.
+     * shopper|staff, text, card, author, created_at}]` (oldest first, at most 100) and `has_older`.
      */
     public function show(Request $request, LiveChat $liveChat): JsonResponse
     {
@@ -82,19 +85,70 @@ class LiveChatController
     /**
      * Answer a live chat
      *
-     * `{message (≤ 1000), client_id (uuid, the same when it is sent again)}` → 201 the message. The
-     * first to answer takes a chat nobody has; an answer opens a closed chat again.
+     * `{message (≤ 1000), client_id (uuid, the same when it is sent again)}` → 201 the message. With one of
+     * `product_id` (on sale in the store), `order_id` (of this person; also needs web_orders.view) or
+     * `image` (multipart, JPEG, PNG or WebP ≤ 1900 kB) the message is a card and may be blank. The first to answer takes a chat nobody has; an answer opens a closed chat again.
      */
     public function reply(Request $request, LiveChat $liveChat): JsonResponse
     {
         $request->merge(['message' => is_string($request->input('message')) ? trim($request->input('message')) : $request->input('message')]);
         $data = $request->validate([
-            'message' => ['required', 'string', 'max:'.StoreLiveChatController::MAX_LENGTH],
+            'message' => ['required_without_all:image,product_id,order_id', 'nullable', 'string', 'max:'.StoreLiveChatController::MAX_LENGTH],
             'client_id' => ['required', 'uuid'],
+            'product_id' => ['nullable', 'uuid', 'prohibits:order_id,image'],
+            'order_id' => ['nullable', 'uuid', 'prohibits:product_id,image'],
+            'image' => StoreLiveChatController::PICTURE,
         ]);
-        $message = $this->chats->reply($liveChat, $data['message'], strtolower($data['client_id']), $this->userId($request));
+        [$text, $clientId, $userId] = [(string) ($data['message'] ?? ''), strtolower($data['client_id']), $this->userId($request)];
+        if (isset($data['image'])) {
+            $message = $this->chats->replyWithPicture($liveChat, $text, $clientId, $userId, $data['image']);
+        } else {
+            $card = null;
+            if (isset($data['product_id'])) {
+                $card = $this->chats->product($data['product_id']);
+            } elseif (isset($data['order_id'])) {
+                abort_unless($request->user()->can('web_orders.view'), 403);
+                $card = $this->chats->order($liveChat, $data['order_id'], self::branches($request));
+            }
+            $message = $this->chats->reply($liveChat, $text, $clientId, $userId, $card);
+        }
 
         return ApiResponse::created($this->inbox->messages([$message])[0]);
+    }
+
+    /**
+     * Products to send into a live chat
+     *
+     * `?search=` → at most 8 products on sale in the store: `[{id, slug, name, image_url, price,
+     * price_max, regular_price, currency, in_stock}]`.
+     */
+    public function products(Request $request, ChatCards $cards): JsonResponse
+    {
+        $data = $request->validate(['search' => ['sometimes', 'nullable', 'string', 'max:100']]);
+
+        return ApiResponse::success($cards->search((string) ($data['search'] ?? '')));
+    }
+
+    /**
+     * Orders to send into a live chat
+     *
+     * The newest 10 web orders of the signed-in shopper, or those with the phone number the guest
+     * typed: `[{id, number, status, status_label, fulfilment, placed_at, total, currency, items}]`. Also needs
+     * web_orders.view; only orders of your branches.
+     */
+    public function orders(Request $request, LiveChat $liveChat): JsonResponse
+    {
+        return ApiResponse::success($this->chats->orders($liveChat, self::branches($request)));
+    }
+
+    /**
+     * Quick replies
+     *
+     * `[{shortcut, text, text_bn}]`, as saved in the live chat settings.
+     */
+    public function quickReplies(LiveChatSettings $settings): JsonResponse
+    {
+        return ApiResponse::success($settings->row()->quick_replies ?? []);
     }
 
     /**
@@ -153,6 +207,14 @@ class LiveChatController
     private function thread(Request $request, LiveChat $chat, int $after, ?int $before): JsonResponse
     {
         return ApiResponse::success($this->inbox->thread($chat, $request->user()->can('customers.view'), $after, $before));
+    }
+
+    /** @return list<string>|null null = every branch */
+    private static function branches(Request $request): ?array
+    {
+        $user = $request->user();
+
+        return $user instanceof TenantUser ? $user->accessibleBranchIds() : [];
     }
 
     private function userId(Request $request): string

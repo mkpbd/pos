@@ -4,6 +4,8 @@ namespace App\Modules\LiveChat\Application\Actions;
 
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\LiveChat\Application\Queries\LiveChatSettings;
+use App\Modules\LiveChat\Application\Queries\ShopperHistory;
+use App\Modules\LiveChat\Application\Services\ChatPictures;
 use App\Modules\LiveChat\Infrastructure\Models\LiveChat;
 use App\Modules\LiveChat\Infrastructure\Models\LiveChatMessage;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
@@ -11,8 +13,10 @@ use App\Modules\Shared\Domain\BangladeshMobile;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * LC1a: the shopper's side of a live chat. The browser makes a random token before its first
@@ -28,47 +32,76 @@ final class ShopperChat
     /** New chats from one address in an hour (many phones share one address on mobile data). */
     public const NEW_PER_HOUR = 20;
 
+    /** Pictures from one address in an hour. */
+    public const PICTURES_PER_HOUR = 40;
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly LiveChatSettings $settings,
         private readonly CustomerDirectory $customers,
         private readonly AppendMessage $append,
         private readonly RateLimiter $limiter,
+        private readonly ShopperHistory $history,
+        private readonly ChatPictures $pictures,
     ) {}
 
     /**
-     * @return array{chat: ?array{status: string, name: string}, messages: list<array{id: string, position: int, role: string, text: string, created_at: string}>}
+     * `open` / `opens_at`: the shop's opening hours now.
+     *
+     * @return array{chat: ?array{status: string, name: string}, messages: list<array<string, mixed>>, open: bool, opens_at: ?string}
      */
     public function current(?string $token, ?string $customerId, int $after = 0): array
     {
         $chat = $this->find($token, $customerId);
 
-        return $chat === null ? ['chat' => null, 'messages' => []] : $this->present($chat, $after);
+        return $chat === null ? ['chat' => null, 'messages' => []] + $this->settings->opening() : $this->present($chat, $after);
     }
 
     /**
      * @param  array{name?: ?string, phone?: ?string}  $guest
-     * @return array{chat: ?array{status: string, name: string}, messages: list<array{id: string, position: int, role: string, text: string, created_at: string}>}
+     * @return array{chat: ?array{status: string, name: string}, messages: list<array<string, mixed>>, open: bool, opens_at: ?string}
      */
-    public function send(string $token, ?string $customerId, string $body, string $clientId, string $language, array $guest, int $after, string $ip): array
+    public function send(string $token, ?string $customerId, string $body, string $clientId, string $language, array $guest, int $after, string $ip, ?UploadedFile $image = null): array
     {
         if (! $this->settings->row()->enabled) {
             throw new BusinessRuleViolation('LIVE_CHAT_OFF', 'Live chat is closed at the moment.', status: 409);
         }
 
-        // Together: a chat never stands in the inbox without its first message.
-        $chat = DB::transaction(function () use ($token, $customerId, $body, $clientId, $language, $guest, $ip) {
+        $picture = $image === null ? null : $this->picture($image, $ip);
+        $send = fn (): array => DB::transaction(function () use ($token, $customerId, $body, $clientId, $language, $guest, $ip, $picture) {
+            // Together: a chat never stands in the inbox without its first message.
             $chat = $this->find($token, $customerId) ?? $this->start($token, $customerId, $language, $guest, $ip);
             // A guest who signed in during the chat: it is theirs from now on.
             if ($customerId !== null && ! $chat->signed_in) {
                 $chat->update(['customer_id' => $customerId, 'signed_in' => true]);
             }
-            ($this->append)($chat, LiveChatMessage::SHOPPER, $body, $clientId);
 
-            return $chat;
+            return [$chat, ($this->append)($chat, LiveChatMessage::SHOPPER, $body, $clientId, null, $picture)];
         });
+        try {
+            [$chat, $message] = $send();
+        } catch (Throwable $e) {
+            $this->pictures->discard($picture);
+            throw $e;
+        }
+        if (($message->attachment['path'] ?? null) !== ($picture['path'] ?? null)) {
+            // Sent before: the first copy stays.
+            $this->pictures->discard($picture);
+        }
 
         return $this->present($chat, $after);
+    }
+
+    /** @return array<string, mixed> */
+    private function picture(UploadedFile $image, string $ip): array
+    {
+        $key = "live-chat-picture|{$this->tenant->requireOrganization()}|{$ip}";
+        if ($this->limiter->tooManyAttempts($key, self::PICTURES_PER_HOUR)) {
+            throw new BusinessRuleViolation('LIVE_CHAT_BUSY', 'Too many pictures from this connection. Try again later.', status: 429);
+        }
+        $this->limiter->hit($key, 3600);
+
+        return $this->pictures->store($image);
     }
 
     private function find(?string $token, ?string $customerId): ?LiveChat
@@ -141,7 +174,7 @@ final class ShopperChat
     }
 
     /**
-     * @return array{chat: array{status: string, name: string}, messages: list<array{id: string, position: int, role: string, text: string, created_at: string}>}
+     * @return array{chat: array{status: string, name: string}, messages: list<array<string, mixed>>, open: bool, opens_at: ?string}
      */
     private function present(LiveChat $chat, int $after): array
     {
@@ -150,13 +183,7 @@ final class ShopperChat
 
         return [
             'chat' => ['status' => $chat->status, 'name' => $chat->name],
-            'messages' => $messages->map(fn (LiveChatMessage $m) => [
-                'id' => $m->id,
-                'position' => $m->position,
-                'role' => $m->role,
-                'text' => $m->body,
-                'created_at' => $m->created_at->toIso8601String(),
-            ])->all(),
-        ];
+            'messages' => $this->history->messages($chat, $messages->all()),
+        ] + $this->settings->opening();
     }
 }

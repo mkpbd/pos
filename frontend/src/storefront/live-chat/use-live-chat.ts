@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/lib/api/client'
 import { randomId } from '@/lib/random-id'
 import { useLocale } from '../i18n/locale'
-import { fetchLiveChat, sendLiveChat, type LiveChatMessage, type LiveChatState } from './api'
+import { fetchLiveChat, sendLiveChat, type LiveChatMessage, type LiveChatState, type Opening } from './api'
 import { newChatToken, readChatToken, readSeen, writeChatToken, writeSeen } from './chat-store'
 
 /** How often new messages are asked for: with the chat open, and with it closed (the number on the button). */
 export const OPEN_EVERY = 3_000
 export const CLOSED_EVERY = 20_000
 
-export type Outgoing = { clientId: string; text: string; state: 'sending' | 'failed'; reason?: 'busy' | 'off' | 'failed' }
+export type Outgoing = { clientId: string; text: string; image?: File; state: 'sending' | 'failed'; reason?: 'busy' | 'off' | 'picture' | 'failed' }
 export type Guest = { name: string; phone: string }
 /** `ok`: on its way or sent. `guest`: the server wants a name and a number first (`errors` by field). */
 export type SendResult = { kind: 'ok' } | { kind: 'failed' } | { kind: 'guest'; errors: Record<string, string> }
@@ -21,8 +21,12 @@ export type LiveChat = {
   /** The chat this browser had is being fetched. */
   loading: boolean
   unread: number
-  send: (text: string, guest?: Guest) => Promise<SendResult>
+  /** The shop's opening hours, as the server said last; null: not asked yet. */
+  opening: Opening | null
+  send: (text: string, guest?: Guest, image?: File) => Promise<SendResult>
   retry: (clientId: string) => Promise<SendResult>
+  /** A message that could not be sent is given up. */
+  discard: (clientId: string) => void
 }
 
 const byPosition = (now: LiveChatMessage[], more: LiveChatMessage[]) => {
@@ -30,6 +34,9 @@ const byPosition = (now: LiveChatMessage[], more: LiveChatMessage[]) => {
   const fresh = more.filter((message) => !known.has(message.position))
   return fresh.length === 0 ? now : [...now, ...fresh].sort((a, b) => a.position - b.position)
 }
+
+/** An older server says nothing: open. */
+const openingOf = (state: Partial<Opening>): Opening => ({ open: state.open ?? true, opens_at: state.opens_at ?? null })
 
 /**
  * LC1a: the shopper's live chat. New messages are asked for while the chat is open (every 3 seconds) and,
@@ -40,6 +47,7 @@ export function useLiveChat(open: boolean): LiveChat {
   const [chat, setChat] = useState<LiveChatState['chat']>(null)
   const [messages, setMessages] = useState<LiveChatMessage[]>([])
   const [outgoing, setOutgoing] = useState<Outgoing[]>([])
+  const [opening, setOpening] = useState<Opening | null>(null)
   const [seen, setSeen] = useState(readSeen)
   const [fetched, setFetched] = useState(false)
   /** This browser had a chat when the page opened. */
@@ -85,6 +93,7 @@ export function useLiveChat(open: boolean): LiveChat {
         if (controller.signal.aborted) return
         if (asked === era.current) {
           setFetched(true)
+          setOpening(openingOf(state))
           if (!state.chat) {
             // The chat is gone, or someone else's. Nothing to wait for before the next first message.
             if (token.current) drop()
@@ -117,15 +126,18 @@ export function useLiveChat(open: boolean): LiveChat {
   }, [seen])
 
   const guestOf = useRef<Guest | undefined>(undefined)
-  const post = useCallback(async (clientId: string, text: string, guest?: Guest): Promise<SendResult> => {
+  const discard = useCallback((clientId: string) => setOutgoing((now) => now.filter((o) => o.clientId !== clientId)), [])
+  const post = useCallback(async ({ clientId, text, image }: Pick<Outgoing, 'clientId' | 'text' | 'image'>, guest?: Guest): Promise<SendResult> => {
     guestOf.current = guest ?? guestOf.current
     era.current += 1
-    setOutgoing((now) => [...now.filter((o) => o.clientId !== clientId), { clientId, text, state: 'sending' }])
+    setOutgoing((now) => [...now.filter((o) => o.clientId !== clientId), { clientId, text, image, state: 'sending' }])
     token.current ??= newChatToken()
     writeChatToken(token.current)
     try {
-      take(await sendLiveChat(token.current, { message: text, client_id: clientId, language: locale, after: last.current, ...guestOf.current }))
-      setOutgoing((now) => now.filter((o) => o.clientId !== clientId))
+      const state = await sendLiveChat(token.current, { message: text, client_id: clientId, language: locale, after: last.current, ...guestOf.current }, image)
+      take(state)
+      setOpening(openingOf(state))
+      discard(clientId)
       setFetched(true)
       return { kind: 'ok' }
     } catch (error) {
@@ -133,15 +145,15 @@ export function useLiveChat(open: boolean): LiveChat {
       const details = error instanceof ApiError && error.status === 422 ? (error.details as Record<string, string[]>) : {}
       if (code === 'LIVE_CHAT_TOKEN' || details.name || details.phone) {
         if (code === 'LIVE_CHAT_TOKEN') drop()
-        // Asked again with the form; the text goes back into the box.
-        setOutgoing((now) => now.filter((o) => o.clientId !== clientId))
+        // Asked again with the form; the text and the picture go back into the box.
+        discard(clientId)
         return { kind: 'guest', errors: Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value[0] ?? ''])) }
       }
-      const reason = code === 'LIVE_CHAT_OFF' ? 'off' : error instanceof ApiError && error.status === 429 ? 'busy' : 'failed'
+      const reason = code === 'LIVE_CHAT_OFF' ? 'off' : error instanceof ApiError && error.status === 429 ? 'busy' : image && error instanceof ApiError && (error.status === 422 || error.status === 413) ? 'picture' : 'failed'
       setOutgoing((now) => now.map((o) => (o.clientId === clientId ? { ...o, state: 'failed', reason } : o)))
       return { kind: 'failed' }
     }
-  }, [drop, locale, take])
+  }, [discard, drop, locale, take])
 
   return {
     chat,
@@ -149,10 +161,12 @@ export function useLiveChat(open: boolean): LiveChat {
     outgoing,
     loading: open && !fetched,
     unread: messages.filter((message) => message.role === 'staff' && message.position > seen).length,
-    send: (text, guest) => post(randomId(), text, guest),
+    opening,
+    send: (text, guest, image) => post({ clientId: randomId(), text, image }, guest),
     retry: (clientId) => {
       const failed = outgoing.find((o) => o.clientId === clientId)
-      return failed ? post(clientId, failed.text) : Promise.resolve({ kind: 'failed' })
+      return failed ? post(failed) : Promise.resolve({ kind: 'failed' })
     },
+    discard,
   }
 }

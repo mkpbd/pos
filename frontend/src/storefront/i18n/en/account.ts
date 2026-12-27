@@ -118,6 +118,7 @@ export const account = {
   'account.tile.reviews': 'What you said about your purchases.',
   'account.tile.profile': 'Your name, mobile number and password.',
   'account.tile.addresses': 'Where we deliver your orders.',
+  'account.tile.chats': 'Read your chats with our staff.',
   'account.tile.wishlist': 'Products you saved for later.',
   'account.tile.cart': 'What you are about to buy.',
 

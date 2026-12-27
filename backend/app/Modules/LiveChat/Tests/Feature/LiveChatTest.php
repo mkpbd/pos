@@ -244,15 +244,17 @@ class LiveChatTest extends TestCase
         $bootstrap = fn (string $lang) => $this->browse('GET', 'http://'.self::HOST."/api/v1/store/bootstrap?lang={$lang}")->assertOk()->json('data.live_chat');
         $this->patchJson('/api/v1/storefront/settings', ['bangla_enabled' => true])->assertOk();
         $this->asVisitor();
-        $this->assertSame(['enabled' => true, 'greeting' => 'Hello!'], $bootstrap('en'));
-        $this->assertSame(['enabled' => true, 'greeting' => 'স্বাগতম'], $bootstrap('bn'));
+        $words = ['away_message' => null, 'open' => true, 'opens_at' => null];
+        $this->assertSame(['enabled' => true, 'greeting' => 'Hello!'] + $words, $bootstrap('en'));
+        $this->assertSame(['enabled' => true, 'greeting' => 'স্বাগতম'] + $words, $bootstrap('bn'));
 
         $this->asStaff();
-        $this->patchJson('/api/v1/storefront/live-chat/settings', ['enabled' => false, 'greeting_bn' => ' '])->assertOk()->assertJsonPath('data', ['enabled' => false, 'greeting' => 'Hello!', 'greeting_bn' => null]);
+        $this->patchJson('/api/v1/storefront/live-chat/settings', ['enabled' => false, 'greeting_bn' => ' '])->assertOk()
+            ->assertJsonPath('data', ['enabled' => false, 'greeting' => 'Hello!', 'greeting_bn' => null, 'away_message' => null, 'away_message_bn' => null, 'hours' => null, 'quick_replies' => []]);
         $this->patchJson('/api/v1/storefront/live-chat/settings', ['greeting' => str_repeat('a', 201)])->assertUnprocessable();
         $this->assertDatabaseHas('audit_logs', ['action' => 'live_chat.settings_updated']);
         $this->asVisitor();
-        $this->assertSame(['enabled' => false, 'greeting' => null], $bootstrap('bn'));
+        $this->assertSame(['enabled' => false, 'greeting' => null] + $words, $bootstrap('bn'));
         $this->say('Hello', ['name' => 'Rina', 'phone' => '01712345678'])->assertStatus(409)->assertJsonPath('error.code', 'LIVE_CHAT_OFF');
         $this->assertDatabaseCount('live_chats', 0);
     }

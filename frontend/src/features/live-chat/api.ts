@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api, toPaginated, type Paginated } from '@/lib/api/client'
+import type { ChatCard, ChatOrder, ChatProduct } from '@/storefront/live-chat/api'
 
 /* LC1a: the staff side of the online store's live chat (live_chat.answer; settings: storefront.manage). */
 
@@ -15,7 +16,9 @@ export type LiveChatRow = {
   customer: { id: string; name: string; code: string } | null
   assignee: { id: string; name: string | null } | null
   unread: boolean
+  /** Null: the last message has no words; `last_card` says what it is. */
   preview: string | null
+  last_card?: ChatCard['type'] | null
   last_role: 'shopper' | 'staff' | null
   last_position: number
   started_at: string
@@ -23,13 +26,33 @@ export type LiveChatRow = {
   closed_at: string | null
 }
 
-export type LiveChatMessage = { id: string; position: number; role: 'shopper' | 'staff'; text: string; author: string | null; created_at: string }
+export type LiveChatMessage = { id: string; position: number; role: 'shopper' | 'staff'; text: string; card?: ChatCard | null; author: string | null; created_at: string }
 
 export type LiveChatThread = LiveChatRow & { messages: LiveChatMessage[]; has_older: boolean }
 
 export type LiveChatFilters = { status: 'open' | 'closed'; assigned: 'all' | 'mine' | 'none'; search: string; page: number }
 
-export type LiveChatSettings = { enabled: boolean; greeting: string | null; greeting_bn: string | null }
+/** LC1b */
+export type QuickReply = { shortcut: string; text: string; text_bn: string | null }
+export type ChatProductChoice = ChatProduct & { id: string }
+export type ChatOrderChoice = Omit<ChatOrder, 'own'> & { id: string; total: string; currency: string; items: string[] }
+export type ReplyInput = { message: string; client_id: string; product_id?: string; order_id?: string; image?: File }
+
+export const WEEK = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as const
+export type Day = (typeof WEEK)[number]
+/** From and until ("09:00"), in the shop's time; until ≤ from = the next morning; null = closed. */
+export type OpeningHours = Record<Day, [string, string] | null>
+
+export type LiveChatSettings = {
+  enabled: boolean
+  greeting: string | null
+  greeting_bn: string | null
+  /** Null: always open. */
+  hours: OpeningHours | null
+  away_message: string | null
+  away_message_bn: string | null
+  quick_replies: QuickReply[]
+}
 
 export const LIVE_CHAT_PERMISSION = 'live_chat.answer'
 export const MAX_MESSAGE_LENGTH = 1000
@@ -48,6 +71,9 @@ export const liveChatKeys = {
   waiting: ['live-chats', 'waiting'] as const,
   staff: ['live-chats', 'staff'] as const,
   settings: ['live-chats', 'settings'] as const,
+  quickReplies: ['live-chats', 'quick-replies'] as const,
+  products: (search: string) => ['live-chats', 'products', search] as const,
+  orders: (id: string) => ['live-chats', 'orders', id] as const,
 }
 
 export function useLiveChatsQuery(filters: LiveChatFilters) {
@@ -80,6 +106,31 @@ export function useChatStaffQuery() {
     queryKey: liveChatKeys.staff,
     queryFn: ({ signal }) => api.get<{ id: string; name: string }[]>(`${BASE}/staff`, { signal }).then((r) => r.data),
     staleTime: 5 * 60_000,
+  })
+}
+
+export function useQuickRepliesQuery() {
+  return useQuery({
+    queryKey: liveChatKeys.quickReplies,
+    queryFn: ({ signal }) => api.get<QuickReply[]>(`${BASE}/quick-replies`, { signal }).then((r) => r.data),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** Products on sale in the store. */
+export function useChatProductsQuery(search: string) {
+  return useQuery({
+    queryKey: liveChatKeys.products(search),
+    queryFn: ({ signal }): Promise<ChatProductChoice[]> => api.get<ChatProductChoice[]>(`${BASE}/products`, { signal, query: { search: search || undefined } }).then((r) => r.data),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The orders of the person in this chat (web_orders.view too). */
+export function useChatOrdersQuery(id: string) {
+  return useQuery({
+    queryKey: liveChatKeys.orders(id),
+    queryFn: ({ signal }) => api.get<ChatOrderChoice[]>(`${BASE}/${id}/orders`, { signal }).then((r) => r.data),
   })
 }
 
@@ -123,7 +174,15 @@ const refreshLists = (client: QueryClient) => {
 export function useReplyMutation(id: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (input: { message: string; client_id: string }) => api.post<LiveChatMessage>(`${BASE}/${id}/messages`, input).then((r) => r.data),
+    mutationFn: ({ image, ...input }: ReplyInput) => {
+      let body: typeof input | FormData = input
+      if (image) {
+        body = new FormData()
+        for (const [key, value] of Object.entries(input)) body.append(key, value)
+        body.append('image', image)
+      }
+      return api.post<LiveChatMessage>(`${BASE}/${id}/messages`, body).then((r) => r.data)
+    },
     onSuccess: (message) => {
       client.setQueryData<LiveChatThread>(liveChatKeys.thread(id), (now) => now && { ...now, status: 'open', messages: mergeMessages(now.messages, [message]) })
       void client.invalidateQueries({ queryKey: liveChatKeys.thread(id) })
@@ -157,6 +216,9 @@ export function useSaveLiveChatSettingsMutation() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (input: LiveChatSettings) => api.patch<LiveChatSettings>('/storefront/live-chat/settings', input).then((r) => r.data),
-    onSuccess: (settings) => client.setQueryData(liveChatKeys.settings, settings),
+    onSuccess: (settings) => {
+      client.setQueryData(liveChatKeys.settings, settings)
+      client.setQueryData(liveChatKeys.quickReplies, settings.quick_replies)
+    },
   })
 }

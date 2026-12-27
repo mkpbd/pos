@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useSearchParams } from 'react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { HeartIcon, LogOutIcon, MapPinIcon, PackageIcon, ShoppingBagIcon, StarIcon, Undo2Icon, UserIcon } from 'lucide-react'
+import { HeartIcon, LogOutIcon, MapPinIcon, MessagesSquareIcon, PackageIcon, ShoppingBagIcon, StarIcon, Undo2Icon, UserIcon } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
+import { useStorefront } from '../api'
 import { applyServerErrors, storeFormError } from '../form-errors'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
@@ -37,11 +38,15 @@ import {
   type ProfileValues,
 } from './schemas'
 
+/** LC1b: only while the store has live chat. */
+const CHATS = '/account/chats'
+
 const NAV: { to: string; label: MessageKey; end?: boolean }[] = [
   { to: '/account', label: 'account.nav.overview', end: true },
   { to: '/account/orders', label: 'common.account.orders' },
   { to: '/account/returns', label: 'common.account.returns' },
   { to: '/account/reviews', label: 'common.account.reviews' },
+  { to: CHATS, label: 'common.account.chats' },
   { to: '/account/profile', label: 'common.account.profile' },
   { to: '/account/addresses', label: 'common.account.addresses' },
   { to: '/wishlist', label: 'common.account.wishlist' },
@@ -53,6 +58,7 @@ const PASSWORD_MIN = 8
 export function AccountShell({ title, children }: { title: string; children: ReactNode }) {
   const logout = useLogoutMutation()
   const { t } = useLocale()
+  const liveChat = useStorefront().live_chat?.enabled === true
 
   return (
     <section className="mx-auto max-w-sf px-4 py-8 lg:py-12">
@@ -60,7 +66,7 @@ export function AccountShell({ title, children }: { title: string; children: Rea
       <div className="mt-6 grid gap-6 lg:grid-cols-[14rem_1fr]">
         <nav aria-label={t('account.nav.label')} className="flex flex-col gap-3">
           <ul className="flex flex-wrap gap-2 lg:flex-col">
-            {NAV.map((item) => (
+            {NAV.filter((item) => liveChat || item.to !== CHATS).map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
@@ -118,6 +124,7 @@ const TILES: { to: string; label: MessageKey; text: MessageKey; icon: typeof Pac
   { to: '/account/orders', label: 'common.account.orders', text: 'account.tile.orders', icon: PackageIcon },
   { to: '/account/returns', label: 'common.account.returns', text: 'account.tile.returns', icon: Undo2Icon },
   { to: '/account/reviews', label: 'common.account.reviews', text: 'account.tile.reviews', icon: StarIcon },
+  { to: CHATS, label: 'common.account.chats', text: 'account.tile.chats', icon: MessagesSquareIcon },
   { to: '/account/profile', label: 'common.account.profile', text: 'account.tile.profile', icon: UserIcon },
   { to: '/account/addresses', label: 'common.account.addresses', text: 'account.tile.addresses', icon: MapPinIcon },
   { to: '/wishlist', label: 'common.account.wishlist', text: 'account.tile.wishlist', icon: HeartIcon },
@@ -128,6 +135,7 @@ export function AccountPage() {
   const { t } = useLocale()
   useDocumentMeta(privatePage(t('account.overview.title')))
   const customer = useCustomer()
+  const liveChat = useStorefront().live_chat?.enabled === true
   if (!customer) return null
 
   return (
@@ -138,7 +146,7 @@ export function AccountPage() {
       {customer.loyalty && <LoyaltyPoints loyalty={customer.loyalty} />}
       <RecentOrders />
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {TILES.map(({ to, label, text, icon: Icon }) => (
+        {TILES.filter((tile) => liveChat || tile.to !== CHATS).map(({ to, label, text, icon: Icon }) => (
           <li key={to}>
             <Link to={to} className="flex h-full items-start gap-4 rounded-sf-card bg-sf-surface p-5 transition hover:shadow-md focus-visible:shadow-md">
               <Icon aria-hidden className="size-6 shrink-0 text-sf-accent" />

@@ -1,19 +1,18 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeftIcon, CheckIcon, Loader2Icon, PhoneIcon, RotateCcwIcon, SendHorizontalIcon } from 'lucide-react'
+import { ArrowLeftIcon, CheckIcon, PhoneIcon, RotateCcwIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/use-auth'
-import { MAX_MESSAGE_LENGTH, useChatActionMutation, useChatStaffQuery, useLiveChatQuery, useOlderMessagesMutation, useReplyMutation, type LiveChatThread } from '@/features/live-chat/api'
+import { useChatActionMutation, useChatStaffQuery, useLiveChatQuery, useOlderMessagesMutation, type LiveChatThread } from '@/features/live-chat/api'
+import { cardLabel } from '@/features/live-chat/card-label'
+import { ChatCardView } from '@/features/live-chat/components/chat-card'
+import { Reply } from '@/features/live-chat/components/reply'
 import { errorMessage } from '@/i18n/api-errors'
 import { useI18n } from '@/i18n/use-i18n'
-import { fieldErrorMap } from '@/lib/forms'
-import { randomId } from '@/lib/random-id'
 import { cn } from '@/lib/utils'
 
 const NOBODY = 'nobody'
@@ -113,7 +112,8 @@ function Conversation({ chat }: { chat: LiveChatThread }) {
             const mine = message.role === 'staff'
             return (
               <li key={message.id} className={cn('flex flex-col gap-1', mine ? 'items-end' : 'items-start')}>
-                <p className={cn('max-w-[85%] rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap', mine ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm border bg-card')}>{message.text}</p>
+                {message.card && <ChatCardView card={message.card} />}
+                {message.text && <p className={cn('max-w-[85%] rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap', mine ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm border bg-card')}>{message.text}</p>}
                 <span className="px-1 text-xs text-muted-foreground">
                   {mine ? (message.author ?? t('liveChats.staff')) : chat.name} · <time dateTime={message.created_at}>{dateTime(message.created_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time>
                 </span>
@@ -122,7 +122,7 @@ function Conversation({ chat }: { chat: LiveChatThread }) {
           })}
         </ol>
       </div>
-      <div aria-live="polite" aria-atomic="true" className="sr-only">{lastShopper && t('liveChats.said', { name: chat.name, text: lastShopper.text })}</div>
+      <div aria-live="polite" aria-atomic="true" className="sr-only">{lastShopper && t('liveChats.said', { name: chat.name, text: [lastShopper.card && cardLabel(t, lastShopper.card.type), lastShopper.text].filter(Boolean).join('. ') })}</div>
       <Reply chat={chat} />
     </>
   )
@@ -142,63 +142,5 @@ function Assignee({ chat, busy, onAssign }: { chat: LiveChatThread; busy: boolea
         {people.map((person) => <SelectItem key={person.id} value={person.id}>{person.id === user.id ? t('liveChats.me', { name: person.name }) : person.name}</SelectItem>)}
       </SelectContent>
     </Select>
-  )
-}
-
-function Reply({ chat }: { chat: LiveChatThread }) {
-  const { t } = useI18n()
-  const fieldId = useId()
-  const reply = useReplyMutation(chat.id)
-  const [draft, setDraft] = useState('')
-  const [problem, setProblem] = useState<string | null>(null)
-  // The same words sent again after a failure keep their number, so they are never there twice.
-  const pending = useRef<{ text: string; id: string } | null>(null)
-
-  const submit = (event?: FormEvent) => {
-    event?.preventDefault()
-    const text = draft.trim()
-    if (!text || reply.isPending) return
-    if (pending.current?.text !== text) pending.current = { text, id: randomId() }
-    setProblem(null)
-    reply.mutate({ message: text, client_id: pending.current.id }, {
-      onSuccess: () => {
-        pending.current = null
-        setDraft((now) => (now.trim() === text ? '' : now))
-      },
-      onError: (err) => setProblem(fieldErrorMap(err).message ?? errorMessage(err)),
-    })
-  }
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    submit()
-  }
-
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-1.5 border-t p-3">
-      <Label htmlFor={fieldId} className="sr-only">{t('liveChats.reply')}</Label>
-      <div className="flex items-end gap-2">
-        <Textarea
-          id={fieldId}
-          rows={2}
-          maxLength={MAX_MESSAGE_LENGTH}
-          value={draft}
-          placeholder={t('liveChats.reply.placeholder')}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? `${fieldId}-problem` : `${fieldId}-hint`}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          className="max-h-40 min-h-11 flex-1"
-        />
-        <Button type="submit" size="icon" aria-label={t('liveChats.send')} disabled={reply.isPending || draft.trim() === ''}>
-          {reply.isPending ? <Loader2Icon className="animate-spin" /> : <SendHorizontalIcon />}
-        </Button>
-      </div>
-      {problem ? (
-        <p id={`${fieldId}-problem`} role="alert" className="text-sm text-destructive">{problem}</p>
-      ) : (
-        <p id={`${fieldId}-hint`} className="text-xs text-muted-foreground">{t(chat.status === 'closed' ? 'liveChats.reply.closed' : 'liveChats.reply.hint')}</p>
-      )}
-    </form>
   )
 }

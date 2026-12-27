@@ -33,6 +33,7 @@ class LiveChatServiceProvider extends ModuleServiceProvider
             Limit::perMinute(60)->by('live-chat-p|'.$request->ip().'|'.hash('sha256', (string) $request->header('X-Chat-Token'))),
             Limit::perMinute(1200)->by('live-chat-pi|'.$request->ip()),
         ]);
+        RateLimiter::for('live-chat-pictures', fn (Request $request) => Limit::perMinute(300)->by('live-chat-pic|'.$request->ip()));
     }
 
     protected function permissions(): array

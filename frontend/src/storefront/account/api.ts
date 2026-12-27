@@ -50,6 +50,7 @@ function refreshCustomerData(queryClient: QueryClient, locale: string, customer:
   queryClient.removeQueries({ queryKey: customerKeys.addresses })
   queryClient.removeQueries({ queryKey: accountKeys.orders })
   queryClient.removeQueries({ queryKey: accountKeys.reviews })
+  queryClient.removeQueries({ queryKey: accountKeys.chats })
   void queryClient.invalidateQueries({ queryKey: customerKeys.wishlist })
   void queryClient.invalidateQueries({ queryKey: customerKeys.cart })
 }
@@ -145,6 +146,7 @@ export function useLogoutMutation() {
       queryClient.removeQueries({ queryKey: customerKeys.wishlist })
       queryClient.removeQueries({ queryKey: accountKeys.orders })
       queryClient.removeQueries({ queryKey: accountKeys.reviews })
+      queryClient.removeQueries({ queryKey: accountKeys.chats })
       void queryClient.invalidateQueries({ queryKey: customerKeys.cart })
     },
   })

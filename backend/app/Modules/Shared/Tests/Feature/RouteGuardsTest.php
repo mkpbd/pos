@@ -71,6 +71,9 @@ class RouteGuardsTest extends TestCase
             'POST api/v1/store/products/{slug}/questions', 'POST api/v1/store/products/{slug}/notify',
             'GET api/v1/store/assistant/conversations/current', 'POST api/v1/store/assistant/messages',
         ],
+        'LC1b: a picture of a live chat: the signed address given with its message, for a day or two (signed:relative; throttle:live-chat-pictures)' => [
+            'GET api/v1/live-chat-pictures/{message}',
+        ],
         "LC1a: a shopper's live chat: the browser's random token, or the signed-in shopper's own (throttle:live-chat / live-chat-poll)" => [
             'GET api/v1/store/live-chat', 'POST api/v1/store/live-chat/messages',
         ],

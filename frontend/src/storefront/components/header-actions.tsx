@@ -68,6 +68,7 @@ const LABEL_BUTTON: Record<ActionLabel, string> = { responsive: 'lg:flex lg:w-au
 
 export function AccountMenu({ label = 'responsive' }: { label?: ActionLabel }) {
   const customer = useCustomer()
+  const liveChat = useStorefront().live_chat?.enabled === true
   const logout = useLogoutMutation()
   const notify = useNotice()
   const { t } = useLocale()
@@ -110,6 +111,11 @@ export function AccountMenu({ label = 'responsive' }: { label?: ActionLabel }) {
         <DropdownMenuItem asChild>
           <Link to="/account/reviews">{t('common.account.reviews')}</Link>
         </DropdownMenuItem>
+        {liveChat && (
+          <DropdownMenuItem asChild>
+            <Link to="/account/chats">{t('common.account.chats')}</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link to="/account/profile">{t('common.account.profile')}</Link>
         </DropdownMenuItem>

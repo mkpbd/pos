@@ -15,8 +15,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class ChatInbox
 {
-    public const PREVIEW_LENGTH = 90;
-
     /** Messages given at once in one chat. */
     public const PAGE = 100;
 
@@ -24,6 +22,7 @@ final class ChatInbox
         private readonly TenantContext $tenant,
         private readonly UserDirectory $users,
         private readonly CustomerDirectory $customers,
+        private readonly ChatCards $cards,
     ) {}
 
     /**
@@ -67,10 +66,7 @@ final class ChatInbox
         $names = $this->names(array_map(fn (LiveChat $c) => $c->assigned_to, $chats));
         $customerIds = array_values(array_unique(array_filter(array_map(fn (LiveChat $c) => $c->customer_id, $chats))));
         $customers = $withCustomers && $customerIds !== [] ? $this->customers->summaries($organizationId, $customerIds) : [];
-        $last = LiveChatMessage::query()
-            ->join('live_chats', fn ($join) => $join->on('live_chats.id', '=', 'live_chat_messages.chat_id')->on('live_chats.last_position', '=', 'live_chat_messages.position'))
-            ->whereIn('live_chat_messages.chat_id', array_map(fn (LiveChat $c) => $c->id, $chats))
-            ->get(['live_chat_messages.chat_id', 'live_chat_messages.role', 'live_chat_messages.body'])->keyBy('chat_id');
+        $last = LiveChatMessage::lastOf(array_map(fn (LiveChat $c) => $c->id, $chats));
 
         return array_map(fn (LiveChat $c) => [
             'id' => $c->id,
@@ -82,7 +78,8 @@ final class ChatInbox
             'customer' => isset($customers[$c->customer_id]) ? ['id' => $c->customer_id, 'name' => $customers[$c->customer_id]['name'], 'code' => $customers[$c->customer_id]['code']] : null,
             'assignee' => $c->assigned_to === null ? null : ['id' => $c->assigned_to, 'name' => $names[$c->assigned_to] ?? null],
             'unread' => $c->isUnread(),
-            'preview' => isset($last[$c->id]) ? self::preview($last[$c->id]->body) : null,
+            'preview' => isset($last[$c->id]) ? $last[$c->id]->preview() : null,
+            'last_card' => $last[$c->id]->attachment['type'] ?? null,
             'last_role' => $last[$c->id]->role ?? null,
             'last_position' => $c->last_position,
             'started_at' => $c->started_at->toIso8601String(),
@@ -117,12 +114,14 @@ final class ChatInbox
     public function messages(array $messages): array
     {
         $names = $this->names(array_map(fn (LiveChatMessage $m) => $m->user_id, $messages));
+        $cards = $this->cards->of($messages);
 
         return array_map(fn (LiveChatMessage $m) => [
             'id' => $m->id,
             'position' => $m->position,
             'role' => $m->role,
             'text' => $m->body,
+            'card' => $cards[$m->id] ?? null,
             'author' => $m->user_id === null ? null : ($names[$m->user_id] ?? null),
             'created_at' => $m->created_at->toIso8601String(),
         ], $messages);
@@ -137,12 +136,5 @@ final class ChatInbox
         $ids = array_values(array_unique(array_filter($ids)));
 
         return $ids === [] ? [] : $this->users->names($this->tenant->requireOrganization(), $ids);
-    }
-
-    private static function preview(string $text): string
-    {
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
-
-        return mb_strlen($text) > self::PREVIEW_LENGTH ? rtrim(mb_substr($text, 0, self::PREVIEW_LENGTH - 1)).'…' : $text;
     }
 }
