@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { PageHeader } from '@/components/common/page-header'
+import { PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { useCan } from '@/features/auth/use-auth'
@@ -37,19 +38,20 @@ export function SmsPage() {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
         <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
         <PageHeader title={t('sms.title')} description={t('sms.description')} />
-        {settings.isPending ? (
-          <LoadingState rows={6} label={t('sms.loading')} />
-        ) : settings.error ? (
-          <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
-        ) : (
-          <>
-            <UsageLine usage={settings.data.usage} />
+        <PagePart id="usage">{settings.isSuccess && <UsageLine usage={settings.data.usage} />}</PagePart>
+        {/* It also says that the settings load, or that they could not. */}
+        <PagePart id="gateway">
+          {settings.isPending ? (
+            <LoadingState rows={6} label={t('sms.loading')} />
+          ) : settings.error ? (
+            <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
+          ) : (
             <GatewayCard settings={settings.data} canManage={canManage} />
-            {canManage && <TestSmsCard settings={settings.data} />}
-            <TemplatesCard settings={settings.data} canManage={canManage} />
-          </>
-        )}
-        <MessageLogCard />
+          )}
+        </PagePart>
+        <PagePart id="test">{settings.isSuccess && canManage && <TestSmsCard settings={settings.data} />}</PagePart>
+        <PagePart id="templates">{settings.isSuccess && <TemplatesCard settings={settings.data} canManage={canManage} />}</PagePart>
+        <PagePart id="log"><MessageLogCard /></PagePart>
       </div>
     </DirtyPartsContext.Provider>
   )

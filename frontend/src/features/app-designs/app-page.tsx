@@ -189,6 +189,20 @@ function useHiddenParts(page: AppPageDefinition, design: BuilderPage | undefined
 }
 
 /**
+ * The design with other node ids. On the canvas of a window the page behind it is drawn by its own
+ * design, and the editor finds, outlines and styles what it edits by id: both have a `p-header`.
+ */
+function withOtherIds(design: BuilderPage): BuilderPage {
+  let count = 0
+  const renamed = <T,>(node: T): T => {
+    if (typeof node !== 'object' || node === null) return node
+    const { columns, elements } = node as { columns?: unknown; elements?: unknown }
+    return { ...node, id: `behind-${++count}`, ...(Array.isArray(columns) && { columns: columns.map(renamed) }), ...(Array.isArray(elements) && { elements: elements.map(renamed) }) }
+  }
+  return { ...design, sections: design.sections.map(renamed), device_order: null }
+}
+
+/**
  * Decided once, when the page is opened: the design, or the page as it was built when no design came.
  * To change between them opens the page anew, and what a person has typed on it would be lost. Later
  * only the same version in another language is taken in; another version shows the next time.
@@ -200,15 +214,17 @@ function PublishedDesign({ page, version, waiting = <LoadingState rows={5} />, c
   // The code that draws it: if it is there already, the design is drawn in the same go.
   const [Drawn] = useState<ReturnType<typeof designedPage>>(designedPage)
   const hidden = useHiddenParts(page, opened === 'original' ? undefined : opened)
+  const onCanvas = use(AppCanvasCtx) !== null
+  const drawn = useMemo(() => (typeof opened === 'object' && onCanvas ? withOtherIds(opened) : opened), [opened, onCanvas])
   if (opened === undefined && (data || isError)) setOpened(data && isComplete(page, data) ? data : 'original')
   if (typeof opened === 'object' && data && data !== opened && data.document.version === opened.document.version) setOpened(data)
   if (opened === 'original') return children
-  if (!opened) return waiting
+  if (!opened || typeof drawn !== 'object') return waiting
 
   return (
     <DesignBoundary design={opened} page={page.id} fallback={children}>
       <Suspense fallback={waiting}>
-        <PlacedPage page={page} design={<Drawn design={opened} locale={locale} />} hidden={hidden}>
+        <PlacedPage page={page} design={<Drawn design={drawn} locale={locale} />} hidden={hidden}>
           {children}
         </PlacedPage>
       </Suspense>

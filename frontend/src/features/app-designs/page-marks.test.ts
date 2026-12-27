@@ -37,6 +37,7 @@ const WINDOW_SOURCES: Readonly<Record<string, readonly [file: string, component:
   'window.hr.holiday': ['features/hr/pages/holidays-page', 'HolidaysPage'],
   'window.hr.holidays-bulk': ['features/hr/pages/holidays-page', 'HolidaysPage'],
   'window.hr.payroll-run': ['features/hr/pages/payroll-runs-page', 'PayrollRunsPage'],
+  'window.hr.leave-type': ['features/hr/pages/hr-settings-page', 'HrSettingsPage'],
 }
 
 const pages = pagesByRoute()

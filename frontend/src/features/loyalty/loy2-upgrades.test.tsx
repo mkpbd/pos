@@ -91,6 +91,18 @@ describe('Loyalty settings (LOY2)', () => {
     await user.click(within(second).getByRole('button', { name: 'Remove tier silver' }))
     expect(screen.getAllByTestId('loyalty-tier')).toHaveLength(1)
   })
+
+  it('says at the switch why the server refuses it', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(manager()),
+      'GET /loyalty/settings': ok(settings),
+      'PUT /loyalty/settings': fail(422, 'VALIDATION_FAILED', 'Invalid.', { is_enabled: ['Set up the accounts first.'] }),
+    })
+    renderRoutes(routes, '/loyalty')
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Set up the accounts first.')).toBeInTheDocument()
+  })
 })
 
 describe('Customer standing (LOY2)', () => {

@@ -43,12 +43,18 @@ function wordsOf(locale: Locale): LocaleValue {
   return withFormatters({ locale, locales: [locale], defaultLocale: locale, banglaDigits: false, setLocale: noop, t, translateMessage: (message) => message })
 }
 
+/**
+ * Each design has a scope of its own: a window's stands on the page with the page's, and both have a
+ * part `p-header`, so the styles of one would reach the other.
+ */
+const scopeOf = (page: BuilderPage) => `app-${String(page.document?.id ?? '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-24)}`
+
 export function AppPageRenderer({ page, locale }: { page: BuilderPage; locale: Locale }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const words = useMemo(() => wordsOf(locale), [locale])
   return (
     <LocaleContext value={words}>
-      <PageFrame kit={APP_KIT} page={page} sections={page.sections} device={useViewportDevice()} rootRef={rootRef} scope="app" testId="app-design" motion={false} />
+      <PageFrame kit={APP_KIT} page={page} sections={page.sections} device={useViewportDevice()} rootRef={rootRef} scope={scopeOf(page)} testId="app-design" motion={false} />
     </LocaleContext>
   )
 }

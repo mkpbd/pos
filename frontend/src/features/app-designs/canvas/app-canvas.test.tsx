@@ -3,12 +3,14 @@ import { useParams, type RouteObject } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { PageHeader } from '@/components/common/page-header'
+import { setWindowDesigns } from '@/components/common/page-window-designs'
 import { resetAdminLocale } from '@/i18n/runtime'
 import { envelope, type ParentMessage } from '@/storefront/builder/canvas/protocol'
 import type { RenderPageSection } from '@/storefront/builder/types'
 import { catalogManager } from '@/test/fixtures'
 import { mockApi, ok } from '@/test/utils'
 import type { AppPageDefinition } from '../define-page'
+import FramedWindow from '../framed-window'
 import { APP_PAGES, appPage } from '../registry'
 import { AppCanvas, canvasRoutes } from './app-canvas'
 
@@ -23,11 +25,12 @@ const field = (id: string, more: object = {}) => ({ id, label: '', hidden: false
 const sections = (elements: unknown[]) => [{ ...base, id: 's_page', type: 'section', props: { layout: 'full-bleed', anchor: null }, columns: [{ id: 'c_page', width: { base: 100 }, style: {}, elements }] }] as unknown as RenderPageSection[]
 /** A column the draft does not name stays as the page has it, so the tests hide the others. */
 const HIDDEN = ['group', 'credit_limit', 'status'].map((id) => field(id, { hidden: true }))
-const DRAFT = sections([
+const DRAFT_PARTS = [
   el('e_header', 'app_part', { part: 'customers.list:header', fields: [field('title', { label: 'Members' }), field('create')] }),
   el('e_text', 'text', { html: '<p>Ask for a phone number.</p>' }),
   el('e_table', 'app_part', { part: 'customers.list:table', fields: [field('phone'), field('customer', { label: 'Member' }), ...HIDDEN, field('actions')] }),
-])
+]
+const DRAFT = sections(DRAFT_PARTS)
 
 beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => undefined
@@ -61,6 +64,26 @@ function mount({ of = routes, page = PAGE, at, answers = {} }: { of?: RouteObjec
   }
   return { posted, send, draw, requests: () => api.mock.calls.map(([input]) => String(input)) }
 }
+
+describe('canvas of a window (U5b)', () => {
+  afterEach(() => setWindowDesigns(null))
+
+  it('stands on its page as people see it, whose parts are not taken for those of the window', async () => {
+    const id = 'window.customers.customer'
+    setWindowDesigns({ open: (one) => one === id, draw: (one, content) => (one === id ? <FramedWindow id={one}>{content}</FramedWindow> : content) })
+    const behind = sections([...DRAFT_PARTS, el('e_pages', 'app_part', { part: 'customers.list:pagination', fields: [] })])
+    const { draw } = mount({
+      page: appPage(id)!,
+      answers: { 'GET /app-designs/customers.list': ok({ document: { id: 'd-1', key: 'app:customers.list', title: '', version: 7, source: 'published' }, sections: behind, media: {}, data: {} }) },
+    })
+    await draw(sections(['header', 'form', 'footer'].map((part) => el(`e_${part}`, 'app_part', { part: `${id}:${part}`, fields: [] }))))
+    const box = await screen.findByRole('dialog')
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    await waitFor(() => expect(box.querySelector('[data-b="e_header"] h2')).not.toBeNull())
+    expect(document.querySelectorAll('[data-b="e_header"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-b="s_page"]')).toHaveLength(1)
+  })
+})
 
 describe('canvas of an application page (U1)', () => {
   it('draws the real page and its data by the draft, never the published design', async () => {

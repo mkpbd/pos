@@ -63,6 +63,26 @@ describe('the renderer of designed admin pages', () => {
     expect(screen.getByText('লক্ষ্য করুন')).toBeInTheDocument()
   })
 
+  it('gives each design styles of its own: a window stands on its page, and both have a part of the same id', () => {
+    const spaced = (id: string, gap: string) => {
+      const design = page({ id: 'p-header', type: 'app_part', props: PROPS.app_part! })
+      Object.assign(design.document, { id })
+      Object.assign(design.sections[0]!.columns![0]!.elements[0]!, { style: { base: { spacing: { margin: { bottom: gap } } } } })
+      return design
+    }
+    const rule = (design: BuilderPage) => {
+      const { container, unmount } = draw(design)
+      const scope = container.querySelector('[data-b-scope]')!.getAttribute('data-b-scope')
+      expect(container.querySelector('style')!.textContent).toContain(`[data-b-scope="${scope}"] [data-b="p-header"]{`)
+      expect(container.querySelector('style')!.textContent).not.toMatch(/(^|[},]\s*)\[data-b="p-header"\]/)
+      unmount()
+      return scope
+    }
+    const [one, other] = [rule(spaced('01A1C9D9-0000-7000-8000-0000000000d1', '8px')), rule(spaced('01a1c9d9-0000-7000-8000-0000000000d2', '0px'))]
+    expect(one).toMatch(/^app-[a-z0-9]+$/)
+    expect(one).not.toBe(other)
+  })
+
   // A designed page of the admin must not load the shop (it did: 233 KB instead of 46 KB).
   it('imports nothing of the shop', () => {
     const src = resolve(__dirname, '../../..')

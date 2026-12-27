@@ -37,6 +37,7 @@ class AppPageDesignsU5bHrTest extends TestCase
         'window.hr.holiday' => ['hr.holidays', ['form']],
         'window.hr.holidays-bulk' => ['hr.holidays', ['form']],
         'window.hr.payroll-run' => ['hr.payroll', ['form']],
+        'window.hr.leave-type' => ['hr.settings', ['form']],
     ];
 
     /** @var array<string, mixed> */
@@ -147,6 +148,7 @@ class AppPageDesignsU5bHrTest extends TestCase
             'window.hr.holiday' => 'hr/holidays',
             'window.hr.holidays-bulk' => 'hr/holidays/bulk',
             'window.hr.payroll-run' => 'hr/payroll-runs',
+            'window.hr.leave-type' => 'hr/leave-types',
         ];
         foreach ($forms as $window => $path) {
             $parts = AppPages::find($window)['parts'];

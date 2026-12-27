@@ -27,8 +27,10 @@ import { advancesParts } from '@/features/hr/pages/advances-page.design'
 import { employeeParts } from '@/features/hr/pages/employee-page.design'
 import { employeesParts } from '@/features/hr/pages/employees-page.design'
 import { holidaysParts } from '@/features/hr/pages/holidays-page.design'
+import { hrSettingsParts } from '@/features/hr/pages/hr-settings-page.design'
 import { attendanceSummaryParts, commissionParts, lateAbsenceParts } from '@/features/hr/pages/report-pages.design'
 import { leaveRequestsParts, myLeaveParts } from '@/features/hr/pages/leave-pages.design'
+import { loyaltyLayout, loyaltyParts } from '@/features/loyalty/pages/loyalty-page.design'
 import { myPayslipsParts } from '@/features/hr/pages/my-payslips-page.design'
 import { myRosterParts } from '@/features/hr/pages/my-roster-page.design'
 import { payrollRunsParts } from '@/features/hr/pages/payroll-runs-page.design'
@@ -45,8 +47,10 @@ import { stocktakesParts } from '@/features/inventory/pages/stocktake-pages.desi
 import { stockRequestLayout, stockRequestParts, transfersParts } from '@/features/inventory/pages/transfer-pages.design'
 import { landedCostsParts } from '@/features/landed-cost/pages/voucher-pages.design'
 import { campaignLayout, campaignParts, campaignsParts } from '@/features/marketing/pages/campaigns-page.design'
+import { feedsParts } from '@/features/marketing/pages/feeds-page.design'
 import { newsletterCampaignLayout, newsletterCampaignParts, newsletterCampaignsParts } from '@/features/marketing/pages/newsletter-pages.design'
 import { shortLinksParts } from '@/features/marketing/pages/short-links-page.design'
+import { trackingLayout, trackingParts } from '@/features/marketing/pages/tracking-page.design'
 import { socialParts } from '@/features/marketing/pages/social-page.design'
 import { mediaParts } from '@/features/media/pages/media-library-page.design'
 import { productListingLayout, productListingParts } from '@/features/online-catalog/pages/product-listing-page.design'
@@ -82,6 +86,7 @@ import { sizeGuidesParts } from '@/features/storefront/pages/size-guides-page.de
 import { inventorySettingsParts } from '@/features/supply-chain/pages/inventory-settings-page.design'
 import { supplierPerformanceParts } from '@/features/supplier-performance/pages/supplier-performance-page.design'
 import { suppliersParts } from '@/features/suppliers/pages/suppliers-page.design'
+import { smsLayout, smsParts } from '@/features/sms/pages/sms-page.design'
 import { demandEventsParts } from '@/features/supply-chain/pages/demand-events-page.design'
 import { supplierLayout, supplierParts } from '@/features/supply-chain/pages/supplier-page.design'
 import { blockedNumbersParts } from '@/features/web-orders/pages/blocked-numbers-page.design'
@@ -162,6 +167,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'purchasing.bills': billsParts,
   'purchasing.supplier-refunds': supplierRefundsParts,
   'purchasing.settings': purchasingSettingsParts,
+  loyalty: loyaltyParts,
+  'settings.sms': smsParts,
   suppliers: suppliersParts,
   'suppliers.supplier': supplierParts,
   payments: paymentsParts,
@@ -188,10 +195,13 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'hr.advances': advancesParts,
   'hr.payslips': myPayslipsParts,
   'hr.my-roster': myRosterParts,
+  'hr.settings': hrSettingsParts,
   'marketing.campaigns': campaignsParts,
   'marketing.campaigns.campaign': campaignParts,
   'marketing.short-links': shortLinksParts,
   'marketing.social': socialParts,
+  'marketing.feeds': feedsParts,
+  'marketing.tracking': trackingParts,
   'marketing.newsletter': newsletterCampaignsParts,
   'marketing.newsletter.campaign': newsletterCampaignParts,
   reviews: reviewsParts,
@@ -223,6 +233,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
 
 /** U5: how those parts stand, for the pages that have more than one column or a width of their own. */
 export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
+  loyalty: loyaltyLayout,
+  'settings.sms': smsLayout,
   dashboard: dashboardLayout,
   ai: aiInsightsLayout,
   'sales.sale': saleLayout,
@@ -251,6 +263,7 @@ export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   'customers.customer': customerLayout,
   'accounting.statements': statementsLayout,
   'marketing.campaigns.campaign': campaignLayout,
+  'marketing.tracking': trackingLayout,
   'marketing.newsletter.campaign': newsletterCampaignLayout,
   'content.pages.new': newContentPageLayout,
   'content.pages.page': contentPageLayout,

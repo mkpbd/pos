@@ -2,12 +2,14 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangleIcon, Loader2Icon, SendIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { InDesignOrder, PageForm, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -23,7 +25,7 @@ import { useT } from '@/i18n/use-i18n'
 import { fieldErrorMap } from '@/lib/forms'
 
 /** Meta → Send test event: one PageView server event with the saved test event code (Events Manager → Test events). */
-function TestEventPanel({ settings, canManage, dirty }: { settings: TrackingSettings; canManage: boolean; dirty: boolean }) {
+function TestEventPanel({ label, settings, canManage, dirty }: { label: string; settings: TrackingSettings; canManage: boolean; dirty: boolean }) {
   const t = useT()
   const send = useSendTrackingTestMutation()
   const [result, setResult] = useState<TrackingTestResult | null>(null)
@@ -47,7 +49,7 @@ function TestEventPanel({ settings, canManage, dirty }: { settings: TrackingSett
     <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="capi-test">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={run} disabled={!canManage || !ready || send.isPending}>
-          {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />} {t('marketing.tracking.sendTest')}
+          {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />} {label}
         </Button>
         <span className="text-sm text-muted-foreground">
           {!ready ? t('marketing.tracking.testNotReady') : dirty ? t('marketing.tracking.testDirty') : t('marketing.tracking.testWhere')}
@@ -126,87 +128,92 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
   return (
     <>
       <UnsavedGuard when={!readOnly && dirty} leavingRef={leavingRef} />
-      <form noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label={t('marketing.tracking.form')}>
+      <PageForm errors={errors} noValidate onSubmit={submit} className="flex flex-col gap-6" aria-label={t('marketing.tracking.form')}>
+        <PagePart id="meta">
         <Card>
-          <CardHeader>
-            <CardTitle><h2>{t('marketing.tracking.meta.title')}</h2></CardTitle>
-            <CardDescription>{t('marketing.tracking.meta.description')}</CardDescription>
-          </CardHeader>
+          <CardHead h2 title={t('marketing.tracking.meta.title')} description={t('marketing.tracking.meta.description')} />
           <CardContent className="flex flex-col gap-4">
-            <FormField label={t('marketing.tracking.pixelId')} error={errors.meta_pixel_id} hint={t('marketing.tracking.pixelIdHint')}>
+            <InDesignOrder>
+            <FormField name="meta_pixel_id" label={t('marketing.tracking.pixelId')} error={errors.meta_pixel_id} hint={t('marketing.tracking.pixelIdHint')}>
               <Input inputMode="numeric" spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-72" maxLength={20} disabled={readOnly} value={draft.meta_pixel_id} onChange={(e) => set('meta_pixel_id', e.target.value)} />
             </FormField>
-            <div className="flex items-start gap-2">
-              <Switch id={`${id}-capi`} checked={draft.meta_capi_enabled} disabled={readOnly} onCheckedChange={(on) => set('meta_capi_enabled', on)} aria-describedby={`${id}-capi-hint`} />
-              <div className="flex flex-col gap-0.5">
-                <Label htmlFor={`${id}-capi`}>{t('marketing.tracking.capi')}</Label>
-                <p id={`${id}-capi-hint`} className={errors.meta_capi_enabled ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                  {errors.meta_capi_enabled ?? t('marketing.tracking.capiHint')}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Label htmlFor={`${id}-token`}>{t('marketing.tracking.token')}</Label>
-                {settings.meta_capi_token_set && <Badge variant="success">{t('marketing.saved')}</Badge>}
-                {settings.meta_capi_token_set && canManage && (
-                  <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setRemoving(true)}>{t('marketing.remove')}</Button>
-                )}
-              </div>
-              <Input
-                id={`${id}-token`}
-                type="password"
-                autoComplete="new-password"
-                spellCheck={false}
-                disabled={readOnly}
-                placeholder={settings.meta_capi_token_set ? t('marketing.tracking.tokenSavedPlaceholder') : t('marketing.tracking.tokenPlaceholder')}
-                value={token}
-                aria-invalid={errors.meta_capi_token ? true : undefined}
-                aria-describedby={`${id}-token-help`}
-                onChange={(e) => setToken(e.target.value)}
-              />
-              <p id={`${id}-token-help`} className={errors.meta_capi_token ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                {errors.meta_capi_token ?? t('marketing.tracking.tokenHelp')}
-              </p>
-            </div>
-            <FormField label={t('marketing.tracking.testCode')} error={errors.meta_test_event_code} hint={t('marketing.tracking.testCodeHint')}>
+            <PageItem id="meta_capi_enabled">
+              {(words, help) => (
+                <div className="flex items-start gap-2">
+                  <Switch id={`${id}-capi`} checked={draft.meta_capi_enabled} disabled={readOnly} onCheckedChange={(on) => set('meta_capi_enabled', on)} aria-describedby={`${id}-capi-hint`} />
+                  <div className="flex flex-col gap-0.5">
+                    <Label htmlFor={`${id}-capi`}>{words(t('marketing.tracking.capi'))}</Label>
+                    <p id={`${id}-capi-hint`} className={errors.meta_capi_enabled ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+                      {errors.meta_capi_enabled ?? help(t('marketing.tracking.capiHint'))}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </PageItem>
+            <PageItem id="meta_capi_token">
+              {(words, help) => (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Label htmlFor={`${id}-token`}>{words(t('marketing.tracking.token'))}</Label>
+                    {settings.meta_capi_token_set && <Badge variant="success">{t('marketing.saved')}</Badge>}
+                    {settings.meta_capi_token_set && canManage && (
+                      <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setRemoving(true)}>{t('marketing.remove')}</Button>
+                    )}
+                  </div>
+                  <Input
+                    id={`${id}-token`}
+                    type="password"
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    disabled={readOnly}
+                    placeholder={settings.meta_capi_token_set ? t('marketing.tracking.tokenSavedPlaceholder') : t('marketing.tracking.tokenPlaceholder')}
+                    value={token}
+                    aria-invalid={errors.meta_capi_token ? true : undefined}
+                    aria-describedby={`${id}-token-help`}
+                    onChange={(e) => setToken(e.target.value)}
+                  />
+                  <p id={`${id}-token-help`} className={errors.meta_capi_token ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+                    {errors.meta_capi_token ?? help(t('marketing.tracking.tokenHelp'))}
+                  </p>
+                </div>
+              )}
+            </PageItem>
+            <FormField name="meta_test_event_code" label={t('marketing.tracking.testCode')} error={errors.meta_test_event_code} hint={t('marketing.tracking.testCodeHint')}>
               <Input spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-56" maxLength={TEST_EVENT_CODE_MAX} disabled={readOnly} value={draft.meta_test_event_code} onChange={(e) => set('meta_test_event_code', e.target.value)} />
             </FormField>
-            <TestEventPanel settings={settings} canManage={canManage} dirty={dirty} />
-            <LastSent settings={settings} />
+            <PageItem id="send_test">{(words) => <TestEventPanel label={words(t('marketing.tracking.sendTest'))} settings={settings} canManage={canManage} dirty={dirty} />}</PageItem>
+            <PageItem id="last_event"><LastSent settings={settings} /></PageItem>
+            </InDesignOrder>
           </CardContent>
         </Card>
+        </PagePart>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <PageLayout className="grid gap-6 lg:grid-cols-2">
+          <PagePart id="ga4">
           <Card>
-            <CardHeader>
-              <CardTitle><h2>Google Analytics 4</h2></CardTitle>
-              <CardDescription>{t('marketing.tracking.ga4.description')}</CardDescription>
-            </CardHeader>
+            <CardHead h2 title="Google Analytics 4" description={t('marketing.tracking.ga4.description')} />
             <CardContent>
-              <FormField label={t('marketing.tracking.ga4.id')} error={errors.ga4_measurement_id} hint={t('marketing.tracking.ga4.idHint')}>
+              <FormField name="ga4_measurement_id" label={t('marketing.tracking.ga4.id')} error={errors.ga4_measurement_id} hint={t('marketing.tracking.ga4.idHint')}>
                 <Input spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-56" maxLength={22} placeholder="G-XXXXXXXXXX" disabled={readOnly} value={draft.ga4_measurement_id} onChange={(e) => set('ga4_measurement_id', e.target.value)} />
               </FormField>
             </CardContent>
           </Card>
+          </PagePart>
+          <PagePart id="tiktok">
           <Card>
-            <CardHeader>
-              <CardTitle><h2>{t('marketing.tracking.tiktok.title')}</h2></CardTitle>
-              <CardDescription>{t('marketing.tracking.tiktok.description')}</CardDescription>
-            </CardHeader>
+            <CardHead h2 title={t('marketing.tracking.tiktok.title')} description={t('marketing.tracking.tiktok.description')} />
             <CardContent>
-              <FormField label={t('marketing.tracking.tiktok.id')} error={errors.tiktok_pixel_id} hint={t('marketing.tracking.tiktok.idHint')}>
+              <FormField name="tiktok_pixel_id" label={t('marketing.tracking.tiktok.id')} error={errors.tiktok_pixel_id} hint={t('marketing.tracking.tiktok.idHint')}>
                 <Input spellCheck={false} autoComplete="off" className="w-full font-mono sm:w-72" maxLength={30} disabled={readOnly} value={draft.tiktok_pixel_id} onChange={(e) => set('tiktok_pixel_id', e.target.value)} />
               </FormField>
             </CardContent>
           </Card>
-        </div>
+          </PagePart>
+        </PageLayout>
 
+        <PagePart id="code">
         <Card>
-          <CardHeader>
-            <CardTitle><h2>{t('marketing.tracking.code.title')}</h2></CardTitle>
-            <CardDescription>{t('marketing.tracking.code.description')}</CardDescription>
-          </CardHeader>
+          <CardHead h2 title={t('marketing.tracking.code.title')} description={t('marketing.tracking.code.description')} />
           <CardContent className="flex flex-col gap-4">
             <p role="note" className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
               <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -215,37 +222,50 @@ function TrackingForm({ settings, canManage }: { settings: TrackingSettings; can
             {!settings.can_edit_code && (
               <p className="text-sm text-muted-foreground" data-testid="code-read-only">{t('marketing.tracking.code.readOnly')}</p>
             )}
-            <FormField label={t('marketing.tracking.code.head')} error={errors.head_code} hint={t('marketing.tracking.code.headHint', { max: CODE_MAX.toLocaleString('en') })}>
+            <FormField name="head_code" label={t('marketing.tracking.code.head')} error={errors.head_code} hint={t('marketing.tracking.code.headHint', { max: CODE_MAX.toLocaleString('en') })}>
               <Textarea rows={6} spellCheck={false} className="font-mono text-xs" maxLength={CODE_MAX} readOnly={codeReadOnly} value={draft.head_code} onChange={(e) => set('head_code', e.target.value)} />
             </FormField>
-            <FormField label={t('marketing.tracking.code.body')} error={errors.body_code} hint={t('marketing.tracking.code.bodyHint')}>
+            <FormField name="body_code" label={t('marketing.tracking.code.body')} error={errors.body_code} hint={t('marketing.tracking.code.bodyHint')}>
               <Textarea rows={6} spellCheck={false} className="font-mono text-xs" maxLength={CODE_MAX} readOnly={codeReadOnly} value={draft.body_code} onChange={(e) => set('body_code', e.target.value)} />
             </FormField>
           </CardContent>
         </Card>
+        </PagePart>
 
-        {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
-        {canManage && (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!dirty || save.isPending}
-              onClick={() => {
-                setDraft(toTrackingDraft(settings))
-                setToken('')
-                setErrors({})
-              }}
-            >
-              {t('marketing.discard')}
-            </Button>
-            <Button type="submit" disabled={!dirty || save.isPending}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('marketing.tracking.save')}
-            </Button>
-          </div>
-        )}
-      </form>
+        <PagePart id="actions">
+          {canManage && (
+            <div className="flex flex-col gap-6">
+            {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
+            <PageItems className="flex flex-wrap justify-end gap-2">
+              <PageItem id="discard">
+                {(words) => (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!dirty || save.isPending}
+                    onClick={() => {
+                      setDraft(toTrackingDraft(settings))
+                      setToken('')
+                      setErrors({})
+                    }}
+                  >
+                    {words(t('marketing.discard'))}
+                  </Button>
+                )}
+              </PageItem>
+              <PageItem id="save">
+                {(words) => (
+                  <Button type="submit" disabled={!dirty || save.isPending}>
+                    {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(t('marketing.tracking.save'))}
+                  </Button>
+                )}
+              </PageItem>
+            </PageItems>
+            </div>
+          )}
+        </PagePart>
+      </PageForm>
 
       <ConfirmDialog
         open={removing}
@@ -269,14 +289,17 @@ export function TrackingPage() {
   return (
     <div className="flex flex-col gap-6">
       <MarketingHeader />
-      <p className="-mt-2 max-w-3xl text-sm text-muted-foreground">
-        {t('marketing.tracking.intro')}
-        {!canManage && ` ${t('marketing.tracking.viewOnly')}`}
-      </p>
+      <PagePart id="note">
+        <p className="-mt-2 max-w-3xl text-sm text-muted-foreground">
+          <PageItem id="text">{(words) => words(t('marketing.tracking.intro'))}</PageItem>
+          {!canManage && ` ${t('marketing.tracking.viewOnly')}`}
+        </p>
+      </PagePart>
+      {/* The first card also says that the settings load, or that they could not. */}
       {settings.isPending ? (
-        <LoadingState rows={6} label={t('marketing.tracking.loading')} />
+        <PagePart id="meta"><LoadingState rows={6} label={t('marketing.tracking.loading')} /></PagePart>
       ) : settings.error ? (
-        <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+        <PagePart id="meta"><ErrorState error={settings.error} onRetry={() => void settings.refetch()} /></PagePart>
       ) : (
         <TrackingForm settings={settings.data} canManage={canManage} />
       )}

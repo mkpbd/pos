@@ -5,8 +5,8 @@ import { fields, inPlace, needed, windowButtons, windowHead, windowPart, type Pa
  * what the window sends, a button's the one its `PageItem` has.
  *
  * Not here: the windows that pay or approve (an advance, paying a run, deciding a leave request),
- * those of attendance and the roster, which come with their protected pages (U8), the leave type of
- * HR settings (U6), and the list of departments and designations, which is no form.
+ * those of attendance and the roster, which come with their protected pages (U8), and the list of
+ * departments and designations, which is no form.
  */
 
 const buttons = windowButtons({ cancel: 'appDesigns.field.cancel', submit: needed('appDesigns.field.submit') })
@@ -173,6 +173,26 @@ export const shiftWindowParts: PageParts = {
       color: 'hr.shifts.color',
       branch_id: { label: 'hr.shifts.branch', help: undefined },
       is_active: { label: 'hr.shifts.active', help: undefined },
+    }),
+    { required: true },
+  ),
+  footer: buttons,
+}
+
+/** A type of leave, new or edited, opened from HR settings (../pages/hr-settings-page.tsx); its title says the name of one there is. */
+export const leaveTypeWindowParts: PageParts = {
+  header: windowHead('live', false),
+  form: windowPart(
+    'appDesigns.part.windowForm',
+    fields({
+      name: needed('hr.settings.typeName'),
+      code: needed('hr.settings.typeCode'),
+      accrual: needed('hr.settings.accrual'),
+      days_per_year: 'hr.settings.daysPerYear',
+      carry_forward_max: 'hr.settings.carryForward',
+      paid: { label: 'hr.settings.paid', help: undefined },
+      requires_document: { label: 'hr.settings.requiresDocument', help: undefined },
+      is_active: { label: 'hr.settings.active', help: undefined },
     }),
     { required: true },
   ),

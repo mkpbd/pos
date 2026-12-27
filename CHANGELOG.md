@@ -4,6 +4,23 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: settings of HR, loyalty, tracking, product feeds and text messages (U6, fifth group)
+
+#### Added
+- **Five more settings pages can be designed in parts:** *HR settings*, *Loyalty program*, *Tracking & pixels*, *Product feeds* and *SMS*. Cards can be moved, resized and styled; inputs, message texts, columns and filters can get other words, another place, or be left out.
+- **The window to add or edit a leave type** has a design of its own.
+
+#### Fixed
+- **A window and the page behind it no longer share styles.** When both had a published design, spacing, colours and "hide on phone" of one could reach the other. This concerned every window that can be designed.
+- **In the editor of a window**, the outline and the scrolling now go to the window, also when the page behind it has a design.
+- If the server refuses a switch on the HR settings, the leave type window or the loyalty program, the message now shows at the switch.
+
+#### Notes
+- The forms send the same data with and without a design. A setting or a message text that is left out keeps what is saved; if the server refuses it, it shows again with the message.
+- Cannot be left out: the cards with settings, inputs the form does not accept empty, everything a salary is worked out with, the switch, address and *Make a new address* of a feed, and the warning about pasted code.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/17-u6-settings-2.md`.
+
 ### Customers: find and merge duplicates (CU1c)
 
 #### Added

@@ -35,6 +35,7 @@ const HOSTS: Record<string, string> = {
   [HOLIDAY]: 'hr.holidays',
   'window.hr.holidays-bulk': 'hr.holidays',
   'window.hr.payroll-run': 'hr.payroll',
+  'window.hr.leave-type': 'hr.settings',
 }
 
 type Sent = Record<string, unknown>
@@ -212,6 +213,18 @@ describe('the windows of the HR pages (U5b, group 2)', () => {
     expect(await within(await screen.findByRole('dialog', { name: 'New employee' })).findByRole('textbox', { name: 'Name' })).toBeInTheDocument()
     expect(await within(await screen.findByRole('dialog', { name: 'Request for staff' })).findByRole('combobox', { name: 'Employee' })).toBeInTheDocument()
     expect(screen.getAllByRole('dialog')).toHaveLength(2)
+    cleanup()
+
+    // A leave type is edited when it is chosen: on the canvas none is, and the inputs are there all the same.
+    setWindowDesigns({ ...adminWindows, open: (id) => id === 'window.hr.leave-type' })
+    mockApi({
+      'GET /auth/me': ok(payrollAdmin()),
+      'GET /branches': paged([]),
+      'GET /hr/leave-types': ok([]),
+      'GET /hr/settings': ok({ weekly_off_days: [5], work_starts_at: '09:00', work_hours_per_day: '8.00', late_after_minutes: 15, half_day_after_minutes: 240, earned_leave_days_per: 18, branches: [] }),
+    })
+    renderRoutes(routes, '/hr/settings')
+    expect(await within(await screen.findByRole('dialog', { name: 'New leave type' })).findByRole('textbox', { name: 'Code' })).toBeInTheDocument()
   })
 
   it('the leave request is one window on two pages: only the page that names it for an employee has the input for the employee', async () => {

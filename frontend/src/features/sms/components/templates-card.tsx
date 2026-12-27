@@ -1,8 +1,10 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Loader2Icon, RotateCcwIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
+import { InDesignOrder, PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
@@ -100,36 +102,46 @@ export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; 
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{t('sms.templates.title')}</h2>
-        </CardTitle>
-        <CardDescription>{t('sms.templates.description')}</CardDescription>
-      </CardHeader>
+      <CardHead h2 title={t('sms.templates.title')} description={t('sms.templates.description')} />
       <CardContent>
         <form noValidate onSubmit={onSubmit} aria-label={t('sms.templates.form')} className="flex flex-col gap-6">
-          {templateEvents(draft).map((event) => (
-            <TemplateEditor
-              key={event}
-              event={event}
-              value={templateOf(draft, event)}
-              fallback={settings.default_templates[event] ?? templateOf(settings.templates, event)}
-              {...eventPlaceholders(event, settings.placeholders, vars)}
-              canManage={canManage}
-              errors={errors}
-              onChange={(next) => setDraft((d) => ({ ...d, [event]: next }))}
-            />
-          ))}
+          <InDesignOrder>
+            {templateEvents(draft).map((event) => (
+              <PageItem key={event} id={event} stays={Object.keys(errors).some((key) => key.startsWith(`templates.${event}`))}>
+                {(words, help) => (
+                  <TemplateEditor
+                    event={event}
+                    title={words(t(`sms.purpose.${event}`))}
+                    hint={help(t(`sms.eventHint.${event}`))}
+                    value={templateOf(draft, event)}
+                    fallback={settings.default_templates[event] ?? templateOf(settings.templates, event)}
+                    {...eventPlaceholders(event, settings.placeholders, vars)}
+                    canManage={canManage}
+                    errors={errors}
+                    onChange={(next) => setDraft((d) => ({ ...d, [event]: next }))}
+                  />
+                )}
+              </PageItem>
+            ))}
+          </InDesignOrder>
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           {canManage && (
             <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" disabled={!dirty || save.isPending} onClick={() => { setDraft(settings.templates); setErrors({}) }}>
-                {t('sms.discard')}
-              </Button>
-              <Button type="submit" disabled={!dirty || save.isPending}>
-                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                {t('sms.templates.save')}
-              </Button>
+              <PageItem id="discard">
+                {(words) => (
+                  <Button type="button" variant="outline" disabled={!dirty || save.isPending} onClick={() => { setDraft(settings.templates); setErrors({}) }}>
+                    {words(t('sms.discard'))}
+                  </Button>
+                )}
+              </PageItem>
+              <PageItem id="save">
+                {(words) => (
+                  <Button type="submit" disabled={!dirty || save.isPending}>
+                    {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(t('sms.templates.save'))}
+                  </Button>
+                )}
+              </PageItem>
             </div>
           )}
         </form>
@@ -140,6 +152,8 @@ export function TemplatesCard({ settings, canManage }: { settings: SmsSettings; 
 
 type EditorProps = {
   event: TemplateEvent
+  title: string
+  hint: ReactNode
   value: SmsTemplate
   fallback: SmsTemplate
   placeholders: string[]
@@ -149,11 +163,9 @@ type EditorProps = {
   onChange: (value: SmsTemplate) => void
 }
 
-function TemplateEditor({ event, value, fallback, placeholders, vars, canManage, errors, onChange }: EditorProps) {
+function TemplateEditor({ event, title, hint, value, fallback, placeholders, vars, canManage, errors, onChange }: EditorProps) {
   const id = useId()
   const t = useT()
-  const title = t(`sms.purpose.${event}`)
-  const hint = t(`sms.eventHint.${event}`)
   const refs = { en: useRef<HTMLTextAreaElement>(null), bn: useRef<HTMLTextAreaElement>(null) }
   const [target, setTarget] = useState<Lang>('en')
   const isDefault = value.en === fallback.en && value.bn === fallback.bn

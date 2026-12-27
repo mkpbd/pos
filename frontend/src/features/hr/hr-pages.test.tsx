@@ -248,4 +248,31 @@ describe('Holidays and HR settings (HR1)', () => {
 
     await waitFor(() => expect(saved).toEqual([{ weekly_off_days: [5, 6], work_starts_at: '09:00', work_hours_per_day: '8.00', late_after_minutes: 10, half_day_after_minutes: 240, earned_leave_days_per: 18 }]))
   })
+
+  it('adds a leave type, and says at each input and switch what the server refuses', async () => {
+    const user = userEvent.setup()
+    const sent: unknown[] = []
+    mockApi({
+      'GET /auth/me': ok(hrManager()),
+      'GET /branches': paged([]),
+      'GET /hr/settings': ok({ weekly_off_days: [5], work_starts_at: '09:00', work_hours_per_day: '8.00', late_after_minutes: 15, half_day_after_minutes: 240, earned_leave_days_per: 18, branches: [] }),
+      'GET /hr/leave-types': ok([]),
+      'POST /hr/leave-types': (init) => {
+        sent.push(JSON.parse(String(init.body)))
+        return sent.length === 1 ? fail(422, 'VALIDATION_FAILED', 'The given data was invalid.', { code: ['This code is taken.'], requires_document: ['Not for this type.'] }) : ok({ id: 'lt-1', name: 'Sick leave' })
+      },
+    })
+    renderRoutes(routes, '/hr/settings')
+    await user.click(await screen.findByRole('button', { name: 'New leave type' }))
+    const box = await screen.findByRole('dialog', { name: 'New leave type' })
+    await user.type(await within(box).findByRole('textbox', { name: 'Name' }), 'Sick leave')
+    await user.type(within(box).getByRole('textbox', { name: 'Code' }), 'SL')
+    await user.click(within(box).getByRole('button', { name: 'Save' }))
+    expect(await within(box).findByText('Not for this type.')).toBeInTheDocument()
+    expect(within(box).getByRole('textbox', { name: 'Code' })).toHaveAccessibleDescription('This code is taken.')
+    await user.click(within(box).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const input = { name: 'Sick leave', code: 'SL', paid: true, days_per_year: null, accrual: 'fixed', carry_forward_max: null, requires_document: false, is_active: true }
+    expect(sent).toEqual([input, input])
+  })
 })

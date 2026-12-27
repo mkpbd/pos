@@ -2,12 +2,14 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageFields, PageForm, PageItem, PagePart } from '@/components/common/page-part'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -62,8 +64,8 @@ export function LoyaltyPage() {
   const leavingRef = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  if (isPending) return <LoadingState rows={4} label={t('loyalty.loading')} />
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />
+  if (isPending) return <PagePart id="rules"><LoadingState rows={4} label={t('loyalty.loading')} /></PagePart>
+  if (error) return <PagePart id="rules"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
 
   const draft = edited ?? toDraft(data)
   const set = (patch: Partial<Draft>) => setEdited({ ...draft, ...patch })
@@ -113,56 +115,63 @@ export function LoyaltyPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader title={t('loyalty.title')} description={t('loyalty.description')} />
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <PageForm errors={errors} onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <PagePart id="rules">
         <Card>
-          <CardHeader><CardTitle>{t('loyalty.rules')}</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="flex items-center gap-2 sm:col-span-2">
-              <Switch id="loyalty-enabled" checked={draft.is_enabled} onCheckedChange={(v) => set({ is_enabled: v })} disabled={!canManage} />
-              <Label htmlFor="loyalty-enabled" className="font-normal">{t('loyalty.enabled')}</Label>
-            </div>
-            <FormField label={t('loyalty.spend', { currency: currency ?? '' })} error={errors.spend_amount}>
+          <CardHead title={t('loyalty.rules')} />
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <PageItem id="is_enabled">
+              {(words) => (
+                <div className="flex items-center gap-2 sm:col-span-2">
+                  <Switch id="loyalty-enabled" checked={draft.is_enabled} onCheckedChange={(v) => set({ is_enabled: v })} disabled={!canManage} />
+                  <Label htmlFor="loyalty-enabled" className="font-normal">{words(t('loyalty.enabled'))}</Label>
+                  {errors.is_enabled && <p role="alert" className="text-sm text-destructive">{errors.is_enabled}</p>}
+                </div>
+              )}
+            </PageItem>
+            <FormField name="spend_amount" label={t('loyalty.spend', { currency: currency ?? '' })} error={errors.spend_amount}>
               <Input inputMode="decimal" className="font-mono" disabled={!canManage} value={draft.spend_amount} onChange={(e) => set({ spend_amount: e.target.value })} />
             </FormField>
-            <FormField label={t('loyalty.earns')} error={errors.points_per_spend}>
+            <FormField name="points_per_spend" label={t('loyalty.earns')} error={errors.points_per_spend}>
               <Input inputMode="numeric" className="font-mono" disabled={!canManage} value={draft.points_per_spend} onChange={(e) => set({ points_per_spend: e.target.value })} />
             </FormField>
-            <FormField label={t('loyalty.pointValue', { currency: currency ?? '' })} error={errors.point_value}>
+            <FormField name="point_value" label={t('loyalty.pointValue', { currency: currency ?? '' })} error={errors.point_value}>
               <Input inputMode="decimal" className="font-mono" disabled={!canManage} value={draft.point_value} onChange={(e) => set({ point_value: e.target.value })} />
             </FormField>
-            <FormField label={t('loyalty.minRedeem')} error={errors.min_redeem_points}>
+            <FormField name="min_redeem_points" label={t('loyalty.minRedeem')} error={errors.min_redeem_points}>
               <Input inputMode="numeric" className="font-mono" disabled={!canManage} value={draft.min_redeem_points} onChange={(e) => set({ min_redeem_points: e.target.value })} />
             </FormField>
             {validSpend && validPoints && validValue && (
-              <p className="text-sm text-muted-foreground sm:col-span-2" data-testid="loyalty-example">
-                {t('loyalty.example', { spend: money(draft.spend_amount, currency), points: draft.points_per_spend.trim(), worth: money(pointsValue(Number(draft.points_per_spend.trim()), draft.point_value.trim()), currency) })}{' '}
-                {t('loyalty.exampleRule')}
-              </p>
+              <PageItem id="example">
+                <p className="text-sm text-muted-foreground sm:col-span-2" data-testid="loyalty-example">
+                  {t('loyalty.example', { spend: money(draft.spend_amount, currency), points: draft.points_per_spend.trim(), worth: money(pointsValue(Number(draft.points_per_spend.trim()), draft.point_value.trim()), currency) })}{' '}
+                  {t('loyalty.exampleRule')}
+                </p>
+              </PageItem>
             )}
-            <FormField label={t('loyalty.expiry')} error={errors.expiry_months} hint={t('loyalty.expiryHint')}>
+            <FormField name="expiry_months" label={t('loyalty.expiry')} error={errors.expiry_months} hint={t('loyalty.expiryHint')}>
               <Input inputMode="numeric" className="font-mono" disabled={!canManage} placeholder={t('loyalty.expiryNever')} value={draft.expiry_months} onChange={(e) => set({ expiry_months: e.target.value })} />
             </FormField>
-            <FormField label={t('loyalty.birthday')} error={errors.birthday_points} hint={t('loyalty.birthdayHint')}>
+            <FormField name="birthday_points" label={t('loyalty.birthday')} error={errors.birthday_points} hint={t('loyalty.birthdayHint')}>
               <Input inputMode="numeric" className="font-mono" disabled={!canManage} value={draft.birthday_points} onChange={(e) => set({ birthday_points: e.target.value })} />
             </FormField>
-          </CardContent>
+          </PageFields>
         </Card>
+        </PagePart>
+        <PagePart id="tiers">
         <Card>
-          <CardHeader>
-            <CardTitle>{t('loyalty.tiers')}</CardTitle>
-            <CardDescription>{t('loyalty.tiersDescription', { max: MAX_TIERS })}</CardDescription>
-          </CardHeader>
+          <CardHead title={t('loyalty.tiers')} description={t('loyalty.tiersDescription', { max: MAX_TIERS })} />
           <CardContent className="flex flex-col gap-3">
             {draft.tiers.length === 0 && <p className="text-sm text-muted-foreground">{t('loyalty.tier.none')}</p>}
             {draft.tiers.map((tier, i) => (
               <div key={i} className="grid gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-start" data-testid="loyalty-tier">
-                <FormField label={t('loyalty.tier.name')} error={errors[`tiers.${i}.name`]}>
+                <FormField name="tier_name" label={t('loyalty.tier.name')} error={errors[`tiers.${i}.name`]}>
                   <Input disabled={!canManage} value={tier.name} maxLength={40} onChange={(e) => setTier(i, { name: e.target.value })} />
                 </FormField>
-                <FormField label={t('loyalty.tier.minPoints')} error={errors[`tiers.${i}.min_points`]}>
+                <FormField name="tier_min_points" label={t('loyalty.tier.minPoints')} error={errors[`tiers.${i}.min_points`]}>
                   <Input inputMode="numeric" className="font-mono" disabled={!canManage} value={tier.min_points} onChange={(e) => setTier(i, { min_points: e.target.value })} />
                 </FormField>
-                <FormField label={t('loyalty.tier.bonus')} error={errors[`tiers.${i}.bonus_percent`]}>
+                <FormField name="tier_bonus_percent" label={t('loyalty.tier.bonus')} error={errors[`tiers.${i}.bonus_percent`]}>
                   <Input inputMode="numeric" className="font-mono" disabled={!canManage} value={tier.bonus_percent} onChange={(e) => setTier(i, { bonus_percent: e.target.value })} />
                 </FormField>
                 {canManage && (
@@ -175,27 +184,40 @@ export function LoyaltyPage() {
             {errors.tiers && <p role="alert" className="text-sm text-destructive">{errors.tiers}</p>}
             {canManage && draft.tiers.length < MAX_TIERS && (
               <div>
-                <Button type="button" variant="outline" size="sm" onClick={() => set({ tiers: [...draft.tiers, { name: '', min_points: '', bonus_percent: '0' }] })}>
-                  <PlusIcon data-icon="inline-start" />
-                  {t('loyalty.tier.add')}
-                </Button>
+                <PageItem id="add">
+                  {(words) => (
+                    <Button type="button" variant="outline" size="sm" onClick={() => set({ tiers: [...draft.tiers, { name: '', min_points: '', bonus_percent: '0' }] })}>
+                      <PlusIcon data-icon="inline-start" />
+                      {words(t('loyalty.tier.add'))}
+                    </Button>
+                  )}
+                </PageItem>
               </div>
             )}
           </CardContent>
         </Card>
-        {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
-        {canManage && (
-          <div>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('common.save')}
-            </Button>
-          </div>
-        )}
-      </form>
-      <p className="text-sm text-muted-foreground">
-        {rich(t('loyalty.history'), { customers: <Link to="/customers" className="underline">{t('loyalty.customers')}</Link> })}
-      </p>
+        </PagePart>
+        <PagePart id="actions">
+          {canManage && (
+            <div className="flex flex-col gap-6">
+              {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
+              <PageItem id="save">
+                {(words) => (
+                  <Button type="submit" className="self-start" disabled={save.isPending}>
+                    {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(t('common.save'))}
+                  </Button>
+                )}
+              </PageItem>
+            </div>
+          )}
+        </PagePart>
+      </PageForm>
+      <PagePart id="note">
+        <p className="text-sm text-muted-foreground">
+          {rich(t('loyalty.history'), { customers: <Link to="/customers" className="underline">{t('loyalty.customers')}</Link> })}
+        </p>
+      </PagePart>
       <UnsavedGuard when={edited !== null} leavingRef={leavingRef} />
     </div>
   )

@@ -1,8 +1,10 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Loader2Icon, SendIcon } from 'lucide-react'
+import { CardHead } from '@/components/common/card-head'
+import { PageItem } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -54,12 +56,7 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{t('sms.test.title')}</h2>
-        </CardTitle>
-        <CardDescription>{t('sms.test.description')}</CardDescription>
-      </CardHeader>
+      <CardHead h2 title={t('sms.test.title')} description={t('sms.test.description')} />
       <CardContent>
         <form noValidate onSubmit={onSubmit} aria-label={t('sms.test.title')} className="flex flex-col gap-4">
           {!settings.ready && (
@@ -67,8 +64,10 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
               {t('sms.test.notReady')}
             </p>
           )}
+          <PageItem id="phone">
+          {(words) => (
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor={`${id}-phone`}>{t('sms.test.phone')}</Label>
+            <Label htmlFor={`${id}-phone`}>{words(t('sms.test.phone'))}</Label>
             <Input
               id={`${id}-phone`}
               type="tel"
@@ -82,8 +81,12 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
             />
             {phoneError && <p id={`${id}-phone-error`} className="text-sm text-destructive">{phoneError}</p>}
           </div>
+          )}
+          </PageItem>
+          <PageItem id="message">
+          {(words) => (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-message`}>{t('sms.test.message')}</Label>
+            <Label htmlFor={`${id}-message`}>{words(t('sms.test.message'))}</Label>
             <Textarea
               id={`${id}-message`}
               rows={2}
@@ -97,12 +100,18 @@ export function TestSmsCard({ settings }: { settings: SmsSettings }) {
               {message.trim() === '' ? t('sms.test.messageEmpty') : describeSms(analyzeSms(message))}
             </p>
           </div>
+          )}
+          </PageItem>
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <div className="flex justify-end">
-            <Button type="submit" disabled={send.isPending || !settings.ready}>
-              {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
-              {t('sms.test.send')}
-            </Button>
+            <PageItem id="send">
+              {(words) => (
+                <Button type="submit" disabled={send.isPending || !settings.ready}>
+                  {send.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <SendIcon data-icon="inline-start" />}
+                  {words(t('sms.test.send'))}
+                </Button>
+              )}
+            </PageItem>
           </div>
           {result && <TestResult result={result} />}
         </form>

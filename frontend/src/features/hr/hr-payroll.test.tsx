@@ -528,4 +528,19 @@ describe('Payroll settings (HR2)', () => {
       payroll_second_approver: true,
     })
   })
+
+  it('says at a switch why the server refuses it', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      'GET /auth/me': ok(payrollAdmin()),
+      'GET /branches': paged([]),
+      'GET /hr/settings': ok(payrollSettings),
+      'GET /hr/leave-types': ok([]),
+      'PUT /hr/settings': fail(422, 'VALIDATION_FAILED', 'The given data was invalid.', { payroll_second_approver: ['There is only one approver.'], festival_bonus_prorate: ['Choose one.'] }),
+    })
+    renderRoutes(routes, '/hr/settings')
+    await user.click(await screen.findByRole('button', { name: 'Save payroll settings' }))
+    expect(await screen.findByText('There is only one approver.')).toBeInTheDocument()
+    expect(screen.getByText('Choose one.')).toBeInTheDocument()
+  })
 })

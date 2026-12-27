@@ -7,6 +7,7 @@ import {
   leaveCompanyWindowParts,
   leaveForStaffWindowParts,
   leaveRequestWindowParts,
+  leaveTypeWindowParts,
   payrollRunWindowParts,
   salaryWindowParts,
   shiftWindowParts,
@@ -55,6 +56,7 @@ const WINDOWS: readonly Window[] = [
   ['window.hr.holiday', 'hr.holidays', named('Holiday: new and edit', 'ছুটির দিন: নতুন ও এডিট'), holidayWindowParts],
   ['window.hr.holidays-bulk', 'hr.holidays', named('Many holidays at once', 'একসাথে অনেক ছুটির দিন'), holidaysBulkWindowParts],
   ['window.hr.payroll-run', 'hr.payroll', named('New payroll run', 'নতুন বেতন রান'), payrollRunWindowParts],
+  ['window.hr.leave-type', 'hr.settings', named('Leave type: new and edit', 'ছুটির ধরন: নতুন ও এডিট'), leaveTypeWindowParts],
 ]
 
 /** The window as one part, as every page has it (U2): it stays as it is, with content around it. */

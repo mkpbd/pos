@@ -1677,11 +1677,84 @@
         "loyalty.manage"
       ]
     ],
+    "layout": {
+      "width": "48rem",
+      "parts": [
+        "header",
+        "rules",
+        "tiers",
+        "actions",
+        "note"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "rules": {
+        "label": "Program rules",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "is_enabled", "label": "Program is on (points are earned and redeemable)", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "spend_amount", "label": "Amount to spend", "required": true, "words": false, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "points_per_spend", "label": "…the customer earns (points)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "point_value", "label": "Value of one point", "required": true, "words": false, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "min_redeem_points", "label": "Minimum points per redemption", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "example", "label": "Example", "required": false, "words": false, "width": false, "span": true, "was": [] },
+          { "id": "expiry_months", "label": "Points expire after (months)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "birthday_points", "label": "Birthday points", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "tiers": {
+        "label": "Tiers",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "tier_name", "label": "Tier name", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "tier_min_points", "label": "From (lifetime points)", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "tier_bonus_percent", "label": "Bonus %", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "add", "label": "Add tier", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "actions": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "save", "label": "Save", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "note": {
+        "label": "Note",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -10990,10 +11063,100 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "general": {
+        "label": "Working rules",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "weekly_off_days", "label": "Weekly off days", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "work_starts_at", "label": "Work starts at", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "work_hours_per_day", "label": "Working hours per day", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "late_after_minutes", "label": "Late after (minutes of grace)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "half_day_after_minutes", "label": "Half day when worked less than (minutes)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "earned_leave_days_per", "label": "Earned leave: 1 day for every … days present", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save", "label": "Save settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "branches": {
+        "label": "Weekly off per branch",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "own_days", "label": "Own weekly off days", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "leave_types": {
+        "label": "Leave types",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "create", "label": "“New” button", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "days_per_year", "label": "Days per year", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "carry_forward_max", "label": "Carry forward (max days)", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "status", "label": "Status", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] }
+        ]
+      },
+      "payroll": {
+        "label": "Payroll",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "absence_basis", "label": "Absence deducted from", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "half_day_counts", "label": "A half day counts as … unpaid day", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "late_days_per_absence", "label": "Late days that make one unpaid day", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "unmarked_as", "label": "Days not marked count as", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "overtime_multiplier", "label": "Overtime rate (× hourly pay)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "overtime_hours_basis", "label": "Hours in a month for the hourly rate", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "pf_employee_percent", "label": "Provident fund: employee (% of basic)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "pf_employer_percent", "label": "Provident fund: company (% of basic)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "round_net_to", "label": "Round net pay to", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "festival_bonus_percent", "label": "Festival bonus (% of basic)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "festival_bonus_min_months", "label": "Months of service for the bonus", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "festival_bonus_prorate", "label": "Newer staff get a share of the bonus for the months they have worked", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "payroll_second_approver", "label": "A second person must approve payroll", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save", "label": "Save payroll settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -11001,6 +11164,64 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.hr.leave-type": {
+    "title": "Leave type: new and edit",
+    "route": "/hr/settings",
+    "permissions": [
+      [
+        "hr.manage"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "code", "label": "Code", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "accrual", "label": "How it is given", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "days_per_year", "label": "Days per year", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "carry_forward_max", "label": "Carry forward (max days)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "paid", "label": "Paid", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "requires_document", "label": "Needs a document", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": false, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },
@@ -11418,10 +11639,93 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "note": {
+        "label": "Note",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "text", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "meta": {
+        "label": "Facebook & Instagram Shop (Meta)",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "status", "label": "On or off", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "enabled", "label": "Switch of the feed", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "address", "label": "Feed address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "other_versions", "label": "Other versions of this address", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "facts", "label": "Products and last update", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "new_address", "label": "Make a new address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "steps", "label": "Where to paste the address", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tiktok": {
+        "label": "TikTok catalog",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "status", "label": "On or off", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "enabled", "label": "Switch of the feed", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "address", "label": "Feed address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "other_versions", "label": "Other versions of this address", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "facts", "label": "Products and last update", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "new_address", "label": "Make a new address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "steps", "label": "Where to paste the address", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "pinterest": {
+        "label": "Pinterest catalog",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "status", "label": "On or off", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "enabled", "label": "Switch of the feed", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "address", "label": "Feed address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "other_versions", "label": "Other versions of this address", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "facts", "label": "Products and last update", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "new_address", "label": "Make a new address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "steps", "label": "Where to paste the address", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -11440,11 +11744,136 @@
         "marketing.view"
       ]
     ],
+    "layout": {
+      "width": null,
+      "parts": [
+        "header",
+        "tabs",
+        "note",
+        "meta",
+        [
+          {
+            "width": {
+              "base": 50,
+              "laptop": 100
+            },
+            "parts": [
+              "ga4"
+            ]
+          },
+          {
+            "width": {
+              "base": 50,
+              "laptop": 100
+            },
+            "parts": [
+              "tiktok"
+            ]
+          }
+        ],
+        "code",
+        "actions"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "note": {
+        "label": "Note",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "text", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "meta": {
+        "label": "Meta (Facebook and Instagram) pixel",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "meta_pixel_id", "label": "Pixel ID", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "meta_capi_enabled", "label": "Send purchases through the Conversions API", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "meta_capi_token", "label": "Conversions API access token", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "meta_test_event_code", "label": "Test event code (optional)", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "send_test", "label": "Send test event", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "last_event", "label": "Last event sent", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "ga4": {
+        "label": "Google Analytics 4",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "ga4_measurement_id", "label": "Measurement ID", "required": true, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "tiktok": {
+        "label": "TikTok pixel",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "tiktok_pixel_id", "label": "TikTok pixel ID", "required": true, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "code": {
+        "label": "Your own tracking code",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "head_code", "label": "Code in <head>", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "body_code", "label": "Code before </body>", "required": false, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "actions": {
+        "label": "Buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "discard", "label": "Discard", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save tracking settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -13801,11 +14230,131 @@
         "sms.view"
       ]
     ],
+    "layout": {
+      "width": "56rem",
+      "parts": [
+        "header",
+        "usage",
+        "gateway",
+        "test",
+        "templates",
+        "log"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "usage": {
+        "label": "Messages of this month",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "gateway": {
+        "label": "Gateway",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "ready", "label": "Whether messages go out", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "is_enabled", "label": "Send SMS", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "driver", "label": "Send through", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "http_url", "label": "Gateway address", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "http_method", "label": "Request method", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "http_body", "label": "Body format", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "param_to", "label": "Phone number parameter", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "param_message", "label": "Message parameter", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "param_sender", "label": "Sender ID parameter", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "param_api_key", "label": "API key parameter", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "api_key", "label": "API key", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "sender_id", "label": "Sender ID", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "phone_format", "label": "Phone number format", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "extra_params", "label": "Extra parameters", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "success_contains", "label": "Success text", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "monthly_limit", "label": "Monthly limit (messages)", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "discard", "label": "Discard", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save gateway settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "test": {
+        "label": "Send a test SMS",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "phone", "label": "Mobile number", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "message", "label": "Message", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "send", "label": "Send test SMS", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "templates": {
+        "label": "Message templates",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "order_placed", "label": "Order placed", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "order_confirmed", "label": "Payment received", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "order_shipped", "label": "Order shipped", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "order_delivered", "label": "Order delivered", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "order_cancelled", "label": "Order cancelled", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "order_ready", "label": "Order ready for pickup", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "sale_receipt", "label": "Sale receipt", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "due_reminder", "label": "Due reminder", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "cart_reminder", "label": "Cart reminder", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "batch_recall", "label": "Batch recall", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "birthday_points", "label": "Birthday points", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "layaway_due", "label": "Layaway due", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "discard", "label": "Discard", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save templates", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "log": {
+        "label": "Message log",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "status_filter", "label": "Filter by status", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "type_filter", "label": "Filter by type", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "search", "label": "Mobile number", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "from", "label": "From", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "to", "label": "To", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "when", "label": "When", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "recipient", "label": "Recipient", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "type", "label": "Type", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "message", "label": "Message", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "parts", "label": "Parts", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "status", "label": "Status", "required": false, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

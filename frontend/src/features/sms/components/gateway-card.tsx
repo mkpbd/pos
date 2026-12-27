@@ -1,11 +1,13 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -214,28 +216,29 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{t('sms.gateway.title')}</h2>
-        </CardTitle>
-        <CardDescription>{t('sms.gateway.description')}</CardDescription>
-      </CardHeader>
+      <CardHead h2 title={t('sms.gateway.title')} description={t('sms.gateway.description')} />
       <CardContent className="flex flex-col gap-5">
-        <ReadyState settings={settings} />
+        <PageItem id="ready"><ReadyState settings={settings} /></PageItem>
         <form noValidate onSubmit={onSubmit} aria-label={t('sms.gateway.form')} className="flex flex-col gap-5">
           <fieldset disabled={!canManage} className="contents">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-enabled`}>{t('sms.gateway.enabled')}</Label>
-                <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>
-                  {t('sms.gateway.enabledHint')}
-                </p>
-              </div>
-              <Switch id={`${id}-enabled`} checked={draft.is_enabled} disabled={!canManage} onCheckedChange={(on) => set('is_enabled', on)} aria-describedby={`${id}-enabled-hint`} />
-            </div>
+            <PageItem id="is_enabled">
+              {(words, help) => (
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor={`${id}-enabled`}>{words(t('sms.gateway.enabled'))}</Label>
+                    <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>
+                      {help(t('sms.gateway.enabledHint'))}
+                    </p>
+                  </div>
+                  <Switch id={`${id}-enabled`} checked={draft.is_enabled} disabled={!canManage} onCheckedChange={(on) => set('is_enabled', on)} aria-describedby={`${id}-enabled-hint`} />
+                </div>
+              )}
+            </PageItem>
 
+            <PageItem id="driver">
+            {(words) => (
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-1 text-sm font-medium">{t('sms.gateway.sendThrough')}</legend>
+              <legend className="mb-1 text-sm font-medium">{words(t('sms.gateway.sendThrough'))}</legend>
               {DRIVERS.map((d) => (
                 <div key={d} className="flex items-start gap-2">
                   <input
@@ -255,58 +258,70 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                 </div>
               ))}
             </fieldset>
+            )}
+            </PageItem>
 
             {http && (
               <div className="flex flex-col gap-5 rounded-md border p-4">
-                <FormField label={t('sms.gateway.url')} error={errors.http_url} hint={t('sms.gateway.urlHint')}>
+                <FormField name="http_url" label={t('sms.gateway.url')} error={errors.http_url} hint={t('sms.gateway.urlHint')}>
                   <Input type="url" inputMode="url" spellCheck={false} autoComplete="off" maxLength={500} value={draft.http_url} onChange={(e) => set('http_url', e.target.value)} />
                 </FormField>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={`${id}-method`}>{t('sms.gateway.method')}</Label>
-                    <Select value={draft.http_method} onValueChange={(v) => set('http_method', v as SmsHttpMethod)} disabled={!canManage}>
-                      <SelectTrigger id={`${id}-method`} className="w-full"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="POST">POST</SelectItem>
-                        <SelectItem value="GET">{t('sms.gateway.methodGet')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={`${id}-body`}>{t('sms.gateway.body')}</Label>
-                    <Select value={draft.http_body} onValueChange={(v) => set('http_body', v as SmsHttpBody)} disabled={!canManage || draft.http_method === 'GET'}>
-                      <SelectTrigger id={`${id}-body`} className="w-full"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="form">{t('sms.gateway.bodyForm')}</SelectItem>
-                        <SelectItem value="json">JSON</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <PageItem id="http_method">
+                    {(words) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor={`${id}-method`}>{words(t('sms.gateway.method'))}</Label>
+                        <Select value={draft.http_method} onValueChange={(v) => set('http_method', v as SmsHttpMethod)} disabled={!canManage}>
+                          <SelectTrigger id={`${id}-method`} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="POST">POST</SelectItem>
+                            <SelectItem value="GET">{t('sms.gateway.methodGet')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </PageItem>
+                  <PageItem id="http_body">
+                    {(words) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor={`${id}-body`}>{words(t('sms.gateway.body'))}</Label>
+                        <Select value={draft.http_body} onValueChange={(v) => set('http_body', v as SmsHttpBody)} disabled={!canManage || draft.http_method === 'GET'}>
+                          <SelectTrigger id={`${id}-body`} className="w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="form">{t('sms.gateway.bodyForm')}</SelectItem>
+                            <SelectItem value="json">JSON</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </PageItem>
                 </div>
 
                 <fieldset className="flex flex-col gap-3">
                   <legend className="mb-1 text-sm font-medium">{t('sms.gateway.params')}</legend>
                   <p className="text-sm text-muted-foreground">{t('sms.gateway.paramsHint')}</p>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField label={t('sms.gateway.paramTo')} error={errors.param_to}>
+                    <FormField name="param_to" label={t('sms.gateway.paramTo')} error={errors.param_to}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_to} onChange={(e) => set('param_to', e.target.value)} />
                     </FormField>
-                    <FormField label={t('sms.gateway.paramMessage')} error={errors.param_message}>
+                    <FormField name="param_message" label={t('sms.gateway.paramMessage')} error={errors.param_message}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_message} onChange={(e) => set('param_message', e.target.value)} />
                     </FormField>
-                    <FormField label={t('sms.gateway.paramSender')} error={errors.param_sender} hint={t('sms.gateway.paramSenderHint')}>
+                    <FormField name="param_sender" label={t('sms.gateway.paramSender')} error={errors.param_sender} hint={t('sms.gateway.paramSenderHint')}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_sender} onChange={(e) => set('param_sender', e.target.value)} />
                     </FormField>
-                    <FormField label={t('sms.gateway.paramApiKey')} error={errors.param_api_key} hint={t('sms.gateway.paramApiKeyHint')}>
+                    <FormField name="param_api_key" label={t('sms.gateway.paramApiKey')} error={errors.param_api_key} hint={t('sms.gateway.paramApiKeyHint')}>
                       <Input spellCheck={false} autoComplete="off" maxLength={40} value={draft.param_api_key} onChange={(e) => set('param_api_key', e.target.value)} />
                     </FormField>
                   </div>
                 </fieldset>
 
                 <div className="grid gap-4 sm:grid-cols-2">
+                  <PageItem id="api_key" stays={!!errors.api_key}>
+                  {(words, help) => (
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-2">
-                      <Label htmlFor={`${id}-key`}>{t('sms.gateway.apiKey')}</Label>
+                      <Label htmlFor={`${id}-key`}>{words(t('sms.gateway.apiKey'))}</Label>
                       {settings.api_key_set && <Badge variant="success">{t('sms.gateway.apiKeySaved')}</Badge>}
                       {settings.api_key_set && canManage && (
                         <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setRemoving(true)}>
@@ -326,16 +341,20 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                       onChange={(e) => setApiKey(e.target.value)}
                     />
                     <p id={`${id}-key-help`} className={errors.api_key ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                      {errors.api_key ?? t('sms.gateway.apiKeyHelp')}
+                      {errors.api_key ?? help(t('sms.gateway.apiKeyHelp'))}
                     </p>
                   </div>
-                  <FormField label={t('sms.gateway.senderId')} error={errors.sender_id} hint={t('sms.gateway.senderIdHint')}>
+                  )}
+                  </PageItem>
+                  <FormField name="sender_id" label={t('sms.gateway.senderId')} error={errors.sender_id} hint={t('sms.gateway.senderIdHint')}>
                     <Input spellCheck={false} autoComplete="off" maxLength={20} value={draft.sender_id} onChange={(e) => set('sender_id', e.target.value)} />
                   </FormField>
                 </div>
 
+                <PageItem id="phone_format">
+                {(words) => (
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 text-sm font-medium">{t('sms.gateway.phoneFormat')}</legend>
+                  <legend className="mb-1 text-sm font-medium">{words(t('sms.gateway.phoneFormat'))}</legend>
                   {PHONE_FORMATS.map((f) => (
                     <div key={f.value} className="flex items-center gap-2">
                       <input
@@ -353,11 +372,15 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                     </div>
                   ))}
                 </fieldset>
+                )}
+                </PageItem>
 
+                <PageItem id="extra_params" stays={!!errors.extra_params}>
+                {(words, help) => (
                 <fieldset className="flex flex-col gap-2" aria-describedby={`${id}-extra-help`}>
-                  <legend className="mb-1 text-sm font-medium">{t('sms.gateway.extra')}</legend>
+                  <legend className="mb-1 text-sm font-medium">{words(t('sms.gateway.extra'))}</legend>
                   <p id={`${id}-extra-help`} className={errors.extra_params ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-                    {errors.extra_params ?? t('sms.gateway.extraHelp', { max: MAX_EXTRA_PARAMS })}
+                    {errors.extra_params ?? help(t('sms.gateway.extraHelp', { max: MAX_EXTRA_PARAMS }))}
                   </p>
                   {draft.extra.map((row, index) => (
                     <div key={row.id} className="flex flex-wrap items-center gap-2">
@@ -399,38 +422,48 @@ export function GatewayCard({ settings, canManage }: { settings: SmsSettings; ca
                     </Button>
                   )}
                 </fieldset>
+                )}
+                </PageItem>
 
-                <FormField label={t('sms.gateway.success')} error={errors.success_contains} hint={t('sms.gateway.successHint')}>
+                <FormField name="success_contains" label={t('sms.gateway.success')} error={errors.success_contains} hint={t('sms.gateway.successHint')}>
                   <Input spellCheck={false} autoComplete="off" maxLength={100} value={draft.success_contains} onChange={(e) => set('success_contains', e.target.value)} />
                 </FormField>
               </div>
             )}
 
-            <FormField label={t('sms.gateway.limit')} error={errors.monthly_limit} hint={t('sms.gateway.limitHint')} className="sm:max-w-xs">
+            <FormField name="monthly_limit" label={t('sms.gateway.limit')} error={errors.monthly_limit} hint={t('sms.gateway.limitHint')} className="sm:max-w-xs">
               <Input inputMode="numeric" autoComplete="off" value={draft.monthly_limit} onChange={(e) => set('monthly_limit', e.target.value)} />
             </FormField>
           </fieldset>
 
           {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
           {canManage && (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!dirty || save.isPending}
-                onClick={() => {
-                  setDraft(toDraft(settings))
-                  setApiKey('')
-                  setErrors({})
-                }}
-              >
-                {t('sms.discard')}
-              </Button>
-              <Button type="submit" disabled={!dirty || save.isPending}>
-                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                {t('sms.gateway.save')}
-              </Button>
-            </div>
+            <PageItems className="flex flex-wrap justify-end gap-2">
+              <PageItem id="discard">
+                {(words) => (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!dirty || save.isPending}
+                    onClick={() => {
+                      setDraft(toDraft(settings))
+                      setApiKey('')
+                      setErrors({})
+                    }}
+                  >
+                    {words(t('sms.discard'))}
+                  </Button>
+                )}
+              </PageItem>
+              <PageItem id="save">
+                {(words) => (
+                  <Button type="submit" disabled={!dirty || save.isPending}>
+                    {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(t('sms.gateway.save'))}
+                  </Button>
+                )}
+              </PageItem>
+            </PageItems>
           )}
         </form>
       </CardContent>

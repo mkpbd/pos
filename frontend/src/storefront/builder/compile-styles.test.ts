@@ -151,7 +151,9 @@ describe('compileStyles', () => {
   it('U5: on an admin page a part that is hidden on a device shows there once an input in it has an error', () => {
     const sections = docWith({}, { visibility: { desktop: true, tablet: true, mobile: false } })
     expect(compileStyles(sections, { scope: 'app' })).toContain(`@media (max-width: 639px){\n  [data-b-scope="app"] [data-b="e_one"]:not(:has([aria-invalid='true'], [data-failed])){display:none}\n}`)
-    expect(compileStyles(sections)).not.toContain(':has(')
+    // Each design has a scope of its own.
+    expect(compileStyles(sections, { scope: 'app-0198' })).toContain(`[data-b-scope="app-0198"] [data-b="e_one"]:not(:has([aria-invalid='true'], [data-failed])){display:none}`)
+    for (const scope of [undefined, 'page', 'apple']) expect(compileStyles(sections, { scope })).not.toContain(':has(')
   })
 
   it('adds hover and focus rules with a transition that reduced motion turns off', () => {

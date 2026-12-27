@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -98,32 +100,36 @@ function GeneralCard({ settings }: { settings: HrSettings }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>{t('hr.settings.general')}</CardTitle></CardHeader>
+      <CardHead title={t('hr.settings.general')} />
       <CardContent>
-        <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-sm font-medium">{t('hr.settings.weeklyOff')}</span>
-            <DayChecks idPrefix="org-off" value={draft.weekly_off_days} onChange={(weekly_off_days) => set({ weekly_off_days })} />
-            {errors.weekly_off_days && <p className="text-sm text-destructive">{errors.weekly_off_days}</p>}
-          </div>
-          <FormField label={t('hr.settings.workStarts')} error={errors.work_starts_at}>
+        <PageFields as="form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <PageItem id="weekly_off_days" stays={!!errors.weekly_off_days}>
+            {(words) => (
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <span className="text-sm font-medium">{words(t('hr.settings.weeklyOff'))}</span>
+                <DayChecks idPrefix="org-off" value={draft.weekly_off_days} onChange={(weekly_off_days) => set({ weekly_off_days })} />
+                {errors.weekly_off_days && <p className="text-sm text-destructive">{errors.weekly_off_days}</p>}
+              </div>
+            )}
+          </PageItem>
+          <FormField name="work_starts_at" label={t('hr.settings.workStarts')} error={errors.work_starts_at}>
             <Input type="time" value={draft.work_starts_at} onChange={(e) => set({ work_starts_at: e.target.value || draft.work_starts_at })} />
           </FormField>
-          <FormField label={t('hr.settings.workHours')} error={errors.work_hours_per_day}>
+          <FormField name="work_hours_per_day" label={t('hr.settings.workHours')} error={errors.work_hours_per_day}>
             <Input inputMode="decimal" value={draft.work_hours_per_day} onChange={(e) => set({ work_hours_per_day: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.settings.lateAfter')} error={errors.late_after_minutes}>
+          <FormField name="late_after_minutes" label={t('hr.settings.lateAfter')} error={errors.late_after_minutes}>
             <Input inputMode="numeric" value={draft.late_after_minutes} onChange={(e) => set({ late_after_minutes: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.settings.halfDayAfter')} error={errors.half_day_after_minutes}>
+          <FormField name="half_day_after_minutes" label={t('hr.settings.halfDayAfter')} error={errors.half_day_after_minutes}>
             <Input inputMode="numeric" value={draft.half_day_after_minutes} onChange={(e) => set({ half_day_after_minutes: e.target.value })} />
           </FormField>
-          <FormField label={t('hr.settings.earnedPer')} error={errors.earned_leave_days_per}>
+          <FormField name="earned_leave_days_per" label={t('hr.settings.earnedPer')} error={errors.earned_leave_days_per}>
             <Input inputMode="numeric" value={draft.earned_leave_days_per} onChange={(e) => set({ earned_leave_days_per: e.target.value })} />
           </FormField>
           {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-          <Button type="submit" className="justify-self-start sm:col-span-2" disabled={save.isPending}>{t('hr.settings.save')}</Button>
-        </form>
+          <PageItem id="save">{(words) => <Button type="submit" className="justify-self-start sm:col-span-2" disabled={save.isPending}>{words(t('hr.settings.save'))}</Button>}</PageItem>
+        </PageFields>
       </CardContent>
     </Card>
   )
@@ -140,10 +146,14 @@ function BranchRow({ branch, orgDays }: { branch: HrSettings['branches'][number]
     <TableRow>
       <TableCell className="font-medium">{branch.name}</TableCell>
       <TableCell>
-        <div className="flex items-center gap-2">
-          <Switch id={`own-${branch.id}`} checked={own} onCheckedChange={setOwn} />
-          <Label htmlFor={`own-${branch.id}`} className="font-normal">{t('hr.settings.ownDays')}</Label>
-        </div>
+        <PageItem id="own_days">
+          {(words) => (
+            <div className="flex items-center gap-2">
+              <Switch id={`own-${branch.id}`} checked={own} onCheckedChange={setOwn} />
+              <Label htmlFor={`own-${branch.id}`} className="font-normal">{words(t('hr.settings.ownDays'))}</Label>
+            </div>
+          )}
+        </PageItem>
       </TableCell>
       <TableCell><DayChecks idPrefix={`off-${branch.id}`} disabled={!own} value={own ? days : orgDays} onChange={setDays} /></TableCell>
       <TableCell>
@@ -203,37 +213,46 @@ function LeaveTypeDialog({ type, onClose }: { type: LeaveType | null | undefined
   return (
     <>
       <DialogHeader><DialogTitle>{type ? t('hr.settings.editType', { name: type.name }) : t('hr.settings.newType')}</DialogTitle></DialogHeader>
-      <form id="leave-type-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('hr.settings.typeName')} error={errors.name}><Input maxLength={100} value={draft.name} onChange={(e) => set({ name: e.target.value })} /></FormField>
-        <FormField label={t('hr.settings.typeCode')} error={errors.code}><Input maxLength={20} className="font-mono" value={draft.code} onChange={(e) => set({ code: e.target.value })} /></FormField>
-        <FormField label={t('hr.settings.accrual')} error={errors.accrual}>
-          <Select value={draft.accrual} onValueChange={(v) => set({ accrual: v as TypeDraft['accrual'] })}>
-            <SelectTrigger className="w-full" aria-label={t('hr.settings.accrual')}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="fixed">{t('hr.settings.accrual.fixed')}</SelectItem>
-              <SelectItem value="earned">{t('hr.settings.accrual.earned')}</SelectItem>
-            </SelectContent>
-          </Select>
+      <PagePart id="form">
+      <PageFields as="form" id="leave-type-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+        <FormField name="name" label={t('hr.settings.typeName')} error={errors.name}><Input maxLength={100} value={draft.name} onChange={(e) => set({ name: e.target.value })} /></FormField>
+        <FormField name="code" label={t('hr.settings.typeCode')} error={errors.code}><Input maxLength={20} className="font-mono" value={draft.code} onChange={(e) => set({ code: e.target.value })} /></FormField>
+        <FormField name="accrual" label={t('hr.settings.accrual')} error={errors.accrual}>
+          {(label) => (
+            <Select value={draft.accrual} onValueChange={(v) => set({ accrual: v as TypeDraft['accrual'] })}>
+              <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fixed">{t('hr.settings.accrual.fixed')}</SelectItem>
+                <SelectItem value="earned">{t('hr.settings.accrual.earned')}</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
         </FormField>
-        <FormField label={t('hr.settings.daysPerYear')} error={errors.days_per_year} hint={t('hr.settings.blankNoLimit')}>
+        <FormField name="days_per_year" label={t('hr.settings.daysPerYear')} error={errors.days_per_year} hint={t('hr.settings.blankNoLimit')}>
           <Input inputMode="decimal" disabled={draft.accrual === 'earned'} value={draft.days_per_year} onChange={(e) => set({ days_per_year: e.target.value })} />
         </FormField>
-        <FormField label={t('hr.settings.carryForward')} error={errors.carry_forward_max}>
+        <FormField name="carry_forward_max" label={t('hr.settings.carryForward')} error={errors.carry_forward_max}>
           <Input inputMode="decimal" value={draft.carry_forward_max} onChange={(e) => set({ carry_forward_max: e.target.value })} />
         </FormField>
-        <div className="flex flex-col gap-2 sm:col-span-2">
+        <PageFields className="flex flex-col gap-2 sm:col-span-2">
           {([['paid', 'hr.settings.paid'], ['requires_document', 'hr.settings.requiresDocument'], ['is_active', 'hr.settings.active']] as const).map(([key, label]) => (
-            <div key={key} className="flex items-center gap-2">
-              <Switch id={`lt-${key}`} checked={draft[key]} onCheckedChange={(v) => set({ [key]: v })} />
-              <Label htmlFor={`lt-${key}`} className="font-normal">{t(label)}</Label>
-            </div>
+            <PageItem key={key} id={key} stays={!!errors[key]}>
+              {(words) => (
+                <div className="flex items-center gap-2">
+                  <Switch id={`lt-${key}`} checked={draft[key]} onCheckedChange={(v) => set({ [key]: v })} />
+                  <Label htmlFor={`lt-${key}`} className="font-normal">{words(t(label))}</Label>
+                  {errors[key] && <p className="text-sm text-destructive">{errors[key]}</p>}
+                </div>
+              )}
+            </PageItem>
           ))}
-        </div>
+        </PageFields>
         {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-      </form>
+      </PageFields>
+      </PagePart>
       <DialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('common.cancel')}</Button>
-        <Button type="submit" form="leave-type-form" disabled={save.isPending}>{t('common.save')}</Button>
+        <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onClose} disabled={save.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+        <PageItem id="submit">{(words) => <Button type="submit" form="leave-type-form" disabled={save.isPending}>{words(t('common.save'))}</Button>}</PageItem>
       </DialogFooter>
     </>
   )
@@ -250,8 +269,8 @@ function LeaveTypesCard() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{t('hr.settings.leaveTypes')}</CardTitle>
-        <Button variant="outline" size="sm" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {t('hr.settings.newType')}</Button>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('hr.settings.leaveTypes'))}</CardTitle>}</PageItem>
+        <PageItem id="create">{(words) => <Button variant="outline" size="sm" onClick={() => setEditing(null)}><PlusIcon data-icon="inline-start" /> {words(t('hr.settings.newType'))}</Button>}</PageItem>
       </CardHeader>
       <CardContent>
         {types.isPending ? <LoadingState rows={3} /> : types.error ? <ErrorState error={types.error} onRetry={() => types.refetch()} /> : (
@@ -259,24 +278,24 @@ function LeaveTypesCard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('hr.settings.typeName')}</TableHead>
-                  <TableHead className="text-right">{t('hr.settings.daysPerYear')}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t('hr.settings.carryForward')}</TableHead>
-                  <TableHead>{t('hr.col.status')}</TableHead>
-                  <TableHead><span className="sr-only">{t('hr.actions')}</span></TableHead>
+                  <TableHead column="name">{t('hr.settings.typeName')}</TableHead>
+                  <TableHead column="days_per_year" className="text-right">{t('hr.settings.daysPerYear')}</TableHead>
+                  <TableHead column="carry_forward_max" className="hidden text-right sm:table-cell">{t('hr.settings.carryForward')}</TableHead>
+                  <TableHead column="status">{t('hr.col.status')}</TableHead>
+                  <TableHead column="actions"><span className="sr-only">{t('hr.actions')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {types.data.map((x) => (
                   <TableRow key={x.id}>
-                    <TableCell>
+                    <TableCell column="name">
                       <span className="font-medium">{x.name}</span> <span className="font-mono text-xs text-muted-foreground">{x.code}</span>
                       <div className="text-xs text-muted-foreground">{x.paid ? t('hr.settings.paid') : t('hr.leave.unpaid')}{x.accrual === 'earned' ? ` · ${t('hr.settings.accrual.earned')}` : ''}</div>
                     </TableCell>
-                    <TableCell className="text-right font-mono">{x.accrual === 'earned' ? '—' : (x.days_per_year ?? noLimit)}</TableCell>
-                    <TableCell className="hidden text-right font-mono sm:table-cell">{x.carry_forward_max ?? '—'}</TableCell>
-                    <TableCell><Badge variant={x.is_active ? 'success' : 'outline'}>{x.is_active ? t('hr.settings.active') : t('hr.settings.inactive')}</Badge></TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
+                    <TableCell column="days_per_year" className="text-right font-mono">{x.accrual === 'earned' ? '—' : (x.days_per_year ?? noLimit)}</TableCell>
+                    <TableCell column="carry_forward_max" className="hidden text-right font-mono sm:table-cell">{x.carry_forward_max ?? '—'}</TableCell>
+                    <TableCell column="status"><Badge variant={x.is_active ? 'success' : 'outline'}>{x.is_active ? t('hr.settings.active') : t('hr.settings.inactive')}</Badge></TableCell>
+                    <TableCell column="actions" className="text-right whitespace-nowrap">
                       <Button variant="ghost" size="icon-sm" aria-label={t('hr.settings.editType', { name: x.name })} onClick={() => setEditing(x)}><PencilIcon /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={t('hr.settings.deleteType', { name: x.name })} onClick={() => setDeleting(x)}><Trash2Icon /></Button>
                     </TableCell>
@@ -287,8 +306,9 @@ function LeaveTypesCard() {
           </div>
         )}
       </CardContent>
-      <Dialog open={editing !== undefined} onOpenChange={(o) => { if (!o) setEditing(undefined) }}>
-        <DialogContent>{editing !== undefined && <LeaveTypeDialog type={editing} onClose={() => setEditing(undefined)} />}</DialogContent>
+      <Dialog window="window.hr.leave-type" open={editing !== undefined} onOpenChange={(o) => { if (!o) setEditing(undefined) }}>
+        {/* Without a type too: on the page builder's canvas the window stands open. */}
+        <DialogContent><LeaveTypeDialog key={editing === undefined ? 'closed' : (editing?.id ?? 'new')} type={editing} onClose={() => setEditing(undefined)} /></DialogContent>
       </Dialog>
       <ConfirmDialog
         open={deleting !== null}
@@ -328,6 +348,9 @@ const PAYROLL_NUMBERS: [PayrollNumber, number, number, boolean][] = [
   ['festival_bonus_percent', 0, 1000, false],
   ['festival_bonus_min_service_months', 0, 120, true],
 ]
+
+/** What a page design calls it, where the setting's own name is longer than such an id may be. */
+const DESIGN_ID: Partial<Record<PayrollNumber, string>> = { festival_bonus_min_service_months: 'festival_bonus_min_months' }
 
 /** HR2 (payroll.manage): how a month's salary, overtime, provident fund and festival bonus are worked out. */
 function PayrollCard({ settings }: { settings: PayrollSettings }) {
@@ -382,7 +405,7 @@ function PayrollCard({ settings }: { settings: PayrollSettings }) {
   }
 
   const choice = (key: PayrollChoice) => (
-    <FormField label={t(`hr.settings.payroll.${key}`)} error={errors[key]} hint={t(`hr.settings.payroll.${key}.hint`)}>
+    <FormField name={key} label={t(`hr.settings.payroll.${key}`)} error={errors[key]} hint={t(`hr.settings.payroll.${key}.hint`)}>
       <Select value={draft[key]} onValueChange={(v) => set({ [key]: v })}>
         <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>{PAYROLL_CHOICES[key].map(([value, label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent>
@@ -390,16 +413,16 @@ function PayrollCard({ settings }: { settings: PayrollSettings }) {
     </FormField>
   )
   const field = (key: PayrollNumber) => (
-    <FormField label={t(`hr.settings.payroll.${key}`)} error={errors[key]} hint={t(`hr.settings.payroll.${key}.hint`)}>
+    <FormField name={DESIGN_ID[key] ?? key} label={t(`hr.settings.payroll.${key}`)} error={errors[key]} hint={t(`hr.settings.payroll.${key}.hint`)}>
       <Input inputMode="decimal" className="font-mono" value={draft[key]} onChange={(e) => set({ [key]: e.target.value })} />
     </FormField>
   )
 
   return (
     <Card>
-      <CardHeader><CardTitle>{t('hr.settings.payroll.title')}</CardTitle></CardHeader>
+      <CardHead title={t('hr.settings.payroll.title')} />
       <CardContent>
-        <form onSubmit={submit} noValidate aria-label={t('hr.settings.payroll.title')} className="grid gap-4 sm:grid-cols-2">
+        <PageFields as="form" onSubmit={submit} noValidate aria-label={t('hr.settings.payroll.title')} className="grid gap-4 sm:grid-cols-2">
           {choice('absence_basis')}
           {field('half_day_counts')}
           {field('late_days_per_absence')}
@@ -411,20 +434,30 @@ function PayrollCard({ settings }: { settings: PayrollSettings }) {
           {choice('round_net_to')}
           {field('festival_bonus_percent')}
           {field('festival_bonus_min_service_months')}
-          <div className="flex items-center gap-2 self-center">
-            <Switch id="payroll-prorate" checked={draft.festival_bonus_prorate} onCheckedChange={(festival_bonus_prorate) => set({ festival_bonus_prorate })} />
-            <Label htmlFor="payroll-prorate" className="font-normal">{t('hr.settings.payroll.festival_bonus_prorate')}</Label>
-          </div>
-          <div className="flex items-start gap-2 sm:col-span-2">
-            <Switch id="payroll-second-approver" aria-describedby="payroll-second-approver-hint" checked={draft.payroll_second_approver} onCheckedChange={(payroll_second_approver) => set({ payroll_second_approver })} />
-            <div className="flex flex-col gap-0.5">
-              <Label htmlFor="payroll-second-approver" className="font-normal">{t('hr.settings.payroll.payroll_second_approver')}</Label>
-              <p id="payroll-second-approver-hint" className="text-xs text-muted-foreground">{t('hr.settings.payroll.payroll_second_approver.hint')}</p>
-            </div>
-          </div>
+          <PageItem id="festival_bonus_prorate">
+            {(words) => (
+              <div className="flex items-center gap-2 self-center">
+                <Switch id="payroll-prorate" checked={draft.festival_bonus_prorate} onCheckedChange={(festival_bonus_prorate) => set({ festival_bonus_prorate })} />
+                <Label htmlFor="payroll-prorate" className="font-normal">{words(t('hr.settings.payroll.festival_bonus_prorate'))}</Label>
+                {errors.festival_bonus_prorate && <p role="alert" className="text-sm text-destructive">{errors.festival_bonus_prorate}</p>}
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="payroll_second_approver">
+            {(words, help) => (
+              <div className="flex items-start gap-2 sm:col-span-2">
+                <Switch id="payroll-second-approver" aria-describedby="payroll-second-approver-hint" checked={draft.payroll_second_approver} onCheckedChange={(payroll_second_approver) => set({ payroll_second_approver })} />
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="payroll-second-approver" className="font-normal">{words(t('hr.settings.payroll.payroll_second_approver'))}</Label>
+                  <p id="payroll-second-approver-hint" className="text-xs text-muted-foreground">{help(t('hr.settings.payroll.payroll_second_approver.hint'))}</p>
+                  {errors.payroll_second_approver && <p role="alert" className="text-sm text-destructive">{errors.payroll_second_approver}</p>}
+                </div>
+              </div>
+            )}
+          </PageItem>
           {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-          <Button type="submit" className="justify-self-start sm:col-span-2" disabled={save.isPending}>{t('hr.settings.payroll.save')}</Button>
-        </form>
+          <PageItem id="save">{(words) => <Button type="submit" className="justify-self-start sm:col-span-2" disabled={save.isPending}>{words(t('hr.settings.payroll.save'))}</Button>}</PageItem>
+        </PageFields>
       </CardContent>
     </Card>
   )
@@ -438,28 +471,35 @@ export function HrSettingsPage() {
 
   return (
     <HrPage title={t('hr.settings.title')} description={t('hr.settings.description')}>
-      {settings.isPending ? (
-        <LoadingState rows={4} />
-      ) : settings.error ? (
-        <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
-      ) : (
-        <>
+      {/* It also says that the settings load, or that they could not. */}
+      <PagePart id="general">
+        {settings.isPending ? (
+          <LoadingState rows={4} />
+        ) : settings.error ? (
+          <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
+        ) : (
           <GeneralCard key={settings.dataUpdatedAt} settings={settings.data} />
-          <Card>
-            <CardHeader><CardTitle>{t('hr.settings.branches')}</CardTitle></CardHeader>
-            <CardContent>
-              <p className="mb-3 text-sm text-muted-foreground">{t('hr.settings.branchesHint')}</p>
-              <div className="overflow-x-auto rounded-md border">
-                <Table>
-                  <TableBody>
-                    {settings.data.branches.map((b) => <BranchRow key={`${b.id}-${settings.dataUpdatedAt}`} branch={b} orgDays={settings.data.weekly_off_days} />)}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-          <LeaveTypesCard />
-          {can('payroll.manage') && settings.data.absence_basis !== undefined && <PayrollCard key={`payroll-${settings.dataUpdatedAt}`} settings={settings.data as PayrollSettings} />}
+        )}
+      </PagePart>
+      {settings.isSuccess && (
+        <>
+          <PagePart id="branches">
+            <Card>
+              <CardHeader><PageItem id="heading">{(words) => <CardTitle>{words(t('hr.settings.branches'))}</CardTitle>}</PageItem></CardHeader>
+              <CardContent>
+                <PageItem id="intro">{(words) => <p className="mb-3 text-sm text-muted-foreground">{words(t('hr.settings.branchesHint'))}</p>}</PageItem>
+                <div className="overflow-x-auto rounded-md border">
+                  <Table>
+                    <TableBody>
+                      {settings.data.branches.map((b) => <BranchRow key={`${b.id}-${settings.dataUpdatedAt}`} branch={b} orgDays={settings.data.weekly_off_days} />)}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </PagePart>
+          <PagePart id="leave_types"><LeaveTypesCard /></PagePart>
+          {can('payroll.manage') && settings.data.absence_basis !== undefined && <PagePart id="payroll"><PayrollCard key={`payroll-${settings.dataUpdatedAt}`} settings={settings.data as PayrollSettings} /></PagePart>}
         </>
       )}
     </HrPage>

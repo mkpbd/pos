@@ -144,7 +144,9 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   `scenarios/app-design-settings.mjs` (U6, 18 steps) does the settings of purchasing, inventory and accounting
   and the account mapping: what each form sends with and without a design, and the server's errors at their
   inputs; `ONLY=purchasing` (or `inventory`, `accounting`, `mapping`) runs one page, all four at once take
-  40 s. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
+  40 s. `scenarios/app-design-settings-2.mjs` (U6, 23 steps) does the same for HR with the window of a leave
+  type, loyalty, tracking, product feeds and text messages (`ONLY=hr`, `loyalty`, `tracking`, `feeds`, `sms`).
+  Both use `settings-walk.mjs`: a new settings page is one entry there. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
   commit; all five can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
