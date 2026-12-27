@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { RotateCwIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -88,22 +89,24 @@ export function DeliveriesCard({ endpoint }: { endpoint: WebhookEndpoint }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h2>{t('webhooks.deliveries')}</h2>
-        </CardTitle>
+        <PageItem id="heading">{(words) => <CardTitle><h2>{words(t('webhooks.deliveries'))}</h2></CardTitle>}</PageItem>
         <CardDescription className="break-all">{endpoint.url}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="webhook-delivery-status">{t('webhooks.status')}</Label>
-          <Select value={status} onValueChange={(v) => { setStatus(v as DeliveryStatus | typeof ALL); setPage(1) }}>
-            <SelectTrigger id="webhook-delivery-status" className="w-40"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('webhooks.allStatuses')}</SelectItem>
-              {DELIVERY_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`webhooks.status.${s}`)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+        <PageItem id="status_filter">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="webhook-delivery-status">{words(t('webhooks.status'))}</Label>
+              <Select value={status} onValueChange={(v) => { setStatus(v as DeliveryStatus | typeof ALL); setPage(1) }}>
+                <SelectTrigger id="webhook-delivery-status" className="w-40"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t('webhooks.allStatuses')}</SelectItem>
+                  {DELIVERY_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`webhooks.status.${s}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </PageItem>
         {isPending ? (
           <LoadingState rows={4} label={t('webhooks.deliveriesLoading')} />
         ) : error ? (
@@ -116,34 +119,38 @@ export function DeliveriesCard({ endpoint }: { endpoint: WebhookEndpoint }) {
               <Table aria-label={t('webhooks.deliveries')}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('webhooks.when')}</TableHead>
-                    <TableHead>{t('webhooks.event')}</TableHead>
-                    <TableHead>{t('webhooks.status')}</TableHead>
-                    <TableHead className="text-right">{t('webhooks.actions')}</TableHead>
+                    <TableHead column="when">{t('webhooks.when')}</TableHead>
+                    <TableHead column="event">{t('webhooks.event')}</TableHead>
+                    <TableHead column="status">{t('webhooks.status')}</TableHead>
+                    <TableHead column="actions" className="text-right">{t('webhooks.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.items.map((d) => (
                     <TableRow key={d.id}>
-                      <TableCell className="text-sm whitespace-nowrap">{dateTime(d.created_at)}</TableCell>
-                      <TableCell className="font-mono text-sm">{d.event}</TableCell>
-                      <TableCell>
+                      <TableCell column="when" className="text-sm whitespace-nowrap">{dateTime(d.created_at)}</TableCell>
+                      <TableCell column="event" className="font-mono text-sm">{d.event}</TableCell>
+                      <TableCell column="status">
                         <Badge variant={DELIVERY_VARIANT[d.status] ?? 'secondary'}>{enumLabel(t, 'webhooks.status', d.status)}</Badge>
                         <span className="block"><DeliveryOutcome delivery={d} /></span>
                         {d.status === 'pending' && d.next_attempt_at && <span className="block text-xs text-muted-foreground">{t('webhooks.nextTry', { at: dateTime(d.next_attempt_at) })}</span>}
                         {d.attempts > 1 && <span className="block text-xs text-muted-foreground">{t('webhooks.tries', { count: String(d.attempts) })}</span>}
                       </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        <Button variant="ghost" size="sm" onClick={() => setViewing(d.id)}>{t('webhooks.view')}</Button>
+                      <TableCell column="actions" className="text-right whitespace-nowrap">
+                        <PageItem id="view">{(words) => <Button variant="ghost" size="sm" onClick={() => setViewing(d.id)}>{words(t('webhooks.view'))}</Button>}</PageItem>
                         {d.status === 'failed' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={retry.isPending}
-                            onClick={() => retry.mutate(d.id, { onSuccess: () => toast.success(t('webhooks.retryQueued')), onError: (e) => toast.error(errorMessage(e)) })}
-                          >
-                            <RotateCwIcon data-icon="inline-start" aria-hidden /> {t('webhooks.retry')}
-                          </Button>
+                          <PageItem id="retry">
+                            {(words) => (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={retry.isPending}
+                                onClick={() => retry.mutate(d.id, { onSuccess: () => toast.success(t('webhooks.retryQueued')), onError: (e) => toast.error(errorMessage(e)) })}
+                              >
+                                <RotateCwIcon data-icon="inline-start" aria-hidden /> {words(t('webhooks.retry'))}
+                              </Button>
+                            )}
+                          </PageItem>
                         )}
                       </TableCell>
                     </TableRow>

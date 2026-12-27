@@ -70,7 +70,7 @@ No database change, no new permission, no new endpoint, no new dependency. The s
 
 ## 6. Not in this group yet
 
-U6 has 29 pages at "title and text only"; 24 are done. The last group:
+U6 has 29 pages at "title and text only"; 24 were done with this step. The last group is built since, see [its report](20-u6-settings-5.md):
 
 | Group | Pages |
 |---|---|

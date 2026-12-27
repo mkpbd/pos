@@ -93,6 +93,11 @@ import { inventorySettingsParts } from '@/features/supply-chain/pages/inventory-
 import { supplierPerformanceParts } from '@/features/supplier-performance/pages/supplier-performance-page.design'
 import { suppliersParts } from '@/features/suppliers/pages/suppliers-page.design'
 import { smsLayout, smsParts } from '@/features/sms/pages/sms-page.design'
+import { organizationLayout, organizationParts } from '@/features/organization/pages/organization-page.design'
+import { paymentMethodsParts } from '@/features/online-payments/pages/payment-methods-page.design'
+import { profileLayout, profileParts } from '@/features/profile/pages/profile-page.design'
+import { tillsLayout, tillsParts } from '@/features/tills/pages/tills-page.design'
+import { webhooksLayout, webhooksParts } from '@/features/webhooks/pages/webhooks-page.design'
 import { demandEventsParts } from '@/features/supply-chain/pages/demand-events-page.design'
 import { supplierLayout, supplierParts } from '@/features/supply-chain/pages/supplier-page.design'
 import { blockedNumbersParts } from '@/features/web-orders/pages/blocked-numbers-page.design'
@@ -175,6 +180,10 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'purchasing.settings': purchasingSettingsParts,
   loyalty: loyaltyParts,
   'settings.sms': smsParts,
+  'settings.webhooks': webhooksParts,
+  'settings.tills': tillsParts,
+  organization: organizationParts,
+  profile: profileParts,
   suppliers: suppliersParts,
   'suppliers.supplier': supplierParts,
   payments: paymentsParts,
@@ -214,6 +223,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'reviews.questions': questionsParts,
   storefront: storeSettingsParts,
   'storefront.theme': themeParts,
+  'storefront.payments': paymentMethodsParts,
   'storefront.pages': storePagesParts,
   'storefront.banners': bannersParts,
   'storefront.festivals': festivalsParts,
@@ -247,6 +257,10 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
 export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   loyalty: loyaltyLayout,
   'settings.sms': smsLayout,
+  'settings.webhooks': webhooksLayout,
+  'settings.tills': tillsLayout,
+  organization: organizationLayout,
+  profile: profileLayout,
   storefront: storeSettingsLayout,
   'storefront.theme': themeLayout,
   'storefront.menus': menusLayout,

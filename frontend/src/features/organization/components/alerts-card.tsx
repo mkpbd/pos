@@ -4,10 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -119,85 +121,114 @@ export function AlertsCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('organization.alerts.title')}</CardTitle>
-        <CardDescription>{t('organization.alerts.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('organization.alerts.title')} description={t('organization.alerts.description')} />
       {settings.isPending ? (
         <CardContent><LoadingState rows={3} label={t('organization.alerts.loading')} /></CardContent>
       ) : settings.error ? (
         <CardContent><ErrorState error={settings.error} onRetry={() => settings.refetch()} /></CardContent>
       ) : (
         <form onSubmit={onSubmit} noValidate aria-label={t('organization.alerts.form')}>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <div className="flex items-center gap-2">
-                <Controller control={form.control} name="daily_summary" render={({ field }) => <Switch id={switchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={switchId}>{t('organization.alerts.dailySummary')}</Label>
-              </div>
-              <p className="text-sm text-muted-foreground">{t('organization.alerts.dailySummaryHelp')}</p>
-            </div>
-            <Controller
-              control={form.control}
-              name="daily_summary_hour"
-              render={({ field }) => <ChoiceField label={t('organization.alerts.summaryTime')} value={field.value} options={HOURS} onChange={field.onChange} disabled={!summaryOn} />}
-            />
+          <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+            <PageItem id="daily_summary">
+              {(words, help) => (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <div className="flex items-center gap-2">
+                    <Controller control={form.control} name="daily_summary" render={({ field }) => <Switch id={switchId} checked={field.value} onCheckedChange={field.onChange} />} />
+                    <Label htmlFor={switchId}>{words(t('organization.alerts.dailySummary'))}</Label>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{help(t('organization.alerts.dailySummaryHelp'))}</p>
+                </div>
+              )}
+            </PageItem>
+            <PageItem id="daily_summary_hour">
+              {(words) => (
+                <Controller
+                  control={form.control}
+                  name="daily_summary_hour"
+                  render={({ field }) => <ChoiceField label={words(t('organization.alerts.summaryTime'))} value={field.value} options={HOURS} onChange={field.onChange} disabled={!summaryOn} />}
+                />
+              )}
+            </PageItem>
             <span className="hidden sm:block" />
-            <FormField label={t('organization.alerts.expiryDays')} error={errors.expiry_alert_days?.message} hint={t('organization.alerts.expiryHelp')}>
+            <FormField name="expiry_alert_days" label={t('organization.alerts.expiryDays')} error={errors.expiry_alert_days?.message} hint={t('organization.alerts.expiryHelp')}>
               <Input inputMode="numeric" {...form.register('expiry_alert_days')} />
             </FormField>
-            <FormField label={t('organization.alerts.registerHours')} error={errors.register_open_hours?.message} hint={t('organization.alerts.registerHelp')}>
+            <FormField name="register_open_hours" label={t('organization.alerts.registerHours')} error={errors.register_open_hours?.message} hint={t('organization.alerts.registerHelp')}>
               <Input inputMode="numeric" {...form.register('register_open_hours')} />
             </FormField>
-            <Controller
-              control={form.control}
-              name="due_reminders"
-              render={({ field }) => <ChoiceField label={t('organization.alerts.dueReminders')} value={field.value} options={SCHEDULES.map((value) => ({ value, label: t(`organization.alerts.schedule.${value}`) }))} onChange={field.onChange} />}
-            />
+            <PageItem id="due_reminders">
+              {(words) => (
+                <Controller
+                  control={form.control}
+                  name="due_reminders"
+                  render={({ field }) => <ChoiceField label={words(t('organization.alerts.dueReminders'))} value={field.value} options={SCHEDULES.map((value) => ({ value, label: t(`organization.alerts.schedule.${value}`) }))} onChange={field.onChange} />}
+                />
+              )}
+            </PageItem>
             {schedule === 'weekly' ? (
-              <Controller
-                control={form.control}
-                name="due_reminder_weekday"
-                render={({ field }) => <ChoiceField label={t('organization.alerts.weekday')} value={field.value} options={WEEKDAYS.map((value) => ({ value, label: t(`organization.alerts.weekday.${value}`) }))} onChange={field.onChange} />}
-              />
+              <PageItem id="due_reminder_weekday">
+                {(words) => (
+                  <Controller
+                    control={form.control}
+                    name="due_reminder_weekday"
+                    render={({ field }) => <ChoiceField label={words(t('organization.alerts.weekday'))} value={field.value} options={WEEKDAYS.map((value) => ({ value, label: t(`organization.alerts.weekday.${value}`) }))} onChange={field.onChange} />}
+                  />
+                )}
+              </PageItem>
             ) : (
               <span className="hidden sm:block" />
             )}
             {schedule !== 'off' && (
-              <FormField label={t('organization.alerts.minimum')} error={errors.due_reminder_min?.message} hint={t('organization.alerts.minimumHelp')}>
+              <FormField name="due_reminder_min" label={t('organization.alerts.minimum')} error={errors.due_reminder_min?.message} hint={t('organization.alerts.minimumHelp')}>
                 <Input inputMode="decimal" {...form.register('due_reminder_min')} />
               </FormField>
             )}
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <div className="flex items-center gap-2">
-                <Controller control={form.control} name="supplier_bills_due" render={({ field }) => <Switch id={billsSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={billsSwitchId}>{t('organization.alerts.supplierBills')}</Label>
-              </div>
-              <p className="text-sm text-muted-foreground">{t('organization.alerts.supplierBillsHelp')}</p>
-            </div>
-            <FormField label={t('organization.alerts.billsDays')} error={errors.supplier_bills_days_ahead?.message} hint={t('organization.alerts.billsDaysHelp')}>
+            <PageItem id="supplier_bills_due">
+              {(words, help) => (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <div className="flex items-center gap-2">
+                    <Controller control={form.control} name="supplier_bills_due" render={({ field }) => <Switch id={billsSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
+                    <Label htmlFor={billsSwitchId}>{words(t('organization.alerts.supplierBills'))}</Label>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{help(t('organization.alerts.supplierBillsHelp'))}</p>
+                </div>
+              )}
+            </PageItem>
+            <FormField name="supplier_bills_days_ahead" label={t('organization.alerts.billsDays')} error={errors.supplier_bills_days_ahead?.message} hint={t('organization.alerts.billsDaysHelp')}>
               <Input inputMode="numeric" {...form.register('supplier_bills_days_ahead')} />
             </FormField>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <div className="flex items-center gap-2">
-                <Controller control={form.control} name="purchase_orders_overdue" render={({ field }) => <Switch id={overdueSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={overdueSwitchId}>{t('organization.alerts.overduePos')}</Label>
-              </div>
-              <p className="text-sm text-muted-foreground">{t('organization.alerts.overduePosHelp')}</p>
-            </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <div className="flex items-center gap-2">
-                <Controller control={form.control} name="write_offs_pending" render={({ field }) => <Switch id={writeOffSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
-                <Label htmlFor={writeOffSwitchId}>{t('organization.alerts.writeOffs')}</Label>
-              </div>
-              <p className="text-sm text-muted-foreground">{t('organization.alerts.writeOffsHelp')}</p>
-            </div>
-          </CardContent>
+            <PageItem id="purchase_orders_overdue">
+              {(words, help) => (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <div className="flex items-center gap-2">
+                    <Controller control={form.control} name="purchase_orders_overdue" render={({ field }) => <Switch id={overdueSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
+                    <Label htmlFor={overdueSwitchId}>{words(t('organization.alerts.overduePos'))}</Label>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{help(t('organization.alerts.overduePosHelp'))}</p>
+                </div>
+              )}
+            </PageItem>
+            <PageItem id="write_offs_pending">
+              {(words, help) => (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <div className="flex items-center gap-2">
+                    <Controller control={form.control} name="write_offs_pending" render={({ field }) => <Switch id={writeOffSwitchId} checked={field.value} onCheckedChange={field.onChange} />} />
+                    <Label htmlFor={writeOffSwitchId}>{words(t('organization.alerts.writeOffs'))}</Label>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{help(t('organization.alerts.writeOffsHelp'))}</p>
+                </div>
+              )}
+            </PageItem>
+          </PageFields>
           <CardFooter className="justify-end pt-4">
-            <Button type="submit" disabled={save.isPending || !isDirty}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('organization.alerts.save')}
-            </Button>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" disabled={save.isPending || !isDirty}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('organization.alerts.save'))}
+                </Button>
+              )}
+            </PageItem>
           </CardFooter>
         </form>
       )}

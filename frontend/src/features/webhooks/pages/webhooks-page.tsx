@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { CopyIcon, PlusIcon, SendIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
+import { PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
@@ -52,10 +54,7 @@ function SignatureHelp() {
   const { t } = useI18n()
   return (
     <Card>
-      <CardHeader>
-        <CardTitle><h2>{t('webhooks.verifyTitle')}</h2></CardTitle>
-        <CardDescription>{t('webhooks.verifyHelp')}</CardDescription>
-      </CardHeader>
+      <CardHead h2 title={t('webhooks.verifyTitle')} description={t('webhooks.verifyHelp')} />
       <CardContent>
         <pre className="overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs">{`X-Webhook-Signature: t=<unix time>,v1=<hex>
 v1 = HMAC-SHA256(secret, "<t>.<raw request body>")`}</pre>
@@ -96,85 +95,90 @@ export function WebhooksPage() {
         title={t('webhooks.title')}
         description={t('webhooks.description')}
         actions={data && (
-          <Button onClick={() => setEditing('new')} disabled={full} title={full ? t('webhooks.full', { max: String(data.maxEndpoints) }) : undefined}>
-            <PlusIcon data-icon="inline-start" aria-hidden /> {t('webhooks.add')}
-          </Button>
+          <PageItem id="add">
+            {(words) => (
+              <Button onClick={() => setEditing('new')} disabled={full} title={full ? t('webhooks.full', { max: String(data.maxEndpoints) }) : undefined}>
+                <PlusIcon data-icon="inline-start" aria-hidden /> {words(t('webhooks.add'))}
+              </Button>
+            )}
+          </PageItem>
         )}
       />
 
-      {isPending ? (
-        <LoadingState rows={4} label={t('webhooks.loading')} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : endpoints.length === 0 ? (
-        <EmptyState title={t('webhooks.empty')} description={t('webhooks.emptyHint')} />
-      ) : (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle><h2>{t('webhooks.endpoints')}</h2></CardTitle>
-              <CardDescription>{t('webhooks.endpointsHelp')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto rounded-md border">
-                <Table aria-label={t('webhooks.endpoints')}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('webhooks.url')}</TableHead>
-                      <TableHead>{t('webhooks.events')}</TableHead>
-                      <TableHead>{t('webhooks.lastDelivery')}</TableHead>
-                      <TableHead className="text-right">{t('webhooks.actions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {endpoints.map((e) => (
-                      <TableRow key={e.id} data-state={selected?.id === e.id ? 'selected' : undefined}>
-                        <TableCell className="max-w-xs">
-                          <button type="button" className="text-left text-sm font-medium break-all hover:underline" onClick={() => setSelectedId(e.id)}>{e.url}</button>
-                          {e.description && <span className="block text-xs text-muted-foreground">{e.description}</span>}
-                          <span className="block font-mono text-xs text-muted-foreground">{e.secret_hint}</span>
-                          {!e.is_active && <Badge variant="secondary" className="mt-1">{t('webhooks.off')}</Badge>}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">{e.events.map((k) => <Badge key={k} variant="outline" className="font-mono">{k}</Badge>)}</div>
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {e.last_delivery ? (
-                            <>
-                              <Badge variant={DELIVERY_VARIANT[e.last_delivery.status] ?? 'secondary'}>{enumLabel(t, 'webhooks.status', e.last_delivery.status)}</Badge>
-                              <span className="block text-xs text-muted-foreground">{dateTime(e.last_delivery.at)}</span>
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">{t('webhooks.never')}</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
-                          <Button variant="outline" size="sm" disabled={test.isPending} onClick={() => sendTest(e)}>
-                            <SendIcon data-icon="inline-start" aria-hidden /> {t('webhooks.test')}
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setEditing(e)}>{t('webhooks.editShort')}</Button>
-                          <Button variant="ghost" size="sm" onClick={() => setRotating(e)}>{t('webhooks.newSecret')}</Button>
-                          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(e)}>{t('webhooks.delete')}</Button>
-                        </TableCell>
+      <PagePart id="endpoints">
+        {isPending ? (
+          <LoadingState rows={4} label={t('webhooks.loading')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : endpoints.length === 0 ? (
+          <EmptyState title={t('webhooks.empty')} description={t('webhooks.emptyHint')} />
+        ) : (
+            <Card>
+              <CardHead h2 title={t('webhooks.endpoints')} description={t('webhooks.endpointsHelp')} />
+              <CardContent>
+                <div className="overflow-x-auto rounded-md border">
+                  <Table aria-label={t('webhooks.endpoints')}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead column="url">{t('webhooks.url')}</TableHead>
+                        <TableHead column="events">{t('webhooks.events')}</TableHead>
+                        <TableHead column="last_delivery">{t('webhooks.lastDelivery')}</TableHead>
+                        <TableHead column="actions" className="text-right">{t('webhooks.actions')}</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {test.data && (
-                <p className="mt-3 text-sm" role="status" data-testid="webhook-test-result">
-                  {t('webhooks.lastTest')}{' '}
-                  <Badge variant={DELIVERY_VARIANT[test.data.status] ?? 'secondary'}>{enumLabel(t, 'webhooks.status', test.data.status)}</Badge>{' '}
-                  <DeliveryOutcome delivery={test.data} />
-                </p>
-              )}
-            </CardContent>
-          </Card>
-          {selected && <DeliveriesCard key={selected.id} endpoint={selected} />}
-        </>
-      )}
+                    </TableHeader>
+                    <TableBody>
+                      {endpoints.map((e) => (
+                        <TableRow key={e.id} data-state={selected?.id === e.id ? 'selected' : undefined}>
+                          <TableCell column="url" className="max-w-xs">
+                            <button type="button" className="text-left text-sm font-medium break-all hover:underline" onClick={() => setSelectedId(e.id)}>{e.url}</button>
+                            {e.description && <span className="block text-xs text-muted-foreground">{e.description}</span>}
+                            <span className="block font-mono text-xs text-muted-foreground">{e.secret_hint}</span>
+                            {!e.is_active && <Badge variant="secondary" className="mt-1">{t('webhooks.off')}</Badge>}
+                          </TableCell>
+                          <TableCell column="events">
+                            <div className="flex flex-wrap gap-1">{e.events.map((k) => <Badge key={k} variant="outline" className="font-mono">{k}</Badge>)}</div>
+                          </TableCell>
+                          <TableCell column="last_delivery" className="text-sm">
+                            {e.last_delivery ? (
+                              <>
+                                <Badge variant={DELIVERY_VARIANT[e.last_delivery.status] ?? 'secondary'}>{enumLabel(t, 'webhooks.status', e.last_delivery.status)}</Badge>
+                                <span className="block text-xs text-muted-foreground">{dateTime(e.last_delivery.at)}</span>
+                              </>
+                            ) : (
+                              <span className="text-muted-foreground">{t('webhooks.never')}</span>
+                            )}
+                          </TableCell>
+                          <TableCell column="actions" className="text-right whitespace-nowrap">
+                            <PageItem id="test">
+                              {(words) => (
+                                <Button variant="outline" size="sm" disabled={test.isPending} onClick={() => sendTest(e)}>
+                                  <SendIcon data-icon="inline-start" aria-hidden /> {words(t('webhooks.test'))}
+                                </Button>
+                              )}
+                            </PageItem>
+                            <PageItem id="edit">{(words) => <Button variant="ghost" size="sm" onClick={() => setEditing(e)}>{words(t('webhooks.editShort'))}</Button>}</PageItem>
+                            <PageItem id="new_secret">{(words) => <Button variant="ghost" size="sm" onClick={() => setRotating(e)}>{words(t('webhooks.newSecret'))}</Button>}</PageItem>
+                            <PageItem id="delete">{(words) => <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(e)}>{words(t('webhooks.delete'))}</Button>}</PageItem>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {test.data && (
+                  <p className="mt-3 text-sm" role="status" data-testid="webhook-test-result">
+                    {t('webhooks.lastTest')}{' '}
+                    <Badge variant={DELIVERY_VARIANT[test.data.status] ?? 'secondary'}>{enumLabel(t, 'webhooks.status', test.data.status)}</Badge>{' '}
+                    <DeliveryOutcome delivery={test.data} />
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+        )}
+      </PagePart>
+      {selected && <PagePart id="deliveries"><DeliveriesCard key={selected.id} endpoint={selected} /></PagePart>}
 
-      {data && <SignatureHelp />}
+      {data && <PagePart id="signature"><SignatureHelp /></PagePart>}
 
       {editing !== null && data && (
         <EndpointDialog

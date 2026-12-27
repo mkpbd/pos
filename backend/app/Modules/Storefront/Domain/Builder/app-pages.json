@@ -13755,10 +13755,57 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "intro": {
+        "label": "Note",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "text", "label": "How customers can pay", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "methods": {
+        "label": "Payment methods",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "display_name", "label": "Name at checkout", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "account_number", "label": "Receiving number", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "account_type", "label": "Account type", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "instructions", "label": "Instructions", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "hold_hours", "label": "Hold unpaid orders for (hours)", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "max_order_total", "label": "Maximum order total", "required": true, "words": false, "width": false, "help": true, "was": [] },
+          { "id": "translations", "label": "Bangla texts", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "send_heading", "label": "Heading of the Send Money methods", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "send_intro", "label": "Text below the Send Money heading", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -14957,11 +15004,150 @@
         "ai.manage"
       ]
     ],
+    "layout": {
+      "width": "56rem",
+      "parts": [
+        "header",
+        "details",
+        "pricing",
+        "receipts",
+        "actions",
+        "security",
+        "alerts",
+        "ai"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "details": {
+        "label": "Business profile",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "name", "label": "Trading name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "legal_name", "label": "Legal name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "tax_number", "label": "Tax / VAT registration no.", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "email", "label": "E-mail", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "phone", "label": "Phone", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "timezone", "label": "Timezone", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "address", "label": "Address", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "pricing": {
+        "label": "Pricing & tax",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "tax_mode", "label": "Catalogue prices", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "base_currency", "label": "Base currency", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "receipts": {
+        "label": "Receipts",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "invoice_prefix", "label": "Invoice number prefix", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "invoice_numbering", "label": "Invoice numbering", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "receipt_language", "label": "Receipt language", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "cash_rounding", "label": "Cash rounding at the till", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "receipt_header", "label": "Receipt header", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "receipt_footer", "label": "Receipt footer", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "actions": {
+        "label": "Buttons",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "discard", "label": "Discard", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "security": {
+        "label": "Security",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "two_factor_policy", "label": "Two-factor sign-in", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "discard", "label": "Discard", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save security settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "alerts": {
+        "label": "Alerts & reminders",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "daily_summary", "label": "Daily summary", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "daily_summary_hour", "label": "Summary time", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "expiry_alert_days", "label": "Expiry alert (days ahead)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "register_open_hours", "label": "Open register alert (hours)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "due_reminders", "label": "Due reminders (SMS)", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "due_reminder_weekday", "label": "Day of the week", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "due_reminder_min", "label": "Minimum amount owed", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "supplier_bills_due", "label": "Supplier bills due", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "supplier_bills_days_ahead", "label": "Bills due within (days)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "purchase_orders_overdue", "label": "Overdue purchase orders", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "write_offs_pending", "label": "Pending write-offs", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save", "label": "Save alerts", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "ai": {
+        "label": "AI assistant",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "enabled", "label": "Enable AI for this organization", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "budget", "label": "Monthly token budget", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "sharing", "label": "Data shared with the AI service", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "discard", "label": "Discard", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save AI settings", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "usage", "label": "Usage this month", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "feature", "label": "Feature", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "requests", "label": "Requests", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "tokens", "label": "Tokens", "required": true, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -15237,11 +15423,79 @@
         "webhooks.manage"
       ]
     ],
+    "layout": {
+      "width": "64rem",
+      "parts": [
+        "header",
+        "endpoints",
+        "deliveries",
+        "signature"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "add", "label": "Add endpoint", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "endpoints": {
+        "label": "Endpoints",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "url", "label": "Address", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "events", "label": "Events", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "last_delivery", "label": "Last delivery", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] },
+          { "id": "test", "label": "Send test", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "edit", "label": "Edit", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "new_secret", "label": "New secret", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "delete", "label": "Delete", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "deliveries": {
+        "label": "Deliveries",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "status_filter", "label": "Filter by status", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "when", "label": "When", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "event", "label": "Event", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "status", "label": "Status", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] },
+          { "id": "view", "label": "View", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "retry", "label": "Send again", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "signature": {
+        "label": "Checking a delivery",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -15260,11 +15514,64 @@
         "pos.terminals.manage"
       ]
     ],
+    "layout": {
+      "width": "64rem",
+      "parts": [
+        "header",
+        "this_device",
+        "tills"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "this_device": {
+        "label": "This device",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "set_up_again", "label": "Set up again", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "store_id", "label": "Store", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "name", "label": "Till name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "set_up", "label": "Set up this device as a till", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "cancel", "label": "Cancel button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tills": {
+        "label": "All tills",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "till", "label": "Till", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "store", "label": "Store", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "last_used", "label": "Last used", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "set_up_by", "label": "Set up by", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "status", "label": "Status", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] },
+          { "id": "revoke", "label": "Revoke", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -15430,11 +15737,168 @@
     "title": "Profile & security",
     "route": "/profile",
     "permissions": [],
+    "layout": {
+      "width": null,
+      "parts": [
+        "header",
+        [
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "language"
+            ]
+          },
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "password"
+            ]
+          }
+        ],
+        [
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "two_factor"
+            ]
+          },
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "till_pin"
+            ]
+          }
+        ],
+        [
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "devices"
+            ]
+          },
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": []
+          }
+        ],
+        "activity"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "language": {
+        "label": "Language",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "password": {
+        "label": "Change password",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "current_password", "label": "Current password", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "password", "label": "New password", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "password_confirmation", "label": "Confirm new password", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "submit", "label": "Change password", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "two_factor": {
+        "label": "Two-factor sign-in",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "new_codes", "label": "New recovery codes", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "turn_off", "label": "Turn off", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "set_up", "label": "Set up", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "till_pin": {
+        "label": "Till PIN",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "change", "label": "Change PIN", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "set", "label": "Set PIN", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "remove", "label": "Remove PIN", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "devices": {
+        "label": "Devices",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "revoke", "label": "Revoke", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "activity": {
+        "label": "Recent sign-in activity",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "when", "label": "When", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "result", "label": "Result", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "via", "label": "Via", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "ip", "label": "IP address", "required": true, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

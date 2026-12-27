@@ -54,6 +54,17 @@ export const values = (entries: Entries): Record<string, AppFieldDefinition> =>
 export const card = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition =>
   part(label, { heading: inPlace('appDesigns.field.heading'), intro: inPlace('appDesigns.field.intro'), ...entries }, more)
 
+/**
+ * U6: a block nobody may lose anything of (a password, a secret, a way to be paid): it can stand
+ * elsewhere, have other words and another look, but neither it nor what it names can be left out.
+ */
+export const locked = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition =>
+  part(label, Object.fromEntries(Object.entries(fieldsOf(entries)).map(([id, field]) => [id, { ...field, required: true }])), { class: 'protected', ...more })
+
+/** U6: the same for a card with a heading and a text below it (`CardHead`). */
+export const lockedCard = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition =>
+  locked(label, { heading: inPlace('appDesigns.field.heading'), intro: inPlace('appDesigns.field.intro'), ...entries }, more)
+
 /** U5: columns side by side, each with its part of the row in % and its parts; below each other on a phone, or on every screen up to a tablet or laptop. */
 export const row = (below: 'phone' | 'tablet' | 'laptop', ...columns: readonly (readonly [share: number, ...parts: string[]])[]): NonNullable<AppPageLayout['rows']>[number] => ({
   columns: columns.map(([base, ...parts]) => ({ width: { base, ...(below !== 'phone' && { [below]: 100 }) }, parts })),

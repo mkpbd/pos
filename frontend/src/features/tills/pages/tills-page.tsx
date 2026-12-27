@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Loader2Icon, MonitorSmartphoneIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
 import { StoreSelect } from '@/components/common/store-select'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
@@ -65,21 +67,25 @@ function SetUpForm({ replacing, onDone }: { replacing: boolean; onDone?: () => v
   return (
     <form onSubmit={onSubmit} noValidate aria-label={t('tills.form')} className="flex flex-col gap-4">
       {errors.form && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{errors.form}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('tills.store')} error={errors.store_id} hint={t('tills.storeHint')}>
-          <StoreSelect value={storeId} onChange={setStoreId} aria-label={t('tills.store')} invalid={!!errors.store_id} />
+      <PageFields className="grid gap-4 sm:grid-cols-2">
+        <FormField name="store_id" label={t('tills.store')} error={errors.store_id} hint={t('tills.storeHint')}>
+          {(label) => <StoreSelect value={storeId} onChange={setStoreId} aria-label={label} invalid={!!errors.store_id} />}
         </FormField>
-        <FormField label={t('tills.name')} error={errors.name} hint={t('tills.nameHint')}>
+        <FormField name="name" label={t('tills.name')} error={errors.name} hint={t('tills.nameHint')}>
           <Input maxLength={TILL_NAME_MAX} placeholder={t('tills.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
         </FormField>
-      </div>
+      </PageFields>
       {replacing && <p className="text-sm text-muted-foreground">{t('tills.replacing')}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={setUp.isPending}>
-          {setUp.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('tills.setUp')}
-        </Button>
-        {onDone && <Button type="button" variant="outline" onClick={onDone}>{t('common.cancel')}</Button>}
+        <PageItem id="set_up">
+          {(words) => (
+            <Button type="submit" disabled={setUp.isPending}>
+              {setUp.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {words(t('tills.setUp'))}
+            </Button>
+          )}
+        </PageItem>
+        {onDone && <PageItem id="cancel">{(words) => <Button type="button" variant="outline" onClick={onDone}>{words(t('common.cancel'))}</Button>}</PageItem>}
       </div>
     </form>
   )
@@ -92,12 +98,14 @@ function ThisDeviceCard({ current }: { current: Till | undefined }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MonitorSmartphoneIcon className="size-4 text-muted-foreground" aria-hidden /> {t('tills.thisDevice')}
-        </CardTitle>
-        <CardDescription>
-          {t('tills.thisDeviceHelp')}
-        </CardDescription>
+        <PageItem id="heading">
+          {(words) => (
+            <CardTitle className="flex items-center gap-2">
+              <MonitorSmartphoneIcon className="size-4 text-muted-foreground" aria-hidden /> {words(t('tills.thisDevice'))}
+            </CardTitle>
+          )}
+        </PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('tills.thisDeviceHelp'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {current && !replacing ? (
@@ -108,7 +116,7 @@ function ThisDeviceCard({ current }: { current: Till | undefined }) {
                 store: <span className="font-medium">{current.store?.name}</span>,
               })}
             </p>
-            <Button variant="outline" onClick={() => setReplacing(true)}>{t('tills.setUpAgain')}</Button>
+            <PageItem id="set_up_again">{(words) => <Button variant="outline" onClick={() => setReplacing(true)}>{words(t('tills.setUpAgain'))}</Button>}</PageItem>
           </div>
         ) : (
           <SetUpForm replacing={!!current} onDone={current ? () => setReplacing(false) : undefined} />
@@ -132,71 +140,74 @@ export function TillsPage() {
       <PageHeader title={t('tills.title')} description={t('tills.description')} />
 
       {isPending ? (
-        <LoadingState rows={4} label={t('tills.loading')} />
+        <PagePart id="tills"><LoadingState rows={4} label={t('tills.loading')} /></PagePart>
       ) : error ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
+        <PagePart id="tills"><ErrorState error={error} onRetry={() => refetch()} /></PagePart>
       ) : (
         <>
-          <ThisDeviceCard key={current?.id ?? 'none'} current={current} />
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('tills.all')}</CardTitle>
-              <CardDescription>{t('tills.allHelp')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {tills.length === 0 ? (
-                <EmptyState title={t('tills.empty')} description={t('tills.emptyHint')} />
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table aria-label={t('tills.table')}>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('tills.col.till')}</TableHead>
-                        <TableHead className="hidden sm:table-cell">{t('tills.col.store')}</TableHead>
-                        <TableHead className="hidden md:table-cell">{t('tills.col.lastUsed')}</TableHead>
-                        <TableHead className="hidden lg:table-cell">{t('tills.col.setUpBy')}</TableHead>
-                        <TableHead>{t('tills.col.status')}</TableHead>
-                        <TableHead className="w-24 text-right"><span className="sr-only">{t('tills.col.actions')}</span></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {tills.map((till) => (
-                        <TableRow key={till.id} className={till.revoked_at ? 'text-muted-foreground' : undefined}>
-                          <TableCell>
-                            <div className="flex flex-wrap items-center gap-1.5 font-medium">
-                              {till.name}
-                              {till.is_this_device && !till.revoked_at && <Badge variant="info">{t('tills.thisDevice')}</Badge>}
-                            </div>
-                            <div className="text-xs text-muted-foreground sm:hidden">{till.store?.name ?? '—'}</div>
-                          </TableCell>
-                          <TableCell className="hidden text-sm sm:table-cell">{till.store?.name ?? '—'}</TableCell>
-                          <TableCell className="hidden text-sm md:table-cell">{when(till.last_used_at)}</TableCell>
-                          <TableCell className="hidden text-sm lg:table-cell">
-                            {till.created_by?.name ?? '—'}
-                            <div className="text-xs text-muted-foreground">{when(till.created_at)}</div>
-                          </TableCell>
-                          <TableCell>
-                            {till.revoked_at ? (
-                              <Badge variant="outline" title={t('tills.revokedAt', { when: when(till.revoked_at) })}>{t('tills.revoked')}</Badge>
-                            ) : (
-                              <Badge variant="success">{t('tills.active')}</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {!till.revoked_at && (
-                              <Button variant="outline" size="sm" aria-label={t('tills.revokeLabel', { name: till.name })} onClick={() => setRevoking(till)}>
-                                {t('tills.revoke')}
-                              </Button>
-                            )}
-                          </TableCell>
+          <PagePart id="this_device"><ThisDeviceCard key={current?.id ?? 'none'} current={current} /></PagePart>
+          <PagePart id="tills">
+            <Card>
+              <CardHead title={t('tills.all')} description={t('tills.allHelp')} />
+              <CardContent>
+                {tills.length === 0 ? (
+                  <EmptyState title={t('tills.empty')} description={t('tills.emptyHint')} />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table aria-label={t('tills.table')}>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead column="till">{t('tills.col.till')}</TableHead>
+                          <TableHead column="store" className="hidden sm:table-cell">{t('tills.col.store')}</TableHead>
+                          <TableHead column="last_used" className="hidden md:table-cell">{t('tills.col.lastUsed')}</TableHead>
+                          <TableHead column="set_up_by" className="hidden lg:table-cell">{t('tills.col.setUpBy')}</TableHead>
+                          <TableHead column="status">{t('tills.col.status')}</TableHead>
+                          <TableHead column="actions" className="w-24 text-right"><span className="sr-only">{t('tills.col.actions')}</span></TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                      </TableHeader>
+                      <TableBody>
+                        {tills.map((till) => (
+                          <TableRow key={till.id} className={till.revoked_at ? 'text-muted-foreground' : undefined}>
+                            <TableCell column="till">
+                              <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                                {till.name}
+                                {till.is_this_device && !till.revoked_at && <Badge variant="info">{t('tills.thisDevice')}</Badge>}
+                              </div>
+                              <div className="text-xs text-muted-foreground sm:hidden">{till.store?.name ?? '—'}</div>
+                            </TableCell>
+                            <TableCell column="store" className="hidden text-sm sm:table-cell">{till.store?.name ?? '—'}</TableCell>
+                            <TableCell column="last_used" className="hidden text-sm md:table-cell">{when(till.last_used_at)}</TableCell>
+                            <TableCell column="set_up_by" className="hidden text-sm lg:table-cell">
+                              {till.created_by?.name ?? '—'}
+                              <div className="text-xs text-muted-foreground">{when(till.created_at)}</div>
+                            </TableCell>
+                            <TableCell column="status">
+                              {till.revoked_at ? (
+                                <Badge variant="outline" title={t('tills.revokedAt', { when: when(till.revoked_at) })}>{t('tills.revoked')}</Badge>
+                              ) : (
+                                <Badge variant="success">{t('tills.active')}</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell column="actions" className="text-right">
+                              {!till.revoked_at && (
+                                <PageItem id="revoke">
+                                  {(words) => (
+                                    <Button variant="outline" size="sm" aria-label={t('tills.revokeLabel', { name: till.name })} onClick={() => setRevoking(till)}>
+                                      {words(t('tills.revoke'))}
+                                    </Button>
+                                  )}
+                                </PageItem>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </PagePart>
         </>
       )}
 

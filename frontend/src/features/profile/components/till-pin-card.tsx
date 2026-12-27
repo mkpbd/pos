@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { KeyRoundIcon, Loader2Icon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -165,26 +166,48 @@ export function TillPinCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          {t('profile.pin.title')}
-          {pinSet ? <Badge variant="success">{t('profile.pin.set')}</Badge> : <Badge variant="outline">{t('profile.pin.notSet')}</Badge>}
-        </CardTitle>
-        <CardDescription>{t('profile.pin.description')}</CardDescription>
+        <PageItem id="heading">
+          {(words) => (
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              {words(t('profile.pin.title'))}
+              {pinSet ? <Badge variant="success">{t('profile.pin.set')}</Badge> : <Badge variant="outline">{t('profile.pin.notSet')}</Badge>}
+            </CardTitle>
+          )}
+        </PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('profile.pin.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {twoFactor && (
           <p className="text-sm text-muted-foreground">{t('profile.pin.twoFactorNote')}</p>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button variant={pinSet ? 'outline' : 'default'} onClick={() => setOpen('set')}>
-            <KeyRoundIcon data-icon="inline-start" /> {pinSet ? t('profile.pin.change') : t('profile.pin.setPin')}
-          </Button>
-          {pinSet && (
-            <Button variant="outline" onClick={() => setOpen('remove')}>
-              <Trash2Icon data-icon="inline-start" /> {t('profile.pin.remove')}
-            </Button>
+        <PageItems className="flex flex-wrap gap-2">
+          {pinSet ? (
+            <PageItem id="change">
+              {(words) => (
+                <Button variant="outline" onClick={() => setOpen('set')}>
+                  <KeyRoundIcon data-icon="inline-start" /> {words(t('profile.pin.change'))}
+                </Button>
+              )}
+            </PageItem>
+          ) : (
+            <PageItem id="set">
+              {(words) => (
+                <Button onClick={() => setOpen('set')}>
+                  <KeyRoundIcon data-icon="inline-start" /> {words(t('profile.pin.setPin'))}
+                </Button>
+              )}
+            </PageItem>
           )}
-        </div>
+          {pinSet && (
+            <PageItem id="remove">
+              {(words) => (
+                <Button variant="outline" onClick={() => setOpen('remove')}>
+                  <Trash2Icon data-icon="inline-start" /> {words(t('profile.pin.remove'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+        </PageItems>
       </CardContent>
       {open === 'set' && <SetPinDialog change={pinSet} onClose={close} />}
       {open === 'remove' && <RemovePinDialog onClose={close} />}

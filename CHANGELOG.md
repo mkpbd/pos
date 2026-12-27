@@ -4,6 +4,19 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: organization, profile, webhooks, tills and payment methods (U6, last group)
+
+#### Added
+- **Five pages with protected settings can be designed in parts:** *Organization*, *Profile & security*, *Webhooks*, *Tills* and *Payment methods*. Inputs, buttons, headings and columns can get other words, inputs a help text of their own; parts can be moved, resized and styled.
+- With these, all 29 settings and report pages of step U6 are done.
+
+#### Notes
+- **Nothing on these pages can be left out or hidden**, on any device: not in the editor, not when a draft is saved or published, and not on the page itself.
+- All payment methods share one design. The title of a method, its switch and its save button keep their own words.
+- The forms send the same data with and without a design. The windows opened from these pages keep their look for now.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/20-u6-settings-5.md`.
+
 ### Page builder: store settings and theme (U6, sixth group, second half)
 
 #### Added

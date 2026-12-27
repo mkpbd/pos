@@ -40,7 +40,8 @@ export function appPagesManifest(pages: readonly AppPageDefinition[], routes: Ro
             {
               label: words(part.label),
               class: part.class,
-              required: part.required === true,
+              // The server knows no other rule for a protected part.
+              required: part.required === true || (part.class === 'protected' && !part.whole),
               ...(part.whole && { whole: true }),
               gap: part.gap ?? 0,
               ...(part.width && { width: part.width }),

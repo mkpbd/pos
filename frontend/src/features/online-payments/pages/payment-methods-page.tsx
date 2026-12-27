@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { InDesignOrder, PageItem, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { DirtyPartsContext, useDirtyParts, useReportDirty } from '@/lib/dirty-parts'
@@ -82,54 +83,60 @@ function GatewayCard({ gateway, currency }: { gateway: PaymentGateway; currency:
           </div>
           {/* UX2: a method that is off shows only its switch; its details open with it. */}
           {(enabled || Object.keys(errors).length > 0) && (
-            <>
-              <FormField label={t('onlinePayments.displayName')} error={errors.display_name?.message}>
+            <InDesignOrder>
+              <FormField name="display_name" label={t('onlinePayments.displayName')} error={errors.display_name?.message}>
                 <Input maxLength={DISPLAY_NAME_MAX} {...form.register('display_name')} />
               </FormField>
               {sendMoney && (
                 <>
-                  <FormField label={t('onlinePayments.accountNumber')} error={errors.account_number?.message} hint={t('onlinePayments.accountNumberHint')}>
+                  <FormField name="account_number" label={t('onlinePayments.accountNumber')} error={errors.account_number?.message} hint={t('onlinePayments.accountNumberHint')}>
                     <Input inputMode="tel" autoComplete="off" className="w-48 font-mono" maxLength={20} placeholder="01XXXXXXXXX" {...form.register('account_number')} />
                   </FormField>
-                  <fieldset className="flex flex-col gap-1.5">
-                    <legend className="mb-1.5 text-sm font-medium">{t('onlinePayments.accountTypeLabel')}</legend>
-                    <div className="flex flex-wrap gap-4">
-                      {ACCOUNT_TYPES.map((type) => (
-                        <label key={type} className="flex cursor-pointer items-center gap-2 text-sm">
-                          <input type="radio" value={type} className="size-4 accent-primary" {...form.register('account_type')} />
-                          {accountTypeLabel(type)}
-                        </label>
-                      ))}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{t('onlinePayments.accountTypeHint')}</p>
-                  </fieldset>
+                  <PageItem id="account_type">
+                    {(words, help) => (
+                      <fieldset className="flex flex-col gap-1.5">
+                        <legend className="mb-1.5 text-sm font-medium">{words(t('onlinePayments.accountTypeLabel'))}</legend>
+                        <div className="flex flex-wrap gap-4">
+                          {ACCOUNT_TYPES.map((type) => (
+                            <label key={type} className="flex cursor-pointer items-center gap-2 text-sm">
+                              <input type="radio" value={type} className="size-4 accent-primary" {...form.register('account_type')} />
+                              {accountTypeLabel(type)}
+                            </label>
+                          ))}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{help(t('onlinePayments.accountTypeHint'))}</p>
+                      </fieldset>
+                    )}
+                  </PageItem>
                 </>
               )}
-              <FormField label={t('onlinePayments.instructions')} error={errors.instructions?.message} hint={copy.instructionsHint}>
+              <FormField name="instructions" label={t('onlinePayments.instructions')} error={errors.instructions?.message} hint={copy.instructionsHint}>
                 <Textarea rows={code === 'bank_transfer' ? 5 : 3} maxLength={INSTRUCTIONS_MAX} {...form.register('instructions')} />
               </FormField>
               {(code === 'bank_transfer' || sendMoney) && (
-                <FormField label={t('onlinePayments.holdHours')} error={errors.hold_hours?.message} hint={t('onlinePayments.holdHoursHint')}>
+                <FormField name="hold_hours" label={t('onlinePayments.holdHours')} error={errors.hold_hours?.message} hint={t('onlinePayments.holdHoursHint')}>
                   <Input inputMode="numeric" className="w-32" {...form.register('hold_hours')} />
                 </FormField>
               )}
               {code === 'cod' && (
-                <FormField label={currency ? t('onlinePayments.maxOrderTotalWithCurrency', { currency }) : t('onlinePayments.maxOrderTotal')} error={errors.max_order_total?.message} hint={t('onlinePayments.maxOrderTotalHint')}>
+                <FormField name="max_order_total" label={currency ? t('onlinePayments.maxOrderTotalWithCurrency', { currency }) : t('onlinePayments.maxOrderTotal')} error={errors.max_order_total?.message} hint={t('onlinePayments.maxOrderTotalHint')}>
                   <Input inputMode="decimal" className="w-40 font-mono" {...form.register('max_order_total')} />
                 </FormField>
               )}
-              <Controller control={form.control} name="translations.bn" render={({ field }) => (
-                <BanglaTranslations
-                  fields={[
-                    { name: 'display_name', label: t('onlinePayments.displayName'), base: displayName, max: DISPLAY_NAME_MAX },
-                    { name: 'instructions', label: t('onlinePayments.instructions'), base: instructions, kind: 'textarea', rows: code === 'bank_transfer' ? 5 : 3, max: INSTRUCTIONS_MAX },
-                  ]}
-                  value={field.value}
-                  onChange={field.onChange}
-                  errors={rhfBnErrors(errors.translations)}
-                />
-              )} />
-            </>
+              <PageItem id="translations">
+                <Controller control={form.control} name="translations.bn" render={({ field }) => (
+                  <BanglaTranslations
+                    fields={[
+                      { name: 'display_name', label: t('onlinePayments.displayName'), base: displayName, max: DISPLAY_NAME_MAX },
+                      { name: 'instructions', label: t('onlinePayments.instructions'), base: instructions, kind: 'textarea', rows: code === 'bank_transfer' ? 5 : 3, max: INSTRUCTIONS_MAX },
+                    ]}
+                    value={field.value}
+                    onChange={field.onChange}
+                    errors={rhfBnErrors(errors.translations)}
+                  />
+                )} />
+              </PageItem>
+            </InDesignOrder>
           )}
           {(enabled || isDirty) && (
             <Button type="submit" className="self-start" disabled={save.isPending || !isDirty}>
@@ -160,31 +167,33 @@ export function PaymentMethodsPage() {
       <div className="flex flex-col gap-6">
         <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
         <StorefrontHeader />
-        <p className="max-w-2xl text-sm text-muted-foreground">{t('onlinePayments.intro')}</p>
-        {gateways.isPending ? (
-          <LoadingState rows={4} label={t('onlinePayments.loading')} />
-        ) : gateways.error ? (
-          <ErrorState error={gateways.error} onRetry={() => gateways.refetch()} />
-        ) : offline.length === 0 ? (
-          <EmptyState title={t('onlinePayments.empty')} />
-        ) : (
-          <>
-            <div className="grid items-start gap-6 lg:grid-cols-2">
-              {basic.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
-            </div>
-            {sendMoney.length > 0 && (
-              <section aria-labelledby="send-money-heading" className="flex flex-col gap-4">
-                <div>
-                  <h2 id="send-money-heading" className="text-lg font-semibold">{t('onlinePayments.sendMoney.title')}</h2>
-                  <p className="max-w-3xl text-sm text-muted-foreground">{t('onlinePayments.sendMoney.intro')}</p>
-                </div>
-                <div className="grid items-start gap-6 lg:grid-cols-2">
-                  {sendMoney.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
-                </div>
-              </section>
-            )}
-          </>
-        )}
+        <PagePart id="intro"><PageItem id="text">{(words) => <p className="max-w-2xl text-sm text-muted-foreground">{words(t('onlinePayments.intro'))}</p>}</PageItem></PagePart>
+        <PagePart id="methods">
+          {gateways.isPending ? (
+            <LoadingState rows={4} label={t('onlinePayments.loading')} />
+          ) : gateways.error ? (
+            <ErrorState error={gateways.error} onRetry={() => gateways.refetch()} />
+          ) : offline.length === 0 ? (
+            <EmptyState title={t('onlinePayments.empty')} />
+          ) : (
+            <>
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                {basic.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
+              </div>
+              {sendMoney.length > 0 && (
+                <section aria-labelledby="send-money-heading" className="flex flex-col gap-4">
+                  <div>
+                    <PageItem id="send_heading">{(words) => <h2 id="send-money-heading" className="text-lg font-semibold">{words(t('onlinePayments.sendMoney.title'))}</h2>}</PageItem>
+                    <PageItem id="send_intro">{(words) => <p className="max-w-3xl text-sm text-muted-foreground">{words(t('onlinePayments.sendMoney.intro'))}</p>}</PageItem>
+                  </div>
+                  <div className="grid items-start gap-6 lg:grid-cols-2">
+                    {sendMoney.map((g) => <GatewayCard key={g.code} gateway={g} currency={me.organization?.base_currency} />)}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </PagePart>
       </div>
     </DirtyPartsContext.Provider>
   )

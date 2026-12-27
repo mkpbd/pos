@@ -150,9 +150,11 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   (`ONLY=shipping`, `menus`, `homepage`, `assistant`), with a page dragged into a menu while a design is live.
   `scenarios/app-design-settings-4.mjs` (U6, 13 steps) does it for store settings and theme (`ONLY=store`,
   `theme`): the menu and the bar with Save in view, a left-out colour refused by the server, cards on a phone.
-  All four use `settings-walk.mjs`: a new settings page is one entry there. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
+  `scenarios/app-design-settings-5.mjs` (U6, 21 steps) does it for organization, profile, webhooks, tills and
+  payment methods (`ONLY=org`, `profile`, `webhooks`, `tills`, `pay`), where nothing can be left out.
+  All five use `settings-walk.mjs`: a new settings page is one entry there. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
-  commit; all five can run at the same time.
+  commit; all of them can run at the same time.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
   covers them. Most specs carry their own `mock…(page)` helper.
 - Keep one-off scenarios outside the repo, for example in the session scratchpad, and import

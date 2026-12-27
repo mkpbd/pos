@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -36,10 +38,7 @@ export function AiSettingsCard() {
 
   return (
     <Card id="ai-settings" ref={ref} className="scroll-mt-20">
-      <CardHeader>
-        <CardTitle><h2>{t('ai.settings.title')}</h2></CardTitle>
-        <CardDescription>{t('ai.settings.description')}</CardDescription>
-      </CardHeader>
+      <CardHead h2 title={t('ai.settings.title')} description={t('ai.settings.description')} />
       <CardContent className="flex flex-col gap-6">
         {settings.isPending ? (
           <LoadingState rows={3} label={t('ai.settings.loading')} />
@@ -49,7 +48,7 @@ export function AiSettingsCard() {
           <SettingsForm key={JSON.stringify(settings.data)} settings={settings.data} />
         )}
         <section aria-labelledby="ai-usage-heading" className="flex flex-col gap-3">
-          <h3 id="ai-usage-heading" className="text-sm font-semibold">{t('ai.usage.title')}</h3>
+          <PageItem id="usage">{(words) => <h3 id="ai-usage-heading" className="text-sm font-semibold">{words(t('ai.usage.title'))}</h3>}</PageItem>
           {usage.isPending ? (
             <LoadingState rows={2} label={t('ai.usage.loading')} />
           ) : usage.error ? (
@@ -99,45 +98,65 @@ function SettingsForm({ settings }: { settings: AiSettings }) {
           {t('ai.settings.notAvailable')}
         </p>
       )}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${id}-enabled`}>{t('ai.settings.enable')}</Label>
-          <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>{t('ai.settings.enableHint')}</p>
-        </div>
-        <Switch id={`${id}-enabled`} checked={enabled} onCheckedChange={setEnabled} aria-describedby={`${id}-enabled-hint`} />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-budget`}>{t('ai.settings.budget')}</Label>
-          <Input
-            id={`${id}-budget`}
-            inputMode="numeric"
-            placeholder={defaultBudget !== null ? t('ai.settings.budgetDefault', { budget: numberFormat.format(defaultBudget) }) : t('ai.settings.budgetAppDefault')}
-            value={budget}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={`${id}-budget-hint`}
-            onChange={(e) => {
-              setBudget(e.target.value)
-              if (error) setError(null)
-            }}
-          />
-          <p id={`${id}-budget-hint`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
-            {error ?? t('ai.settings.budgetHint')}
-          </p>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm leading-none font-medium">{t('ai.settings.sharing')}</span>
-          <p className="text-sm text-muted-foreground">{settings.data_sharing_level === 'aggregates' ? t('ai.settings.sharing.aggregates') : settings.data_sharing_level}</p>
-        </div>
-      </div>
+      <PageItem id="enabled">
+        {(words, help) => (
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`${id}-enabled`}>{words(t('ai.settings.enable'))}</Label>
+              <p className="text-sm text-muted-foreground" id={`${id}-enabled-hint`}>{help(t('ai.settings.enableHint'))}</p>
+            </div>
+            <Switch id={`${id}-enabled`} checked={enabled} onCheckedChange={setEnabled} aria-describedby={`${id}-enabled-hint`} />
+          </div>
+        )}
+      </PageItem>
+      <PageFields className="grid gap-4 sm:grid-cols-2">
+        <PageItem id="budget">
+          {(words, help) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`${id}-budget`}>{words(t('ai.settings.budget'))}</Label>
+              <Input
+                id={`${id}-budget`}
+                inputMode="numeric"
+                placeholder={defaultBudget !== null ? t('ai.settings.budgetDefault', { budget: numberFormat.format(defaultBudget) }) : t('ai.settings.budgetAppDefault')}
+                value={budget}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={`${id}-budget-hint`}
+                onChange={(e) => {
+                  setBudget(e.target.value)
+                  if (error) setError(null)
+                }}
+              />
+              <p id={`${id}-budget-hint`} className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+                {error ?? help(t('ai.settings.budgetHint'))}
+              </p>
+            </div>
+          )}
+        </PageItem>
+        <PageItem id="sharing">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm leading-none font-medium">{words(t('ai.settings.sharing'))}</span>
+              <p className="text-sm text-muted-foreground">{settings.data_sharing_level === 'aggregates' ? t('ai.settings.sharing.aggregates') : settings.data_sharing_level}</p>
+            </div>
+          )}
+        </PageItem>
+      </PageFields>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" disabled={!dirty || update.isPending} onClick={() => { setEnabled(settings.enabled); setBudget(settings.monthly_token_budget === null ? '' : String(settings.monthly_token_budget)); setError(null) }}>
-          {t('ai.settings.discard')}
-        </Button>
-        <Button type="submit" disabled={!dirty || update.isPending}>
-          {update.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('ai.settings.save')}
-        </Button>
+        <PageItem id="discard">
+          {(words) => (
+            <Button type="button" variant="outline" disabled={!dirty || update.isPending} onClick={() => { setEnabled(settings.enabled); setBudget(settings.monthly_token_budget === null ? '' : String(settings.monthly_token_budget)); setError(null) }}>
+              {words(t('ai.settings.discard'))}
+            </Button>
+          )}
+        </PageItem>
+        <PageItem id="save">
+          {(words) => (
+            <Button type="submit" disabled={!dirty || update.isPending}>
+              {update.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {words(t('ai.settings.save'))}
+            </Button>
+          )}
+        </PageItem>
       </div>
     </form>
   )
@@ -176,17 +195,17 @@ function UsageView({ usage }: { usage: AiUsage }) {
           <Table aria-label={t('ai.usage.byFeature')}>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">{t('ai.usage.feature')}</TableHead>
-                <TableHead scope="col" className="text-right">{t('ai.usage.requests')}</TableHead>
-                <TableHead scope="col" className="text-right">{t('ai.usage.tokensCol')}</TableHead>
+                <TableHead column="feature" scope="col">{t('ai.usage.feature')}</TableHead>
+                <TableHead column="requests" scope="col" className="text-right">{t('ai.usage.requests')}</TableHead>
+                <TableHead column="tokens" scope="col" className="text-right">{t('ai.usage.tokensCol')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {usage.by_feature.map((f) => (
                 <TableRow key={f.feature}>
-                  <TableCell>{enumLabel(t, 'ai.feature', f.feature, FEATURE_LABELS[f.feature] ?? f.feature.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</TableCell>
-                  <TableCell className="text-right font-mono">{numberFormat.format(f.requests)}</TableCell>
-                  <TableCell className="text-right font-mono">{numberFormat.format(f.tokens)}</TableCell>
+                  <TableCell column="feature">{enumLabel(t, 'ai.feature', f.feature, FEATURE_LABELS[f.feature] ?? f.feature.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()))}</TableCell>
+                  <TableCell column="requests" className="text-right font-mono">{numberFormat.format(f.requests)}</TableCell>
+                  <TableCell column="tokens" className="text-right font-mono">{numberFormat.format(f.tokens)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

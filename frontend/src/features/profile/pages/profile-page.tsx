@@ -3,13 +3,15 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon, MonitorSmartphoneIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
+import { InDesignOrder, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { failureReasonLabel } from '@/features/audit/failure-reasons'
@@ -45,25 +47,28 @@ function ChangePasswordCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('profile.password.title')}</CardTitle>
-        <CardDescription>{t('profile.password.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('profile.password.title')} description={t('profile.password.description')} />
       <CardContent>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-          <FormField label={t('profile.password.current')} error={errors.current_password?.message}>
-            <Input type="password" autoComplete="current-password" {...form.register('current_password')} />
-          </FormField>
-          <FormField label={t('auth.field.newPassword')} error={errors.password?.message}>
-            <Input type="password" autoComplete="new-password" {...form.register('password')} />
-          </FormField>
-          <FormField label={t('auth.field.confirmNewPassword')} error={errors.password_confirmation?.message}>
-            <Input type="password" autoComplete="new-password" {...form.register('password_confirmation')} />
-          </FormField>
-          <Button type="submit" className="self-start" disabled={change.isPending}>
-            {change.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('profile.password.submit')}
-          </Button>
+          <InDesignOrder>
+            <FormField name="current_password" label={t('profile.password.current')} error={errors.current_password?.message}>
+              <Input type="password" autoComplete="current-password" {...form.register('current_password')} />
+            </FormField>
+            <FormField name="password" label={t('auth.field.newPassword')} error={errors.password?.message}>
+              <Input type="password" autoComplete="new-password" {...form.register('password')} />
+            </FormField>
+            <FormField name="password_confirmation" label={t('auth.field.confirmNewPassword')} error={errors.password_confirmation?.message}>
+              <Input type="password" autoComplete="new-password" {...form.register('password_confirmation')} />
+            </FormField>
+          </InDesignOrder>
+          <PageItem id="submit">
+            {(words) => (
+              <Button type="submit" className="self-start" disabled={change.isPending}>
+                {change.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('profile.password.submit'))}
+              </Button>
+            )}
+          </PageItem>
         </form>
       </CardContent>
     </Card>
@@ -77,10 +82,7 @@ function DevicesCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('profile.devices.title')}</CardTitle>
-        <CardDescription>{t('profile.devices.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('profile.devices.title')} description={t('profile.devices.description')} />
       <CardContent>
         {isPending ? (
           <LoadingState rows={2} label={t('profile.devices.loading')} />
@@ -102,14 +104,18 @@ function DevicesCard() {
                     </p>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={revoke.isPending}
-                  onClick={() => revoke.mutate(token.id, { onSuccess: () => toast.success(t('profile.devices.revoked', { name: token.name })), onError: (e) => toast.error(errorMessage(e)) })}
-                >
-                  {t('profile.devices.revoke')}
-                </Button>
+                <PageItem id="revoke">
+                  {(words) => (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(token.id, { onSuccess: () => toast.success(t('profile.devices.revoked', { name: token.name })), onError: (e) => toast.error(errorMessage(e)) })}
+                    >
+                      {words(t('profile.devices.revoke'))}
+                    </Button>
+                  )}
+                </PageItem>
               </li>
             ))}
           </ul>
@@ -126,10 +132,7 @@ function LoginActivityCard() {
 
   return (
     <Card className="lg:col-span-2">
-      <CardHeader>
-        <CardTitle>{t('profile.activity.title')}</CardTitle>
-        <CardDescription>{t('profile.activity.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('profile.activity.title')} description={t('profile.activity.description')} />
       <CardContent className="flex flex-col gap-3">
         {isPending ? (
           <LoadingState rows={3} label={t('profile.activity.loading')} />
@@ -143,21 +146,21 @@ function LoginActivityCard() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('profile.activity.when')}</TableHead>
-                    <TableHead>{t('profile.activity.result')}</TableHead>
-                    <TableHead>{t('profile.activity.via')}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t('profile.activity.ip')}</TableHead>
+                    <TableHead column="when">{t('profile.activity.when')}</TableHead>
+                    <TableHead column="result">{t('profile.activity.result')}</TableHead>
+                    <TableHead column="via">{t('profile.activity.via')}</TableHead>
+                    <TableHead column="ip" className="hidden md:table-cell">{t('profile.activity.ip')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.items.map((a) => (
                     <TableRow key={a.id}>
-                      <TableCell className="whitespace-nowrap text-sm">{dateTime(a.created_at)}</TableCell>
-                      <TableCell>
+                      <TableCell column="when" className="whitespace-nowrap text-sm">{dateTime(a.created_at)}</TableCell>
+                      <TableCell column="result">
                         {a.succeeded ? <Badge variant="success">{t('profile.activity.success')}</Badge> : <Badge variant="destructive">{failureReasonLabel(a.failure_reason)}</Badge>}
                       </TableCell>
-                      <TableCell className="text-sm">{a.channel === 'session' ? t('profile.activity.web') : t('profile.activity.device')}</TableCell>
-                      <TableCell className="hidden font-mono text-xs md:table-cell">{a.ip_address ?? '—'}</TableCell>
+                      <TableCell column="via" className="text-sm">{a.channel === 'session' ? t('profile.activity.web') : t('profile.activity.device')}</TableCell>
+                      <TableCell column="ip" className="hidden font-mono text-xs md:table-cell">{a.ip_address ?? '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -187,10 +190,7 @@ function LanguageCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('profile.language.title')}</CardTitle>
-        <CardDescription>{t('profile.language.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('profile.language.title')} description={t('profile.language.description')} />
       <CardContent>
         <fieldset className="flex flex-wrap gap-6" disabled={save.isPending}>
           <legend className="sr-only">{t('profile.language.title')}</legend>
@@ -213,14 +213,14 @@ export function ProfilePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('profile.title')} description={`${me.user.name} · ${me.user.email}`} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <LanguageCard />
-        <ChangePasswordCard />
-        <TwoFactorCard />
-        <TillPinCard />
-        <DevicesCard />
-        <LoginActivityCard />
-      </div>
+      <PageLayout className="grid gap-6 lg:grid-cols-2">
+        <PagePart id="language"><LanguageCard /></PagePart>
+        <PagePart id="password"><ChangePasswordCard /></PagePart>
+        <PagePart id="two_factor"><TwoFactorCard /></PagePart>
+        <PagePart id="till_pin"><TillPinCard /></PagePart>
+        <PagePart id="devices"><DevicesCard /></PagePart>
+        <PagePart id="activity"><LoginActivityCard /></PagePart>
+      </PageLayout>
     </div>
   )
 }

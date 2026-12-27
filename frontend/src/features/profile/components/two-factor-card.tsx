@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { KeyRoundIcon, Loader2Icon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -185,11 +186,15 @@ export function TwoFactorCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          {t('profile.twoFactor.title')}
-          {data && (data.enabled ? <Badge variant="success">{t('profile.twoFactor.on')}</Badge> : <Badge variant="outline">{t('profile.twoFactor.off')}</Badge>)}
-        </CardTitle>
-        <CardDescription>{t('profile.twoFactor.description')}</CardDescription>
+        <PageItem id="heading">
+          {(words) => (
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              {words(t('profile.twoFactor.title'))}
+              {data && (data.enabled ? <Badge variant="success">{t('profile.twoFactor.on')}</Badge> : <Badge variant="outline">{t('profile.twoFactor.off')}</Badge>)}
+            </CardTitle>
+          )}
+        </PageItem>
+        <PageItem id="intro">{(words) => <CardDescription>{words(t('profile.twoFactor.description'))}</CardDescription>}</PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {isPending ? (
@@ -211,25 +216,37 @@ export function TwoFactorCard() {
               )}
               {data.required && <p className="text-muted-foreground">{t('profile.twoFactor.requiredNote')}</p>}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => setOpen('codes')}>
-                <KeyRoundIcon data-icon="inline-start" /> {t('profile.twoFactor.newCodes')}
-              </Button>
+            <PageItems className="flex flex-wrap gap-2">
+              <PageItem id="new_codes">
+                {(words) => (
+                  <Button variant="outline" onClick={() => setOpen('codes')}>
+                    <KeyRoundIcon data-icon="inline-start" /> {words(t('profile.twoFactor.newCodes'))}
+                  </Button>
+                )}
+              </PageItem>
               {!data.required && (
-                <Button variant="outline" onClick={() => setOpen('disable')}>
-                  <ShieldOffIcon data-icon="inline-start" /> {t('profile.twoFactor.turnOff')}
-                </Button>
+                <PageItem id="turn_off">
+                  {(words) => (
+                    <Button variant="outline" onClick={() => setOpen('disable')}>
+                      <ShieldOffIcon data-icon="inline-start" /> {words(t('profile.twoFactor.turnOff'))}
+                    </Button>
+                  )}
+                </PageItem>
               )}
-            </div>
+            </PageItems>
           </>
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
               {data.required ? t('profile.twoFactor.requiredOff') : t('profile.twoFactor.protects')}
             </p>
-            <Button className="self-start" onClick={() => setOpen('setup')}>
-              <ShieldCheckIcon data-icon="inline-start" /> {t('profile.twoFactor.setUp')}
-            </Button>
+            <PageItem id="set_up">
+              {(words) => (
+                <Button className="self-start" onClick={() => setOpen('setup')}>
+                  <ShieldCheckIcon data-icon="inline-start" /> {words(t('profile.twoFactor.setUp'))}
+                </Button>
+              )}
+            </PageItem>
           </>
         )}
       </CardContent>

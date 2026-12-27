@@ -1,9 +1,11 @@
 import { useId, useState } from 'react'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageItem, PageItems } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { errorMessage } from '@/i18n/api-errors'
@@ -56,21 +58,22 @@ export function SecurityCard({ organization }: { organization: Organization }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('organization.security.title')}</CardTitle>
-        <CardDescription>{t('organization.security.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('organization.security.title')} description={t('organization.security.description')} />
       <CardContent className="flex flex-col gap-4">
-        <div className="flex max-w-md flex-col gap-1.5">
-          <Label htmlFor={selectId}>{t('organization.security.label')}</Label>
-          <Select value={policy} onValueChange={(v) => setPolicy(v as TwoFactorPolicy)}>
-            <SelectTrigger id={selectId} aria-describedby={helpId} className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {POLICIES.map((p) => <SelectItem key={p} value={p}>{t(`organization.security.policy.${p}`)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <p id={helpId} className="text-sm text-muted-foreground">{t(`organization.security.help.${policy}`)}</p>
-        </div>
+        <PageItem id="two_factor_policy">
+          {(words) => (
+            <div className="flex max-w-md flex-col gap-1.5">
+              <Label htmlFor={selectId}>{words(t('organization.security.label'))}</Label>
+              <Select value={policy} onValueChange={(v) => setPolicy(v as TwoFactorPolicy)}>
+                <SelectTrigger id={selectId} aria-describedby={helpId} className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {POLICIES.map((p) => <SelectItem key={p} value={p}>{t(`organization.security.policy.${p}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p id={helpId} className="text-sm text-muted-foreground">{t(`organization.security.help.${policy}`)}</p>
+            </div>
+          )}
+        </PageItem>
         {summary && (
           <dl aria-label={t('organization.security.summary')} className="grid grid-cols-1 gap-2 text-sm min-[420px]:grid-cols-3">
             <div className="rounded-md border p-3">
@@ -87,13 +90,17 @@ export function SecurityCard({ organization }: { organization: Organization }) {
             </div>
           </dl>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" disabled={policy === saved || update.isPending} onClick={() => setPolicy(saved)}>{t('organization.discard')}</Button>
-          <Button type="button" disabled={policy === saved || update.isPending} onClick={onSave}>
-            {update.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('organization.security.save')}
-          </Button>
-        </div>
+        <PageItems className="flex flex-wrap justify-end gap-2">
+          <PageItem id="discard">{(words) => <Button type="button" variant="outline" disabled={policy === saved || update.isPending} onClick={() => setPolicy(saved)}>{words(t('organization.discard'))}</Button>}</PageItem>
+          <PageItem id="save">
+            {(words) => (
+              <Button type="button" disabled={policy === saved || update.isPending} onClick={onSave}>
+                {update.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('organization.security.save'))}
+              </Button>
+            )}
+          </PageItem>
+        </PageItems>
       </CardContent>
       <ConfirmDialog
         open={confirming}
