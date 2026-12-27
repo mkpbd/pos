@@ -2,12 +2,14 @@ import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import type { Help, Words } from '@/components/common/page-part-context'
 import { useCan } from '@/features/auth/use-auth'
 import { useSaveStorefrontSettingsMutation, type CodReviewMode, type StorefrontSettings } from '@/features/storefront/api'
 import { fieldErrorMap } from '@/lib/forms'
@@ -25,7 +27,7 @@ function parsePercent(value: string): number | null {
   return n <= 100 ? n : null
 }
 
-function MinRateForm({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+function MinRateForm({ settings, canManage, words, help }: { settings: StorefrontSettings; canManage: boolean; words: Words; help: Help }) {
   const t = useT()
   const save = useSaveStorefrontSettingsMutation()
   const current = String(settings.cod_review_min_success_rate ?? 70)
@@ -52,13 +54,17 @@ function MinRateForm({ settings, canManage }: { settings: StorefrontSettings; ca
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-      <FormField label={t('storeAdmin.codReview.rate')} error={error ?? undefined} hint={t('storeAdmin.codReview.rateHint')} className="w-64">
+      <FormField label={words(t('storeAdmin.codReview.rate'))} error={error ?? undefined} hint={help(t('storeAdmin.codReview.rateHint'))} className="w-64">
         <Input inputMode="numeric" value={value} disabled={!canManage} onChange={(e) => setValue(e.target.value)} />
       </FormField>
       {canManage && (
-        <Button type="submit" variant="outline" disabled={save.isPending || value.trim() === current}>
-          {t('storeAdmin.codReview.saveRate')}
-        </Button>
+        <PageItem id="save_rate">
+          {(own) => (
+            <Button type="submit" variant="outline" disabled={save.isPending || value.trim() === current}>
+              {own(t('storeAdmin.codReview.saveRate'))}
+            </Button>
+          )}
+        </PageItem>
       )}
     </form>
   )
@@ -88,39 +94,51 @@ export function CodReviewCard({ settings, canManage }: { settings: StorefrontSet
   return (
     <Card data-testid="cod-review-card">
       <CardHeader>
-        <CardTitle>{t('storeAdmin.codReview.title')}</CardTitle>
-        <CardDescription>
-          {t('storeAdmin.codReview.description')}{' '}
-          {can('web_orders.view') ? <Link to="/web-orders?status=pending_confirmation" className="text-primary underline-offset-4 hover:underline">{t('storeAdmin.codReview.webOrders')}</Link> : t('storeAdmin.codReview.webOrders')}
-          {t('storeAdmin.codReview.descriptionEnd')}
-        </CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('storeAdmin.codReview.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">
+          <CardDescription>
+            {t('storeAdmin.codReview.description')}{' '}
+            {can('web_orders.view') ? <Link to="/web-orders?status=pending_confirmation" className="text-primary underline-offset-4 hover:underline">{t('storeAdmin.codReview.webOrders')}</Link> : t('storeAdmin.codReview.webOrders')}
+            {t('storeAdmin.codReview.descriptionEnd')}
+          </CardDescription>
+        </PageItem>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-mode`}>{t('storeAdmin.codReview.hold')}</Label>
-          <Select value={mode} onValueChange={(v) => change({ cod_review: v as CodReviewMode })} disabled={!canManage || save.isPending}>
-            <SelectTrigger id={`${id}-mode`} className="w-full sm:w-64" aria-describedby={`${id}-mode-hint`}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.codAdvance.mode.${m}`)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <p id={`${id}-mode-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.codReview.modeHint.${mode}`)}</p>
-        </div>
+      <PageFields as={CardContent} className="flex flex-col gap-4">
+        <PageItem id="cod_review">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`${id}-mode`}>{words(t('storeAdmin.codReview.hold'))}</Label>
+              <Select value={mode} onValueChange={(v) => change({ cod_review: v as CodReviewMode })} disabled={!canManage || save.isPending}>
+                <SelectTrigger id={`${id}-mode`} className="w-full sm:w-64" aria-describedby={`${id}-mode-hint`}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.codAdvance.mode.${m}`)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p id={`${id}-mode-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.codReview.modeHint.${mode}`)}</p>
+            </div>
+          )}
+        </PageItem>
         {mode === 'risky' && (
           <>
             {/* Keyed by the saved value, so the field resets when the setting changes. */}
-            <MinRateForm key={settings.cod_review_min_success_rate ?? 70} settings={settings} canManage={canManage} />
-            <div className="flex items-start gap-2">
-              <Switch id={`${id}-new`} checked={newNumbers} disabled={!canManage || save.isPending} onCheckedChange={(on) => change({ cod_review_new_numbers: on })} aria-describedby={`${id}-new-hint`} />
-              <div className="flex flex-col gap-0.5">
-                <Label htmlFor={`${id}-new`}>{t('storeAdmin.codReview.newNumbers')}</Label>
-                <p id={`${id}-new-hint`} className="text-sm text-muted-foreground">{t('storeAdmin.codReview.newNumbersHint')}</p>
-              </div>
-            </div>
+            <PageItem id="cod_review_min_success_rate">
+              {(words, help) => <MinRateForm key={settings.cod_review_min_success_rate ?? 70} settings={settings} canManage={canManage} words={words} help={help} />}
+            </PageItem>
+            <PageItem id="cod_review_new_numbers">
+              {(words, help) => (
+                <div className="flex items-start gap-2">
+                  <Switch id={`${id}-new`} checked={newNumbers} disabled={!canManage || save.isPending} onCheckedChange={(on) => change({ cod_review_new_numbers: on })} aria-describedby={`${id}-new-hint`} />
+                  <div className="flex flex-col gap-0.5">
+                    <Label htmlFor={`${id}-new`}>{words(t('storeAdmin.codReview.newNumbers'))}</Label>
+                    <p id={`${id}-new-hint`} className="text-sm text-muted-foreground">{help(t('storeAdmin.codReview.newNumbersHint'))}</p>
+                  </div>
+                </div>
+              )}
+            </PageItem>
           </>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      </CardContent>
+      </PageFields>
     </Card>
   )
 }

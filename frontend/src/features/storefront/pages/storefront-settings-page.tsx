@@ -4,8 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ExternalLinkIcon, Loader2Icon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { CardHead } from '@/components/common/card-head'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { InDesignOrder, PageFields, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -65,21 +67,28 @@ function StatusCard({ settings, primary, canManage }: { settings: StorefrontSett
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.status.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.status.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('storeAdmin.status.title')} description={t('storeAdmin.status.description')} />
       <CardContent className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Switch id="store-open" checked={settings.is_enabled} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
-          <Label htmlFor="store-open">{t('storeAdmin.status.switch')}</Label>
-        </div>
-        <Badge variant={settings.is_enabled ? 'success' : 'outline'}>{settings.is_enabled ? t('storeAdmin.status.open') : t('storeAdmin.status.closed')}</Badge>
-        {primary && (
-          <a href={`https://${primary.host}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
-            https://{primary.host} <ExternalLinkIcon className="size-3.5" />
-          </a>
-        )}
+        <InDesignOrder>
+          <PageItem id="is_enabled">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id="store-open" checked={settings.is_enabled} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
+                <Label htmlFor="store-open">{words(t('storeAdmin.status.switch'))}</Label>
+              </div>
+            )}
+          </PageItem>
+          <PageItem id="state">
+            <Badge variant={settings.is_enabled ? 'success' : 'outline'}>{settings.is_enabled ? t('storeAdmin.status.open') : t('storeAdmin.status.closed')}</Badge>
+          </PageItem>
+          {primary && (
+            <PageItem id="address">
+              <a href={`https://${primary.host}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
+                https://{primary.host} <ExternalLinkIcon className="size-3.5" />
+              </a>
+            </PageItem>
+          )}
+        </InDesignOrder>
       </CardContent>
     </Card>
   )
@@ -106,23 +115,24 @@ function DetailsCard({ settings, canManage }: { settings: StorefrontSettings; ca
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.details.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.details.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('storeAdmin.details.title')} description={t('storeAdmin.details.description')} />
       <CardContent>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-          <fieldset disabled={!canManage} className="flex flex-col gap-4">
-            <FormField label={t('storeAdmin.details.name')} error={errors.site_name?.message}><Input {...form.register('site_name')} /></FormField>
-            <FormField label={t('storeAdmin.details.meta')} error={errors.meta_description?.message} hint={t('storeAdmin.details.metaHint')}>
+          <PageFields as="fieldset" disabled={!canManage} className="flex flex-col gap-4">
+            <FormField name="site_name" label={t('storeAdmin.details.name')} error={errors.site_name?.message}><Input {...form.register('site_name')} /></FormField>
+            <FormField name="meta_description" label={t('storeAdmin.details.meta')} error={errors.meta_description?.message} hint={t('storeAdmin.details.metaHint')}>
               <Textarea rows={3} {...form.register('meta_description')} />
             </FormField>
-          </fieldset>
+          </PageFields>
           {canManage && (
-            <Button type="submit" className="self-start" disabled={save.isPending || !isDirty}>
-              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('storeAdmin.details.save')}
-            </Button>
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" className="self-start" disabled={save.isPending || !isDirty}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('storeAdmin.details.save'))}
+                </Button>
+              )}
+            </PageItem>
           )}
         </form>
       </CardContent>
@@ -146,18 +156,21 @@ function SearchEnginesCard({ settings, canManage }: { settings: StorefrontSettin
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.search.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.search.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('storeAdmin.search.title')} description={t('storeAdmin.search.description')} />
       <CardContent className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Switch id="allow-indexing" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} aria-describedby="allow-indexing-help" />
-          <Label htmlFor="allow-indexing">{t('storeAdmin.search.allow')}</Label>
-        </div>
-        <p id="allow-indexing-help" className="text-sm text-muted-foreground">
-          {t('storeAdmin.search.help')}
-        </p>
+        <PageItem id="allow_indexing">
+          {(words, help) => (
+            <>
+              <div className="flex items-center gap-2">
+                <Switch id="allow-indexing" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} aria-describedby="allow-indexing-help" />
+                <Label htmlFor="allow-indexing">{words(t('storeAdmin.search.allow'))}</Label>
+              </div>
+              <p id="allow-indexing-help" className="text-sm text-muted-foreground">
+                {help(t('storeAdmin.search.help'))}
+              </p>
+            </>
+          )}
+        </PageItem>
       </CardContent>
     </Card>
   )
@@ -195,55 +208,69 @@ function LanguagesCard({ settings, canManage }: { settings: StorefrontSettings; 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('storeAdmin.languages.title')}</CardTitle>
-        <CardDescription>
-          {t('storeAdmin.languages.descStart')}<span lang="bn">বাংলা</span>{t('storeAdmin.languages.descEnd')}
-        </CardDescription>
+        <PageItem id="heading">{(words) => <CardTitle>{words(t('storeAdmin.languages.title'))}</CardTitle>}</PageItem>
+        <PageItem id="intro">
+          <CardDescription>
+            {t('storeAdmin.languages.descStart')}<span lang="bn">বাংলা</span>{t('storeAdmin.languages.descEnd')}
+          </CardDescription>
+        </PageItem>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Switch id="bangla-enabled" checked={banglaEnabled} disabled={busy} onCheckedChange={toggleBangla} aria-describedby="bangla-enabled-help" />
-            <Label htmlFor="bangla-enabled">{t('storeAdmin.languages.offer')}</Label>
-          </div>
-          <p id="bangla-enabled-help" className="text-sm text-muted-foreground">{t('storeAdmin.languages.offerHelp')}</p>
-        </div>
+      <PageFields as={CardContent} className="flex flex-col gap-4">
+        <PageItem id="bangla_enabled">
+          {(words, help) => (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <Switch id="bangla-enabled" checked={banglaEnabled} disabled={busy} onCheckedChange={toggleBangla} aria-describedby="bangla-enabled-help" />
+                <Label htmlFor="bangla-enabled">{words(t('storeAdmin.languages.offer'))}</Label>
+              </div>
+              <p id="bangla-enabled-help" className="text-sm text-muted-foreground">{help(t('storeAdmin.languages.offerHelp'))}</p>
+            </div>
+          )}
+        </PageItem>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="default-locale">{t('storeAdmin.languages.default')}</Label>
-          <Select
-            value={defaultLocale}
-            disabled={busy}
-            onValueChange={(v) => update({ default_locale: v as StoreLocale }, (s) => t('storeAdmin.languages.defaultSaved', { language: t(`storeAdmin.languages.${s.default_locale ?? (v as StoreLocale)}`) }))}
-          >
-            <SelectTrigger id="default-locale" className="w-full sm:w-64" aria-describedby="default-locale-help" aria-invalid={error ? true : undefined}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="en">{t('storeAdmin.languages.en')}</SelectItem>
-              <SelectItem value="bn" disabled={!banglaEnabled}>{t('storeAdmin.languages.bn')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <p id="default-locale-help" className="text-sm text-muted-foreground">
-            {banglaEnabled ? t('storeAdmin.languages.defaultHelp') : t('storeAdmin.languages.defaultNeedsBangla')}
-          </p>
-        </div>
+        <PageItem id="default_locale">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="default-locale">{words(t('storeAdmin.languages.default'))}</Label>
+              <Select
+                value={defaultLocale}
+                disabled={busy}
+                onValueChange={(v) => update({ default_locale: v as StoreLocale }, (s) => t('storeAdmin.languages.defaultSaved', { language: t(`storeAdmin.languages.${s.default_locale ?? (v as StoreLocale)}`) }))}
+              >
+                <SelectTrigger id="default-locale" className="w-full sm:w-64" aria-describedby="default-locale-help" aria-invalid={error ? true : undefined}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">{t('storeAdmin.languages.en')}</SelectItem>
+                  <SelectItem value="bn" disabled={!banglaEnabled}>{t('storeAdmin.languages.bn')}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p id="default-locale-help" className="text-sm text-muted-foreground">
+                {banglaEnabled ? t('storeAdmin.languages.defaultHelp') : t('storeAdmin.languages.defaultNeedsBangla')}
+              </p>
+            </div>
+          )}
+        </PageItem>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Switch
-              id="bangla-digits"
-              checked={banglaDigits}
-              disabled={busy || !banglaEnabled}
-              aria-describedby="bangla-digits-help"
-              onCheckedChange={(on) => update({ bangla_digits: on }, (s) => ((s.bangla_digits ?? on) ? t('storeAdmin.languages.digitsOn') : t('storeAdmin.languages.digitsOff')))}
-            />
-            <Label htmlFor="bangla-digits">{t('storeAdmin.languages.digits')}</Label>
-          </div>
-          <p id="bangla-digits-help" className="text-sm text-muted-foreground">
-            {t('storeAdmin.languages.digitsStart')}<span lang="bn">৳১,২৫০.০০</span>{t('storeAdmin.languages.digitsEnd')}
-          </p>
-        </div>
+        <PageItem id="bangla_digits">
+          {(words, help) => (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="bangla-digits"
+                  checked={banglaDigits}
+                  disabled={busy || !banglaEnabled}
+                  aria-describedby="bangla-digits-help"
+                  onCheckedChange={(on) => update({ bangla_digits: on }, (s) => ((s.bangla_digits ?? on) ? t('storeAdmin.languages.digitsOn') : t('storeAdmin.languages.digitsOff')))}
+                />
+                <Label htmlFor="bangla-digits">{words(t('storeAdmin.languages.digits'))}</Label>
+              </div>
+              <p id="bangla-digits-help" className="text-sm text-muted-foreground">
+                {help(<>{t('storeAdmin.languages.digitsStart')}<span lang="bn">৳১,২৫০.০০</span>{t('storeAdmin.languages.digitsEnd')}</>)}
+              </p>
+            </div>
+          )}
+        </PageItem>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      </CardContent>
+      </PageFields>
     </Card>
   )
 }
@@ -264,15 +291,16 @@ function CheckoutCard({ settings, canManage }: { settings: StorefrontSettings; c
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.checkout.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.checkout.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('storeAdmin.checkout.title')} description={t('storeAdmin.checkout.description')} />
       <CardContent className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <Switch id="guest-checkout" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
-          <Label htmlFor="guest-checkout">{t('storeAdmin.checkout.guest')}</Label>
-        </div>
+        <PageItem id="guest_checkout_enabled">
+          {(words) => (
+            <div className="flex items-center gap-2">
+              <Switch id="guest-checkout" checked={allowed} disabled={!canManage || save.isPending} onCheckedChange={toggle} />
+              <Label htmlFor="guest-checkout">{words(t('storeAdmin.checkout.guest'))}</Label>
+            </div>
+          )}
+        </PageItem>
         {/* CF2: the same fields panel as the page builder's checkout section. */}
         <CheckoutFieldsPanel settings={settings} canManage={canManage} />
         {/* Keyed by the saved value, so the field resets when the setting changes. */}
@@ -309,16 +337,24 @@ function ReturnWindowForm({ settings, canManage }: { settings: StorefrontSetting
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-      <FormField label={t('storeAdmin.returns.window')} error={error ?? undefined} hint={t('storeAdmin.returns.windowHint')} className="w-56">
-        <Input inputMode="numeric" value={value} disabled={!canManage} onChange={(e) => setValue(e.target.value)} />
-      </FormField>
-      {canManage && (
-        <Button type="submit" variant="outline" disabled={save.isPending || value.trim() === current}>
-          {t('storeAdmin.returns.save')}
-        </Button>
+    <PageItem id="return_window_days">
+      {(words, help) => (
+        <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
+          <FormField label={words(t('storeAdmin.returns.window'))} error={error ?? undefined} hint={help(t('storeAdmin.returns.windowHint'))} className="w-56">
+            <Input inputMode="numeric" value={value} disabled={!canManage} onChange={(e) => setValue(e.target.value)} />
+          </FormField>
+          {canManage && (
+            <PageItem id="save_return_window">
+              {(own) => (
+                <Button type="submit" variant="outline" disabled={save.isPending || value.trim() === current}>
+                  {own(t('storeAdmin.returns.save'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+        </form>
       )}
-    </form>
+    </PageItem>
   )
 }
 
@@ -347,14 +383,11 @@ function AvailabilityCard({ settings, canManage }: { settings: StorefrontSetting
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.fulfilment.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.fulfilment.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('storeAdmin.fulfilment.title')} description={t('storeAdmin.fulfilment.description')} />
       <CardContent>
-        <FormField label={t('storeAdmin.fulfilment.store')} error={error} hint={t('storeAdmin.fulfilment.help')}>
-          <Select value={settings.fulfilment_store_id ?? NO_STORE} onValueChange={change} disabled={!canManage || save.isPending}>
-            <SelectTrigger className="w-full sm:w-80" aria-label={t('storeAdmin.fulfilment.store')}><SelectValue placeholder={branches.isPending ? t('common.store.loading') : undefined} /></SelectTrigger>
+        <FormField name="fulfilment_store_id" label={t('storeAdmin.fulfilment.store')} error={error} hint={t('storeAdmin.fulfilment.help')}>
+          {(label) => <Select value={settings.fulfilment_store_id ?? NO_STORE} onValueChange={change} disabled={!canManage || save.isPending}>
+            <SelectTrigger className="w-full sm:w-80" aria-label={label}><SelectValue placeholder={branches.isPending ? t('common.store.loading') : undefined} /></SelectTrigger>
             <SelectContent>
               <SelectItem value={NO_STORE}>{t('storeAdmin.fulfilment.none')}</SelectItem>
               {groups.map(({ branch, stores }) => (
@@ -364,7 +397,7 @@ function AvailabilityCard({ settings, canManage }: { settings: StorefrontSetting
                 </SelectGroup>
               ))}
             </SelectContent>
-          </Select>
+          </Select>}
         </FormField>
       </CardContent>
     </Card>
@@ -445,10 +478,7 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.domains.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.domains.description')}</CardDescription>
-      </CardHeader>
+      <CardHead title={t('storeAdmin.domains.title')} description={t('storeAdmin.domains.description')} />
       <CardContent className="flex flex-col gap-4">
         {domains.length === 0 ? (
           <EmptyState title={t('storeAdmin.domains.empty')} description={t('storeAdmin.domains.emptyHint')} />
@@ -462,23 +492,33 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
                   {canManage && (
                     <div className="ml-auto flex items-center">
                       {!d.is_primary && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={makePrimary.isPending}
-                          onClick={() => makePrimary.mutate(d.id, { onSuccess: () => toast.success(t('storeAdmin.domains.nowPrimary', { host: d.host })), onError: (e) => toast.error(errorMessage(e)) })}
-                        >
-                          <StarIcon data-icon="inline-start" /> {t('storeAdmin.domains.makePrimary')}
-                        </Button>
+                        <PageItem id="make_primary">
+                          {(words) => (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={makePrimary.isPending}
+                              onClick={() => makePrimary.mutate(d.id, { onSuccess: () => toast.success(t('storeAdmin.domains.nowPrimary', { host: d.host })), onError: (e) => toast.error(errorMessage(e)) })}
+                            >
+                              <StarIcon data-icon="inline-start" /> {words(t('storeAdmin.domains.makePrimary'))}
+                            </Button>
+                          )}
+                        </PageItem>
                       )}
-                      <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.remove', { name: d.host })} onClick={() => setRemoving(d)}><Trash2Icon /></Button>
+                      <PageItem id="remove">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('storeAdmin.action.remove', { name: d.host })} onClick={() => setRemoving(d)}><Trash2Icon /></Button>
+                      </PageItem>
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">{t('storeAdmin.domains.opensOn')}</span>
-                  <EntryPathCell domain={d} canManage={canManage} pages={campaignPages} />
-                </div>
+                <PageItem id="opens_on">
+                  {(words) => (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <span className="text-muted-foreground">{words(t('storeAdmin.domains.opensOn'))}</span>
+                      <EntryPathCell domain={d} canManage={canManage} pages={campaignPages} />
+                    </div>
+                  )}
+                </PageItem>
               </li>
             ))}
           </ul>
@@ -486,13 +526,17 @@ function DomainsCard({ domains, canManage }: { domains: StorefrontDomain[]; canM
 
         {canManage && (
           <form onSubmit={onAdd} noValidate className="flex flex-wrap items-start gap-2">
-            <FormField label={t('storeAdmin.domains.new')} error={error} hint={t('storeAdmin.domains.newHint')} className="min-w-64 flex-1">
+            <FormField name="host" label={t('storeAdmin.domains.new')} error={error} hint={t('storeAdmin.domains.newHint')} className="min-w-64 flex-1">
               <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder="shop.example.com" autoCapitalize="none" spellCheck={false} />
             </FormField>
-            <Button type="submit" variant="outline" className="mt-6" disabled={add.isPending || !host.trim()}>
-              {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
-              {t('storeAdmin.domains.add')}
-            </Button>
+            <PageItem id="add">
+              {(words) => (
+                <Button type="submit" variant="outline" className="mt-6" disabled={add.isPending || !host.trim()}>
+                  {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
+                  {words(t('storeAdmin.domains.add'))}
+                </Button>
+              )}
+            </PageItem>
           </form>
         )}
 
@@ -533,29 +577,29 @@ export function StorefrontSettingsPage() {
         <UnsavedGuard when={unsaved.dirty} leavingRef={leavingRef} />
         <StorefrontHeader />
         {settings.isPending || domains.isPending ? (
-          <LoadingState rows={4} label={t('storeAdmin.settings.loading')} />
+          <PagePart id="status"><LoadingState rows={4} label={t('storeAdmin.settings.loading')} /></PagePart>
         ) : settings.error || domains.error ? (
-          <ErrorState error={settings.error ?? domains.error} onRetry={() => void Promise.all([settings.refetch(), domains.refetch()])} />
+          <PagePart id="status"><ErrorState error={settings.error ?? domains.error} onRetry={() => void Promise.all([settings.refetch(), domains.refetch()])} /></PagePart>
         ) : (
           // UX2: the store itself on the left (address, name, search, languages); ordering rules on the right.
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-6">
-              <StatusCard settings={settings.data} primary={domains.data.find((d) => d.is_primary)} canManage={canManage} />
-              <DomainsCard domains={domains.data} canManage={canManage} />
-              <DetailsCard settings={settings.data} canManage={canManage} />
-              <SearchEnginesCard settings={settings.data} canManage={canManage} />
-              <LanguagesCard settings={settings.data} canManage={canManage} />
+          <PageLayout className="grid items-start gap-6 lg:grid-cols-2">
+            <PageLayout className="flex min-w-0 flex-col gap-6">
+              <PagePart id="status"><StatusCard settings={settings.data} primary={domains.data.find((d) => d.is_primary)} canManage={canManage} /></PagePart>
+              <PagePart id="domains"><DomainsCard domains={domains.data} canManage={canManage} /></PagePart>
+              <PagePart id="details"><DetailsCard settings={settings.data} canManage={canManage} /></PagePart>
+              <PagePart id="search"><SearchEnginesCard settings={settings.data} canManage={canManage} /></PagePart>
+              <PagePart id="languages"><LanguagesCard settings={settings.data} canManage={canManage} /></PagePart>
               {/* P2b: keyed by the saved number so the field shows the server's form after saving. */}
-              <SharingCard key={settings.data.whatsapp_number ?? ''} settings={settings.data} canManage={canManage} />
-            </div>
-            <div className="flex min-w-0 flex-col gap-6">
-              <AvailabilityCard settings={settings.data} canManage={canManage} />
-              <CheckoutCard settings={settings.data} canManage={canManage} />
-              <ShopperEmailsCard settings={settings.data} canManage={canManage} />
-              <CodReviewCard settings={settings.data} canManage={canManage} />
-              <CodAdvanceCard settings={settings.data} canManage={canManage} />
-            </div>
-          </div>
+              <PagePart id="sharing"><SharingCard key={settings.data.whatsapp_number ?? ''} settings={settings.data} canManage={canManage} /></PagePart>
+            </PageLayout>
+            <PageLayout className="flex min-w-0 flex-col gap-6">
+              <PagePart id="availability"><AvailabilityCard settings={settings.data} canManage={canManage} /></PagePart>
+              <PagePart id="checkout"><CheckoutCard settings={settings.data} canManage={canManage} /></PagePart>
+              <PagePart id="shopper_emails"><ShopperEmailsCard settings={settings.data} canManage={canManage} /></PagePart>
+              <PagePart id="cod_review"><CodReviewCard settings={settings.data} canManage={canManage} /></PagePart>
+              <PagePart id="cod_advance"><CodAdvanceCard settings={settings.data} canManage={canManage} /></PagePart>
+            </PageLayout>
+          </PageLayout>
         )}
       </div>
     </DirtyPartsContext.Provider>

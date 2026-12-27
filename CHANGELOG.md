@@ -4,6 +4,18 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: store settings and theme (U6, sixth group, second half)
+
+#### Added
+- ***Store settings* and *Theme* can be designed in parts.** Cards can be moved, resized and styled; inputs, colours, switches and buttons can get other words, another place, or be left out.
+- The menu at the top of *Theme* names only the cards the design has.
+
+#### Notes
+- The forms send the same data with and without a design. A setting that is left out keeps what is saved; if the server refuses it, it shows again with the message.
+- A card that is the only place for a setting cannot be left out. On *Theme* the cards for palettes, colours, store palette, fonts, text sizes, buttons and the product page can go, because *Site styles* in the page builder has the same settings; so can *Colours from your logo*, which only suggests colours.
+- A page without a published design looks and works as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/19-u6-settings-4.md`.
+
 ### Page builder: shipping zones, menus, homepage and assistant (U6, sixth group, first half)
 
 #### Added

@@ -1,14 +1,15 @@
 import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react'
 import { ChevronDownIcon } from 'lucide-react'
-import { Card, CardTitle } from '@/components/ui/card'
+import { Card, CardDescription, CardTitle } from '@/components/ui/card'
 import { useFolds } from '@/lib/folds'
 import { cn } from '@/lib/utils'
+import { PageItem } from './page-part'
 
 const FoldContext = createContext('')
 
 /**
  * A card that is only its title on phones until it is tapped; wider screens always show all of it.
- * Use it with FoldTitle in place of Card and CardTitle. The content stays mounted (hidden by CSS), so a
+ * Use it with FoldHead (or FoldTitle) in place of Card and CardTitle. The content stays mounted (hidden by CSS), so a
  * form keeps its fields. `id`: where the page's menu jumps to, and what is remembered as open.
  */
 export function FoldCard({ id, className, ...props }: ComponentProps<typeof Card> & { id: string }) {
@@ -26,6 +27,19 @@ export function FoldCard({ id, className, ...props }: ComponentProps<typeof Card
         {...props}
       />
     </FoldContext>
+  )
+}
+
+/**
+ * U6: the title of a FoldCard and the text below it, as items of the page's part. The title's id is
+ * `title`, not the `heading` of other cards: a theme has a colour of that name.
+ */
+export function FoldHead({ id, title, description = '' }: { id?: string; title: string; description?: string }) {
+  return (
+    <>
+      <PageItem id="title">{(words) => <FoldTitle id={id}>{words(title)}</FoldTitle>}</PageItem>
+      <PageItem id="intro">{(words) => words(description) && <CardDescription>{words(description)}</CardDescription>}</PageItem>
+    </>
   )
 }
 

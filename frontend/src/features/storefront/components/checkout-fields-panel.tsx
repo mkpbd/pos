@@ -1,10 +1,12 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
+import { InDesignOrder, PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { Help, Words } from '@/components/common/page-part-context'
 import { useCan } from '@/features/auth/use-auth'
 import {
   useSaveStorefrontSettingsMutation,
@@ -33,8 +35,12 @@ export function CheckoutFieldsPanel({ settings, canManage }: { settings: Storefr
       <CheckoutContactFields settings={settings} canManage={canManage} />
       <CheckoutAddressFields settings={settings} canManage={canManage} />
       {/* Keyed by the saved names / list, so each form starts over after a save. */}
-      <CheckoutFieldNames key={JSON.stringify(settings.checkout_field_labels ?? {})} settings={settings} canManage={canManage} />
-      <CheckoutCustomFieldsEditor key={JSON.stringify(settings.checkout_custom_fields ?? [])} settings={settings} canManage={canManage} />
+      <PageItem id="field_names">
+        {(words, help) => <CheckoutFieldNames key={JSON.stringify(settings.checkout_field_labels ?? {})} settings={settings} canManage={canManage} words={words} help={help} />}
+      </PageItem>
+      <PageItem id="custom_fields">
+        {(words, help) => <CheckoutCustomFieldsEditor key={JSON.stringify(settings.checkout_custom_fields ?? [])} settings={settings} canManage={canManage} words={words} help={help} />}
+      </PageItem>
     </div>
   )
 }
@@ -74,33 +80,41 @@ export function CheckoutContactFields({ settings, canManage }: { settings: Store
 
   return (
     <div className="grid gap-4 @lg:grid-cols-2">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-email`}>{t('storeAdmin.checkout.email')}</Label>
-        <Select value={email} onValueChange={(v) => change({ checkout_email: v as CheckoutEmailMode })} disabled={!canManage || save.isPending}>
-          <SelectTrigger id={`${id}-email`} className="w-full" aria-describedby={`${id}-email-hint`}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {EMAIL_MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.checkout.email.${m}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <p id={`${id}-email-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.checkout.emailHint.${email}`)}</p>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-verify`}>{t('storeAdmin.checkout.verify')}</Label>
-        <Select
-          value={verification}
-          onValueChange={(v) => change({ checkout_phone_verification: v as CheckoutPhoneVerification })}
-          // Without SMS codes only "Off" can be chosen (a saved mode can still be switched off).
-          disabled={!canManage || save.isPending || (!otpReady && verification === 'off')}
-        >
-          <SelectTrigger id={`${id}-verify`} className="w-full" aria-describedby={`${id}-verify-hint`}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {VERIFICATION_MODES.map((m) => <SelectItem key={m} value={m} disabled={m !== 'off' && !otpReady}>{t(`storeAdmin.checkout.verify.${m}`)}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <p id={`${id}-verify-hint`} className="text-sm text-muted-foreground">
-          {otpReady ? t(`storeAdmin.checkout.verifyHint.${verification}`) : <>{t('storeAdmin.checkout.needsSms')} {smsLink}</>}
-        </p>
-      </div>
+      <PageItem id="checkout_email">
+        {(words) => (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-email`}>{words(t('storeAdmin.checkout.email'))}</Label>
+            <Select value={email} onValueChange={(v) => change({ checkout_email: v as CheckoutEmailMode })} disabled={!canManage || save.isPending}>
+              <SelectTrigger id={`${id}-email`} className="w-full" aria-describedby={`${id}-email-hint`}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {EMAIL_MODES.map((m) => <SelectItem key={m} value={m}>{t(`storeAdmin.checkout.email.${m}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <p id={`${id}-email-hint`} className="text-sm text-muted-foreground">{t(`storeAdmin.checkout.emailHint.${email}`)}</p>
+          </div>
+        )}
+      </PageItem>
+      <PageItem id="checkout_phone_verification">
+        {(words) => (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-verify`}>{words(t('storeAdmin.checkout.verify'))}</Label>
+            <Select
+              value={verification}
+              onValueChange={(v) => change({ checkout_phone_verification: v as CheckoutPhoneVerification })}
+              // Without SMS codes only "Off" can be chosen (a saved mode can still be switched off).
+              disabled={!canManage || save.isPending || (!otpReady && verification === 'off')}
+            >
+              <SelectTrigger id={`${id}-verify`} className="w-full" aria-describedby={`${id}-verify-hint`}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {VERIFICATION_MODES.map((m) => <SelectItem key={m} value={m} disabled={m !== 'off' && !otpReady}>{t(`storeAdmin.checkout.verify.${m}`)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <p id={`${id}-verify-hint`} className="text-sm text-muted-foreground">
+              {otpReady ? t(`storeAdmin.checkout.verifyHint.${verification}`) : <>{t('storeAdmin.checkout.needsSms')} {smsLink}</>}
+            </p>
+          </div>
+        )}
+      </PageItem>
       {error && (
         <p role="alert" className="text-sm text-destructive @lg:col-span-2">
           {error.message} {error.smsNotReady && smsLink}
@@ -172,21 +186,27 @@ export function CheckoutAddressFields({ settings, canManage }: { settings: Store
 
   return (
     <div className="grid gap-4 @lg:grid-cols-2">
-      {ADDRESS_SETTINGS.map(({ key, label, modes }) => {
-        const current = modes.find((m) => m.value === settings[key]) ?? modes[0]!
-        return (
-          <div key={key} className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-${key}`}>{t(label)}</Label>
-            <Select value={current.value} onValueChange={(v) => change(key, v)} disabled={!canManage || save.isPending}>
-              <SelectTrigger id={`${id}-${key}`} className="w-full" aria-describedby={`${id}-${key}-hint`}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {modes.map((m) => <SelectItem key={m.value} value={m.value}>{t(m.label)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <p id={`${id}-${key}-hint`} className="text-sm text-muted-foreground">{t(current.hint)}</p>
-          </div>
-        )
-      })}
+      <InDesignOrder>
+        {ADDRESS_SETTINGS.map(({ key, label, modes }) => {
+          const current = modes.find((m) => m.value === settings[key]) ?? modes[0]!
+          return (
+            <PageItem key={key} id={key}>
+              {(words) => (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`${id}-${key}`}>{words(t(label))}</Label>
+                  <Select value={current.value} onValueChange={(v) => change(key, v)} disabled={!canManage || save.isPending}>
+                    <SelectTrigger id={`${id}-${key}`} className="w-full" aria-describedby={`${id}-${key}-hint`}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {modes.map((m) => <SelectItem key={m.value} value={m.value}>{t(m.label)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p id={`${id}-${key}-hint`} className="text-sm text-muted-foreground">{t(current.hint)}</p>
+                </div>
+              )}
+            </PageItem>
+          )
+        })}
+      </InDesignOrder>
       {error && <p role="alert" className="text-sm text-destructive @lg:col-span-2">{error}</p>}
     </div>
   )
@@ -230,7 +250,7 @@ const toLabels = (names: Names): CheckoutFieldLabels => {
  * CF2: the store's own names for the standard checkout fields, in English and Bangla; an empty
  * name keeps the standard one. A field switched off above says so (its name is kept for later).
  */
-function CheckoutFieldNames({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+function CheckoutFieldNames({ settings, canManage, words, help }: { settings: StorefrontSettings; canManage: boolean; words: Words; help: Help }) {
   const t = useT()
   const id = useId()
   const save = useSaveStorefrontSettingsMutation()
@@ -260,8 +280,8 @@ function CheckoutFieldNames({ settings, canManage }: { settings: StorefrontSetti
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3 border-t pt-4" aria-labelledby={`${id}-title`} data-testid="checkout-field-names">
       <div>
-        <h3 id={`${id}-title`} className="font-medium">{t('storeAdmin.checkout.names.title')}</h3>
-        <p className="text-sm text-muted-foreground">{t('storeAdmin.checkout.names.description')}</p>
+        <h3 id={`${id}-title`} className="font-medium">{words(t('storeAdmin.checkout.names.title'))}</h3>
+        <p className="text-sm text-muted-foreground">{help(t('storeAdmin.checkout.names.description'))}</p>
       </div>
       <ul className="flex flex-col gap-3">
         {NAMED_FIELDS.map(({ field, name, asked }) => {
@@ -303,7 +323,7 @@ function CheckoutFieldNames({ settings, canManage }: { settings: StorefrontSetti
       {general && <p role="alert" className="text-sm text-destructive">{general}</p>}
       {canManage && (
         <div>
-          <Button type="submit" disabled={save.isPending || !dirty}>{t('storeAdmin.checkout.names.save')}</Button>
+          <PageItem id="save_names">{(own) => <Button type="submit" disabled={save.isPending || !dirty}>{own(t('storeAdmin.checkout.names.save'))}</Button>}</PageItem>
         </div>
       )}
     </form>

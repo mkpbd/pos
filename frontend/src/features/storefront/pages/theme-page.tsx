@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Controller, useForm, useWatch, type FieldErrors, type Path } from 'react-hook-form'
+import { Controller, useForm, useWatch, type ControllerProps, type FieldErrors, type FieldPath, type Path } from 'react-hook-form'
 import { useBlocker } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckIcon, ExternalLinkIcon, HistoryIcon, Loader2Icon, UploadCloudIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { FoldCard, FoldTitle } from '@/components/common/fold-card'
+import { FoldCard, FoldHead } from '@/components/common/fold-card'
 import { FormField } from '@/components/common/form-field'
 import { JumpNav } from '@/components/common/jump-nav'
+import { PageFieldset, PageFields, PageForm, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { usePartShows } from '@/components/common/page-part-context'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -79,16 +81,39 @@ const SOCIAL_LABELS: Record<SocialNetwork, string> = { facebook: 'Facebook', ins
 /** The panel's keys of the form: colours, store palette, fonts and type scale, button shape and card radius. */
 const GLOBAL_STYLE_KEYS = ['colors', 'palette', 'typography', 'shape'] as const
 
-/** react-hook-form errors of a subtree as `{ "colors.primary": message }`. */
-function flattenErrors(errors: FieldErrors | undefined, prefix: string, out: Record<string, string> = {}): Record<string, string> {
+/** react-hook-form errors of a subtree (no prefix: of all of it) as `{ "colors.primary": message }`. */
+function flattenErrors(errors: FieldErrors | undefined, prefix = '', out: Record<string, string> = {}): Record<string, string> {
   if (!errors) return out
   for (const [key, value] of Object.entries(errors)) {
     if (!value || typeof value !== 'object') continue
-    const path = `${prefix}.${key}`
+    const path = prefix && `${prefix}.${key}` || key
     if ('message' in value && typeof value.message === 'string') out[path] = value.message
     else flattenErrors(value as FieldErrors, path, out)
   }
   return out
+}
+
+/** U6: an id of a page design has two letters or more. */
+const socialItem = (network: string) => (network === 'x' ? 'twitter' : network)
+
+/** U6: the item of a page design (./theme-page.design.ts) that holds the field at this path. */
+function itemOf(path: string): string {
+  const [group = '', key = '', inner = ''] = path.split('.')
+  switch (group) {
+    case 'colors': case 'typography': case 'shape': case 'effects': return key
+    case 'layout': return key === 'product' ? inner : key
+    case 'palette': return 'store_palette'
+    case 'dark_mode': return 'mode'
+    case 'announcement': return `announcement_${key}`
+    case 'footer': return key === 'social' ? socialItem(inner) : key === 'contact' ? `footer_${inner}` : key === 'payment_logo_media_ids' ? 'payment_logos' : `footer_${key}`
+    default: return group
+  }
+}
+const wrongItems = (errors: FieldErrors): Record<string, string> => Object.fromEntries(Object.entries(flattenErrors(errors)).map(([path, message]) => [itemOf(path), message]))
+
+/** U6: a `Controller` whose input takes more than one column of the row; a page design reads that from the class. */
+function WideController<Name extends FieldPath<ThemeFormValues>>(props: ControllerProps<ThemeFormValues, Name> & { className: string }) {
+  return <Controller {...props} />
 }
 
 function PaymentLogos({ value, onChange, disabled }: { value: string[]; onChange: (ids: string[]) => void; disabled: boolean }) {
@@ -118,12 +143,12 @@ function PaymentLogos({ value, onChange, disabled }: { value: string[]; onChange
   )
 }
 
-function AnnouncementContrast({ foreground, background }: { foreground: string; background: string }) {
+function AnnouncementContrast({ foreground, background, className }: { foreground: string; background: string; className: string }) {
   const t = useT()
   const ratio = contrastRatio(foreground, background)
   const pass = meetsAA(ratio)
   return (
-    <p className="flex items-center gap-2 text-sm sm:col-span-2" aria-label={t('storeTheme.announcement.contrast')}>
+    <p className={cn('flex items-center gap-2 text-sm', className)} aria-label={t('storeTheme.announcement.contrast')}>
       <span className="inline-flex size-6 items-center justify-center rounded border text-xs font-semibold" style={{ color: foreground, background }} aria-hidden>
         Aa
       </span>
@@ -368,40 +393,47 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
   const status = isDirty ? 'unsaved' : draft.has_unpublished_changes ? 'draft' : 'live'
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:gap-6">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm" role="status" aria-label={t('storeTheme.status.label')} data-testid="theme-status">
-        {status === 'unsaved' ? <Badge variant="warning">{t('storeTheme.status.unsaved')}</Badge> : status === 'draft' ? <Badge variant="secondary">{t('storeTheme.status.draft')}</Badge> : <Badge variant="success">{t('storeTheme.status.live')}</Badge>}
-        <span className="text-muted-foreground">
-          {t(status === 'live' ? 'storeTheme.status.liveText' : 'storeTheme.status.draftText')}
-          {draft.published && ` ${t('storeTheme.status.liveVersion', { number: String(draft.published.number) })}`}
-        </span>
-        <span className="ml-auto">
-          <ScheduleChip schedule={themeSchedule} timeZone={timeZone} canChange={canManage && canPublish} noun="theme" onCancel={onCancelSchedule} onReschedule={() => setPublishing(true)} />
-        </span>
-      </div>
+    <PageForm errors={wrongItems(errors)} onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:gap-6">
+      <PagePart id="status">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm" role="status" aria-label={t('storeTheme.status.label')} data-testid="theme-status">
+          <PageItem id="state">
+            {status === 'unsaved' ? <Badge variant="warning">{t('storeTheme.status.unsaved')}</Badge> : status === 'draft' ? <Badge variant="secondary">{t('storeTheme.status.draft')}</Badge> : <Badge variant="success">{t('storeTheme.status.live')}</Badge>}
+          </PageItem>
+          <PageItem id="note">
+            <span className="text-muted-foreground">
+              {t(status === 'live' ? 'storeTheme.status.liveText' : 'storeTheme.status.draftText')}
+              {draft.published && ` ${t('storeTheme.status.liveVersion', { number: String(draft.published.number) })}`}
+            </span>
+          </PageItem>
+          <PageItem id="schedule">
+            <span className="ml-auto">
+              <ScheduleChip schedule={themeSchedule} timeZone={timeZone} canChange={canManage && canPublish} noun="theme" onCancel={onCancelSchedule} onReschedule={() => setPublishing(true)} />
+            </span>
+          </PageItem>
+        </div>
+      </PagePart>
 
-      <fieldset disabled={!canManage} className="flex flex-col gap-3 sm:gap-6">
+      <PageFieldset disabled={!canManage} className="flex flex-col gap-3 sm:gap-6">
         <GlobalStylesPanel settings={panelSettings} onChange={onPanelChange} disabled={!canManage} errors={panelErrors} />
 
-        <div className="grid gap-3 sm:gap-6 xl:grid-cols-2">
-          <FoldCard id="theme-logo" className="xl:col-span-2">
+        <PageLayout className="grid gap-3 sm:gap-6 xl:grid-cols-2">
+          <PagePart id="logo"><FoldCard id="theme-logo" className="xl:col-span-2">
             <CardHeader>
-              <FoldTitle>{t('storeTheme.branding.title')}</FoldTitle>
-              <CardDescription>{t('storeTheme.branding.description')}</CardDescription>
+              <FoldHead title={t('storeTheme.branding.title')} description={t('storeTheme.branding.description')} />
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label>{t('storeTheme.branding.logo')}</Label>
+            <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+              <PageItem id="logo_media_id">{(words) => <div className="flex flex-col gap-1.5">
+                <Label>{words(t('storeTheme.branding.logo'))}</Label>
                 <Controller control={control} name="logo_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('storeTheme.branding.chooseLogo')} disabled={!canManage} />} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{t('storeTheme.branding.favicon')}</Label>
+              </div>}</PageItem>
+              <PageItem id="favicon_media_id">{(words) => <div className="flex flex-col gap-1.5">
+                <Label>{words(t('storeTheme.branding.favicon'))}</Label>
                 <Controller control={control} name="favicon_media_id" render={({ field }) => <MediaField value={field.value} onChange={field.onChange} title={t('storeTheme.branding.chooseFavicon')} disabled={!canManage} />} />
-              </div>
+              </div>}</PageItem>
               {logoMediaId && (
-                <fieldset className="flex flex-col gap-3 sm:col-span-2" data-testid="logo-size">
-                  <legend className="text-sm font-medium">{t('storeTheme.branding.logoSize')}</legend>
-                  <p className="text-sm text-muted-foreground">{t('storeTheme.branding.logoSizeHint')}</p>
+                <PageItem id="logo_height">{(words, help) => <fieldset className="flex flex-col gap-3 sm:col-span-2" data-testid="logo-size">
+                  <legend className="text-sm font-medium">{words(t('storeTheme.branding.logoSize'))}</legend>
+                  <p className="text-sm text-muted-foreground">{help(t('storeTheme.branding.logoSizeHint'))}</p>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {(['desktop', 'mobile'] as const).map((device) => (
                       <FormField
@@ -422,25 +454,28 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                       </FormField>
                     ))}
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="self-start"
-                    disabled={!canManage || (logoHeight.desktop === null && logoHeight.mobile === null)}
-                    onClick={() => form.setValue('logo_height', { desktop: null, mobile: null }, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
-                  >
-                    {t('storeTheme.branding.logoSizeReset')}
-                  </Button>
-                </fieldset>
+                  <PageItem id="reset_height">
+                    {(own) => (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="self-start"
+                        disabled={!canManage || (logoHeight.desktop === null && logoHeight.mobile === null)}
+                        onClick={() => form.setValue('logo_height', { desktop: null, mobile: null }, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+                      >
+                        {own(t('storeTheme.branding.logoSizeReset'))}
+                      </Button>
+                    )}
+                  </PageItem>
+                </fieldset>}</PageItem>
               )}
-            </CardContent>
-          </FoldCard>
+            </PageFields>
+          </FoldCard></PagePart>
 
-          <FoldCard id="theme-logo-colours" className="xl:col-span-2" data-testid="logo-colours-card">
+          <PagePart id="logo_colours"><FoldCard id="theme-logo-colours" className="xl:col-span-2" data-testid="logo-colours-card">
             <CardHeader>
-              <FoldTitle>{t('storeTheme.logoCard.title')}</FoldTitle>
-              <CardDescription>{t('storeTheme.logoCard.description')}</CardDescription>
+              <FoldHead title={t('storeTheme.logoCard.title')} description={t('storeTheme.logoCard.description')} />
             </CardHeader>
             <CardContent>
               <LogoColours
@@ -452,32 +487,39 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                 buttonRadius={BUTTON_RADII[shape.button_style]}
               />
             </CardContent>
-          </FoldCard>
+          </FoldCard></PagePart>
 
-          <FoldCard id="theme-width" className="xl:col-span-2">
+          <PagePart id="width"><FoldCard id="theme-width" className="xl:col-span-2">
             <CardHeader>
-              <FoldTitle>{t('storeTheme.width.title')}</FoldTitle>
-              <CardDescription>{t('storeTheme.width.description')}</CardDescription>
+              <FoldHead title={t('storeTheme.width.title')} description={t('storeTheme.width.description')} />
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
-                <Controller control={control} name="layout.full_width" render={({ field }) => (
-                  <div className="flex items-start gap-2">
-                    <Switch id="full-width" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} aria-describedby="full-width-hint" />
-                    <div className="flex flex-col gap-1">
-                      <Label htmlFor="full-width">{t('storeTheme.width.full')}</Label>
-                      <p id="full-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.fullHint')}</p>
-                    </div>
-                  </div>
-                )} />
-                <Controller control={control} name="layout.sticky_header" render={({ field }) => (
-                  <div className="flex items-center gap-2">
-                    <Switch id="sticky-header" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
-                    <Label htmlFor="sticky-header">{t('storeTheme.width.sticky')}</Label>
-                  </div>
-                )} />
-              </div>
-              <FormField label={t('storeTheme.width.content')} error={errors.layout?.container_width?.message} hint={fullWidth ? t('storeTheme.width.contentOff') : '960–1440'}>
+            <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <PageFields className="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
+                <PageItem id="full_width">
+                  {(words, help) => (
+                    <Controller control={control} name="layout.full_width" render={({ field }) => (
+                      <div className="flex items-start gap-2">
+                        <Switch id="full-width" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} aria-describedby="full-width-hint" />
+                        <div className="flex flex-col gap-1">
+                          <Label htmlFor="full-width">{words(t('storeTheme.width.full'))}</Label>
+                          <p id="full-width-hint" className="text-sm text-muted-foreground">{help(t('storeTheme.width.fullHint'))}</p>
+                        </div>
+                      </div>
+                    )} />
+                  )}
+                </PageItem>
+                <PageItem id="sticky_header">
+                  {(words) => (
+                    <Controller control={control} name="layout.sticky_header" render={({ field }) => (
+                      <div className="flex items-center gap-2">
+                        <Switch id="sticky-header" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
+                        <Label htmlFor="sticky-header">{words(t('storeTheme.width.sticky'))}</Label>
+                      </div>
+                    )} />
+                  )}
+                </PageItem>
+              </PageFields>
+              <FormField name="container_width" label={t('storeTheme.width.content')} error={errors.layout?.container_width?.message} hint={fullWidth ? t('storeTheme.width.contentOff') : '960–1440'}>
                 {/* FW: readOnly (not disabled) so the value is still saved for when Full width is turned off. */}
                 <Input
                   type="number"
@@ -490,46 +532,57 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                   {...register('layout.container_width', { valueAsNumber: true })}
                 />
               </FormField>
-              <Controller control={control} name="layout.size_guide_width" render={({ field }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="size-guide-width">{t('storeTheme.width.sizeGuide')}</Label>
-                  <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
-                    <SelectTrigger id="size-guide-width" className="w-full" aria-describedby="size-guide-width-hint"><SelectValue /></SelectTrigger>
-                    <SelectContent>{SIZE_GUIDE_WIDTHS.map((o) => <SelectItem key={o} value={o}>{t(`storeTheme.width.sizeGuide.${o}`)}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <p id="size-guide-width-hint" className="text-sm text-muted-foreground">{t('storeTheme.width.sizeGuideHint')}</p>
-                </div>
-              )} />
-            </CardContent>
-          </FoldCard>
+              <PageItem id="size_guide_width">
+                {(words, help) => (
+                  <Controller control={control} name="layout.size_guide_width" render={({ field }) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="size-guide-width">{words(t('storeTheme.width.sizeGuide'))}</Label>
+                      <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
+                        <SelectTrigger id="size-guide-width" className="w-full" aria-describedby="size-guide-width-hint"><SelectValue /></SelectTrigger>
+                        <SelectContent>{SIZE_GUIDE_WIDTHS.map((o) => <SelectItem key={o} value={o}>{t(`storeTheme.width.sizeGuide.${o}`)}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <p id="size-guide-width-hint" className="text-sm text-muted-foreground">{help(t('storeTheme.width.sizeGuideHint'))}</p>
+                    </div>
+                  )} />
+                )}
+              </PageItem>
+            </PageFields>
+          </FoldCard></PagePart>
 
-          <FoldCard id="theme-layout" className="xl:col-span-2">
+          <PagePart id="layout"><FoldCard id="theme-layout" className="xl:col-span-2">
             <CardHeader>
-              <FoldTitle>{t('storeTheme.layout.title')}</FoldTitle>
-              <CardDescription>{t('storeTheme.layout.description')}</CardDescription>
+              <FoldHead title={t('storeTheme.layout.title')} description={t('storeTheme.layout.description')} />
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {LAYOUT_FIELDS.map((key) => (
-                <Controller key={key} control={control} name={`layout.${key}`} render={({ field }) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={`layout-${key}`}>{t(`storeTheme.layout.${key}`)}</Label>
-                    <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
-                      <SelectTrigger id={`layout-${key}`} className="w-full" aria-describedby={`layout-${key}-hint`}><SelectValue /></SelectTrigger>
-                      <SelectContent>{(LAYOUT_OPTIONS[key] as readonly string[]).map((o) => <SelectItem key={o} value={o}>{enumLabel(t, `storeTheme.layout.${key}`, o)}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <p id={`layout-${key}-hint`} className={errors.layout?.[key] ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.layout?.[key]?.message ?? t(`storeTheme.layout.${key}.hint`)}</p>
-                  </div>
-                )} />
+                <PageItem key={key} id={key}>
+                  {(words, help) => (
+                    <Controller control={control} name={`layout.${key}`} render={({ field }) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor={`layout-${key}`}>{words(t(`storeTheme.layout.${key}`))}</Label>
+                        <Select value={field.value} onValueChange={field.onChange} disabled={!canManage}>
+                          <SelectTrigger id={`layout-${key}`} className="w-full" aria-describedby={`layout-${key}-hint`}><SelectValue /></SelectTrigger>
+                          <SelectContent>{(LAYOUT_OPTIONS[key] as readonly string[]).map((o) => <SelectItem key={o} value={o}>{enumLabel(t, `storeTheme.layout.${key}`, o)}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <p id={`layout-${key}-hint`} className={errors.layout?.[key] ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{errors.layout?.[key]?.message ?? help(t(`storeTheme.layout.${key}.hint`))}</p>
+                      </div>
+                    )} />
+                  )}
+                </PageItem>
               ))}
-            </CardContent>
-          </FoldCard>
+            </PageFields>
+          </FoldCard></PagePart>
 
-          <Controller control={control} name="dark_mode" render={({ field }) => <DarkModeCard className="xl:col-span-2" value={field.value} onChange={field.onChange} colors={colors} disabled={!canManage} />} />
+          <PagePart id="dark_mode">
+            <Controller control={control} name="dark_mode" render={({ field }) => <DarkModeCard className="xl:col-span-2" value={field.value} onChange={field.onChange} colors={colors} disabled={!canManage} />} />
+          </PagePart>
 
-          <Controller control={control} name="effects" render={({ field }) => <CartEffectsCard className="xl:col-span-2" value={field.value} onChange={field.onChange} disabled={!canManage} />} />
+          <PagePart id="effects">
+            <Controller control={control} name="effects" render={({ field }) => <CartEffectsCard className="xl:col-span-2" value={field.value} onChange={field.onChange} disabled={!canManage} />} />
+          </PagePart>
 
           {productLayout !== undefined && (
-            <div className="xl:col-span-2">
+            <PagePart id="product"><div className="xl:col-span-2">
               <Controller control={control} name="layout.product" render={({ field }) => (
                 <ProductLayoutFields
                   value={field.value}
@@ -543,102 +596,142 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
                   }}
                 />
               )} />
-            </div>
+            </div></PagePart>
           )}
 
-          <FoldCard id="theme-announcement">
+          <PagePart id="announcement"><FoldCard id="theme-announcement">
             <CardHeader>
-              <FoldTitle>{t('storeTheme.announcement.title')}</FoldTitle>
-              <CardDescription>{t('storeTheme.announcement.description')}</CardDescription>
+              <FoldHead title={t('storeTheme.announcement.title')} description={t('storeTheme.announcement.description')} />
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Controller control={control} name="announcement.enabled" render={({ field }) => (
-                <div className="flex items-center gap-2 sm:col-span-2">
-                  <Switch id="announcement-enabled" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
-                  <Label htmlFor="announcement-enabled">{t('storeTheme.announcement.show')}</Label>
-                </div>
-              )} />
-              <FormField label={t('storeTheme.announcement.text')} error={errors.announcement?.text?.message} className="sm:col-span-2" hint={announcementEnabled ? undefined : t('storeTheme.announcement.hidden')}>
+            <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+              <PageItem id="announcement_enabled">
+                {(words) => (
+                  <WideController className="sm:col-span-2" control={control} name="announcement.enabled" render={({ field }) => (
+                    <div className="flex items-center gap-2 sm:col-span-2">
+                      <Switch id="announcement-enabled" checked={field.value} onCheckedChange={field.onChange} disabled={!canManage} />
+                      <Label htmlFor="announcement-enabled">{words(t('storeTheme.announcement.show'))}</Label>
+                    </div>
+                  )} />
+                )}
+              </PageItem>
+              <FormField name="announcement_text" label={t('storeTheme.announcement.text')} error={errors.announcement?.text?.message} className="sm:col-span-2" hint={announcementEnabled ? undefined : t('storeTheme.announcement.hidden')}>
                 <Input maxLength={ANNOUNCEMENT_TEXT_MAX} {...register('announcement.text')} />
               </FormField>
-              <Controller control={control} name="announcement.translations.bn" render={({ field }) => (
-                <BanglaTranslations
-                  className="sm:col-span-2"
-                  fields={[{ name: 'text', label: t('storeTheme.announcement.textLabel'), base: announcementText, max: ANNOUNCEMENT_TEXT_MAX }]}
-                  value={field.value}
-                  onChange={field.onChange}
-                  errors={rhfBnErrors(errors.announcement?.translations)}
-                  disabled={!canManage}
-                />
-              )} />
-              <FormField label={t('storeTheme.announcement.link')} error={errors.announcement?.link?.message} hint={t('storeTheme.announcement.linkHint')} className="sm:col-span-2">
+              <PageItem id="announcement_translations">
+                <WideController className="sm:col-span-2" control={control} name="announcement.translations.bn" render={({ field }) => (
+                  <BanglaTranslations
+                    className="sm:col-span-2"
+                    fields={[{ name: 'text', label: t('storeTheme.announcement.textLabel'), base: announcementText, max: ANNOUNCEMENT_TEXT_MAX }]}
+                    value={field.value}
+                    onChange={field.onChange}
+                    errors={rhfBnErrors(errors.announcement?.translations)}
+                    disabled={!canManage}
+                  />
+                )} />
+              </PageItem>
+              <FormField name="announcement_link" label={t('storeTheme.announcement.link')} error={errors.announcement?.link?.message} hint={t('storeTheme.announcement.linkHint')} className="sm:col-span-2">
                 <Input {...register('announcement.link')} />
               </FormField>
-              <Controller control={control} name="announcement.background" render={({ field }) => <ColorField label={t('storeTheme.announcement.background')} value={field.value} onChange={field.onChange} error={errors.announcement?.background?.message} disabled={!canManage} />} />
-              <Controller control={control} name="announcement.foreground" render={({ field }) => <ColorField label={t('storeTheme.announcement.foreground')} value={field.value} onChange={field.onChange} error={errors.announcement?.foreground?.message} disabled={!canManage} />} />
-              <AnnouncementContrast foreground={announcementForeground} background={announcementBackground} />
-              <FormField label={t('storeTheme.announcement.from')} error={errors.announcement?.starts_at?.message}>
+              <PageItem id="announcement_background">
+                {(words) => (
+                  <Controller control={control} name="announcement.background" render={({ field }) => <ColorField label={words(t('storeTheme.announcement.background'))} value={field.value} onChange={field.onChange} error={errors.announcement?.background?.message} disabled={!canManage} />} />
+                )}
+              </PageItem>
+              <PageItem id="announcement_foreground">
+                {(words) => (
+                  <Controller control={control} name="announcement.foreground" render={({ field }) => <ColorField label={words(t('storeTheme.announcement.foreground'))} value={field.value} onChange={field.onChange} error={errors.announcement?.foreground?.message} disabled={!canManage} />} />
+                )}
+              </PageItem>
+              <PageItem id="readability"><AnnouncementContrast className="sm:col-span-2" foreground={announcementForeground} background={announcementBackground} /></PageItem>
+              <FormField name="announcement_starts_at" label={t('storeTheme.announcement.from')} error={errors.announcement?.starts_at?.message}>
                 <Input type="datetime-local" {...register('announcement.starts_at')} />
               </FormField>
-              <FormField label={t('storeTheme.announcement.until')} error={errors.announcement?.ends_at?.message}>
+              <FormField name="announcement_ends_at" label={t('storeTheme.announcement.until')} error={errors.announcement?.ends_at?.message}>
                 <Input type="datetime-local" {...register('announcement.ends_at')} />
               </FormField>
-            </CardContent>
-          </FoldCard>
+            </PageFields>
+          </FoldCard></PagePart>
 
-          <FoldCard id="theme-footer">
+          <PagePart id="footer"><FoldCard id="theme-footer">
             <CardHeader>
-              <FoldTitle>{t('storeTheme.footer.title')}</FoldTitle>
-              <CardDescription>{t('storeTheme.footer.description')}</CardDescription>
+              <FoldHead title={t('storeTheme.footer.title')} description={t('storeTheme.footer.description')} />
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t('storeTheme.footer.about')} error={errors.footer?.about?.message} className="sm:col-span-2"><Textarea rows={3} maxLength={500} {...register('footer.about')} /></FormField>
-              <FormField label={t('storeTheme.footer.copyright')} error={errors.footer?.copyright?.message} className="sm:col-span-2"><Input maxLength={200} {...register('footer.copyright')} /></FormField>
-              <FormField label={t('storeTheme.footer.email')} error={errors.footer?.contact?.email?.message}><Input type="email" {...register('footer.contact.email')} /></FormField>
-              <FormField label={t('storeTheme.footer.phone')} error={errors.footer?.contact?.phone?.message}><Input type="tel" {...register('footer.contact.phone')} /></FormField>
-              <FormField label={t('storeTheme.footer.address')} error={errors.footer?.contact?.address?.message} className="sm:col-span-2"><Input {...register('footer.contact.address')} /></FormField>
+            <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+              <FormField name="footer_about" label={t('storeTheme.footer.about')} error={errors.footer?.about?.message} className="sm:col-span-2"><Textarea rows={3} maxLength={500} {...register('footer.about')} /></FormField>
+              <FormField name="footer_copyright" label={t('storeTheme.footer.copyright')} error={errors.footer?.copyright?.message} className="sm:col-span-2"><Input maxLength={200} {...register('footer.copyright')} /></FormField>
+              <FormField name="footer_email" label={t('storeTheme.footer.email')} error={errors.footer?.contact?.email?.message}><Input type="email" {...register('footer.contact.email')} /></FormField>
+              <FormField name="footer_phone" label={t('storeTheme.footer.phone')} error={errors.footer?.contact?.phone?.message}><Input type="tel" {...register('footer.contact.phone')} /></FormField>
+              <FormField name="footer_address" label={t('storeTheme.footer.address')} error={errors.footer?.contact?.address?.message} className="sm:col-span-2"><Input {...register('footer.contact.address')} /></FormField>
               {SOCIAL_NETWORKS.map((n) => (
-                <FormField key={n} label={SOCIAL_LABELS[n]} error={errors.footer?.social?.[n]?.message}>
+                <FormField key={n} name={socialItem(n)} label={SOCIAL_LABELS[n]} error={errors.footer?.social?.[n]?.message}>
                   <Input type="url" placeholder="https://" {...register(`footer.social.${n}`)} />
                 </FormField>
               ))}
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <Label>{t('storeTheme.footer.paymentLogos')}</Label>
-                <Controller control={control} name="footer.payment_logo_media_ids" render={({ field }) => <PaymentLogos value={field.value} onChange={field.onChange} disabled={!canManage} />} />
-                {errors.footer?.payment_logo_media_ids?.message && <p className="text-sm text-destructive">{errors.footer.payment_logo_media_ids.message}</p>}
-              </div>
-            </CardContent>
-          </FoldCard>
-        </div>
-      </fieldset>
+              <PageItem id="payment_logos">
+                {(words) => (
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <Label>{words(t('storeTheme.footer.paymentLogos'))}</Label>
+                    <Controller control={control} name="footer.payment_logo_media_ids" render={({ field }) => <PaymentLogos value={field.value} onChange={field.onChange} disabled={!canManage} />} />
+                    {errors.footer?.payment_logo_media_ids?.message && <p className="text-sm text-destructive">{errors.footer.payment_logo_media_ids.message}</p>}
+                  </div>
+                )}
+              </PageItem>
+            </PageFields>
+          </FoldCard></PagePart>
+        </PageLayout>
+      </PageFieldset>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur" data-testid="theme-actions">
-        <span className="mr-auto text-sm text-muted-foreground" aria-live="polite">
-          {t(isDirty ? 'storeTheme.status.unsaved' : draft.has_unpublished_changes ? 'storeTheme.actions.draftSaved' : 'storeTheme.actions.nothing')}
-        </span>
-        <Button type="button" variant="ghost" onClick={() => setHistory(true)}>
-          <HistoryIcon data-icon="inline-start" /> {t('storeTheme.actions.history')}
-        </Button>
-        {canManage && (
-          <Button type="button" variant="outline" disabled={busy || !(isDirty || draft.has_unpublished_changes)} onClick={() => setDiscarding(true)}>
-            {t('storeTheme.actions.discard')}
-          </Button>
-        )}
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void onPreview()}>
-          <ExternalLinkIcon data-icon="inline-start" /> {t('storeTheme.actions.preview')}
-        </Button>
-        {canManage && (
-          <Button type="submit" variant={canPublish ? 'outline' : 'default'} disabled={busy || !isDirty}>
-            {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('storeTheme.actions.save')}
-          </Button>
-        )}
-        {canManage && canPublish && (
-          <Button type="button" disabled={busy || !(isDirty || draft.has_unpublished_changes)} onClick={() => setPublishing(true)}>
-            <UploadCloudIcon data-icon="inline-start" /> {t('storeTheme.actions.publish')}
-          </Button>
-        )}
-      </div>
+      <PagePart id="actions">
+        <PageItems className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur" data-testid="theme-actions">
+          <PageItem id="state">
+            <span className="mr-auto text-sm text-muted-foreground" aria-live="polite">
+              {t(isDirty ? 'storeTheme.status.unsaved' : draft.has_unpublished_changes ? 'storeTheme.actions.draftSaved' : 'storeTheme.actions.nothing')}
+            </span>
+          </PageItem>
+          <PageItem id="history">
+            {(words) => (
+              <Button type="button" variant="ghost" onClick={() => setHistory(true)}>
+                <HistoryIcon data-icon="inline-start" /> {words(t('storeTheme.actions.history'))}
+              </Button>
+            )}
+          </PageItem>
+          {canManage && (
+            <PageItem id="discard">
+              {(words) => (
+                <Button type="button" variant="outline" disabled={busy || !(isDirty || draft.has_unpublished_changes)} onClick={() => setDiscarding(true)}>
+                  {words(t('storeTheme.actions.discard'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+          <PageItem id="preview">
+            {(words) => (
+              <Button type="button" variant="outline" disabled={busy} onClick={() => void onPreview()}>
+                <ExternalLinkIcon data-icon="inline-start" /> {words(t('storeTheme.actions.preview'))}
+              </Button>
+            )}
+          </PageItem>
+          {canManage && (
+            <PageItem id="save">
+              {(words) => (
+                <Button type="submit" variant={canPublish ? 'outline' : 'default'} disabled={busy || !isDirty}>
+                  {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('storeTheme.actions.save'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+          {canManage && canPublish && (
+            <PageItem id="publish">
+              {(words) => (
+                <Button type="button" disabled={busy || !(isDirty || draft.has_unpublished_changes)} onClick={() => setPublishing(true)}>
+                  <UploadCloudIcon data-icon="inline-start" /> {words(t('storeTheme.actions.publish'))}
+                </Button>
+              )}
+            </PageItem>
+          )}
+        </PageItems>
+      </PagePart>
 
       <ThemePublishDialog
         open={publishing}
@@ -667,7 +760,7 @@ function ThemeEditor({ draft, canManage, canPublish }: Props) {
         confirmLabel={t('storeTheme.leave.confirm')}
         onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
       />
-    </form>
+    </PageForm>
   )
 }
 
@@ -788,12 +881,15 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
     <FoldCard id="theme-preset">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <FoldTitle>{t('storeTheme.preset.title')}</FoldTitle>
-          <CardDescription>{t('storeTheme.preset.description')}</CardDescription>
+          <FoldHead title={t('storeTheme.preset.title')} description={t('storeTheme.preset.description')} />
         </div>
-        <Button asChild variant="outline">
-          <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {t('storeTheme.preset.viewStore')}</a>
-        </Button>
+        <PageItem id="view_store">
+          {(words) => (
+            <Button asChild variant="outline">
+              <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {words(t('storeTheme.preset.viewStore'))}</a>
+            </Button>
+          )}
+        </PageItem>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {presets.isPending ? (
@@ -810,10 +906,14 @@ function PresetCard({ draft, canManage }: { draft: ThemeDraft; canManage: boolea
         {canManage && presets.data && (
           <div className="flex flex-wrap items-center justify-end gap-3">
             {apply.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(apply.error)}</p>}
-            <Button type="button" disabled={!chosen || apply.isPending} onClick={() => setConfirming(true)}>
-              {apply.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-              {t('storeTheme.preset.apply')}
-            </Button>
+            <PageItem id="apply">
+              {(words) => (
+                <Button type="button" disabled={!chosen || apply.isPending} onClick={() => setConfirming(true)}>
+                  {apply.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('storeTheme.preset.apply'))}
+                </Button>
+              )}
+            </PageItem>
           </div>
         )}
       </CardContent>
@@ -840,28 +940,31 @@ function CustomCssCard({ draft }: { draft: ThemeDraft }) {
   return (
     <FoldCard id="theme-css">
       <CardHeader>
-        <FoldTitle>{t('storeTheme.css.title')}</FoldTitle>
-        <CardDescription>{t('storeTheme.css.description')}</CardDescription>
+        <FoldHead title={t('storeTheme.css.title')} description={t('storeTheme.css.description')} />
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <FormField label="CSS" error={error} hint={t('storeTheme.css.size', { used: new TextEncoder().encode(css).length.toLocaleString() })}>
+        <FormField name="custom_css" label="CSS" error={error} hint={t('storeTheme.css.size', { used: new TextEncoder().encode(css).length.toLocaleString() })}>
           <Textarea rows={8} spellCheck={false} className="font-mono text-xs" value={css} onChange={(e) => setCss(e.target.value)} />
         </FormField>
-        <Button
-          type="button"
-          className="self-start"
-          disabled={save.isPending || css === (draft.custom_css ?? '')}
-          onClick={() => {
-            setError(undefined)
-            save.mutate(css.trim() ? css : null, {
-              onSuccess: () => toast.success(t('storeTheme.css.saved')),
-              onError: (e) => setError(errorMessage(e)),
-            })
-          }}
-        >
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('storeTheme.css.save')}
-        </Button>
+        <PageItem id="save_css">
+          {(words) => (
+            <Button
+              type="button"
+              className="self-start"
+              disabled={save.isPending || css === (draft.custom_css ?? '')}
+              onClick={() => {
+                setError(undefined)
+                save.mutate(css.trim() ? css : null, {
+                  onSuccess: () => toast.success(t('storeTheme.css.saved')),
+                  onError: (e) => setError(errorMessage(e)),
+                })
+              }}
+            >
+              {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {words(t('storeTheme.css.save'))}
+            </Button>
+          )}
+        </PageItem>
       </CardContent>
     </FoldCard>
   )
@@ -871,39 +974,42 @@ export function ThemePage() {
   const t = useT()
   const can = useCan()
   const draft = useThemeDraftQuery()
+  const shows = usePartShows()
   const sections = [
-    { id: 'theme-preset', label: t('storeTheme.preset.title') },
-    { id: 'theme-palettes', label: t('storeTheme.palettes.title') },
-    { id: 'theme-colours', label: t('storeTheme.colours.title') },
-    { id: 'theme-fonts', label: t('storeTheme.fonts.title') },
-    { id: 'theme-buttons', label: t('storeTheme.buttons.title') },
-    { id: 'theme-logo', label: t('storeTheme.branding.title') },
-    { id: 'theme-width', label: t('storeTheme.width.title') },
-    { id: 'theme-layout', label: t('storeTheme.layout.title') },
-    { id: 'theme-dark', label: t('storeTheme.darkMode.title') },
-    { id: 'theme-cart', label: t('storeTheme.cart.title') },
-    ...(hasProductLayout(draft.data?.settings) ? [{ id: 'theme-product', label: t('storeTheme.product.title') }] : []),
-    { id: 'theme-announcement', label: t('storeTheme.announcement.title') },
-    { id: 'theme-footer', label: t('storeTheme.footer.title') },
-    ...(can('storefront.custom_css') ? [{ id: 'theme-css', label: t('storeTheme.css.title') }] : []),
-  ]
+    { id: 'theme-preset', part: 'preset', label: t('storeTheme.preset.title') },
+    { id: 'theme-palettes', part: 'palettes', label: t('storeTheme.palettes.title') },
+    { id: 'theme-colours', part: 'colours', label: t('storeTheme.colours.title') },
+    { id: 'theme-fonts', part: 'fonts', label: t('storeTheme.fonts.title') },
+    { id: 'theme-buttons', part: 'buttons', label: t('storeTheme.buttons.title') },
+    { id: 'theme-logo', part: 'logo', label: t('storeTheme.branding.title') },
+    { id: 'theme-width', part: 'width', label: t('storeTheme.width.title') },
+    { id: 'theme-layout', part: 'layout', label: t('storeTheme.layout.title') },
+    { id: 'theme-dark', part: 'dark_mode', label: t('storeTheme.darkMode.title') },
+    { id: 'theme-cart', part: 'effects', label: t('storeTheme.cart.title') },
+    ...(hasProductLayout(draft.data?.settings) ? [{ id: 'theme-product', part: 'product', label: t('storeTheme.product.title') }] : []),
+    { id: 'theme-announcement', part: 'announcement', label: t('storeTheme.announcement.title') },
+    { id: 'theme-footer', part: 'footer', label: t('storeTheme.footer.title') },
+    ...(can('storefront.custom_css') ? [{ id: 'theme-css', part: 'css', label: t('storeTheme.css.title') }] : []),
+  ].filter((section) => shows(section.part))
 
   return (
     <div className="flex flex-col gap-6">
       <StorefrontHeader />
       {draft.isPending ? (
-        <LoadingState rows={6} label={t('storeTheme.loading')} />
+        <PagePart id="preset"><LoadingState rows={6} label={t('storeTheme.loading')} /></PagePart>
       ) : draft.error ? (
-        <ErrorState error={draft.error} onRetry={() => draft.refetch()} />
+        <PagePart id="preset"><ErrorState error={draft.error} onRetry={() => draft.refetch()} /></PagePart>
       ) : (
         <>
           {/* UX2: the page is long, so its menu stays in view. */}
-          <div className="sticky top-topbar z-20 -my-2 border-b bg-background/95 py-2 backdrop-blur">
-            <JumpNav label={t('storeTheme.sections')} sections={sections} />
-          </div>
-          <PresetCard draft={draft.data} canManage={can('storefront.manage')} />
+          <PagePart id="sections">
+            <div className="sticky top-topbar z-20 -my-2 border-b bg-background/95 py-2 backdrop-blur">
+              <JumpNav label={t('storeTheme.sections')} sections={sections} />
+            </div>
+          </PagePart>
+          <PagePart id="preset"><PresetCard draft={draft.data} canManage={can('storefront.manage')} /></PagePart>
           <ThemeEditor draft={draft.data} canManage={can('storefront.manage')} canPublish={can('storefront.publish')} />
-          {can('storefront.custom_css') && <CustomCssCard key={draft.data.custom_css ?? ''} draft={draft.data} />}
+          {can('storefront.custom_css') && <PagePart id="css"><CustomCssCard key={draft.data.custom_css ?? ''} draft={draft.data} /></PagePart>}
         </>
       )}
     </div>

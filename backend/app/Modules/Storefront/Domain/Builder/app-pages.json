@@ -12272,11 +12272,239 @@
         "storefront.view"
       ]
     ],
+    "layout": {
+      "width": null,
+      "parts": [
+        "header",
+        "tabs",
+        [
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "status",
+              "domains",
+              "details",
+              "search",
+              "languages",
+              "sharing"
+            ]
+          },
+          {
+            "width": {
+              "base": 50,
+              "tablet": 100
+            },
+            "parts": [
+              "availability",
+              "checkout",
+              "shopper_emails",
+              "cod_review",
+              "cod_advance"
+            ]
+          }
+        ]
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "status": {
+        "label": "Status",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "is_enabled", "label": "Store open to customers", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "state", "label": "Open or closed", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "address", "label": "Address of the store", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "domains": {
+        "label": "Domains",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "make_primary", "label": "Make primary", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "remove", "label": "Remove button of a domain", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "opens_on", "label": "Opens on", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "host", "label": "New domain", "required": true, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "add", "label": "Add domain", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "details": {
+        "label": "Store details",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "site_name", "label": "Store name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "meta_description", "label": "Description", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save", "label": "Save details", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "search": {
+        "label": "Search engines",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "allow_indexing", "label": "Allow search engines to index the store", "required": true, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "languages": {
+        "label": "Languages",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "bangla_enabled", "label": "Offer the store in Bangla", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "default_locale", "label": "Default language", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "bangla_digits", "label": "Bengali digits in Bangla", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "sharing": {
+        "label": "Sharing & WhatsApp",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "share_buttons", "label": "Show share buttons", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "whatsapp_number", "label": "WhatsApp number", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "whatsapp_order_button", "label": "“Order on WhatsApp” button on product pages", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "whatsapp_chat_button", "label": "Floating WhatsApp chat button", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save_number", "label": "Save number", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "try_link", "label": "Link to try the chat", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "availability": {
+        "label": "Stock & availability",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "fulfilment_store_id", "label": "Fulfilment store", "required": true, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "checkout": {
+        "label": "Checkout",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "guest_checkout_enabled", "label": "Allow guest checkout", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "checkout_email", "label": "Customer e-mail at checkout", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "checkout_phone_verification", "label": "Check the phone with an SMS code", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "checkout_division", "label": "Division at checkout", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "checkout_area", "label": "Thana at checkout", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "checkout_postcode", "label": "Postcode at checkout", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "checkout_notes", "label": "Delivery note at checkout", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "field_names", "label": "Field names", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "save_names", "label": "Save names", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "custom_fields", "label": "Your own checkout fields", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "add_field", "label": "Add field", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save_fields", "label": "Save fields", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "return_window_days", "label": "Return window (days)", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "save_return_window", "label": "Save return window", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "shopper_emails": {
+        "label": "Shopper reminders & e-mails",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "cart_reminders", "label": "Remind shoppers of a cart they left", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "cart_reminder_after_hours", "label": "Reminder delay (hours)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "summary", "label": "How many reminders were sent", "required": false, "words": false, "width": false, "span": true, "was": [] },
+          { "id": "email_shipped", "label": "E-mail the shopper when shipped", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "email_delivered", "label": "E-mail the shopper when delivered", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "save_delay", "label": "Save delay", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "cod_review": {
+        "label": "Cash on delivery check",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "cod_review", "label": "Hold for a call", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "cod_review_min_success_rate", "label": "Minimum success rate (%)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "cod_review_new_numbers", "label": "Also hold first orders from new numbers", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save_rate", "label": "Save rate", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "cod_advance": {
+        "label": "Advance delivery charge for cash on delivery",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "note", "label": "Note: no Send Money method is on", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "cod_advance", "label": "Ask for an advance", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "cod_advance_amount", "label": "Amount", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "cod_advance_fixed", "label": "Fixed advance", "required": true, "words": false, "width": false, "span": true, "was": [] },
+          { "id": "cod_advance_hold_hours", "label": "Hours to pay", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "save", "label": "Save advance settings", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -12295,11 +12523,388 @@
         "storefront.view"
       ]
     ],
+    "layout": {
+      "width": null,
+      "parts": [
+        "header",
+        "tabs",
+        "sections",
+        "preset",
+        "status",
+        "palettes",
+        "colours",
+        "store_palette",
+        "fonts",
+        "sizes",
+        "buttons",
+        "logo",
+        "logo_colours",
+        "width",
+        "layout",
+        "dark_mode",
+        "effects",
+        "product",
+        [
+          {
+            "width": {
+              "base": 50,
+              "laptop": 100
+            },
+            "parts": [
+              "announcement"
+            ]
+          },
+          {
+            "width": {
+              "base": 50,
+              "laptop": 100
+            },
+            "parts": [
+              "footer"
+            ]
+          }
+        ],
+        "actions",
+        "css"
+      ]
+    },
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      },
+      "sections": {
+        "label": "Parts of the theme",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "preset": {
+        "label": "Preset",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "view_store", "label": "View store", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "apply", "label": "Apply preset", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "status": {
+        "label": "Theme status",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "state", "label": "State of the draft", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "note", "label": "What shoppers see now", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "schedule", "label": "When it goes live", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "palettes": {
+        "label": "Colour palettes",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "colours": {
+        "label": "Colours",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "primary", "label": "Primary", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "accent", "label": "Secondary", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "canvas", "label": "Background", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "surface", "label": "Surface", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "text", "label": "Text", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "heading", "label": "Heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "button", "label": "Button", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "button_foreground", "label": "Button text", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "button_hover", "label": "Button hover", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "border", "label": "Border", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "link", "label": "Link", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "sale", "label": "Sale badge", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "highlight", "label": "Highlight", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "on_coloured", "label": "Text on coloured backgrounds", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "primary_foreground", "label": "Text on primary", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "accent_foreground", "label": "Text on secondary", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "readability", "label": "Readability (WCAG AA, 4.5:1)", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "store_palette": {
+        "label": "Store palette",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "add_colour", "label": "Add colour", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "fonts": {
+        "label": "Fonts",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "heading_font", "label": "Heading font", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "body_font", "label": "Body font", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "bangla", "label": "Bangla text", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "bangla_heading_font", "label": "Bangla heading font", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "bangla_body_font", "label": "Bangla text font", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "bangla_line_height", "label": "Bangla line spacing", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "bangla_scale", "label": "Bangla text size", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "preview", "label": "Preview", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "own_fonts", "label": "Your own fonts", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "sizes": {
+        "label": "Text sizes",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "reset", "label": "Reset sizes", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "body_size", "label": "Body text size", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "heading_scale", "label": "Heading scale", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "line_height", "label": "Line height", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "mobile_scale", "label": "Headings on phones", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "letter_spacing", "label": "Heading letter spacing", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "heading_weight", "label": "Heading weight", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "preview", "label": "Text preview", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "buttons": {
+        "label": "Buttons & cards",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "button_style", "label": "Button shape", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "card_radius", "label": "Card corner radius", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "logo": {
+        "label": "Branding",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "logo_media_id", "label": "Logo", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "favicon_media_id", "label": "Favicon", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "logo_height", "label": "Logo size", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "reset_height", "label": "Reset to default", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "logo_colours": {
+        "label": "Colours from your logo",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "get_colours", "label": "Get colours from my logo", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "another", "label": "Use another picture", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "use_colours", "label": "Use these colours", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "width": {
+        "label": "Page width",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "full_width", "label": "Full width (use the whole screen)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "sticky_header", "label": "Header stays visible while scrolling", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "container_width", "label": "Content width (px)", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "size_guide_width", "label": "Size guide pop-up width", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "layout": {
+        "label": "Layout",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "top_bar", "label": "Top bar", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "header_style", "label": "Header", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "hero_style", "label": "Hero slider", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "card_style", "label": "Product cards", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "footer_style", "label": "Footer", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "heading_case", "label": "Section headings", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "dark_mode": {
+        "label": "Dark mode",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "mode", "label": "Dark mode", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "preview", "label": "Your dark colours", "required": false, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "effects": {
+        "label": "Add to cart",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "add_to_cart", "label": "Add to cart animation", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "button_feedback", "label": "Button feedback", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "preview", "label": "Preview", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "play", "label": "Play preview", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "product": {
+        "label": "Product page",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "reset", "label": "Use the standard layout", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "gallery", "label": "Photos", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "thumbnails", "label": "Small photos", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "sticky_summary", "label": "Keep the price and Add to cart in view", "required": false, "words": true, "width": false, "help": true, "was": [] },
+          { "id": "details", "label": "Description, specifications and reviews", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "preview", "label": "Preview", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "announcement": {
+        "label": "Announcement bar",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "announcement_enabled", "label": "Show the announcement", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "announcement_text", "label": "Text", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "announcement_translations", "label": "Bangla texts", "required": false, "words": false, "width": false, "span": true, "was": [] },
+          { "id": "announcement_link", "label": "Link (optional)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "announcement_background", "label": "Background", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "announcement_foreground", "label": "Text colour", "required": false, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "readability", "label": "Announcement contrast", "required": false, "words": false, "width": false, "span": true, "was": [] },
+          { "id": "announcement_starts_at", "label": "Show from (your time)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "announcement_ends_at", "label": "Show until (your time)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Footer",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "footer_about", "label": "About", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "footer_copyright", "label": "Copyright line", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "footer_email", "label": "Contact e-mail", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "footer_phone", "label": "Contact phone", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "footer_address", "label": "Address", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "facebook", "label": "Facebook", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "instagram", "label": "Instagram", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "youtube", "label": "YouTube", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "tiktok", "label": "TikTok", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "twitter", "label": "X (Twitter)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "linkedin", "label": "LinkedIn", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "payment_logos", "label": "Payment logos", "required": false, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "actions": {
+        "label": "Buttons of the draft",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "state", "label": "Whether it is saved", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "history", "label": "History", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "discard", "label": "Discard", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "preview", "label": "Preview", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save draft", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "publish", "label": "Publish", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "css": {
+        "label": "Custom CSS",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Heading of the card", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "custom_css", "label": "CSS", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save_css", "label": "Save CSS", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "functional",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

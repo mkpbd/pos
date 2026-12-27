@@ -1,8 +1,10 @@
 import { useId, type ReactNode } from 'react'
 import { RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FoldCard, FoldTitle } from '@/components/common/fold-card'
-import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { FoldCard, FoldHead } from '@/components/common/fold-card'
+import { InDesignOrder, PageItem } from '@/components/common/page-part'
+import type { Help } from '@/components/common/page-part-context'
+import { CardContent, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useT } from '@/i18n/use-i18n'
@@ -44,63 +46,89 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
   const ids = useId()
   const set = (patch: Partial<ProductLayout>) => onChange({ ...layout, ...patch })
   const reset = !disabled && !isDefaultProductLayout(layout) && (
-    <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...DEFAULT_PRODUCT_LAYOUT })}>
-      <RotateCcwIcon data-icon="inline-start" /> {t('storeTheme.product.reset')}
-    </Button>
+    <PageItem id="reset">
+      {(words) => (
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...DEFAULT_PRODUCT_LAYOUT })}>
+          <RotateCcwIcon data-icon="inline-start" /> {words(t('storeTheme.product.reset'))}
+        </Button>
+      )}
+    </PageItem>
   )
 
   const body = (
     <div className={cn('grid gap-5', variant === 'page' && 'lg:grid-cols-[minmax(0,1fr)_16rem]')} data-testid="product-layout">
       <div className="flex flex-col gap-5">
-        <ChoiceGroup
-          name={`${ids}-gallery`}
-          legend={t('storeTheme.product.photos')}
-          value={layout.gallery}
-          options={PRODUCT_LAYOUT_OPTIONS.gallery}
-          label={(o) => t(PRODUCT_LAYOUT_LABELS.gallery[o])}
-          diagram={(o) => <GalleryDiagram side={o} />}
-          onChange={(gallery) => set({ gallery })}
-          disabled={disabled}
-          error={errors.gallery}
-        />
-        <ChoiceGroup
-          name={`${ids}-thumbnails`}
-          legend={t('storeTheme.product.small')}
-          hint={t('storeTheme.product.small.hint')}
-          value={layout.thumbnails}
-          options={PRODUCT_LAYOUT_OPTIONS.thumbnails}
-          label={(o) => t(PRODUCT_LAYOUT_LABELS.thumbnails[o])}
-          diagram={(o) => <ThumbnailsDiagram place={o} />}
-          onChange={(thumbnails) => set({ thumbnails })}
-          disabled={disabled}
-          error={errors.thumbnails}
-        />
-        <div className="flex flex-col gap-1">
-          <div className="flex items-start gap-3 rounded-md border p-3">
-            <Switch id={`${ids}-sticky`} checked={layout.sticky_summary} onCheckedChange={(sticky_summary) => set({ sticky_summary })} disabled={disabled} aria-describedby={`${ids}-sticky-hint`} aria-invalid={errors.sticky_summary ? true : undefined} />
-            <div className="flex flex-col gap-0.5">
-              <Label htmlFor={`${ids}-sticky`}>{t('storeTheme.product.sticky')}</Label>
-              <p id={`${ids}-sticky-hint`} className="text-xs text-muted-foreground">{t('storeTheme.product.sticky.hint')}</p>
+        <InDesignOrder>
+        <PageItem id="gallery">
+          {(words) => (
+            <ChoiceGroup
+              name={`${ids}-gallery`}
+              legend={words(t('storeTheme.product.photos'))}
+              value={layout.gallery}
+              options={PRODUCT_LAYOUT_OPTIONS.gallery}
+              label={(o) => t(PRODUCT_LAYOUT_LABELS.gallery[o])}
+              diagram={(o) => <GalleryDiagram side={o} />}
+              onChange={(gallery) => set({ gallery })}
+              disabled={disabled}
+              error={errors.gallery}
+            />
+          )}
+        </PageItem>
+        <PageItem id="thumbnails">
+          {(words, help) => (
+            <ChoiceGroup
+              name={`${ids}-thumbnails`}
+              legend={words(t('storeTheme.product.small'))}
+              hint={help(t('storeTheme.product.small.hint'))}
+              value={layout.thumbnails}
+              options={PRODUCT_LAYOUT_OPTIONS.thumbnails}
+              label={(o) => t(PRODUCT_LAYOUT_LABELS.thumbnails[o])}
+              diagram={(o) => <ThumbnailsDiagram place={o} />}
+              onChange={(thumbnails) => set({ thumbnails })}
+              disabled={disabled}
+              error={errors.thumbnails}
+            />
+          )}
+        </PageItem>
+        <PageItem id="sticky_summary">
+          {(words, help) => (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-start gap-3 rounded-md border p-3">
+                <Switch id={`${ids}-sticky`} checked={layout.sticky_summary} onCheckedChange={(sticky_summary) => set({ sticky_summary })} disabled={disabled} aria-describedby={`${ids}-sticky-hint`} aria-invalid={errors.sticky_summary ? true : undefined} />
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor={`${ids}-sticky`}>{words(t('storeTheme.product.sticky'))}</Label>
+                  <p id={`${ids}-sticky-hint`} className="text-xs text-muted-foreground">{help(t('storeTheme.product.sticky.hint'))}</p>
+                </div>
+              </div>
+              {errors.sticky_summary && <p className="text-sm text-destructive">{errors.sticky_summary}</p>}
             </div>
-          </div>
-          {errors.sticky_summary && <p className="text-sm text-destructive">{errors.sticky_summary}</p>}
-        </div>
-        <ChoiceGroup
-          name={`${ids}-details`}
-          legend={t('storeTheme.product.details')}
-          value={layout.details}
-          options={PRODUCT_LAYOUT_OPTIONS.details}
-          label={(o) => t(PRODUCT_LAYOUT_LABELS.details[o])}
-          diagram={(o) => <DetailsDiagram style={o} />}
-          onChange={(details) => set({ details })}
-          disabled={disabled}
-          error={errors.details}
-        />
+          )}
+        </PageItem>
+        <PageItem id="details">
+          {(words) => (
+            <ChoiceGroup
+              name={`${ids}-details`}
+              legend={words(t('storeTheme.product.details'))}
+              value={layout.details}
+              options={PRODUCT_LAYOUT_OPTIONS.details}
+              label={(o) => t(PRODUCT_LAYOUT_LABELS.details[o])}
+              diagram={(o) => <DetailsDiagram style={o} />}
+              onChange={(details) => set({ details })}
+              disabled={disabled}
+              error={errors.details}
+            />
+          )}
+        </PageItem>
+        </InDesignOrder>
       </div>
-      <figure className="flex flex-col gap-2 self-start">
-        <LayoutPreview layout={layout} />
-        <figcaption className="text-xs text-muted-foreground">{t('storeTheme.product.preview')}</figcaption>
-      </figure>
+      <PageItem id="preview">
+        {(words) => (
+          <figure className="flex flex-col gap-2 self-start">
+            <LayoutPreview layout={layout} />
+            <figcaption className="text-xs text-muted-foreground">{words(t('storeTheme.product.preview'))}</figcaption>
+          </figure>
+        )}
+      </PageItem>
     </div>
   )
 
@@ -123,8 +151,7 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
     <FoldCard id="theme-product" role="region" aria-labelledby={`${ids}-title`}>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1.5">
-          <FoldTitle id={`${ids}-title`}>{TITLE}</FoldTitle>
-          <CardDescription>{DESCRIPTION}</CardDescription>
+          <FoldHead id={`${ids}-title`} title={TITLE} description={DESCRIPTION} />
         </div>
         {reset}
       </CardHeader>
@@ -136,7 +163,7 @@ export function ProductLayoutFields({ value, onChange, disabled = false, errors 
 function ChoiceGroup<T extends string>({ name, legend, hint, value, options, label, diagram, onChange, disabled, error }: {
   name: string
   legend: string
-  hint?: string
+  hint?: ReturnType<Help>
   value: T
   options: readonly T[]
   label: (option: T) => string

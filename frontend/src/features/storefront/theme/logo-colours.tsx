@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { CheckIcon, ImageIcon, Loader2Icon, PaletteIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
 import { useMediaLookup } from '@/features/media/api'
 import { MediaPicker } from '@/features/media/components/media-picker'
@@ -97,13 +98,19 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
           <span className="text-muted-foreground">{t('storeTheme.logo.intro')}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={disabled || !logo || state.status === 'reading'} onClick={() => logo && read(logo.url)}>
-            {state.status === 'reading' ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PaletteIcon data-icon="inline-start" />}
-            {t('storeTheme.logo.get')}
-          </Button>
-          <Button type="button" variant="outline" disabled={disabled} onClick={() => setChoosing(true)}>
-            {t(logo ? 'storeTheme.logo.another' : 'storeTheme.logo.choose')}
-          </Button>
+          <PageItem id="get_colours">
+            {(words) => (
+              <Button type="button" disabled={disabled || !logo || state.status === 'reading'} onClick={() => logo && read(logo.url)}>
+                {state.status === 'reading' ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PaletteIcon data-icon="inline-start" />}
+                {words(t('storeTheme.logo.get'))}
+              </Button>
+            )}
+          </PageItem>
+          <PageItem id="another">
+            <Button type="button" variant="outline" disabled={disabled} onClick={() => setChoosing(true)}>
+              {t(logo ? 'storeTheme.logo.another' : 'storeTheme.logo.choose')}
+            </Button>
+          </PageItem>
         </div>
       </div>
 
@@ -133,10 +140,14 @@ export function LogoColours({ logoMediaId, onUse, disabled = false, headingFont,
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" disabled={disabled || !selected || using} onClick={use} data-testid="logo-colours-use">
-              {using ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-              {useLabel ?? t('storeTheme.logo.use')}
-            </Button>
+            <PageItem id="use_colours">
+              {(words) => (
+                <Button type="button" disabled={disabled || !selected || using} onClick={use} data-testid="logo-colours-use">
+                  {using ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
+                  {words(useLabel ?? t('storeTheme.logo.use'))}
+                </Button>
+              )}
+            </PageItem>
             <span className="text-sm text-muted-foreground">{t('storeTheme.logo.draftNote')}</span>
           </div>
         </fieldset>

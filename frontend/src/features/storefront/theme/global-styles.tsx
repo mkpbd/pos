@@ -3,8 +3,9 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { CheckIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { FoldCard, FoldTitle } from '@/components/common/fold-card'
-import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { FoldCard, FoldHead } from '@/components/common/fold-card'
+import { InDesignOrder, PageItem, PageLayout, PagePart } from '@/components/common/page-part'
+import { CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -51,6 +52,8 @@ const roleHelp = (role: Role): AdminMessageKey => `storeTheme.roleHelp.${role}`
 /** The roles in the order the owner reads them (spec §3). */
 const MAIN_ROLES: Role[] = ['primary', 'accent', 'canvas', 'surface', 'text', 'heading', 'button', 'button_foreground', 'button_hover', 'border', 'link', 'sale', 'highlight']
 
+const ON_COLOURED = ['primary_foreground', 'accent_foreground'] as const
+
 /** Which background each text colour is checked against. */
 const CONTRAST_WITH: Partial<Record<Role, Role>> = {
   text: 'surface',
@@ -95,16 +98,16 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
   const setPalette = (next: PaletteEntry[]) => onChange({ ...settings, palette: next })
   const setShape = (next: Partial<ThemeSettings['shape']>) => onChange({ ...settings, shape: { ...shape, ...next } })
 
-  const resolved = Object.fromEntries(MAIN_ROLES.concat(['primary_foreground', 'accent_foreground']).map((role) => [role, effectiveColor(colors, role)])) as Record<Role, string>
+  const resolved = Object.fromEntries(MAIN_ROLES.concat(ON_COLOURED).map((role) => [role, effectiveColor(colors, role)])) as Record<Role, string>
 
   const colorControl = (role: Role) => {
     const optional = role in ROLE_PLACEHOLDERS
     const placeholder = ROLE_PLACEHOLDERS[role as ThemeRoleColor]
     const against = CONTRAST_WITH[role]
     return (
-      <div key={role} className="flex flex-col gap-1" data-testid={`role-${role}`}>
+      <PageItem key={role} id={role}>{(words) => <div className="flex flex-col gap-1" data-testid={`role-${role}`}>
         <ColorControl
-          label={t(COLOR_LABELS[role])}
+          label={words(t(COLOR_LABELS[role]))}
           value={colors[role] ?? null}
           onChange={(value) => {
             if (value === null && !optional) return
@@ -119,13 +122,13 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
           disabled={disabled}
         />
         {errors[`colors.${role}`] && <p className="text-sm text-destructive">{errors[`colors.${role}`]}</p>}
-      </div>
+      </div>}</PageItem>
     )
   }
 
   return (
-    <div className={cn('flex flex-col', variant === 'page' ? 'gap-3 sm:gap-6' : 'gap-0 divide-y')} data-testid="global-styles">
-      <Group id="theme-palettes" variant={variant} title={t('storeTheme.palettes.title')} description={t('storeTheme.palettes.description')}>
+    <PageLayout className={cn('flex flex-col', variant === 'page' ? 'gap-3 sm:gap-6' : 'gap-0 divide-y')} data-testid="global-styles">
+      <PagePart id="palettes"><Group id="theme-palettes" variant={variant} title={t('storeTheme.palettes.title')} description={t('storeTheme.palettes.description')}>
         <div role="group" aria-label={t('storeTheme.palettes.title')} className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
           {PREDEFINED_PALETTES.map((p) => {
             const active = paletteMatches(colors, p)
@@ -157,45 +160,54 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
             )
           })}
         </div>
-      </Group>
+      </Group></PagePart>
 
-      <Group id="theme-colours" variant={variant} title={t('storeTheme.colours.title')} description={t('storeTheme.colours.description')}>
-        <div className="grid gap-4 @lg:grid-cols-2">{MAIN_ROLES.map(colorControl)}</div>
-        <details className="group rounded-md border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">{t('storeTheme.colours.onColoured')}</summary>
-          <div className="mt-3 grid gap-4 pb-1 @lg:grid-cols-2">{(['primary_foreground', 'accent_foreground'] as const).map(colorControl)}</div>
-        </details>
-        <ContrastChecks colors={colors} />
-      </Group>
+      <PagePart id="colours"><Group id="theme-colours" variant={variant} title={t('storeTheme.colours.title')} description={t('storeTheme.colours.description')}>
+        <div className="grid gap-4 @lg:grid-cols-2"><InDesignOrder>{MAIN_ROLES.map((role) => colorControl(role))}</InDesignOrder></div>
+        <PageItem id="on_coloured" stays={ON_COLOURED.some((role) => errors[`colors.${role}`])}>
+          {(words) => (
+            <details className="group rounded-md border px-3 py-2">
+              <summary className="cursor-pointer text-sm font-medium">{words(t('storeTheme.colours.onColoured'))}</summary>
+              <div className="mt-3 grid gap-4 pb-1 @lg:grid-cols-2">{ON_COLOURED.map((role) => colorControl(role))}</div>
+            </details>
+          )}
+        </PageItem>
+        <PageItem id="readability">{(words) => <ContrastChecks colors={colors} title={words(t('storeTheme.contrast.title'))} />}</PageItem>
+      </Group></PagePart>
 
-      <Group id="theme-store-palette" variant={variant} title={t('storeTheme.storePalette.title')} description={t('storeTheme.storePalette.description', { max: MAX_PALETTE_COLORS })}>
+      <PagePart id="store_palette"><Group id="theme-store-palette" variant={variant} title={t('storeTheme.storePalette.title')} description={t('storeTheme.storePalette.description', { max: MAX_PALETTE_COLORS })}>
         <PaletteEditor palette={palette} onChange={setPalette} disabled={disabled} suggestion={colors.primary} errors={errors} />
-      </Group>
+      </Group></PagePart>
 
-      <Group id="theme-fonts" variant={variant} title={t('storeTheme.fonts.title')} description={t('storeTheme.fonts.description')}>
+      <PagePart id="fonts"><Group id="theme-fonts" variant={variant} title={t('storeTheme.fonts.title')} description={t('storeTheme.fonts.description')}>
         <FontsSection typography={typography} onChange={setTypography} disabled={disabled} errors={errors} />
-      </Group>
+      </Group></PagePart>
 
-      <Group
+      <PagePart id="sizes"><Group
         id="theme-sizes"
         variant={variant}
         title={t('storeTheme.sizes.title')}
         description={t('storeTheme.sizes.description')}
         action={
-          <Button type="button" variant="ghost" size="sm" disabled={disabled || isDefaultScale(typography)} onClick={() => setTypography({ ...TYPE_DEFAULTS })}>
-            <RotateCcwIcon data-icon="inline-start" /> {t('storeTheme.sizes.reset')}
-          </Button>
+          <PageItem id="reset">
+            {(words) => (
+              <Button type="button" variant="ghost" size="sm" disabled={disabled || isDefaultScale(typography)} onClick={() => setTypography({ ...TYPE_DEFAULTS })}>
+                <RotateCcwIcon data-icon="inline-start" /> {words(t('storeTheme.sizes.reset'))}
+              </Button>
+            )}
+          </PageItem>
         }
       >
         <TypeScaleControls typography={typography} onChange={setTypography} disabled={disabled} errors={errors} />
-        <TypePreview typography={typography} colors={resolved} fonts={typography} buttonStyle={shape.button_style} />
-      </Group>
+        <PageItem id="preview"><TypePreview typography={typography} colors={resolved} fonts={typography} buttonStyle={shape.button_style} /></PageItem>
+      </Group></PagePart>
 
-      <Group id="theme-buttons" variant={variant} title={t('storeTheme.buttons.title')}>
+      <PagePart id="buttons"><Group id="theme-buttons" variant={variant} title={t('storeTheme.buttons.title')}>
         <div className="grid gap-4 @lg:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <ControlLabel label={t('storeTheme.buttons.shape')} tooltip={t('storeTheme.buttons.shape.tip')} />
-            <div role="radiogroup" aria-label={t('storeTheme.buttons.shape')} className="flex gap-2">
+          <InDesignOrder>
+          <PageItem id="button_style">{(words) => <div className="flex flex-col gap-1.5">
+            <ControlLabel label={words(t('storeTheme.buttons.shape'))} tooltip={t('storeTheme.buttons.shape.tip')} />
+            <div role="radiogroup" aria-label={words(t('storeTheme.buttons.shape'))} className="flex gap-2">
               {BUTTON_STYLES.map((style) => (
                 <button
                   key={style}
@@ -214,9 +226,9 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
                 </button>
               ))}
             </div>
-          </div>
-          <RangeField
-            label={t('storeTheme.buttons.radius')}
+          </div>}</PageItem>
+          <PageItem id="card_radius">{(words) => <RangeField
+            label={words(t('storeTheme.buttons.radius'))}
             tooltip={t('storeTheme.buttons.radius.tip')}
             value={shape.card_radius}
             min={0}
@@ -226,10 +238,11 @@ export function GlobalStylesPanel({ settings, onChange, disabled = false, errors
             disabled={disabled}
             error={errors['shape.card_radius']}
             onChange={(card_radius) => setShape({ card_radius })}
-          />
+          />}</PageItem>
+          </InDesignOrder>
         </div>
-      </Group>
-    </div>
+      </Group></PagePart>
+    </PageLayout>
   )
 }
 
@@ -240,8 +253,7 @@ function Group({ id, variant, title, description, action, children }: { id: stri
       <FoldCard id={id} className="@container">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5">
-            <FoldTitle>{title}</FoldTitle>
-            {description && <CardDescription>{description}</CardDescription>}
+            <FoldHead title={title} description={description} />
           </div>
           {action}
         </CardHeader>
@@ -263,11 +275,11 @@ function Group({ id, variant, title, description, action, children }: { id: stri
   )
 }
 
-function ContrastChecks({ colors }: { colors: Colors }) {
+function ContrastChecks({ colors, title }: { colors: Colors; title: string }) {
   const t = useT()
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-sm font-medium">{t('storeTheme.contrast.title')}</h4>
+      <h4 className="text-sm font-medium">{title}</h4>
       <ul className="flex flex-col gap-1.5 text-sm" aria-label={t('storeTheme.contrast.list')}>
         {contrastPairs({ colors }).map((pair) => {
           const ratio = contrastRatio(pair.foreground, pair.background)
@@ -326,9 +338,13 @@ function PaletteEditor({ palette, onChange, disabled, suggestion, errors }: { pa
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" className="self-start" disabled={disabled || full} onClick={() => onChange([...palette, { name: t('storeTheme.storePalette.colour', { n: palette.length + 1 }), hex: suggestion.toLowerCase() }])}>
-          <PlusIcon data-icon="inline-start" /> {t('storeTheme.storePalette.add')}
-        </Button>
+        <PageItem id="add_colour">
+          {(words) => (
+            <Button type="button" variant="outline" size="sm" className="self-start" disabled={disabled || full} onClick={() => onChange([...palette, { name: t('storeTheme.storePalette.colour', { n: palette.length + 1 }), hex: suggestion.toLowerCase() }])}>
+              <PlusIcon data-icon="inline-start" /> {words(t('storeTheme.storePalette.add'))}
+            </Button>
+          )}
+        </PageItem>
         {palette.length > 0 && (
           <span className="flex items-center gap-1" aria-hidden>
             {palette.map((c, i) => (
@@ -362,7 +378,7 @@ function ConnectedFonts(props: FontsProps) {
   return (
     <>
       <TypographyFields {...props} custom={custom} />
-      <CustomFonts data={fonts.data} loading={fonts.isPending} disabled={props.disabled} />
+      <PageItem id="own_fonts"><CustomFonts data={fonts.data} loading={fonts.isPending} disabled={props.disabled} /></PageItem>
     </>
   )
 }
@@ -384,15 +400,16 @@ function TypeScaleControls({ typography, onChange, disabled, errors }: { typogra
 
   return (
     <div className="grid gap-4 @lg:grid-cols-2">
-      <RangeField label={t('storeTheme.sizes.body')} tooltip={t('storeTheme.sizes.body.tip')} format={(v) => `${v} px`} hint={byDefault('16 px')} {...range('body_size')} />
-      <RangeField label={t('storeTheme.sizes.scale')} tooltip={t('storeTheme.sizes.scale.tip')} format={(v) => `× ${v.toFixed(2)}`} hint={byDefault('× 1.25')} {...range('heading_scale')} />
-      <RangeField label={t('storeTheme.sizes.lineHeight')} tooltip={t('storeTheme.sizes.lineHeight.tip')} format={(v) => v.toFixed(2)} hint={byDefault('1.50')} {...range('line_height')} />
-      <RangeField label={t('storeTheme.sizes.mobile')} tooltip={t('storeTheme.sizes.mobile.tip')} format={(v) => `${Math.round(v * 100)} %`} hint={byDefault('100 %')} {...range('mobile_scale')} />
-      <RangeField label={t('storeTheme.sizes.spacing')} tooltip={t('storeTheme.sizes.spacing.tip')} format={(v) => `${Number(v.toFixed(3))} em`} hint={byDefault('0 em')} {...range('letter_spacing')} />
-      <div className="flex flex-col gap-1.5">
-        <ControlLabel label={t('storeTheme.sizes.weight')} htmlFor={weightId} tooltip={t('storeTheme.sizes.weight.tip')} />
+      <InDesignOrder>
+      <PageItem id="body_size">{(words) => <RangeField label={words(t('storeTheme.sizes.body'))} tooltip={t('storeTheme.sizes.body.tip')} format={(v) => `${v} px`} hint={byDefault('16 px')} {...range('body_size')} />}</PageItem>
+      <PageItem id="heading_scale">{(words) => <RangeField label={words(t('storeTheme.sizes.scale'))} tooltip={t('storeTheme.sizes.scale.tip')} format={(v) => `× ${v.toFixed(2)}`} hint={byDefault('× 1.25')} {...range('heading_scale')} />}</PageItem>
+      <PageItem id="line_height">{(words) => <RangeField label={words(t('storeTheme.sizes.lineHeight'))} tooltip={t('storeTheme.sizes.lineHeight.tip')} format={(v) => v.toFixed(2)} hint={byDefault('1.50')} {...range('line_height')} />}</PageItem>
+      <PageItem id="mobile_scale">{(words) => <RangeField label={words(t('storeTheme.sizes.mobile'))} tooltip={t('storeTheme.sizes.mobile.tip')} format={(v) => `${Math.round(v * 100)} %`} hint={byDefault('100 %')} {...range('mobile_scale')} />}</PageItem>
+      <PageItem id="letter_spacing">{(words) => <RangeField label={words(t('storeTheme.sizes.spacing'))} tooltip={t('storeTheme.sizes.spacing.tip')} format={(v) => `${Number(v.toFixed(3))} em`} hint={byDefault('0 em')} {...range('letter_spacing')} />}</PageItem>
+      <PageItem id="heading_weight">{(words) => <div className="flex flex-col gap-1.5">
+        <ControlLabel label={words(t('storeTheme.sizes.weight'))} htmlFor={weightId} tooltip={t('storeTheme.sizes.weight.tip')} />
         <Select value={String(typography.heading_weight)} onValueChange={(v) => onChange({ heading_weight: Number(v) })} disabled={disabled}>
-          <SelectTrigger id={weightId} className="w-full" aria-label={t('storeTheme.sizes.weight')}>
+          <SelectTrigger id={weightId} className="w-full" aria-label={words(t('storeTheme.sizes.weight'))}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -404,7 +421,8 @@ function TypeScaleControls({ typography, onChange, disabled, errors }: { typogra
           </SelectContent>
         </Select>
         {errors['typography.heading_weight'] && <p className="text-sm text-destructive">{errors['typography.heading_weight']}</p>}
-      </div>
+      </div>}</PageItem>
+      </InDesignOrder>
     </div>
   )
 }

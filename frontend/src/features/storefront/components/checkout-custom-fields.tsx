@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent } from 'react'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageItem } from '@/components/common/page-part'
+import type { Help, Words } from '@/components/common/page-part-context'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,7 +43,7 @@ const toInput = (rows: Row[]): CheckoutCustomField[] =>
  * the choices of a drop-down. Saved as a whole list; the checkout shows them in this order.
  * Mounted with a key of the saved list, so it starts over after each save.
  */
-export function CheckoutCustomFieldsEditor({ settings, canManage }: { settings: StorefrontSettings; canManage: boolean }) {
+export function CheckoutCustomFieldsEditor({ settings, canManage, words = (text) => text, help = (text) => text }: { settings: StorefrontSettings; canManage: boolean; words?: Words; help?: Help }) {
   const t = useT()
   const id = useId()
   const save = useSaveStorefrontSettingsMutation()
@@ -73,8 +75,8 @@ export function CheckoutCustomFieldsEditor({ settings, canManage }: { settings: 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3 border-t pt-4" aria-labelledby={`${id}-title`} data-testid="checkout-custom-fields-editor">
       <div>
-        <h3 id={`${id}-title`} className="font-medium">{t('storeAdmin.checkout.custom.title')}</h3>
-        <p className="text-sm text-muted-foreground">{t('storeAdmin.checkout.custom.description')}</p>
+        <h3 id={`${id}-title`} className="font-medium">{words(t('storeAdmin.checkout.custom.title'))}</h3>
+        <p className="text-sm text-muted-foreground">{help(t('storeAdmin.checkout.custom.description'))}</p>
       </div>
       {rows.length === 0 && <p className="text-sm text-muted-foreground">{t('storeAdmin.checkout.custom.none')}</p>}
       <ol className="flex flex-col gap-3">
@@ -120,11 +122,15 @@ export function CheckoutCustomFieldsEditor({ settings, canManage }: { settings: 
       {general && <p role="alert" className="text-sm text-destructive">{general}</p>}
       {canManage && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" onClick={add} disabled={rows.length >= MAX_FIELDS}>
-            <PlusIcon aria-hidden className="size-4" />
-            {t('storeAdmin.checkout.custom.add')}
-          </Button>
-          <Button type="submit" disabled={save.isPending || !dirty}>{t('storeAdmin.checkout.custom.save')}</Button>
+          <PageItem id="add_field">
+            {(own) => (
+              <Button type="button" variant="outline" onClick={add} disabled={rows.length >= MAX_FIELDS}>
+                <PlusIcon aria-hidden className="size-4" />
+                {own(t('storeAdmin.checkout.custom.add'))}
+              </Button>
+            )}
+          </PageItem>
+          <PageItem id="save_fields">{(own) => <Button type="submit" disabled={save.isPending || !dirty}>{own(t('storeAdmin.checkout.custom.save'))}</Button>}</PageItem>
           {rows.length >= MAX_FIELDS && <span className="text-sm text-muted-foreground">{t('storeAdmin.checkout.custom.max', { max: MAX_FIELDS })}</span>}
         </div>
       )}

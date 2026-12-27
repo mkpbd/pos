@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react'
+import { InDesignOrder, PageItem } from '@/components/common/page-part'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ControlLabel } from '@/features/store-builder/controls'
 import type { StoreFont } from '@/features/storefront/api'
@@ -115,6 +116,8 @@ function FontPicker({ role, label, tooltip, value, onChange, groups, custom, aut
   )
 }
 
+const BANGLA_FIELDS = ['bangla_heading_font', 'bangla_body_font', 'bangla_line_height', 'bangla_scale'] as const
+
 /** Rounds slider values to their step (floating point steps drift). */
 const snap = (value: number, step: number) => Number((Math.round(value / step) * step).toFixed(3))
 
@@ -144,9 +147,10 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 @lg:grid-cols-2">
-        <FontPicker
+        <InDesignOrder>
+        <PageItem id="heading_font">{(words) => <FontPicker
           role="heading"
-          label={t('storeTheme.font.heading')}
+          label={words(t('storeTheme.font.heading'))}
           tooltip={t('storeTheme.font.heading.tip')}
           value={typography.heading_font}
           onChange={(v) => v && onChange({ heading_font: v as Typography['heading_font'] })}
@@ -155,10 +159,10 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
           disabled={disabled}
           error={errors['typography.heading_font']}
           sample={{ stack: previewStack(typography.heading_font, custom), english: true }}
-        />
-        <FontPicker
+        />}</PageItem>
+        <PageItem id="body_font">{(words) => <FontPicker
           role="body"
-          label={t('storeTheme.font.body')}
+          label={words(t('storeTheme.font.body'))}
           tooltip={t('storeTheme.font.body.tip')}
           value={typography.body_font}
           onChange={(v) => v && onChange({ body_font: v as Typography['body_font'] })}
@@ -167,18 +171,19 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
           disabled={disabled}
           error={errors['typography.body_font']}
           sample={{ stack: previewStack(typography.body_font, custom), english: true }}
-        />
+        />}</PageItem>
+        </InDesignOrder>
       </div>
 
-      <fieldset className="flex flex-col gap-4 rounded-md border p-3" data-testid="bangla-typography">
+      <PageItem id="bangla" stays={BANGLA_FIELDS.some((key) => errors[`typography.${key}`])}>{(words, help) => <fieldset className="flex flex-col gap-4 rounded-md border p-3" data-testid="bangla-typography">
         <legend className="px-1 text-sm font-medium">
-          {t('storeTheme.font.bangla')} <span lang="bn" className="text-muted-foreground">(বাংলা)</span>
+          {words(t('storeTheme.font.bangla'))} <span lang="bn" className="text-muted-foreground">(বাংলা)</span>
         </legend>
-        <p className="text-xs text-muted-foreground">{t('storeTheme.font.bangla.description')}</p>
+        <p className="text-xs text-muted-foreground">{help(t('storeTheme.font.bangla.description'))}</p>
         <div className="grid gap-4 @lg:grid-cols-2">
-          <FontPicker
+          <PageItem id="bangla_heading_font">{(words) => <FontPicker
             role="bangla_heading"
-            label={t('storeTheme.font.banglaHeading')}
+            label={words(t('storeTheme.font.banglaHeading'))}
             tooltip={t('storeTheme.font.banglaHeading.tip')}
             value={typography.bangla_heading_font ?? null}
             onChange={(v) => onChange({ bangla_heading_font: v as Typography['bangla_heading_font'] })}
@@ -188,10 +193,10 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
             disabled={disabled}
             error={errors['typography.bangla_heading_font']}
             sample={{ stack: previewStack(banglaHeading, custom), english: false, lineHeight, scale }}
-          />
-          <FontPicker
+          />}</PageItem>
+          <PageItem id="bangla_body_font">{(words) => <FontPicker
             role="bangla_body"
-            label={t('storeTheme.font.banglaBody')}
+            label={words(t('storeTheme.font.banglaBody'))}
             tooltip={t('storeTheme.font.banglaBody.tip')}
             value={typography.bangla_body_font ?? null}
             onChange={(v) => onChange({ bangla_body_font: v as Typography['bangla_body_font'] })}
@@ -201,12 +206,12 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
             disabled={disabled}
             error={errors['typography.bangla_body_font']}
             sample={{ stack: previewStack(banglaBody, custom), english: false, lineHeight, scale }}
-          />
-          <RangeField label={t('storeTheme.font.banglaLine')} tooltip={t('storeTheme.font.banglaLine.tip')} format={(v) => v.toFixed(2)} hint={t('storeTheme.sizes.default', { value: BANGLA_TYPE_DEFAULTS.bangla_line_height.toFixed(2) })} {...range('bangla_line_height')} />
-          <RangeField label={t('storeTheme.font.banglaSize')} tooltip={t('storeTheme.font.banglaSize.tip')} format={(v) => `${Math.round(v * 100)} %`} hint={t('storeTheme.sizes.default', { value: '100 %' })} {...range('bangla_scale')} />
+          />}</PageItem>
+          <PageItem id="bangla_line_height">{(words) => <RangeField label={words(t('storeTheme.font.banglaLine'))} tooltip={t('storeTheme.font.banglaLine.tip')} format={(v) => v.toFixed(2)} hint={t('storeTheme.sizes.default', { value: BANGLA_TYPE_DEFAULTS.bangla_line_height.toFixed(2) })} {...range('bangla_line_height')} />}</PageItem>
+          <PageItem id="bangla_scale">{(words) => <RangeField label={words(t('storeTheme.font.banglaSize'))} tooltip={t('storeTheme.font.banglaSize.tip')} format={(v) => `${Math.round(v * 100)} %`} hint={t('storeTheme.sizes.default', { value: '100 %' })} {...range('bangla_scale')} />}</PageItem>
         </div>
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">{t('storeTheme.font.preview')}</span>
+        <PageItem id="preview">{(own) => <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{own(t('storeTheme.font.preview'))}</span>
           <div className="rounded-md border p-3" data-testid="bangla-preview" aria-hidden>
             <p lang="bn" className="text-lg font-bold" style={{ fontFamily: previewStack(banglaHeading, custom), fontSize: `${1.125 * scale}rem`, lineHeight: 1.3 }}>
               {BANGLA_SAMPLE}
@@ -215,8 +220,8 @@ export function TypographyFields({ typography, onChange, custom, disabled, error
               তাজা পণ্য, সঠিক দাম। আজই অর্ডার করুন, ঢাকার ভেতরে একদিনে ডেলিভারি।
             </p>
           </div>
-        </div>
-      </fieldset>
+        </div>}</PageItem>
+      </fieldset>}</PageItem>
     </div>
   )
 }

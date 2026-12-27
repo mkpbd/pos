@@ -49,8 +49,9 @@ describe('application page registry (U1)', () => {
       const path = matchRoutes(routes, page.route)?.at(-1)?.route.path
       expect(`/${path}`, page.id).toBe(page.route)
       for (const [id, part] of Object.entries(page.parts)) {
-        expect(id).toMatch(/^[a-z][a-z0-9_]{0,31}$/)
-        for (const field of Object.keys(part.fields ?? {})) expect(field).toMatch(/^[a-z][a-z0-9_]{0,31}$/)
+        // As BuilderDocumentSchema::ID_PATTERN: two characters or more.
+        expect(id).toMatch(/^[a-z][a-z0-9_]{1,31}$/)
+        for (const field of Object.keys(part.fields ?? {})) expect(field).toMatch(/^[a-z][a-z0-9_]{1,31}$/)
       }
     }
   })

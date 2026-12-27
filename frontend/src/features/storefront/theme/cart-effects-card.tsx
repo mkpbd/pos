@@ -9,8 +9,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, PlayIcon, ShoppingCartIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { FoldCard, FoldTitle } from '@/components/common/fold-card'
-import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { FoldCard, FoldHead } from '@/components/common/fold-card'
+import { InDesignOrder, PageItem } from '@/components/common/page-part'
+import { CardContent, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -143,13 +144,14 @@ export function CartEffectsCard({ value, onChange, disabled, className }: { valu
   return (
     <FoldCard id="theme-cart" data-testid="cart-effects-card" className={className}>
       <CardHeader>
-        <FoldTitle>{t('storeTheme.cart.title')}</FoldTitle>
-        <CardDescription>{t('storeTheme.cart.description')}</CardDescription>
+        <FoldHead title={t('storeTheme.cart.title')} description={t('storeTheme.cart.description')} />
       </CardHeader>
       <CardContent className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
+          <InDesignOrder>
+          <PageItem id="add_to_cart">{(words) => <>
           <TileGroup<AddToCartEffect>
-            label={t('storeTheme.cart.animation')}
+            label={words(t('storeTheme.cart.animation'))}
             tooltip={t('storeTheme.cart.animation.tip')}
             value={value.add_to_cart}
             columns={3}
@@ -164,19 +166,25 @@ export function CartEffectsCard({ value, onChange, disabled, className }: { valu
           <p className="text-sm text-muted-foreground" data-testid="add-to-cart-hint">
             {t(ADD_TO_CART_LABELS[value.add_to_cart].hint)}
           </p>
-          <div className="flex flex-col gap-1">
+          </>}</PageItem>
+          <PageItem id="button_feedback">{(words, help) => <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <Switch id="button-feedback" checked={value.button_feedback} onCheckedChange={(button_feedback) => onChange({ ...value, button_feedback })} disabled={disabled} />
-              <Label htmlFor="button-feedback">{t('storeTheme.cart.feedback')}</Label>
+              <Label htmlFor="button-feedback">{words(t('storeTheme.cart.feedback'))}</Label>
             </div>
-            <p className="pl-11 text-sm text-muted-foreground">{t('storeTheme.cart.feedback.hint')}</p>
-          </div>
+            <p className="pl-11 text-sm text-muted-foreground">{help(t('storeTheme.cart.feedback.hint'))}</p>
+          </div>}</PageItem>
+          </InDesignOrder>
         </div>
         <div className="flex flex-col gap-2">
-          <EffectPreview effects={value} playToken={playToken} />
-          <Button type="button" variant="outline" size="sm" className="self-start" onClick={play}>
-            <PlayIcon aria-hidden /> {t('storeTheme.cart.play')}
-          </Button>
+          <PageItem id="preview"><EffectPreview effects={value} playToken={playToken} /></PageItem>
+          <PageItem id="play">
+            {(words) => (
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={play}>
+                <PlayIcon aria-hidden /> {words(t('storeTheme.cart.play'))}
+              </Button>
+            )}
+          </PageItem>
         </div>
       </CardContent>
     </FoldCard>

@@ -1,8 +1,10 @@
 import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { CardHead } from '@/components/common/card-head'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem } from '@/components/common/page-part'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -65,47 +67,66 @@ export function ShopperEmailsCard({ settings, canManage }: { settings: Storefron
 
   return (
     <Card data-testid="shopper-emails-card">
-      <CardHeader>
-        <CardTitle>{t('storeAdmin.shopperEmails.title')}</CardTitle>
-        <CardDescription>{t('storeAdmin.shopperEmails.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardHead title={t('storeAdmin.shopperEmails.title')} description={t('storeAdmin.shopperEmails.description')} />
+      <PageFields as={CardContent} className="flex flex-col gap-4">
         {hasReminders && (
           <>
-            <div className="flex items-center gap-2">
-              <Switch id={`${id}-cart`} checked={settings.cart_reminders === true} disabled={disabled} onCheckedChange={(on) => toggle('cart_reminders', on)} />
-              <Label htmlFor={`${id}-cart`}>{t('storeAdmin.shopperEmails.remind')}</Label>
-            </div>
-            <form onSubmit={saveHours} noValidate className="flex flex-wrap items-end gap-3">
-              <FormField label={t('storeAdmin.shopperEmails.delay')} error={error ?? undefined} hint={t('storeAdmin.shopperEmails.delayHint')} className="w-56">
-                <Input inputMode="numeric" value={hours} disabled={!canManage} onChange={(e) => setHours(e.target.value)} />
-              </FormField>
-              {canManage && (
-                <Button type="submit" variant="outline" disabled={save.isPending || hours.trim() === current}>
-                  {t('storeAdmin.shopperEmails.saveDelay')}
-                </Button>
+            <PageItem id="cart_reminders">
+              {(words) => (
+                <div className="flex items-center gap-2">
+                  <Switch id={`${id}-cart`} checked={settings.cart_reminders === true} disabled={disabled} onCheckedChange={(on) => toggle('cart_reminders', on)} />
+                  <Label htmlFor={`${id}-cart`}>{words(t('storeAdmin.shopperEmails.remind'))}</Label>
+                </div>
               )}
-            </form>
+            </PageItem>
+            <PageItem id="cart_reminder_after_hours">
+              {(words, help) => (
+                <form onSubmit={saveHours} noValidate className="flex flex-wrap items-end gap-3">
+                  <FormField label={words(t('storeAdmin.shopperEmails.delay'))} error={error ?? undefined} hint={help(t('storeAdmin.shopperEmails.delayHint'))} className="w-56">
+                    <Input inputMode="numeric" value={hours} disabled={!canManage} onChange={(e) => setHours(e.target.value)} />
+                  </FormField>
+                  {canManage && (
+                    <PageItem id="save_delay">
+                      {(own) => (
+                        <Button type="submit" variant="outline" disabled={save.isPending || hours.trim() === current}>
+                          {own(t('storeAdmin.shopperEmails.saveDelay'))}
+                        </Button>
+                      )}
+                    </PageItem>
+                  )}
+                </form>
+              )}
+            </PageItem>
             {summary.data && (
-              <p className="text-sm text-muted-foreground" data-testid="cart-reminder-summary">
-                {t('storeAdmin.shopperEmails.summary', { sent: summary.data.sent_30d, ordered: summary.data.ordered_30d })}
-              </p>
+              <PageItem id="summary">
+                <p className="text-sm text-muted-foreground" data-testid="cart-reminder-summary">
+                  {t('storeAdmin.shopperEmails.summary', { sent: summary.data.sent_30d, ordered: summary.data.ordered_30d })}
+                </p>
+              </PageItem>
             )}
           </>
         )}
         {settings.email_shipped !== undefined && (
-          <div className="flex items-center gap-2">
-            <Switch id={`${id}-shipped`} checked={settings.email_shipped} disabled={disabled} onCheckedChange={(on) => toggle('email_shipped', on)} />
-            <Label htmlFor={`${id}-shipped`}>{t('storeAdmin.shopperEmails.shipped')}</Label>
-          </div>
+          <PageItem id="email_shipped">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id={`${id}-shipped`} checked={settings.email_shipped} disabled={disabled} onCheckedChange={(on) => toggle('email_shipped', on)} />
+                <Label htmlFor={`${id}-shipped`}>{words(t('storeAdmin.shopperEmails.shipped'))}</Label>
+              </div>
+            )}
+          </PageItem>
         )}
         {settings.email_delivered !== undefined && (
-          <div className="flex items-center gap-2">
-            <Switch id={`${id}-delivered`} checked={settings.email_delivered} disabled={disabled} onCheckedChange={(on) => toggle('email_delivered', on)} />
-            <Label htmlFor={`${id}-delivered`}>{t('storeAdmin.shopperEmails.delivered')}</Label>
-          </div>
+          <PageItem id="email_delivered">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id={`${id}-delivered`} checked={settings.email_delivered} disabled={disabled} onCheckedChange={(on) => toggle('email_delivered', on)} />
+                <Label htmlFor={`${id}-delivered`}>{words(t('storeAdmin.shopperEmails.delivered'))}</Label>
+              </div>
+            )}
+          </PageItem>
         )}
-      </CardContent>
+      </PageFields>
     </Card>
   )
 }

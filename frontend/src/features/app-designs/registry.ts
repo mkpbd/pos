@@ -87,6 +87,8 @@ import { homepageParts } from '@/features/storefront/pages/homepage-page.design'
 import { menusLayout, menusParts } from '@/features/storefront/pages/menus-page.design'
 import { redirectsParts } from '@/features/storefront/pages/redirects-page.design'
 import { sizeGuidesParts } from '@/features/storefront/pages/size-guides-page.design'
+import { themeLayout, themeParts } from '@/features/storefront/pages/theme-page.design'
+import { storeSettingsLayout, storeSettingsParts } from '@/features/storefront/pages/storefront-settings-page.design'
 import { inventorySettingsParts } from '@/features/supply-chain/pages/inventory-settings-page.design'
 import { supplierPerformanceParts } from '@/features/supplier-performance/pages/supplier-performance-page.design'
 import { suppliersParts } from '@/features/suppliers/pages/suppliers-page.design'
@@ -210,6 +212,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'marketing.newsletter.campaign': newsletterCampaignParts,
   reviews: reviewsParts,
   'reviews.questions': questionsParts,
+  storefront: storeSettingsParts,
+  'storefront.theme': themeParts,
   'storefront.pages': storePagesParts,
   'storefront.banners': bannersParts,
   'storefront.festivals': festivalsParts,
@@ -243,6 +247,8 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
 export const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   loyalty: loyaltyLayout,
   'settings.sms': smsLayout,
+  storefront: storeSettingsLayout,
+  'storefront.theme': themeLayout,
   'storefront.menus': menusLayout,
   dashboard: dashboardLayout,
   ai: aiInsightsLayout,

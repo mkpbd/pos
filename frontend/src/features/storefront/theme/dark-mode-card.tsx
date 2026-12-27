@@ -6,8 +6,9 @@
  */
 
 import { Badge } from '@/components/ui/badge'
-import { FoldCard, FoldTitle } from '@/components/common/fold-card'
-import { CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { FoldCard, FoldHead } from '@/components/common/fold-card'
+import { PageFields, PageItem } from '@/components/common/page-part'
+import { CardContent, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { AdminMessageKey } from '@/i18n/types'
@@ -51,22 +52,25 @@ export function DarkModeCard({ value, onChange, colors, disabled, className }: P
   return (
     <FoldCard id="theme-dark" className={className} data-testid="dark-mode-card">
       <CardHeader>
-        <FoldTitle>{t('storeTheme.darkMode.title')}</FoldTitle>
-        <CardDescription>{t('storeTheme.darkMode.description')}</CardDescription>
+        <FoldHead title={t('storeTheme.darkMode.title')} description={t('storeTheme.darkMode.description')} />
       </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="dark-mode">{t('storeTheme.darkMode.label')}</Label>
-          <Select value={value} onValueChange={(next) => onChange(next as DarkMode)} disabled={disabled}>
-            <SelectTrigger id="dark-mode" className="w-full" aria-describedby="dark-mode-hint"><SelectValue /></SelectTrigger>
-            <SelectContent>{DARK_MODES.map((mode) => <SelectItem key={mode} value={mode}>{t(MODE_LABELS[mode].label)}</SelectItem>)}</SelectContent>
-          </Select>
-          <p id="dark-mode-hint" className="text-sm text-muted-foreground">{t(MODE_LABELS[value].hint)}</p>
-          {dark && <p className="text-sm text-muted-foreground">{t('storeTheme.darkMode.note')}</p>}
-        </div>
+      <PageFields as={CardContent} className="grid gap-4 sm:grid-cols-2">
+        <PageItem id="mode">
+          {(words) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="dark-mode">{words(t('storeTheme.darkMode.label'))}</Label>
+              <Select value={value} onValueChange={(next) => onChange(next as DarkMode)} disabled={disabled}>
+                <SelectTrigger id="dark-mode" className="w-full" aria-describedby="dark-mode-hint"><SelectValue /></SelectTrigger>
+                <SelectContent>{DARK_MODES.map((mode) => <SelectItem key={mode} value={mode}>{t(MODE_LABELS[mode].label)}</SelectItem>)}</SelectContent>
+              </Select>
+              <p id="dark-mode-hint" className="text-sm text-muted-foreground">{t(MODE_LABELS[value].hint)}</p>
+              {dark && <p className="text-sm text-muted-foreground">{t('storeTheme.darkMode.note')}</p>}
+            </div>
+          )}
+        </PageItem>
         {dark && (
-          <div className="flex flex-col gap-2" data-testid="dark-mode-preview">
-            <p className="text-sm font-medium">{t('storeTheme.darkMode.preview')}</p>
+          <PageItem id="preview">{(words) => <div className="flex flex-col gap-2" data-testid="dark-mode-preview">
+            <p className="text-sm font-medium">{words(t('storeTheme.darkMode.preview'))}</p>
             {/* The derived dark colours themselves: a store sample, so they are shown as they are. */}
             <div className="flex flex-col gap-2 rounded-md border p-3" style={{ background: dark.canvas, borderColor: dark.border }} aria-hidden>
               <div className="flex flex-col gap-1 rounded-md p-3" style={{ background: dark.surface }}>
@@ -91,9 +95,9 @@ export function DarkModeCard({ value, onChange, colors, disabled, className }: P
                 )
               })}
             </ul>
-          </div>
+          </div>}</PageItem>
         )}
-      </CardContent>
+      </PageFields>
     </FoldCard>
   )
 }
