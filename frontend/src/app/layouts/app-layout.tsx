@@ -84,20 +84,20 @@ export function AppLayout() {
   return (
     <div className="min-h-svh bg-canvas text-foreground">
       <header className="sticky top-0 z-20 flex h-topbar items-center bg-topbar text-topbar-foreground shadow-card">
-        <div className="hidden h-full w-sidebar shrink-0 items-center px-5 text-white md:flex dark:text-heading">
+        <div className="hidden h-full w-sidebar shrink-0 items-center px-5 text-topbar-strong md:flex">
           <Brand subtitle={me.organization?.name} />
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-white [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-white">
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-3 md:px-6 [&_[data-slot=button]:hover]:bg-topbar-accent [&_[data-slot=button]:hover]:text-topbar-hover [&_[data-slot=button][aria-expanded=true]]:bg-topbar-accent [&_[data-slot=button][aria-expanded=true]]:text-topbar-hover">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className={tillFullScreen ? undefined : 'md:hidden'} aria-label={t('shell.openNav')}>
                 <MenuIcon />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 gap-0 bg-sidebar p-0 [&>[data-slot=sheet-close]]:top-5 [&>[data-slot=sheet-close]]:text-white [&>[data-slot=sheet-close]:hover]:bg-topbar-accent [&>[data-slot=sheet-close]:hover]:text-white dark:[&>[data-slot=sheet-close]]:text-topbar-foreground">
+            <SheetContent side="left" className="w-64 gap-0 bg-sidebar p-0 [&>[data-slot=sheet-close]]:top-5 [&>[data-slot=sheet-close]]:text-topbar-strong [&>[data-slot=sheet-close]:hover]:bg-topbar-accent [&>[data-slot=sheet-close]:hover]:text-topbar-hover dark:[&>[data-slot=sheet-close]]:text-topbar-foreground">
               <SheetHeader className="bg-topbar p-4">
-                <SheetTitle asChild className="text-white dark:text-heading">
+                <SheetTitle asChild className="text-topbar-strong">
                   <div>
                     <Brand subtitle={me.organization?.name} />
                   </div>
@@ -106,7 +106,7 @@ export function AppLayout() {
               <SidebarNav onNavigate={() => setMobileOpen(false)} />
             </SheetContent>
           </Sheet>
-          <Brand className="hidden text-white sm:flex md:hidden dark:text-heading" />
+          <Brand className="hidden text-topbar-strong sm:flex md:hidden" />
           <div className="ml-auto flex min-w-0 items-center gap-1">
             <BranchSwitcher />
             <NotificationBell />

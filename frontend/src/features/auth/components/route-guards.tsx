@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2Icon, ShieldXIcon } from 'lucide-react'
 import { ErrorState } from '@/components/common/state-views'
+import { WornStyles } from '@/features/admin-styles/admin-styles'
 import { authKeys, useCurrentUserQuery } from '@/features/auth/api'
 import type { CurrentUser } from '@/features/auth/types'
 import { TWO_FACTOR_SETUP_PATH } from '@/features/auth/redirect'
@@ -77,7 +78,12 @@ export function RequireAuth() {
     return <Navigate to={`${TWO_FACTOR_SETUP_PATH}${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`} replace />
   }
 
-  return <Outlet />
+  return (
+    <>
+      <WornStyles />
+      <Outlet />
+    </>
+  )
 }
 
 /** Login/register pages: signed-in users are sent to the app. */

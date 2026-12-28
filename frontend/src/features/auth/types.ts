@@ -1,3 +1,5 @@
+import type { AdminStyles } from '@/features/admin-styles/types'
+
 export type BranchSummary = {
   id: string
   code: string
@@ -55,6 +57,8 @@ export type CurrentUser = {
   pin_set?: boolean
   /** U1: the application pages with a published design and its version (null: switched off on the server; absent before U1). */
   app_designs?: Record<string, number> | null
+  /** U7: the published styles the admin wears (null or absent: as it was built). */
+  app_styles?: AdminStyles | null
   /** BN1: the admin language, when a server sends it at the top level rather than in `user`. */
   locale?: string
 }

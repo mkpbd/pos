@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: styles for the whole admin (U7)
+
+#### Added
+- **Admin styles** (*Page designs → Admin styles*): colours for the light and the dark look, corners, font, and looks for buttons, fields, cards and tables, on every page of the admin.
+- The page shows a choice at once, only to the person who chooses. Save keeps a draft, publish shows it to everyone, and older versions can be restored.
+- Colours that make words hard to read are named, not shown, and not published.
+- Endpoints `/app-styles`, and `app_styles` in `GET /auth/me`.
+
+#### Notes
+- Without published styles the admin looks as before. `?original=1` always shows the look as built.
+- Red, green, amber and blue keep their meaning and cannot be changed. Printed papers, the sign-in pages and the store do not change.
+- Uses the permissions of page designs. No database change. English and Bangla.
+- Report: `docs/page-builder/universal/21-u7-admin-styles.md`.
+
 ### Page builder: organization, profile, webhooks, tills and payment methods (U6, last group)
 
 #### Added

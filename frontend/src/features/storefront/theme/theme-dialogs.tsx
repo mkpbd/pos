@@ -87,13 +87,13 @@ export function ThemePublishDialog({ open, onOpenChange, pending, unsaved, onPub
 }
 
 /** A save found that the draft changed elsewhere (409 DRAFT_CONFLICT). */
-export function ThemeConflictDialog({ open, pending, onChoose }: { open: boolean; pending: boolean; onChoose: (choice: 'theirs' | 'mine') => void }) {
+export function ThemeConflictDialog({ open, pending, onChoose, title }: { open: boolean; pending: boolean; onChoose: (choice: 'theirs' | 'mine') => void; title?: string }) {
   const t = useT()
   return (
     <AlertDialog open={open}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t('storeTheme.conflict.title')}</AlertDialogTitle>
+          <AlertDialogTitle>{title ?? t('storeTheme.conflict.title')}</AlertDialogTitle>
           <AlertDialogDescription>{t('storeTheme.conflict.text')}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

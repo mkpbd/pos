@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, matchPath, matchRoutes, Outlet, RouterProvider, type RouteObject } from 'react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { WornStyles } from '@/features/admin-styles/admin-styles'
 import { useCurrentUserQuery } from '@/features/auth/api'
 import { setAdminLocale } from '@/i18n/runtime'
 import { useT } from '@/i18n/use-i18n'
@@ -45,7 +46,13 @@ function PageHost({ page, content, sections, locale, dark }: CanvasFrameView & {
 /** The canvas starts once we know who is signed in (the page asks for its permissions). */
 function Session({ page }: { page: string }) {
   const { data } = useCurrentUserQuery()
-  return data ? <CanvasApp host={(view) => <PageHost page={page} {...view} />} /> : null
+  if (!data) return null
+  return (
+    <>
+      <WornStyles />
+      <CanvasApp host={(view) => <PageHost page={page} {...view} />} />
+    </>
+  )
 }
 
 function PageFailed() {

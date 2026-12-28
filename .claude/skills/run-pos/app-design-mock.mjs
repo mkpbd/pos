@@ -58,7 +58,7 @@ function render({ id, page, content }, lang) {
 
 export async function mockAppDesigns(page, { locale = 'en', content = null, permissions = [], target = 'customers.list', also = [], answers: more = {}, branches = [{ id: 'b-1', code: 'MAIN', name: 'Main Branch', is_active: true }] } = {}) {
   const others = {}
-  const b = { id: APP_DOC_ID, page: target, content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale, others, ai: false }
+  const b = { id: APP_DOC_ID, page: target, content, revision: 1, live: null, liveVersion: 0, refused: [], writes: [], created: [], broken: false, locale, others, ai: false, styles: null }
   const designs = () => [b, ...Object.values(others)]
   const me = () => ({
     user: { id: 'u-1', name: 'Nadia Karim', email: 'nadia@berry.test', phone: null, is_platform_admin: false, last_login_at: null, locale: b.locale },
@@ -67,6 +67,7 @@ export async function mockAppDesigns(page, { locale = 'en', content = null, perm
     permissions: ['app_design.manage', 'app_design.publish', 'customers.view', 'customers.create', 'customers.manage', 'dashboard.view', 'sales.view', ...permissions],
     branches,
     ai_enabled: b.ai,
+    app_styles: b.styles, // U7: the published styles of the admin
     app_designs: Object.fromEntries(designs().filter((d) => d.live).map((d) => [d.page, d.liveVersion])),
   })
   const published = (d) => (d.live ? { version_id: `v-${d.liveVersion}`, number: d.liveVersion, published_at: '2026-12-25T08:00:00+00:00' } : null)

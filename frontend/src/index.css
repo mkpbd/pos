@@ -22,6 +22,9 @@
     --color-topbar: var(--topbar);
     --color-topbar-foreground: var(--topbar-foreground);
     --color-topbar-accent: var(--topbar-accent);
+    --color-topbar-strong: var(--topbar-strong);
+    --color-topbar-hover: var(--topbar-hover);
+    --color-topbar-line: var(--topbar-line);
     --color-success: var(--success);
     --color-success-soft-foreground: var(--success-soft-foreground);
     --color-warning: var(--warning);
@@ -139,6 +142,9 @@
     --topbar: #663ffa;
     --topbar-foreground: #e9ebf0;
     --topbar-accent: rgb(255 255 255 / 0.12);
+    --topbar-strong: #ffffff;
+    --topbar-hover: #ffffff;
+    --topbar-line: rgb(255 255 255 / 0.25);
     --sidebar: #ffffff;
     --sidebar-foreground: #6b7491;
     --sidebar-primary: #663ffa;
@@ -153,9 +159,27 @@
     --builder-spacing: #db2777;
     --builder-spacing-foreground: #ffffff;
     --builder-comment: #059669;
+    /*
+     * U7: the looks of buttons, fields, cards and tables (components/ui), as built. The admin styles an
+     * organization publishes set these and the colours above (features/admin-styles/compile.ts).
+     */
+    --button-fill: var(--primary);
+    --button-fill-hover: color-mix(in oklab, var(--primary) 80%, transparent);
+    --button-text: var(--primary-foreground);
+    --button-line: transparent;
+    --button-radius: var(--radius);
+    --button-radius-sm: calc(var(--radius) * 0.8);
+    --field-fill: transparent;
+    --field-line: var(--input);
+    --field-radius: var(--radius);
+    --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.2);
+    --table-head-fill: var(--muted);
+    --table-head-height: 2.5rem;
+    --table-cell-pad: 0.625rem;
 }
 
 .dark {
+    --field-fill: color-mix(in oklab, var(--input) 30%, transparent);
     --canvas: #22282e;
     --background: #282f36;
     --foreground: #b8c4cf;
@@ -187,6 +211,7 @@
     --topbar: #282f36;
     --topbar-foreground: #afb9cf;
     --topbar-accent: #303943;
+    --topbar-strong: var(--heading);
     --sidebar: #282f36;
     --sidebar-foreground: #afb9cf;
     --sidebar-primary: #7c5cfc;

@@ -2627,7 +2627,7 @@ The page builder also designs pages of the admin itself. Such a design is a buil
 |---|---|---|
 | GET `/app-designs` | `app_design.manage` | Pages the user may open and design: `[{page, title, route, document: summary\|null}]`. `404 APP_DESIGNS_OFF` when the server has them switched off (`APP_DESIGNS_ENABLED=false`) |
 | GET `/app-designs/{page}?lang=` | any signed-in staff member | The published design as a render payload (`document`, `sections`, `device_order`, `media`), `no-store, private`. `404 NO_APP_DESIGN` |
-| GET `/auth/me` | — | Adds `app_designs`: `{<page>: <published version>}` (`{}` when none, `null` when switched off), so a page without a design makes no extra request |
+| GET `/auth/me` | — | Adds `app_designs`: `{<page>: <published version>}` (`{}` when none, `null` when switched off), so a page without a design makes no extra request. U7: `app_styles`, the published admin styles, `null` when there are none, when they equal the look as built, or when switched off |
 
 - **Create:** `POST /storefront/builder/documents {kind: "app", key: "app:<page>", title, from: "starter"}`. The draft starts as the page is today. Only `starter` and `blank` are allowed.
 - **Permissions** follow the kind of the document: `app_design.manage` (read and edit) and `app_design.publish` (publish, schedule, reset), plus what the page's own route asks for (`customers.view` for Customers). Where a route asks for several permissions the design needs them too (`sales.view` and `returns.create` for the return of a sale); where any one of a few will do, one is enough. Pages open to everyone who is signed in ask for nothing more. The `storefront.*` permissions do not open these documents, and `app_design.*` does not open the store's. A document of kind `app` answers 404 on every endpoint that is not made for it: templates, globals, reviews, A/B tests, preview links, export and import, duplicate.
@@ -2635,6 +2635,21 @@ The page builder also designs pages of the admin itself. Such a design is a buil
 - **Pages:** 170 page ids. Every page has the part `<page>:page`, the page as a whole, with the fields `title` and `description` where their words can change (U2). The 74 list pages also have their parts one by one, such as `suppliers:header`, `suppliers:filters` and `suppliers:table`, with their buttons, filters and columns as fields (U4). So have 33 pages for creating, editing or viewing one record and the dashboards, such as `purchasing.orders.new:details`, with their inputs, values, buttons and columns as fields (U5): 107 pages in all. A design holds the page as a whole or its parts, never both; `from: "starter"` makes the parts where a page has them. Words sent for a title or description made of live data are dropped. The ids and parts are in `app-pages.json` of the Storefront module.
 - **Element `app_part`:** `{part: "<page>:<part>", fields: [{id, label ✱ ≤ 200, hidden, width: 40–1200|null, help? ✱ ≤ 300, span?: full|half|third|two_thirds}]}`. `help` (the text below an input) and `span` (how much of its row it takes; on a phone always all of it) are for inputs and values, and are kept only when set (U5). A field the page needs cannot have `hidden: true` (`422 DOCUMENT_INVALID`). Translations use the keys `fields.<id>.label` and `fields.<id>.help`. Other elements allowed: heading, text, image, button, icon, divider, spacer, inner_row, icon_box, icon_list, notice, accordion, tabs. A link that starts with `/` is a page of the admin (`/customers` opens `/admin/customers`).
 - **Checks when publishing** (`422`, also in `POST …/check`): `APP_PART_MISSING`, `APP_PART_HIDDEN`, `APP_PART_CONDITIONAL` for a part the page needs (only the page as a whole, where the design holds that), and `APP_PART_DUPLICATE`, also for a part beside the page as a whole. `APP_PAGE_GONE` when the page is no longer in the application, `APP_NOT_ALLOWED` for an element these pages cannot hold.
+
+### Admin styles (U7)
+
+The look of the whole admin: one builder document per organization of kind and key `app_styles`, with a draft, a revision and versions. All need `app_design.manage`; publishing needs `app_design.publish` too. `404 APP_DESIGNS_OFF` when switched off.
+
+| Endpoint | Body | |
+|---|---|---|
+| GET `/app-styles` | — | `{settings, draft_revision, has_unpublished_changes, draft_updated_at, published: {number, published_at}\|null}`; before the first save the look as built at revision 0 |
+| PUT `/app-styles/draft` | `{revision, settings}` | The whole settings. `409 DRAFT_CONFLICT` (`details.revision`) when somebody saved in between, as for every write here |
+| POST `/app-styles/publish` | `{revision}` | `422 STYLE_UNREADABLE` with `details.problems`: `{<path>: too_dark\|too_light\|unreadable}`. The same draft published twice makes no new version |
+| POST `/app-styles/discard` | `{revision}` | The draft becomes what is live |
+| GET `/app-styles/versions`, POST `/app-styles/versions/{id}/restore` | `{revision}` | Newest first; restore copies a version into the draft |
+
+- **`settings`:** `light` and `dark`, each `{primary, topbar, menu, canvas, surface, heading, text, border}` (`#rrggbb` or null = automatic) · `radius` 0, 2, 6, 8, 12, 16 or null · `font` poppins, jost, hind-siliguri, noto-sans-bengali, anek-bangla, system or null · `button {look: solid|soft|outline, shape: corners|square|pill}` · `field {look: outline|filled|line}` · `card {look: shadow|border|flat, title: caps|plain}` · `table {rows: lines|striped|grid, density: standard|compact|roomy, head: tinted|plain}`.
+- **Readable:** grounds of the light look must be light and those of the dark look dark; headings and text need a contrast of 4.5 : 1 on the page and on cards. A draft may hold such a colour; the admin does not show it.
 
 ### Editor items of the page builder (U3)
 

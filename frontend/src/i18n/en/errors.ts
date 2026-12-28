@@ -450,6 +450,7 @@ export const errors = {
   'errors.APP_PART_CONDITIONAL': 'A part this page needs must show at all times and on every device. Remove its schedule or device switches before publishing.',
   'errors.APP_PART_HIDDEN': 'A part this page needs is hidden. Show it before publishing.',
   'errors.APP_PART_MISSING': 'A part this page needs is not in the design. Add it before publishing.',
+  'errors.STYLE_UNREADABLE': 'With these colours parts of the admin could not be read. Choose others first.',
   'errors.NO_APP_DESIGN': 'This page has no published design.',
   'errors.ZONE_TARGET_NOT_FOUND': 'This category or product does not exist. Choose one of yours.',
   'errors.ZONE_VERSION_LIMIT': 'Your store already has {limit} area and product page versions for categories and products. Delete one you no longer need first.',

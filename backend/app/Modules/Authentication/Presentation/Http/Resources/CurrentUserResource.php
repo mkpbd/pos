@@ -71,6 +71,8 @@ class CurrentUserResource extends JsonResource
             'ai_enabled' => app(AiFeatures::class)->enabledFor($this->organization_id),
             // U1: application pages with a published design, page id => version; null = switched off.
             'app_designs' => $appDesigns === null ? null : (object) $appDesigns,
+            // U7: the styles the admin wears; null = as it was built.
+            'app_styles' => app(AppDesigns::class)->styles($this->organization_id),
             'branches' => $branches,
             // AC1: when the user holds roles in specific branches, the effective permissions per
             // branch (every listed branch), so the SPA follows the branch switcher without a refetch.

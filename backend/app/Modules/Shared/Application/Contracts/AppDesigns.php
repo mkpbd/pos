@@ -15,4 +15,12 @@ interface AppDesigns
      * @return array<string, int>|null
      */
     public function published(?string $organizationId): ?array;
+
+    /**
+     * U7: the published admin styles, or null when the admin looks as it was built (none published,
+     * the look as built chosen, or application designs switched off).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function styles(?string $organizationId): ?array;
 }

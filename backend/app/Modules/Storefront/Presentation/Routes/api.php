@@ -3,6 +3,7 @@
 use App\Modules\Storefront\Domain\Builder\ElementRegistry;
 use App\Modules\Storefront\Domain\ThemePresets;
 use App\Modules\Storefront\Presentation\Http\Controllers\AppDesignController;
+use App\Modules\Storefront\Presentation\Http\Controllers\AppStylesController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BannerController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderAiController;
 use App\Modules\Storefront\Presentation\Http\Controllers\BuilderCollaborationController;
@@ -253,6 +254,16 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('storefront/builder')->gro
 Route::middleware(['auth:sanctum', 'tenant'])->prefix('app-designs')->group(function () {
     Route::get('/', [AppDesignController::class, 'index'])->middleware('can:app_design.manage');
     Route::get('{page}', [AppDesignController::class, 'show'])->where('page', '[a-z0-9._-]{2,80}');
+});
+
+// U7: the styles the whole admin wears (what is live comes with /auth/me).
+Route::middleware(['auth:sanctum', 'tenant', 'can:app_design.manage'])->prefix('app-styles')->group(function () {
+    Route::get('/', [AppStylesController::class, 'show']);
+    Route::put('draft', [AppStylesController::class, 'save']);
+    Route::post('discard', [AppStylesController::class, 'discard']);
+    Route::post('publish', [AppStylesController::class, 'publish'])->middleware('can:app_design.publish');
+    Route::get('versions', [AppStylesController::class, 'versions']);
+    Route::post('versions/{version}/restore', [AppStylesController::class, 'restore'])->whereUuid('version');
 });
 
 // B16: where an old address went (the storefront's 404 page asks; public, HTTP-cached).

@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { useCanvasContextQuery, useDocumentQuery, useElementsQuery, type DocumentDetail } from '../api'
-import { APP_CANVAS_CONTEXT, isAppDocument, PAGE_DESIGNS_PATH } from '../app-document'
+import { isAppDocument, PAGE_DESIGNS_PATH, useAppCanvasContext } from '../app-document'
 import { localizeElements } from '../catalogue'
 import { Editor } from '../editor'
 import { onDemand } from '../on-demand'
@@ -42,7 +42,8 @@ function DocumentEditorRoute({ documentId, quick, onOpenFull }: { documentId: st
   // U1: the design of an application page has the admin around it: nothing of the store is loaded for it.
   const app = document.data !== undefined && isAppDocument(document.data)
   const context = useCanvasContextQuery(document.data !== undefined && !app)
-  const canvasContext = app ? APP_CANVAS_CONTEXT : context.data
+  const appContext = useAppCanvasContext()
+  const canvasContext = app ? appContext : context.data
   const t = useT()
   // B9: a document opened again in this session (back from a global section, say) is fetched again,
   // so the editor never starts from an old draft and revision. Data set just before opening (a new

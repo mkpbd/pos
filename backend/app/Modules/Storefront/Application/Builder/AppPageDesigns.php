@@ -6,6 +6,7 @@ use App\Modules\Shared\Application\Contracts\AppDesigns;
 use App\Modules\Shared\Application\Localization\LocaleContext;
 use App\Modules\Storefront\Domain\Builder\AppElementProps;
 use App\Modules\Storefront\Domain\Builder\AppPages;
+use App\Modules\Storefront\Domain\Builder\AppStyleSchema;
 use App\Modules\Storefront\Infrastructure\Models\BuilderDocument;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 
@@ -43,6 +44,21 @@ final class AppPageDesigns implements AppDesigns
 
         // A page that left the application has no design to show.
         return array_intersect_key($versions, AppPages::all());
+    }
+
+    public function styles(?string $organizationId): ?array
+    {
+        if ($organizationId === null || ! BuilderAccess::enabled()) {
+            return null;
+        }
+        $version = BuilderDocument::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $organizationId)
+            ->where('kind', BuilderDocument::KIND_APP_STYLES)
+            ->with('publishedVersion:id,content')
+            ->first(['id', 'published_version_id'])?->publishedVersion;
+        $styles = AppStyleSchema::normalize($version->content ?? []);
+
+        return $styles === AppStyleSchema::defaults() ? null : $styles;
     }
 
     /**

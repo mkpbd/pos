@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built, and the pilot of U5b (windows opened from a page, see [U5b](09-u5b-windows.md)); the later steps are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built, and the pilot of U5b (windows opened from a page, see [U5b](09-u5b-windows.md)). U6 (settings and reports) and [U7](21-u7-admin-styles.md) (admin styles) are built too; U8 and U9 are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 
@@ -173,6 +173,7 @@ The brief asks for 11 property groups. The three tabs stay, and the groups becom
 |---|---|
 | New permissions `app_design.manage` and `app_design.publish` | Existing command `php artisan pos:permissions:sync`, which can be run again safely |
 | New rows of kind `app` | Only when someone saves a design |
+| One row of kind `app_styles` for an organization (U7) | Only when someone saves admin styles |
 
 No SQL migration script is needed. Should a later step need one, it comes as a reviewed script with a rollback script, before anything is run.
 
@@ -212,7 +213,7 @@ Each step ends with tests, documents and a check with the owner.
 | **U5** | Create, edit and detail pages without protected functions (32), dashboards (2). Built for 33, the page of one error cannot have a design | P3 |
 | **U5b** | Windows and forms opened from a page, such as *New supplier*. Split off from U5 when U4 and U5 were built. Pilot built: the two windows of Customers; the others follow in groups by module | P3 |
 | **U6** | Settings, reports and other pages at level 2 (26, built as 29). Complete: the three [report pages of HR](13-u6-reports-hr.md); [supplier performance, stock valuation and the account ledger](14-u6-reports-2.md); [the reports overview, one report and the financial statements](15-u6-reports-3.md); [purchasing, inventory and accounting settings and the account mapping](16-u6-settings-1.md); [settings of HR, loyalty, tracking, product feeds and text messages](17-u6-settings-2.md); [shipping zones, menus, homepage and assistant](18-u6-settings-3.md); [store settings and theme](19-u6-settings-4.md); [organization, profile, webhooks, tills and payment methods](20-u6-settings-5.md) | P3 |
-| **U7** | Admin styles: colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark | P2 |
+| **U7** | [Admin styles](21-u7-admin-styles.md): colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark. Built | P2 |
 | **U8** | Protected pages (37), one module at a time, POS last | P3 |
 | **U9** | The remaining store pages (18), account order page first | P3 |
 

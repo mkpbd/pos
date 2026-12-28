@@ -1,3 +1,6 @@
+import { useMemo } from 'react'
+import { colorTokens } from '@/features/admin-styles/compile'
+import { useCurrentUserQuery } from '@/features/auth/api'
 import { appCanvasUrl } from '@/features/app-designs/canvas/address'
 import type { AppPageDefinition } from '@/features/app-designs/define-page'
 import { needsRecord, pageAddress } from '@/features/app-designs/record-address'
@@ -45,7 +48,7 @@ export function canvasUrlOf(doc: Doc, organization: string): string {
  * and the admin's light colours by the builder's role names (index.css; app-design.css maps them
  * the same way) for the colour pickers and the contrast check. Nothing of the store is read.
  */
-export const APP_CANVAS_CONTEXT: CanvasContext = {
+const BUILT_CONTEXT: CanvasContext = {
   store_url: null,
   locales: ['en', 'bn'],
   bootstrap: {
@@ -76,4 +79,18 @@ export const APP_CANVAS_CONTEXT: CanvasContext = {
     },
     menus: {},
   },
+}
+
+/** U7: as above, in the colours the admin wears now (the styles this organization published). */
+export function useAppCanvasContext(): CanvasContext {
+  const styles = useCurrentUserQuery().data?.app_styles
+  return useMemo(() => {
+    if (!styles) return BUILT_CONTEXT
+    const { theme } = BUILT_CONTEXT.bootstrap
+    const worn = colorTokens(styles, 'light')
+    const from = { primary: 'primary', primary_foreground: 'primary-foreground', accent: 'primary', accent_foreground: 'primary-foreground', heading: 'heading', text: 'foreground', canvas: 'canvas', surface: 'card', border: 'border' } as const
+    const colors = { ...theme.colors }
+    for (const [role, token] of Object.entries(from)) if (worn[token]) colors[role as keyof typeof from] = worn[token]
+    return { ...BUILT_CONTEXT, bootstrap: { ...BUILT_CONTEXT.bootstrap, theme: { ...theme, colors } } }
+  }, [styles])
 }

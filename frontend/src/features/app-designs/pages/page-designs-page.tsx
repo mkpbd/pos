@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { AppWindowIcon, ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PaintbrushIcon, PencilIcon, SearchIcon, Undo2Icon } from 'lucide-react'
+import { AppWindowIcon, ExternalLinkIcon, LayoutTemplateIcon, Loader2Icon, PaintbrushIcon, PaletteIcon, PencilIcon, SearchIcon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -58,7 +58,7 @@ export function PageDesignsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader title={t('appDesigns.list.title')} description={t('appDesigns.list.description')} />
+      <PageHeader title={t('appDesigns.list.title')} description={t('appDesigns.list.description')} actions={<Button asChild variant="outline"><Link to="/page-designs/styles"><PaletteIcon aria-hidden /> {t('appDesigns.styles.title')}</Link></Button>} />
       {isPending ? (
         <LoadingState rows={3} label={t('appDesigns.list.loading')} />
       ) : error ? (

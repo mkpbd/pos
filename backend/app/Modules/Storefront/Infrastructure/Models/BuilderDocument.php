@@ -93,6 +93,14 @@ class BuilderDocument extends Model
 
     public const APP_PREFIX = AppPages::PREFIX;
 
+    /**
+     * U7: the admin styles (one per organization, key `app_styles`, content AppStyleSchema). Like the
+     * theme draft it has endpoints of its own (`/app-styles`, ManageAppStyles) and is in no list here.
+     */
+    public const KIND_APP_STYLES = 'app_styles';
+
+    public const APP_STYLES = 'app_styles';
+
     /** The kinds of the builder documents API (everything but the theme draft). */
     public const BUILDER_KINDS = [self::KIND_PAGE, self::KIND_HEADER, self::KIND_FOOTER, self::KIND_ZONE, self::KIND_POPUP, self::KIND_GLOBAL, self::KIND_PRODUCT_LAYOUT];
 
@@ -438,8 +446,8 @@ class BuilderDocument extends Model
 
     protected function affectsStorefront(): bool
     {
-        if ($this->isApp()) {
-            // U1: shoppers never see it.
+        if ($this->isApp() || $this->kind === self::KIND_APP_STYLES) {
+            // U1, U7: shoppers never see it.
             return false;
         }
         if (! $this->exists) {

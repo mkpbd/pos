@@ -30,7 +30,7 @@ import type { MediaRef } from '@/storefront/types'
 import { THEME_COLOR_ROLES } from '@/storefront/builder/validate'
 import type { Section } from '@/storefront/builder/types'
 import { builderAdminKeys, type CanvasContext } from '../api'
-import { APP_CANVAS_CONTEXT } from '../app-document'
+import { useAppCanvasContext } from '../app-document'
 import { matchScore } from '../command-model'
 import { EditorStoreContext, type EditorStore } from '../store'
 import { useAppDesign } from '../app-design-context'
@@ -435,7 +435,8 @@ export function ThemeColorField({ label, value, onChange, error }: { label: stri
   const id = useId()
   const app = useAppDesign()
   const theme = useThemeQuery(!app)
-  const colors = (app ? APP_CANVAS_CONTEXT.bootstrap.theme.colors : theme.data?.settings.colors) as Record<string, string> | undefined
+  const appContext = useAppCanvasContext()
+  const colors = (app ? appContext.bootstrap.theme.colors : theme.data?.settings.colors) as Record<string, string> | undefined
   const isTheme = value.startsWith('theme:')
   const [hex, setHex] = useState(isTheme ? '' : value)
   const [seen, setSeen] = useState(value)

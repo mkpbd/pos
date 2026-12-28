@@ -82,7 +82,7 @@ describe('pages designed as a whole (U2)', () => {
         // Paper, not a screen.
         '/web-orders/print', '/web-returns/:returnId/print', '/cod-remittances/:remittanceId/print',
         // The page builder itself.
-        '/storefront/builder/:documentId', '/page-designs',
+        '/storefront/builder/:documentId', '/page-designs', '/page-designs/styles',
         // For the people who run the platform: no organization to own a design.
         '/platform/organizations', '/system-status/errors', '/system-status/errors/:errorId',
         // These lead to another page.

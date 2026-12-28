@@ -154,7 +154,10 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   payment methods (`ONLY=org`, `profile`, `webhooks`, `tills`, `pay`), where nothing can be left out.
   All five use `settings-walk.mjs`: a new settings page is one entry there. Run them with `builder-smoke.mjs` and `builder-u3.mjs`
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
-  commit; all of them can run at the same time.
+  commit. Run at most six at a time, and the settings walks by `ONLY`: with more, a browser tab can run
+  out of memory (`Page crashed`).
+- `scenarios/app-styles.mjs` (U7, 13 steps; `ONLY=choose`, `worn`, `looks`) walks the styles of the whole admin.
+  `backend.styles` of the mock is what `GET /auth/me` gives as published styles.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that
   covers them. Most specs carry their own `mock…(page)` helper.
 - Keep one-off scenarios outside the repo, for example in the session scratchpad, and import

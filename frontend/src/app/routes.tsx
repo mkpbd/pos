@@ -146,6 +146,7 @@ const pages = {
   storeBuilderPages: page(() => import('@/features/store-builder/pages/pages-page'), 'StoreBuilderPagesPage'),
   // U1: the designs of the admin's own pages (app_design.manage).
   pageDesigns: page(() => import('@/features/app-designs/pages/page-designs-page'), 'PageDesignsPage'),
+  adminStyles: page(() => import('@/features/admin-styles/pages/admin-styles-page'), 'AdminStylesPage'),
   storeBuilderEditor: page(() => import('@/features/store-builder/pages/editor-page'), 'StoreBuilderEditorPage'),
   webCategories: page(() => import('@/features/online-catalog/pages/web-taxonomy-pages'), 'WebCategoriesPage'),
   webBrands: page(() => import('@/features/online-catalog/pages/web-taxonomy-pages'), 'WebBrandsPage'),
@@ -516,6 +517,7 @@ export const routes: RouteObject[] = [
               guarded('webhooks.manage', 'settings/webhooks', pages.webhooks),
               guarded('pos.terminals.manage', 'settings/tills', pages.tills),
               plain('app_design.manage', 'page-designs', pages.pageDesigns),
+              plain('app_design.manage', 'page-designs/styles', pages.adminStyles),
               guarded('audit.view', 'audit-log', pages.auditLog),
               guarded('audit.view', 'audit-log/sign-ins', pages.signIns),
               { element: <RequirePlatformAdmin />, children: [{ path: 'platform/organizations', ...pages.platformOrganizations }] },
