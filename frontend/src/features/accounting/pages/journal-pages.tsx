@@ -4,7 +4,7 @@ import { pageFrom, useBackTo, useListState, useUrlFilters } from '@/lib/use-url-
 import { ArrowLeftIcon, DownloadIcon, Loader2Icon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
-import { InDesignOrder, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageForm, PageItem, PageItems, PageLayout, PagePart } from '@/components/common/page-part'
 import { PaginationBar } from '@/components/common/pagination-bar'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
@@ -271,7 +271,7 @@ export function JournalPage() {
     <PageLayout className="flex flex-col gap-6">
       <AccountingHeader
         description={t('accounting.journal.kindJournal', { kind: JOURNAL_KINDS[j.kind] ?? j.kind })}
-        actions={canReverse && <PageItem id="reverse">{(words) => <Button variant="outline" onClick={() => { setReverseDate(todayIso()); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> {words(t('accounting.journal.reverse'))}</Button>}</PageItem>}
+        actions={canReverse && <PageItem id="reverse">{(words) => <Button variant="outline" onClick={() => { setReverseDate(todayIso()); reverse.reset(); setReversing(true) }}><Undo2Icon data-icon="inline-start" /> {words(t('accounting.journal.reverse'))}</Button>}</PageItem>}
       />
       <PagePart id="back">
         <PageItem id="link">
@@ -336,15 +336,15 @@ export function JournalPage() {
         </div>
       </PagePart>
 
-      <Dialog open={reversing} onOpenChange={(o) => { if (!reverse.isPending) setReversing(o) }}>
+      <Dialog window="window.accounting.reverse-journal" open={reversing} onOpenChange={(o) => { if (!reverse.isPending) setReversing(o) }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('accounting.journal.reverseTitle', { number: j.number })}</DialogTitle>
             <DialogDescription>{t('accounting.journal.reverseHint')}</DialogDescription>
           </DialogHeader>
+          <PagePart id="form">
           <form
             id="reverse-journal-form"
-            className="flex flex-col gap-1.5"
             onSubmit={(e) => {
               e.preventDefault()
               const fingerprint = `${j.id}:${reverseDate}`
@@ -355,12 +355,14 @@ export function JournalPage() {
               })
             }}
           >
-            <Label htmlFor="reverse-date">{t('accounting.journal.reverseDate')}</Label>
-            <Input id="reverse-date" type="date" value={reverseDate} onChange={(e) => setReverseDate(e.target.value || reverseDate)} />
+            <FormField name="date" label={t('accounting.journal.reverseDate')} error={bookErrors(reverse.error).date}>
+              <Input type="date" value={reverseDate} onChange={(e) => setReverseDate(e.target.value || reverseDate)} />
+            </FormField>
           </form>
+          </PagePart>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReversing(false)} disabled={reverse.isPending}>{t('accounting.journal.keep')}</Button>
-            <Button type="submit" form="reverse-journal-form" disabled={reverse.isPending}>{t('accounting.journal.reverse')}</Button>
+            <PageItem id="cancel">{(words) => <Button variant="outline" onClick={() => setReversing(false)} disabled={reverse.isPending}>{words(t('accounting.journal.keep'))}</Button>}</PageItem>
+            <PageItem id="submit">{(words) => <Button type="submit" form="reverse-journal-form" disabled={reverse.isPending}>{words(t('accounting.journal.reverse'))}</Button>}</PageItem>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -372,15 +374,17 @@ export function JournalPage() {
 export function BalanceSummary({ totals, currency }: { totals: ReturnType<typeof draftTotals>; currency?: string }) {
   const { t, money: formatMoney } = useI18n()
   return (
-    <div role="status" aria-label={t('accounting.balance.label')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-      <span>{t('accounting.balance.debits')} <span className="font-mono font-semibold" data-testid="total-debit">{formatMoney(totals.debit, currency)}</span></span>
-      <span>{t('accounting.balance.credits')} <span className="font-mono font-semibold" data-testid="total-credit">{formatMoney(totals.credit, currency)}</span></span>
-      {totals.balanced ? (
-        <Badge variant={isZeroDecimal(totals.debit) ? 'outline' : 'success'}>{t('accounting.balance.balanced')}</Badge>
-      ) : (
-        <Badge variant="destructive">{t('accounting.balance.off', { amount: formatMoney(totals.difference.replace(/^-/, '')) })}</Badge>
-      )}
-    </div>
+    <PageItems role="status" aria-label={t('accounting.balance.label')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
+      <PageItem id="debits">{(words) => <span>{words(t('accounting.balance.debits'))} <span className="font-mono font-semibold" data-testid="total-debit">{formatMoney(totals.debit, currency)}</span></span>}</PageItem>
+      <PageItem id="credits">{(words) => <span>{words(t('accounting.balance.credits'))} <span className="font-mono font-semibold" data-testid="total-credit">{formatMoney(totals.credit, currency)}</span></span>}</PageItem>
+      <PageItem id="state">
+        {totals.balanced ? (
+          <Badge variant={isZeroDecimal(totals.debit) ? 'outline' : 'success'}>{t('accounting.balance.balanced')}</Badge>
+        ) : (
+          <Badge variant="destructive">{t('accounting.balance.off', { amount: formatMoney(totals.difference.replace(/^-/, '')) })}</Badge>
+        )}
+      </PageItem>
+    </PageItems>
   )
 }
 
@@ -421,50 +425,57 @@ export function NewJournalPage() {
     <div className="flex flex-col gap-6">
       <AccountingHeader description={t('accounting.journal.newDescription')} />
       <UnsavedGuard when={dirty} leavingRef={leavingRef} />
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <FormField label={t('accounting.col.date')} error={errors.date}>
+      <PageForm errors={errors} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <PagePart id="required_note">
+          <PageItem id="text">{(words) => <p className="-mb-2 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+        </PagePart>
+        <PagePart id="details">
+        <PageFields className="grid gap-4 sm:grid-cols-3">
+          <FormField name="date" label={t('accounting.col.date')} error={errors.date}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value || date)} />
           </FormField>
-          <FormField label={t('accounting.branch')} error={errors.branch_id}>
-            <Select value={branchId} onValueChange={setBranchId}>
-              <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
-                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <FormField name="branch_id" label={t('accounting.branch')} error={errors.branch_id}>
+            {(label) => (
+              <Select value={branchId} onValueChange={setBranchId}>
+                <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
+                  {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </FormField>
-          <FormField label={t('accounting.memo')} error={errors.memo} required>
+          <FormField name="memo" label={t('accounting.memo')} error={errors.memo} required>
             <Input maxLength={255} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder={t('accounting.journal.memoPlaceholder')} />
           </FormField>
-        </div>
+        </PageFields>
+        </PagePart>
 
+        <PagePart id="lines">
         <div className="overflow-x-auto rounded-md border">
           <Table aria-label={t('accounting.journal.linesShort')}>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-56">{t('accounting.col.account')}</TableHead>
-                <TableHead className="w-36 text-right">{t('accounting.col.debit')}</TableHead>
-                <TableHead className="w-36 text-right">{t('accounting.col.credit')}</TableHead>
-                <TableHead className="min-w-40">{t('accounting.col.description')}</TableHead>
-                <TableHead><span className="sr-only">{t('accounting.journal.remove')}</span></TableHead>
+                <TableHead column="account" className="min-w-56">{t('accounting.col.account')}</TableHead>
+                <TableHead column="debit" className="w-36 text-right">{t('accounting.col.debit')}</TableHead>
+                <TableHead column="credit" className="w-36 text-right">{t('accounting.col.credit')}</TableHead>
+                <TableHead column="description" className="min-w-40">{t('accounting.col.description')}</TableHead>
+                <TableHead column="remove"><span className="sr-only">{t('accounting.journal.remove')}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {lines.map((l, i) => (
                 <TableRow key={i}>
-                  <TableCell>
+                  <TableCell column="account">
                     <Select value={l.accountId} onValueChange={(v) => setLine(i, { accountId: v })}>
                       <SelectTrigger className="w-full" aria-label={t('accounting.journal.lineAccount', { n: i + 1 })}><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.chooseAccount')} /></SelectTrigger>
                       <SelectContent><AccountOptions accounts={accounts.data ?? []} /></SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell><Input aria-label={t('accounting.journal.lineDebit', { n: i + 1 })} inputMode="decimal" className="text-right font-mono" value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value.trim() ? '' : l.credit })} /></TableCell>
-                  <TableCell><Input aria-label={t('accounting.journal.lineCredit', { n: i + 1 })} inputMode="decimal" className="text-right font-mono" value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value.trim() ? '' : l.debit })} /></TableCell>
-                  <TableCell><Input aria-label={t('accounting.journal.lineNote', { n: i + 1 })} maxLength={255} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></TableCell>
-                  <TableCell>
+                  <TableCell column="debit"><Input aria-label={t('accounting.journal.lineDebit', { n: i + 1 })} inputMode="decimal" className="text-right font-mono" value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value.trim() ? '' : l.credit })} /></TableCell>
+                  <TableCell column="credit"><Input aria-label={t('accounting.journal.lineCredit', { n: i + 1 })} inputMode="decimal" className="text-right font-mono" value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value.trim() ? '' : l.debit })} /></TableCell>
+                  <TableCell column="description"><Input aria-label={t('accounting.journal.lineNote', { n: i + 1 })} maxLength={255} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} /></TableCell>
+                  <TableCell column="remove">
                     <Button type="button" variant="ghost" size="icon-sm" aria-label={t('accounting.journal.lineRemove', { n: i + 1 })} disabled={lines.length <= 2} onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))}><Trash2Icon /></Button>
                   </TableCell>
                 </TableRow>
@@ -472,22 +483,31 @@ export function NewJournalPage() {
             </TableBody>
           </Table>
         </div>
-        <Button type="button" variant="outline" className="self-start" onClick={() => setLines((ls) => [...ls, emptyDraftLine()])}><PlusIcon data-icon="inline-start" /> {t('accounting.journal.addLine')}</Button>
+        <PageItem id="add_line">{(words) => <Button type="button" variant="outline" className="self-start" onClick={() => setLines((ls) => [...ls, emptyDraftLine()])}><PlusIcon data-icon="inline-start" /> {words(t('accounting.journal.addLine'))}</Button>}</PageItem>
+        </PagePart>
 
-        <BalanceSummary totals={totals} currency={currency} />
-        {totals.invalid && <p className="text-sm text-muted-foreground">{t('accounting.journal.lineRule')}</p>}
-        {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
+        <PagePart id="balance">
+          <BalanceSummary totals={totals} currency={currency} />
+          {totals.invalid && <PageItem id="rule">{(words) => <p className="text-sm text-muted-foreground">{words(t('accounting.journal.lineRule'))}</p>}</PageItem>}
+          {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
+        </PagePart>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={!totals.ready || !memo.trim() || create.isPending}>
-            {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {t('accounting.journal.post')}
-          </Button>
-          <Button type="button" variant="outline" asChild><Link to="/accounting/journals">{t('common.cancel')}</Link></Button>
-          {/* UX-AC-03: the one requirement the balance line does not explain. */}
-          {totals.ready && !memo.trim() && <p className="text-sm text-muted-foreground" data-testid="journal-memo-needed">{t('accounting.journal.memoNeeded')}</p>}
-        </div>
-      </form>
+        <PagePart id="actions">
+          <PageItems className="flex flex-wrap items-center gap-2">
+            <PageItem id="post">
+              {(words) => (
+                <Button type="submit" disabled={!totals.ready || !memo.trim() || create.isPending}>
+                  {create.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                  {words(t('accounting.journal.post'))}
+                </Button>
+              )}
+            </PageItem>
+            <PageItem id="cancel">{(words) => <Button type="button" variant="outline" asChild><Link to="/accounting/journals">{words(t('common.cancel'))}</Link></Button>}</PageItem>
+            {/* UX-AC-03: the one requirement the balance line does not explain. */}
+            {totals.ready && !memo.trim() && <PageItem id="memo_needed">{(words) => <p className="text-sm text-muted-foreground" data-testid="journal-memo-needed">{words(t('accounting.journal.memoNeeded'))}</p>}</PageItem>}
+          </PageItems>
+        </PagePart>
+      </PageForm>
     </div>
   )
 }

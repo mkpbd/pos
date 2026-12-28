@@ -156,6 +156,9 @@ export default async ({ page, canvas, shot, expect, mod }) => {
   (U3: names, locks, laptop, reset, 9 steps, about 25 s, on the store mock) before each page builder
   commit. Run at most six at a time, and the settings walks by `ONLY`: with more, a browser tab can run
   out of memory (`Page crashed`).
+- `scenarios/app-design-accounting.mjs` (U8, 22 steps; `ONLY=journal`, `opening`, `rec`, `account`, `transfer`, `reverse`, all six
+  at once take a minute) does it for the accounting pages and windows that post to the ledger, on `accounting-mock.mjs`:
+  a new page is an entry in `PAGES`, a new window one in `WINDOWS`.
 - `scenarios/app-styles.mjs` (U7, 13 steps; `ONLY=choose`, `worn`, `looks`) walks the styles of the whole admin.
   `backend.styles` of the mock is what `GET /auth/me` gives as published styles.
 - For other admin screens, copy the routes you need from the `frontend/e2e/*.spec.ts` that

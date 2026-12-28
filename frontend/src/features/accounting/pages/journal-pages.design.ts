@@ -1,4 +1,4 @@
-import { filters, header, inPlace, list, needed, pagination, part, tabs, wordless, type PageParts } from '@/features/app-designs/parts'
+import { columns, fields, filters, header, inPlace, list, locked, needed, pagination, part, tabs, wordless, type PageParts } from '@/features/app-designs/parts'
 
 /** /accounting/journals */
 export const journalsParts: PageParts = {
@@ -24,6 +24,41 @@ export const journalsParts: PageParts = {
     amount: 'accounting.col.amount',
   }),
   pagination,
+}
+
+/** /accounting/journals/new: it posts to the ledger, so nothing can be left out. */
+export const newJournalParts: PageParts = {
+  header: header(),
+  tabs: tabs(),
+  required_note: locked('appDesigns.part.note', {
+    text: inPlace('common.requiredNote'),
+  }, { gap: 0 }),
+  details: locked('accounting.col.details', fields({
+    date: 'accounting.col.date',
+    branch_id: 'accounting.branch',
+    memo: 'accounting.memo',
+  }), { gap: 0 }),
+  lines: locked('accounting.journal.lines', {
+    ...columns({
+      account: 'accounting.col.account',
+      debit: 'accounting.col.debit',
+      credit: 'accounting.col.credit',
+      description: 'accounting.col.description',
+      remove: wordless('accounting.journal.remove'),
+    }),
+    add_line: inPlace('accounting.journal.addLine'),
+  }, { gap: 0 }),
+  balance: locked('accounting.balance.label', {
+    debits: 'accounting.balance.debits',
+    credits: 'accounting.balance.credits',
+    state: wordless('appDesigns.accounting.balanceState'),
+    rule: inPlace('appDesigns.accounting.amountRule'),
+  }, { gap: 0 }),
+  actions: locked('appDesigns.part.windowButtons', {
+    post: 'accounting.journal.post',
+    cancel: 'appDesigns.field.cancel',
+    memo_needed: 'appDesigns.accounting.memoNeeded',
+  }, { gap: 0 }),
 }
 
 /** /accounting/journals/:journalId */

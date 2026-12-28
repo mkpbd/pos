@@ -4,7 +4,7 @@ import { ArrowLeftIcon, CheckIcon, Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
-import { PagePart } from '@/components/common/page-part'
+import { InDesignOrder, PageFields, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Badge } from '@/components/ui/badge'
@@ -163,8 +163,8 @@ export function ReconcilePage() {
   const { reconciliationId = '' } = useParams()
   const rec = useReconciliationQuery(reconciliationId)
   const t = useT()
-  if (rec.isPending) return <LoadingState rows={8} label={t('accounting.reconcile.loading')} />
-  if (rec.error) return <ReconcileError error={rec.error} onRetry={() => void rec.refetch()} />
+  if (rec.isPending) return <PagePart id="lines"><LoadingState rows={8} label={t('accounting.reconcile.loading')} /></PagePart>
+  if (rec.error) return <PagePart id="lines"><ReconcileError error={rec.error} onRetry={() => void rec.refetch()} /></PagePart>
   // Keyed by status and statement date: finishing, undoing or moving the date (which unticks later
   // lines on the server) starts the ticks again from the server.
   return <ReconcileView key={`${rec.data.id}:${rec.data.status}:${rec.data.statement_date}`} rec={rec.data} />
@@ -236,39 +236,58 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
         description={t('accounting.reconcile.of', { account: `${account.code} ${accountName(i18n, account)}` })}
         actions={(
           <>
-            {editable && <Button variant="outline" disabled={busy} onClick={() => setConfirm('delete')}>{t('accounting.reconcile.deleteDraft')}</Button>}
-            {editable && <Button variant="outline" disabled={busy || !dirty} onClick={() => void onSave()}>{t('common.save')}</Button>}
+            {editable && <PageItem id="delete_draft">{(words) => <Button variant="outline" disabled={busy} onClick={() => setConfirm('delete')}>{words(t('accounting.reconcile.deleteDraft'))}</Button>}</PageItem>}
+            {editable && <PageItem id="save">{(words) => <Button variant="outline" disabled={busy || !dirty} onClick={() => void onSave()}>{words(t('common.save'))}</Button>}</PageItem>}
             {editable && (
-              <Button disabled={busy || !live.balanced || statementChanged} onClick={() => void onFinish()} title={live.balanced ? undefined : t('accounting.reconcile.mustBeZero')}>
-                {act.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-                {t('accounting.reconcile.finish')}
-              </Button>
+              <PageItem id="finish">
+                {(words) => (
+                  <Button disabled={busy || !live.balanced || statementChanged} onClick={() => void onFinish()} title={live.balanced ? undefined : t('accounting.reconcile.mustBeZero')}>
+                    {act.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                    {words(t('accounting.reconcile.finish'))}
+                  </Button>
+                )}
+              </PageItem>
             )}
-            {canUndo && <Button variant="outline" disabled={busy} onClick={() => setConfirm('undo')}>{t('accounting.reconcile.undo')}</Button>}
+            {canUndo && <PageItem id="undo">{(words) => <Button variant="outline" disabled={busy} onClick={() => setConfirm('undo')}>{words(t('accounting.reconcile.undo'))}</Button>}</PageItem>}
           </>
         )}
       />
       <UnsavedGuard when={editable && dirty} leavingRef={leavingRef} />
-      <Link to="/accounting/reconciliations" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-        <ArrowLeftIcon className="size-4" aria-hidden /> {t('accounting.reconcile.all')}
-      </Link>
+      <PagePart id="back">
+        <PageItem id="link">
+          {(words) => (
+            <Link to="/accounting/reconciliations" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              <ArrowLeftIcon className="size-4" aria-hidden /> {words(t('accounting.reconcile.all'))}
+            </Link>
+          )}
+        </PageItem>
+      </PagePart>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant={rec.status === 'draft' ? 'warning' : 'success'}>{rec.status === 'draft' ? t('accounting.reconcile.draft') : t('accounting.reconcile.statusFinished')}</Badge>
-        {rec.status === 'finished' && <span className="text-muted-foreground">{[rec.finished_by, rec.finished_at && dateTime(rec.finished_at)].filter(Boolean).join(', ')}</span>}
-        {finishBlocked && <span className="text-muted-foreground" data-testid="finish-blocked">{finishBlocked}</span>}
-      </div>
+      <PagePart id="status">
+        <PageItems className="flex flex-wrap items-center gap-2 text-sm">
+          <PageItem id="state"><Badge variant={rec.status === 'draft' ? 'warning' : 'success'}>{rec.status === 'draft' ? t('accounting.reconcile.draft') : t('accounting.reconcile.statusFinished')}</Badge></PageItem>
+          {rec.status === 'finished' && <PageItem id="finished_by"><span className="text-muted-foreground">{[rec.finished_by, rec.finished_at && dateTime(rec.finished_at)].filter(Boolean).join(', ')}</span></PageItem>}
+          {finishBlocked && <PageItem id="finish_blocked"><span className="text-muted-foreground" data-testid="finish-blocked">{finishBlocked}</span></PageItem>}
+        </PageItems>
+      </PagePart>
 
-      <div role="status" aria-label={t('accounting.reconcile.figures')} className="grid gap-3 rounded-md border bg-muted/40 p-3 text-sm sm:grid-cols-4">
-        <div>{t('accounting.reconcile.opening')} <div className="font-mono font-semibold" data-testid="rec-opening">{formatMoney(rec.opening_balance, currency)}</div></div>
-        <div>{t('accounting.reconcile.cleared')} <div className="font-mono font-semibold" data-testid="rec-cleared">{formatMoney(figures.cleared, currency)}</div></div>
-        <div>{t('accounting.reconcile.statement', { date: rec.statement_date })} <div className="font-mono font-semibold" data-testid="rec-statement">{formatMoney(rec.statement_balance, currency)}</div></div>
-        <div>
-          {t('accounting.reconcile.difference')} <div className="font-mono font-semibold" data-testid="rec-difference">{formatMoney(figures.difference, currency)}</div>
-          {figures.balanced ? <Badge variant="success">{t('accounting.reconcile.matches')}</Badge> : <Badge variant="destructive">{t('accounting.reconcile.notMatched')}</Badge>}
-        </div>
-      </div>
+      <PagePart id="figures">
+        <PageFields role="status" aria-label={t('accounting.reconcile.figures')} className="grid gap-3 rounded-md border bg-muted/40 p-3 text-sm sm:grid-cols-4">
+          <PageItem id="opening">{(words) => <div>{words(t('accounting.reconcile.opening'))} <div className="font-mono font-semibold" data-testid="rec-opening">{formatMoney(rec.opening_balance, currency)}</div></div>}</PageItem>
+          <PageItem id="cleared">{(words) => <div>{words(t('accounting.reconcile.cleared'))} <div className="font-mono font-semibold" data-testid="rec-cleared">{formatMoney(figures.cleared, currency)}</div></div>}</PageItem>
+          <PageItem id="statement"><div>{t('accounting.reconcile.statement', { date: rec.statement_date })} <div className="font-mono font-semibold" data-testid="rec-statement">{formatMoney(rec.statement_balance, currency)}</div></div></PageItem>
+          <PageItem id="difference">
+            {(words) => (
+              <div>
+                {words(t('accounting.reconcile.difference'))} <div className="font-mono font-semibold" data-testid="rec-difference">{formatMoney(figures.difference, currency)}</div>
+                {figures.balanced ? <Badge variant="success">{t('accounting.reconcile.matches')}</Badge> : <Badge variant="destructive">{t('accounting.reconcile.notMatched')}</Badge>}
+              </div>
+            )}
+          </PageItem>
+        </PageFields>
+      </PagePart>
 
+      <PagePart id="statement">
       {editable && (
         <form
           noValidate
@@ -282,34 +301,42 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
             })
           }}
         >
-          <FormField label={t('accounting.reconcile.statementDate')}>
+          <InDesignOrder>
+          <FormField name="statement_date" label={t('accounting.reconcile.statementDate')}>
             <Input type="date" className="w-40" max={todayIso()} value={statementDate} onChange={(e) => setStatementDate(e.target.value)} />
           </FormField>
-          <FormField label={t('accounting.reconcile.statementBalance')}>
+          <FormField name="statement_balance" label={t('accounting.reconcile.statementBalance')}>
             <Input inputMode="decimal" className="w-40 text-right font-mono" value={statementBalance} onChange={(e) => setStatementBalance(e.target.value)} />
           </FormField>
-          <Button type="submit" variant="outline" disabled={busy || !statementChanged || dirty} title={dirty ? t('accounting.reconcile.saveTicksFirst') : undefined}>{t('accounting.reconcile.updateStatement')}</Button>
+          <PageItem id="update">{(words) => <Button type="submit" variant="outline" disabled={busy || !statementChanged || dirty} title={dirty ? t('accounting.reconcile.saveTicksFirst') : undefined}>{words(t('accounting.reconcile.updateStatement'))}</Button>}</PageItem>
+          </InDesignOrder>
         </form>
       )}
+      </PagePart>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Select value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <SelectTrigger className="w-44" aria-label={t('accounting.reconcile.showLines')}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('accounting.reconcile.allLines')}</SelectItem>
-            <SelectItem value="in">{t('accounting.reconcile.moneyIn')}</SelectItem>
-            <SelectItem value="out">{t('accounting.reconcile.moneyOut')}</SelectItem>
-          </SelectContent>
-        </Select>
-        {editable && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), true)}>{t('accounting.reconcile.tickAll')}</Button>
-            <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), false)}>{t('accounting.reconcile.tickNone')}</Button>
-          </>
-        )}
-        {dirty && <span className="text-sm text-muted-foreground">{t('accounting.reconcile.unsaved')}</span>}
-      </div>
+      <PagePart id="ticking">
+        <PageItems className="flex flex-wrap items-center gap-3">
+          <PageItem id="show">
+            <Select value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+              <SelectTrigger className="w-44" aria-label={t('accounting.reconcile.showLines')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('accounting.reconcile.allLines')}</SelectItem>
+                <SelectItem value="in">{t('accounting.reconcile.moneyIn')}</SelectItem>
+                <SelectItem value="out">{t('accounting.reconcile.moneyOut')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </PageItem>
+          {editable && (
+            <>
+              <PageItem id="tick_all">{(words) => <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), true)}>{words(t('accounting.reconcile.tickAll'))}</Button>}</PageItem>
+              <PageItem id="tick_none">{(words) => <Button variant="outline" size="sm" onClick={() => tick(visible.map((c) => c.id), false)}>{words(t('accounting.reconcile.tickNone'))}</Button>}</PageItem>
+            </>
+          )}
+          {dirty && <PageItem id="unsaved">{(words) => <span className="text-sm text-muted-foreground">{words(t('accounting.reconcile.unsaved'))}</span>}</PageItem>}
+        </PageItems>
+      </PagePart>
 
+      <PagePart id="lines">
       {rec.candidates.length === 0 ? (
         <EmptyState title={t('accounting.reconcile.noLines')} description={t('accounting.reconcile.noLinesHint', { date: rec.statement_date })} />
       ) : (
@@ -317,12 +344,12 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
           <Table aria-label={t('accounting.reconcile.lines')}>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-10"><span className="sr-only">{t('accounting.reconcile.ticked')}</span></TableHead>
-                <TableHead>{t('accounting.col.date')}</TableHead>
-                <TableHead>{t('accounting.col.journal')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('accounting.col.details')}</TableHead>
-                <TableHead className="text-right">{t('accounting.reconcile.moneyIn')}</TableHead>
-                <TableHead className="text-right">{t('accounting.reconcile.moneyOut')}</TableHead>
+                <TableHead column="ticked" className="w-10"><span className="sr-only">{t('accounting.reconcile.ticked')}</span></TableHead>
+                <TableHead column="date">{t('accounting.col.date')}</TableHead>
+                <TableHead column="journal">{t('accounting.col.journal')}</TableHead>
+                <TableHead column="details" className="hidden md:table-cell">{t('accounting.col.details')}</TableHead>
+                <TableHead column="money_in" className="text-right">{t('accounting.reconcile.moneyIn')}</TableHead>
+                <TableHead column="money_out" className="text-right">{t('accounting.reconcile.moneyOut')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -331,18 +358,18 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
                 const on = ticked.has(c.id)
                 return (
                   <TableRow key={c.id} data-state={on ? 'selected' : undefined}>
-                    <TableCell>
+                    <TableCell column="ticked">
                       {editable ? (
                         <Checkbox checked={on} aria-label={t('accounting.reconcile.tick', { number, date: c.date })} onCheckedChange={(v) => tick([c.id], v === true)} />
                       ) : on ? (
                         <><CheckIcon className="size-4" aria-hidden /><span className="sr-only">{t('accounting.reconcile.ticked')}</span></>
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{c.date}</TableCell>
-                    <TableCell className="font-mono text-sm"><Link to={`/accounting/journals/${c.journal_id}`} className="underline underline-offset-4">{number}</Link></TableCell>
-                    <TableCell className="hidden text-sm md:table-cell">{c.memo || '—'}{c.source && <div className="text-xs text-muted-foreground"><SourceCell source={c.source} /></div>}</TableCell>
-                    <TableCell className="text-right font-mono">{isZeroDecimal(c.debit) ? '' : formatMoney(c.debit)}</TableCell>
-                    <TableCell className="text-right font-mono">{isZeroDecimal(c.credit) ? '' : formatMoney(c.credit)}</TableCell>
+                    <TableCell column="date" className="text-sm whitespace-nowrap">{c.date}</TableCell>
+                    <TableCell column="journal" className="font-mono text-sm"><Link to={`/accounting/journals/${c.journal_id}`} className="underline underline-offset-4">{number}</Link></TableCell>
+                    <TableCell column="details" className="hidden text-sm md:table-cell">{c.memo || '—'}{c.source && <div className="text-xs text-muted-foreground"><SourceCell source={c.source} /></div>}</TableCell>
+                    <TableCell column="money_in" className="text-right font-mono">{isZeroDecimal(c.debit) ? '' : formatMoney(c.debit)}</TableCell>
+                    <TableCell column="money_out" className="text-right font-mono">{isZeroDecimal(c.credit) ? '' : formatMoney(c.credit)}</TableCell>
                   </TableRow>
                 )
               })}
@@ -350,6 +377,7 @@ function ReconcileView({ rec }: { rec: ReconciliationDetail }) {
           </Table>
         </div>
       )}
+      </PagePart>
 
       <ConfirmDialog
         open={confirm !== null}

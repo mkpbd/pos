@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
-import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { PageFields, PageItem, PageItems, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/state-views'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -95,72 +96,82 @@ function AccountForm({ account, accounts, onDone }: { account: AccountRow | null
         <DialogTitle>{account ? t('accounting.account.edit', { account: `${account.code} ${accountName(i18n, account)}` }) : t('accounting.account.new')}</DialogTitle>
         {system && <DialogDescription>{t('accounting.account.systemHint')}</DialogDescription>}
       </DialogHeader>
-      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-      <form id="account-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('accounting.account.code')} error={errors.code} required>
+      <PagePart id="form">
+      <PageItem id="required_note">{(words) => <p className="-mb-2 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+      <PageFields as="form" id="account-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+        <FormField name="code" label={t('accounting.account.code')} error={errors.code} required>
           <Input maxLength={20} className="font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
         </FormField>
-        <FormField label={t('accounting.account.type')} error={errors.type}>
-          <Select value={type} disabled={system} onValueChange={(v) => { setType(v as AccountType); setParentId(NONE); setGroup(NONE) }}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.account.typeAria')}><SelectValue /></SelectTrigger>
+        <FormField name="type" label={t('accounting.account.type')} error={errors.type}>
+          {(label) => <Select value={type} disabled={system} onValueChange={(v) => { setType(v as AccountType); setParentId(NONE); setGroup(NONE) }}>
+            <SelectTrigger className="w-full" aria-label={label === t('accounting.account.type') ? t('accounting.account.typeAria') : label}><SelectValue /></SelectTrigger>
             <SelectContent>{(Object.keys(ACCOUNT_TYPES) as AccountType[]).map((k) => <SelectItem key={k} value={k}>{ACCOUNT_TYPES[k]}</SelectItem>)}</SelectContent>
-          </Select>
+          </Select>}
         </FormField>
-        <FormField label={t('accounting.account.name')} error={errors.name} className="sm:col-span-2" required>
+        <FormField name="name" label={t('accounting.account.name')} error={errors.name} className="sm:col-span-2" required>
           <Input maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         </FormField>
-        <FormField label={t('accounting.account.parent')} error={errors.parent_id} className="sm:col-span-2">
-          <Select value={parentId} onValueChange={setParentId}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.account.parent')}><SelectValue /></SelectTrigger>
+        <FormField name="parent_id" label={t('accounting.account.parent')} error={errors.parent_id} className="sm:col-span-2">
+          {(label) => <Select value={parentId} onValueChange={setParentId}>
+            <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE}>{t('accounting.account.noParent')}</SelectItem>
               {parents.map((a) => <SelectItem key={a.id} value={a.id}>{a.code} {accountName(i18n, a)}</SelectItem>)}
             </SelectContent>
-          </Select>
+          </Select>}
         </FormField>
         {showGroup && (
-          <FormField label={t('accounting.account.statementGroup')} error={errors.statement_group} className="sm:col-span-2" hint={t('accounting.account.statementGroupHint')}>
-            <Select value={group} onValueChange={(v) => setGroup(v as StatementGroup | typeof NONE)}>
-              <SelectTrigger className="w-full" aria-label={t('accounting.account.statementGroup')}><SelectValue /></SelectTrigger>
+          <FormField name="statement_group" label={t('accounting.account.statementGroup')} error={errors.statement_group} className="sm:col-span-2" hint={t('accounting.account.statementGroupHint')}>
+            {(label) => <Select value={group} onValueChange={(v) => setGroup(v as StatementGroup | typeof NONE)}>
+              <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>{t('accounting.account.statementGroupDefault', { group: groupLabel(defaultGroup) })}</SelectItem>
                 {groups.map((g) => <SelectItem key={g} value={g}>{groupLabel(g)}</SelectItem>)}
               </SelectContent>
-            </Select>
+            </Select>}
           </FormField>
         )}
         {!system && (
-          <div className="flex items-center gap-2">
-            <Switch id="account-active" checked={active} onCheckedChange={setActive} />
-            <Label htmlFor="account-active" className="font-normal">{t('accounting.account.active')}</Label>
-          </div>
+          <PageItem id="is_active">
+            {(words) => (
+              <div className="flex items-center gap-2">
+                <Switch id="account-active" checked={active} onCheckedChange={setActive} />
+                <Label htmlFor="account-active" className="font-normal">{words(t('accounting.account.active'))}</Label>
+              </div>
+            )}
+          </PageItem>
         )}
         {type === 'asset' && (
-          <div className="flex items-center gap-2 sm:col-span-2">
-            {/* The default chart's money accounts (cash, card, mobile, bank…) stay money accounts. */}
-            <Switch id="account-money" checked={isMoney} disabled={system && account?.is_money === true} onCheckedChange={setIsMoney} />
-            <Label htmlFor="account-money" className="font-normal">{t('accounting.account.money')}</Label>
-          </div>
+          <PageItem id="is_money">
+            {(words) => (
+              <div className="flex items-center gap-2 sm:col-span-2">
+                {/* The default chart's money accounts (cash, card, mobile, bank…) stay money accounts. */}
+                <Switch id="account-money" checked={isMoney} disabled={system && account?.is_money === true} onCheckedChange={setIsMoney} />
+                <Label htmlFor="account-money" className="font-normal">{words(t('accounting.account.money'))}</Label>
+              </div>
+            )}
+          </PageItem>
         )}
         {errors.is_money && <p className="text-sm text-destructive sm:col-span-2">{errors.is_money}</p>}
         {showBank && (
           <>
-            <FormField label={t('accounting.account.bank')} error={errors.bank_name}>
+            <FormField name="bank_name" label={t('accounting.account.bank')} error={errors.bank_name}>
               <Input maxLength={120} value={bankName} onChange={(e) => setBankName(e.target.value)} />
             </FormField>
-            <FormField label={t('accounting.account.bankBranch')} error={errors.bank_branch}>
+            <FormField name="bank_branch" label={t('accounting.account.bankBranch')} error={errors.bank_branch}>
               <Input maxLength={120} value={bankBranch} onChange={(e) => setBankBranch(e.target.value)} />
             </FormField>
-            <FormField label={t('accounting.account.number')} error={errors.account_number} className="sm:col-span-2" hint={account?.account_number ? t('accounting.account.numberHint', { number: account.account_number }) : undefined}>
+            <FormField name="account_number" label={t('accounting.account.number')} error={errors.account_number} className="sm:col-span-2" hint={account?.account_number ? t('accounting.account.numberHint', { number: account.account_number }) : undefined}>
               <Input maxLength={40} className="font-mono" autoComplete="off" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
             </FormField>
           </>
         )}
         {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-      </form>
+      </PageFields>
+      </PagePart>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={save.isPending}>{t('common.cancel')}</Button>
-        <Button type="submit" form="account-form" disabled={save.isPending || !code.trim() || !name.trim()}>{t('common.save')}</Button>
+        <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onDone} disabled={save.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+        <PageItem id="submit">{(words) => <Button type="submit" form="account-form" disabled={save.isPending || !code.trim() || !name.trim()}>{words(t('common.save'))}</Button>}</PageItem>
       </DialogFooter>
     </>
   )
@@ -282,10 +293,10 @@ export function ChartOfAccountsPage() {
       />
       {canManage && <TransferDialog open={transferring} onOpenChange={setTransferring} />}
       {canManage && (
-        <Dialog open={editing !== undefined} onOpenChange={(o) => { if (!o) setEditing(undefined) }}>
+        <Dialog window="window.accounting.account" open={editing !== undefined} onOpenChange={(o) => { if (!o) setEditing(undefined) }}>
           {/* UX-AC-05: a stray click outside does not throw the account away; Cancel, × and Esc still close. */}
           <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
-            {editing !== undefined && <AccountForm account={editing} accounts={accounts.data ?? []} onDone={() => setEditing(undefined)} />}
+            {(editing !== undefined || isOpenForDesign('window.accounting.account')) && <AccountForm account={editing ?? null} accounts={accounts.data ?? []} onDone={() => setEditing(undefined)} />}
           </DialogContent>
         </Dialog>
       )}

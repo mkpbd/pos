@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageItem, PagePart } from '@/components/common/page-part'
+import { isOpenForDesign } from '@/components/common/page-window-designs'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -54,55 +56,61 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
         <DialogTitle>{t('accounting.transfer.title')}</DialogTitle>
         <DialogDescription>{t('accounting.transfer.description')}</DialogDescription>
       </DialogHeader>
-      <p className="-mb-2 text-sm text-muted-foreground">{t('common.requiredNote')}</p>
-      <form id="transfer-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('accounting.transfer.from')} error={errors.from_account_id} required>
-          <Select value={draft.fromId} onValueChange={(v) => set({ fromId: v })}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.fromAccount')} aria-required><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.leaves')} /></SelectTrigger>
+      <PagePart id="form">
+      <PageItem id="required_note">{(words) => <p className="-mb-2 text-sm text-muted-foreground">{words(t('common.requiredNote'))}</p>}</PageItem>
+      <PageFields as="form" id="transfer-form" noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+        <FormField name="from_account_id" label={t('accounting.transfer.from')} error={errors.from_account_id} required>
+          {(label) => <Select value={draft.fromId} onValueChange={(v) => set({ fromId: v })}>
+            <SelectTrigger className="w-full" aria-label={label === t('accounting.transfer.from') ? t('accounting.transfer.fromAccount') : label} aria-required><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.leaves')} /></SelectTrigger>
             <SelectContent>{options(money, i18n)}</SelectContent>
-          </Select>
+          </Select>}
         </FormField>
-        <FormField label={t('accounting.transfer.to')} error={errors.to_account_id} required>
-          <Select value={draft.toId} onValueChange={(v) => set({ toId: v })}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.toAccount')} aria-required><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.goesTo')} /></SelectTrigger>
+        <FormField name="to_account_id" label={t('accounting.transfer.to')} error={errors.to_account_id} required>
+          {(label) => <Select value={draft.toId} onValueChange={(v) => set({ toId: v })}>
+            <SelectTrigger className="w-full" aria-label={label === t('accounting.transfer.to') ? t('accounting.transfer.toAccount') : label} aria-required><SelectValue placeholder={accounts.isPending ? t('common.loadingEllipsis') : t('accounting.transfer.goesTo')} /></SelectTrigger>
             <SelectContent>{options(money, i18n)}</SelectContent>
-          </Select>
+          </Select>}
         </FormField>
-        <FormField label={t('accounting.transfer.amount')} error={errors.amount} required>
+        <FormField name="amount" label={t('accounting.transfer.amount')} error={errors.amount} required>
           <Input inputMode="decimal" className="text-right font-mono" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
         </FormField>
-        <FormField label={t('accounting.col.date')} error={errors.date} required>
+        <FormField name="date" label={t('accounting.col.date')} error={errors.date} required>
           <Input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} />
         </FormField>
-        <FormField label={t('accounting.branch')} error={errors.branch_id}>
-          <Select value={draft.branchId ?? NONE} onValueChange={(v) => set({ branchId: v === NONE ? null : v })}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
+        <FormField name="branch_id" label={t('accounting.branch')} error={errors.branch_id}>
+          {(label) => <Select value={draft.branchId ?? NONE} onValueChange={(v) => set({ branchId: v === NONE ? null : v })}>
+            <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
               {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
             </SelectContent>
-          </Select>
+          </Select>}
         </FormField>
-        <FormField label={t('accounting.memo')} error={errors.memo} required>
+        <FormField name="memo" label={t('accounting.memo')} error={errors.memo} required>
           <Input maxLength={255} value={draft.memo} onChange={(e) => set({ memo: e.target.value })} placeholder={t('accounting.transfer.memoPlaceholder')} />
         </FormField>
-        <FormField label={t('accounting.transfer.fee')} error={errors.fee_amount}>
+        <FormField name="fee_amount" label={t('accounting.transfer.fee')} error={errors.fee_amount}>
           <Input inputMode="decimal" className="text-right font-mono" value={draft.feeAmount} onChange={(e) => set({ feeAmount: e.target.value })} />
         </FormField>
-        <FormField label={t('accounting.transfer.feeAccount')} error={errors.fee_account_id}>
-          <Select value={draft.feeAccountId} disabled={!draft.feeAmount.trim()} onValueChange={(v) => set({ feeAccountId: v })}>
-            <SelectTrigger className="w-full" aria-label={t('accounting.transfer.feeAccount')}><SelectValue placeholder={t('accounting.transfer.feePlaceholder')} /></SelectTrigger>
+        <FormField name="fee_account_id" label={t('accounting.transfer.feeAccount')} error={errors.fee_account_id}>
+          {(label) => <Select value={draft.feeAccountId} disabled={!draft.feeAmount.trim()} onValueChange={(v) => set({ feeAccountId: v })}>
+            <SelectTrigger className="w-full" aria-label={label}><SelectValue placeholder={t('accounting.transfer.feePlaceholder')} /></SelectTrigger>
             <SelectContent>{options(expenses, i18n)}</SelectContent>
-          </Select>
+          </Select>}
         </FormField>
         {errors.form && <p role="alert" className="text-sm text-destructive sm:col-span-2">{errors.form}</p>}
-      </form>
+      </PageFields>
+      </PagePart>
       <DialogFooter>
-        <Button variant="outline" onClick={onDone} disabled={transfer.isPending}>{t('common.cancel')}</Button>
-        <Button type="submit" form="transfer-form" disabled={transfer.isPending}>
-          {transfer.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('accounting.transfer.submit')}
-        </Button>
+        <PageItem id="cancel">{(words) => <Button variant="outline" onClick={onDone} disabled={transfer.isPending}>{words(t('common.cancel'))}</Button>}</PageItem>
+        <PageItem id="submit">
+          {(words) => (
+            <Button type="submit" form="transfer-form" disabled={transfer.isPending}>
+              {transfer.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+              {words(t('accounting.transfer.submit'))}
+            </Button>
+          )}
+        </PageItem>
       </DialogFooter>
     </>
   )
@@ -111,9 +119,9 @@ function TransferForm({ fromId, onDone }: { fromId?: string; onDone: () => void 
 /** The Transfer money dialog (accounting.manage), from the accounts page or a money account's ledger. */
 export function TransferDialog({ open, onOpenChange, fromId }: { open: boolean; onOpenChange: (open: boolean) => void; fromId?: string }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog window="window.accounting.transfer" open={open} onOpenChange={onOpenChange}>
       {/* UX-AC-05: a stray click outside keeps the typed transfer; Cancel, × and Esc still close. */}
-      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => e.preventDefault()}>{open && <TransferForm fromId={fromId} onDone={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => e.preventDefault()}>{(open || isOpenForDesign('window.accounting.transfer')) && <TransferForm fromId={fromId} onDone={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   )
 }

@@ -55,11 +55,18 @@ export const card = (label: AdminMessageKey, entries: Entries = {}, more?: Parti
   part(label, { heading: inPlace('appDesigns.field.heading'), intro: inPlace('appDesigns.field.intro'), ...entries }, more)
 
 /**
- * U6: a block nobody may lose anything of (a password, a secret, a way to be paid): it can stand
- * elsewhere, have other words and another look, but neither it nor what it names can be left out.
+ * U6: nobody may lose anything of the block (a password, a secret, a way to be paid, U8: what is
+ * posted): it can stand elsewhere, have other words and another look, but neither it nor what it
+ * names can be left out.
  */
-export const locked = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition =>
-  part(label, Object.fromEntries(Object.entries(fieldsOf(entries)).map(([id, field]) => [id, { ...field, required: true }])), { class: 'protected', ...more })
+export const kept = ({ fields = {}, ...rest }: AppPartDefinition): AppPartDefinition => ({
+  ...rest,
+  class: 'protected',
+  fields: Object.fromEntries(Object.entries(fields).map(([id, field]) => [id, { ...field, required: true }])),
+})
+
+/** A block of its own of that kind. */
+export const locked = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition => kept(part(label, entries, more))
 
 /** U6: the same for a card with a heading and a text below it (`CardHead`). */
 export const lockedCard = (label: AdminMessageKey, entries: Entries = {}, more?: Partial<AppPartDefinition>): AppPartDefinition =>

@@ -8644,6 +8644,128 @@
       }
     }
   },
+  "window.accounting.account": {
+    "title": "Account: new and edit",
+    "route": "/accounting",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "required_note", "label": "Fields marked * are required.", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "code", "label": "Code", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "type", "label": "Type", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "parent_id", "label": "Parent account", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "statement_group", "label": "Statement group", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "is_active", "label": "Active", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "is_money", "label": "Money account (cash or bank: transfers and reconciliation)", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "bank_name", "label": "Bank", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "bank_branch", "label": "Bank branch", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "account_number", "label": "Account number", "required": true, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Save button", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
+  "window.accounting.transfer": {
+    "title": "Transfer money",
+    "route": "/accounting",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "required_note", "label": "Fields marked * are required.", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "from_account_id", "label": "From", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "to_account_id", "label": "To", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "amount", "label": "Amount", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "date", "label": "Date", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "branch_id", "label": "Branch", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "memo", "label": "Memo", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "fee_amount", "label": "Fee (optional)", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "fee_account_id", "label": "Fee account", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Transfer", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
+      }
+    }
+  },
   "accounting.journals": {
     "title": "Journals",
     "route": "/accounting/journals",
@@ -8735,10 +8857,91 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "required_note": {
+        "label": "Note",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "text", "label": "Fields marked * are required.", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "details": {
+        "label": "Details",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "date", "label": "Date", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "branch_id", "label": "Branch", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "memo", "label": "Memo", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "lines": {
+        "label": "Journal lines",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "account", "label": "Account", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "debit", "label": "Debit", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "credit", "label": "Credit", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "description", "label": "Description", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "remove", "label": "Remove", "required": true, "words": false, "width": true, "was": [] },
+          { "id": "add_line", "label": "Add line", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "balance": {
+        "label": "Journal balance",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "debits", "label": "Debits", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "credits", "label": "Credits", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "state", "label": "Balanced or not", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "rule", "label": "Rule for the amounts", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "actions": {
+        "label": "Buttons",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "post", "label": "Post journal", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "cancel", "label": "Cancel button", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "memo_needed", "label": "Note: write a memo first", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -8830,6 +9033,58 @@
           { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] }
         ]
+      }
+    }
+  },
+  "window.accounting.reverse-journal": {
+    "title": "Reverse a journal",
+    "route": "/accounting/journals/:journalId",
+    "permissions": [
+      [
+        "accounting.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Title of the window",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "form": {
+        "label": "Form",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "date", "label": "Reversal date", "required": true, "words": true, "width": false, "help": true, "was": [] }
+        ]
+      },
+      "footer": {
+        "label": "Buttons",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "cancel", "label": "Cancel button", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "submit", "label": "Reverse", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The window itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": []
       }
     }
   },
@@ -9105,10 +9360,108 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "delete_draft", "label": "Delete draft", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "save", "label": "Save button", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "finish", "label": "Finish", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "undo", "label": "Undo", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "back": {
+        "label": "All reconciliations",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "link", "label": "All reconciliations", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "status": {
+        "label": "State of the reconciliation",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "state", "label": "Draft or finished", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "finished_by", "label": "Who finished it, and when", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "finish_blocked", "label": "Why it cannot be finished yet", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "figures": {
+        "label": "Reconciliation figures",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "opening", "label": "Opening", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "cleared", "label": "Cleared", "required": true, "words": true, "width": false, "span": true, "was": [] },
+          { "id": "statement", "label": "Statement balance", "required": true, "words": false, "width": false, "span": true, "was": [] },
+          { "id": "difference", "label": "Difference", "required": true, "words": true, "width": false, "span": true, "was": [] }
+        ]
+      },
+      "statement": {
+        "label": "Bank statement",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "statement_date", "label": "Statement date", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "statement_balance", "label": "Statement balance", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "update", "label": "Update statement", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "ticking": {
+        "label": "Buttons to tick lines",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "show", "label": "Show lines", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "tick_all", "label": "Tick all", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "tick_none", "label": "Tick none", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "unsaved", "label": "Unsaved changes", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "lines": {
+        "label": "Statement lines",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "ticked", "label": "Ticked", "required": true, "words": false, "width": true, "was": [] },
+          { "id": "date", "label": "Date", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "journal", "label": "Journal", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "details", "label": "Details", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "money_in", "label": "Money in", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "money_out", "label": "Money out", "required": true, "words": true, "width": true, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],
@@ -9128,10 +9481,86 @@
       ]
     ],
     "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "in_force": {
+        "label": "Opening balances in force",
+        "class": "protected",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "text", "label": "Which journal is in force", "required": true, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "details": {
+        "label": "Details",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "date", "label": "As of", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "branch_id", "label": "Branch", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] }
+        ]
+      },
+      "lines": {
+        "label": "Opening balances",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "account", "label": "Account", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "type", "label": "Type", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "debit", "label": "Debit", "required": true, "words": true, "width": true, "was": [] },
+          { "id": "credit", "label": "Credit", "required": true, "words": true, "width": true, "was": [] }
+        ]
+      },
+      "balance": {
+        "label": "Balancing preview",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "debits", "label": "Debits", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "credits", "label": "Credits", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "balancing", "label": "Where the difference goes", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "rule", "label": "Rule for the amounts", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "actions": {
+        "label": "Buttons",
+        "class": "protected",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "post", "label": "Post opening balances", "required": true, "words": true, "width": false, "was": [] }
+        ]
+      },
       "page": {
         "label": "The page itself",
         "class": "protected",
-        "required": true,
+        "required": false,
         "whole": true,
         "gap": 0,
         "was": [],

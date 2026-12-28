@@ -1,6 +1,6 @@
 # Universal page builder: technical design (phase 3)
 
-Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built, and the pilot of U5b (windows opened from a page, see [U5b](09-u5b-windows.md)). U6 (settings and reports) and [U7](21-u7-admin-styles.md) (admin styles) are built too; U8 and U9 are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
+Date: 2026-12-25. Status: **approved on 2026-12-25. Steps U1 (Customers, see [U1 pilot](04-u1-customers-pilot.md)), U2 (every page as a whole, see [U2](05-u2-all-pages.md)), U3 (editor items, see [U3](06-u3-editor-items.md)), U4 (list pages part by part, see [U4](07-u4-list-pages.md)) and U5 (create, edit and detail pages and dashboards, see [U5](08-u5-record-pages.md)) are built, and the pilot of U5b (windows opened from a page, see [U5b](09-u5b-windows.md)). U6 (settings and reports) and [U7](21-u7-admin-styles.md) (admin styles) are built too. Of U8 (protected pages) [accounting](22-u8-accounting.md) is built; the rest of U8, and U9, are not.** Based on the [system audit](01-system-audit.md) and the [page inventory](02-page-inventory.md).
 
 ## 1. Decision in short
 
@@ -214,7 +214,7 @@ Each step ends with tests, documents and a check with the owner.
 | **U5b** | Windows and forms opened from a page, such as *New supplier*. Split off from U5 when U4 and U5 were built. Pilot built: the two windows of Customers; the others follow in groups by module | P3 |
 | **U6** | Settings, reports and other pages at level 2 (26, built as 29). Complete: the three [report pages of HR](13-u6-reports-hr.md); [supplier performance, stock valuation and the account ledger](14-u6-reports-2.md); [the reports overview, one report and the financial statements](15-u6-reports-3.md); [purchasing, inventory and accounting settings and the account mapping](16-u6-settings-1.md); [settings of HR, loyalty, tracking, product feeds and text messages](17-u6-settings-2.md); [shipping zones, menus, homepage and assistant](18-u6-settings-3.md); [store settings and theme](19-u6-settings-4.md); [organization, profile, webhooks, tills and payment methods](20-u6-settings-5.md) | P3 |
 | **U7** | [Admin styles](21-u7-admin-styles.md): colours, corners, font, and looks for buttons, inputs, cards and tables, with light and dark. Built | P2 |
-| **U8** | Protected pages (37), one module at a time, POS last | P3 |
+| **U8** | Protected pages (37; 5 of them were done in U6), one module at a time, POS last, with the windows of protected functions. [Accounting](22-u8-accounting.md) (3 pages, 3 windows) is built; 29 pages are left | P3 |
 | **U9** | The remaining store pages (18), account order page first | P3 |
 
 U3 and U9 do not depend on U1 and can be moved forward. Print pages and the receipt are decided after U8.

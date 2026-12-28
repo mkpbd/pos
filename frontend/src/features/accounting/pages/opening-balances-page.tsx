@@ -4,6 +4,7 @@ import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FormField } from '@/components/common/form-field'
+import { PageFields, PageForm, PageItem, PageItems, PagePart } from '@/components/common/page-part'
 import { ErrorState, LoadingState } from '@/components/common/state-views'
 import { UnsavedGuard } from '@/components/common/unsaved-guard'
 import { Button } from '@/components/ui/button'
@@ -46,9 +47,9 @@ export function OpeningBalancesPage() {
   const [branchId, setBranchId] = useState(NONE)
   const current = useCurrentOpeningQuery(branchId === NONE ? null : branchId)
 
-  if (accounts.isPending || current.isPending) return <LoadingState rows={8} label={t('accounting.opening.loading')} />
-  if (accounts.error) return <ErrorState error={accounts.error} onRetry={() => accounts.refetch()} />
-  if (current.error) return <ErrorState error={current.error} onRetry={() => current.refetch()} />
+  if (accounts.isPending || current.isPending) return <PagePart id="lines"><LoadingState rows={8} label={t('accounting.opening.loading')} /></PagePart>
+  if (accounts.error) return <PagePart id="lines"><ErrorState error={accounts.error} onRetry={() => accounts.refetch()} /></PagePart>
+  if (current.error) return <PagePart id="lines"><ErrorState error={current.error} onRetry={() => current.refetch()} /></PagePart>
   // Keyed by branch and journal: switching branch (or posting) starts the grid from what is in force.
   return <OpeningForm key={`${branchId}:${current.data?.id ?? 'none'}`} accounts={accounts.data} current={current.data} branchId={branchId} onBranch={setBranchId} />
 }
@@ -108,66 +109,86 @@ function OpeningForm({ accounts, current, branchId, onBranch }: { accounts: Acco
     <div className="flex flex-col gap-6">
       <AccountingHeader description={t('accounting.opening.description')} />
       <UnsavedGuard when={dirty} leavingRef={leavingRef} />
-      {current && (
-        <p className="text-sm text-muted-foreground" data-testid="opening-current">
-          {rich(t('accounting.opening.inForce', { date: current.date }), { journal: <Link to={`/accounting/journals/${current.id}`} className="font-mono underline underline-offset-4">{current.number}</Link> })}
-        </p>
-      )}
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
-          <FormField label={t('accounting.opening.asOf')} error={errors.date}>
+      <PagePart id="in_force">
+        {current && (
+          <PageItem id="text">
+            <p className="text-sm text-muted-foreground" data-testid="opening-current">
+              {rich(t('accounting.opening.inForce', { date: current.date }), { journal: <Link to={`/accounting/journals/${current.id}`} className="font-mono underline underline-offset-4">{current.number}</Link> })}
+            </p>
+          </PageItem>
+        )}
+      </PagePart>
+      <PageForm errors={errors} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <PagePart id="details">
+        <PageFields className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
+          <FormField name="date" label={t('accounting.opening.asOf')} error={errors.date}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value || date)} />
           </FormField>
-          <FormField label={t('accounting.branch')} error={errors.branch_id}>
-            <Select value={branchId} onValueChange={chooseBranch}>
-              <SelectTrigger className="w-full" aria-label={t('accounting.branch')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
-                {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <FormField name="branch_id" label={t('accounting.branch')} error={errors.branch_id}>
+            {(label) => (
+              <Select value={branchId} onValueChange={chooseBranch}>
+                <SelectTrigger className="w-full" aria-label={label}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>{t('accounting.noBranch')}</SelectItem>
+                  {me.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </FormField>
-        </div>
+        </PageFields>
+        </PagePart>
 
+        <PagePart id="lines">
         <div className="overflow-x-auto rounded-md border">
           <Table aria-label={t('accounting.opening.table')}>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('accounting.col.account')}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t('accounting.account.type')}</TableHead>
-                <TableHead className="w-36 text-right">{t('accounting.col.debit')}</TableHead>
-                <TableHead className="w-36 text-right">{t('accounting.col.credit')}</TableHead>
+                <TableHead column="account">{t('accounting.col.account')}</TableHead>
+                <TableHead column="type" className="hidden sm:table-cell">{t('accounting.account.type')}</TableHead>
+                <TableHead column="debit" className="w-36 text-right">{t('accounting.col.debit')}</TableHead>
+                <TableHead column="credit" className="w-36 text-right">{t('accounting.col.credit')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="text-sm"><span className="font-mono">{a.code}</span> {accountName(i18n, a)}</TableCell>
-                  <TableCell className="hidden text-sm sm:table-cell">{ACCOUNT_TYPES[a.type] ?? a.type}</TableCell>
-                  <TableCell><Input aria-label={t('accounting.opening.debitOf', { code: a.code })} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.debit ?? ''} onChange={(e) => set(a.id, { debit: e.target.value, ...(e.target.value.trim() ? { credit: '' } : {}) })} /></TableCell>
-                  <TableCell><Input aria-label={t('accounting.opening.creditOf', { code: a.code })} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.credit ?? ''} onChange={(e) => set(a.id, { credit: e.target.value, ...(e.target.value.trim() ? { debit: '' } : {}) })} /></TableCell>
+                  <TableCell column="account" className="text-sm"><span className="font-mono">{a.code}</span> {accountName(i18n, a)}</TableCell>
+                  <TableCell column="type" className="hidden text-sm sm:table-cell">{ACCOUNT_TYPES[a.type] ?? a.type}</TableCell>
+                  <TableCell column="debit"><Input aria-label={t('accounting.opening.debitOf', { code: a.code })} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.debit ?? ''} onChange={(e) => set(a.id, { debit: e.target.value, ...(e.target.value.trim() ? { credit: '' } : {}) })} /></TableCell>
+                  <TableCell column="credit"><Input aria-label={t('accounting.opening.creditOf', { code: a.code })} inputMode="decimal" className="text-right font-mono" value={amounts[a.id]?.credit ?? ''} onChange={(e) => set(a.id, { credit: e.target.value, ...(e.target.value.trim() ? { debit: '' } : {}) })} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
+        </PagePart>
 
-        <div role="status" aria-label={t('accounting.opening.preview')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-          <span>{t('accounting.balance.debits')} <span className="font-mono font-semibold" data-testid="opening-debit">{formatMoney(totals.debit, currency)}</span></span>
-          <span>{t('accounting.balance.credits')} <span className="font-mono font-semibold" data-testid="opening-credit">{formatMoney(totals.credit, currency)}</span></span>
+        <PagePart id="balance">
+        <PageItems role="status" aria-label={t('accounting.opening.preview')} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm">
+          <PageItem id="debits">{(words) => <span>{words(t('accounting.balance.debits'))} <span className="font-mono font-semibold" data-testid="opening-debit">{formatMoney(totals.debit, currency)}</span></span>}</PageItem>
+          <PageItem id="credits">{(words) => <span>{words(t('accounting.balance.credits'))} <span className="font-mono font-semibold" data-testid="opening-credit">{formatMoney(totals.credit, currency)}</span></span>}</PageItem>
+          <PageItem id="balancing">
           <span data-testid="opening-balancing">
             {isZeroDecimal(totals.difference)
               ? t('accounting.opening.balanced')
               : t(side === 'credited' ? 'accounting.opening.credited' : 'accounting.opening.debited', { account: equity ? `${equity.code} ${accountName(i18n, equity)}` : t('accounting.opening.equity'), amount: formatMoney(totals.difference.replace(/^-/, ''), currency) })}
           </span>
-        </div>
-        {totals.invalid && <p className="text-sm text-muted-foreground">{t('accounting.opening.rule')}</p>}
+          </PageItem>
+        </PageItems>
+        {totals.invalid && <PageItem id="rule">{(words) => <p className="text-sm text-muted-foreground">{words(t('accounting.opening.rule'))}</p>}</PageItem>}
         {(errors.form || errors.lines) && <p role="alert" className="text-sm text-destructive">{errors.form ?? errors.lines}</p>}
-        <Button type="submit" className="self-start" disabled={!ready || save.isPending}>
-          {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-          {t('accounting.opening.post')}
-        </Button>
-      </form>
+        </PagePart>
+        <PagePart id="actions">
+          <PageItem id="post">
+            {(words) => (
+              <Button type="submit" className="self-start" disabled={!ready || save.isPending}>
+                {save.isPending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
+                {words(t('accounting.opening.post'))}
+              </Button>
+            )}
+          </PageItem>
+        </PagePart>
+      </PageForm>
       <ConfirmDialog
         open={switchTo !== null}
         onOpenChange={(o) => !o && setSwitchTo(null)}

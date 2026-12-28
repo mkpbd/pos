@@ -1,3 +1,4 @@
+import { accountWindowParts, reverseJournalWindowParts, transferWindowParts } from '@/features/accounting/pages/accounting-windows.design'
 import { attributeWindowParts, brandWindowParts, categoryWindowParts, taxWindowParts, unitWindowParts } from '@/features/catalog/components/catalog-windows.design'
 import { customerGroupWindowParts, customerWindowParts } from '@/features/customers/components/customer-windows.design'
 import {
@@ -26,8 +27,8 @@ import type { Frame } from './frames'
  * listed with the page it is opened from, whose address and permissions are also its own.
  *
  * Not here: windows that only ask "are you sure?" (`ConfirmDialog`), which say what they are about
- * in words of the moment, and windows of protected functions (payments, stock, the ledger, access),
- * which come with their pages (U8).
+ * in words of the moment, and windows of protected functions (payments, stock, access), which come
+ * with their pages (U8, accounting first).
  */
 
 const named = (en: string, bn: string): PageName => ({ en, bn })
@@ -57,6 +58,9 @@ const WINDOWS: readonly Window[] = [
   ['window.hr.holidays-bulk', 'hr.holidays', named('Many holidays at once', 'একসাথে অনেক ছুটির দিন'), holidaysBulkWindowParts],
   ['window.hr.payroll-run', 'hr.payroll', named('New payroll run', 'নতুন বেতন রান'), payrollRunWindowParts],
   ['window.hr.leave-type', 'hr.settings', named('Leave type: new and edit', 'ছুটির ধরন: নতুন ও এডিট'), leaveTypeWindowParts],
+  ['window.accounting.account', 'accounting', named('Account: new and edit', 'হিসাব: নতুন ও এডিট'), accountWindowParts],
+  ['window.accounting.transfer', 'accounting', named('Transfer money', 'টাকা ট্রান্সফার'), transferWindowParts],
+  ['window.accounting.reverse-journal', 'accounting.journals.journal', named('Reverse a journal', 'জার্নাল উল্টে দেওয়া'), reverseJournalWindowParts],
 ]
 
 /** The window as one part, as every page has it (U2): it stays as it is, with content around it. */

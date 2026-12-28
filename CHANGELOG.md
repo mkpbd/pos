@@ -4,6 +4,20 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Page builder: accounting pages that post to the ledger (U8, first module)
+
+#### Added
+- **Three pages and three windows can be designed in parts:** *New journal*, *Opening balances* and one *bank reconciliation*; the windows for an account, a transfer and the reversal of a journal. Inputs, buttons, columns and figures can get other words and another order, inputs a help text of their own.
+
+#### Changed
+- When the server refuses the date of a reversal, the date field now says so.
+
+#### Notes
+- **Nothing on them can be left out or hidden**, on any device: not in the editor, not when a draft is saved or published, and not on the page itself.
+- The rules stay: an unbalanced journal cannot be posted, and a reconciliation with a difference cannot be finished.
+- A page without a published design looks as before. No database change and no new permission. English and Bangla.
+- Report: `docs/page-builder/universal/22-u8-accounting.md`.
+
 ### Page builder: styles for the whole admin (U7)
 
 #### Added

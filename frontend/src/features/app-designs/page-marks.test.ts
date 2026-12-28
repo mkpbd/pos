@@ -38,6 +38,9 @@ const WINDOW_SOURCES: Readonly<Record<string, readonly [file: string, component:
   'window.hr.holidays-bulk': ['features/hr/pages/holidays-page', 'HolidaysPage'],
   'window.hr.payroll-run': ['features/hr/pages/payroll-runs-page', 'PayrollRunsPage'],
   'window.hr.leave-type': ['features/hr/pages/hr-settings-page', 'HrSettingsPage'],
+  'window.accounting.account': ['features/accounting/pages/accounts-page', 'ChartOfAccountsPage'],
+  'window.accounting.transfer': ['features/accounting/pages/transfer-dialog', 'TransferDialog'],
+  'window.accounting.reverse-journal': ['features/accounting/pages/journal-pages', 'JournalPage'],
 }
 
 const pages = pagesByRoute()

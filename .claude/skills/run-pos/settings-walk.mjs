@@ -55,14 +55,16 @@ export function settingsWalk({ page, canvas, shot, expect, backend, state, sent,
     await expect(page.getByText(`The page needs ${name}, so it cannot be deleted`).first()).toBeVisible()
     await expect(page.getByRole('alertdialog')).toHaveCount(0)
   }
-  /** Where the page's headings, labels, inputs, buttons, links and cells stand, from the corner of the page's own area (without the unseen input under a switch, which is there inside a form only). */
+  /** Where the page's headings, labels, inputs, buttons, links and cells stand, from the corner of the page's own area (without the unseen input under a switch and list under a select, which are there inside a form only). */
   const lookOf = () =>
     page.locator('main').first().evaluate((box) => {
       const corner = box.getBoundingClientRect()
       const round = (n) => Math.round(n * 2) / 2
       return [...box.querySelectorAll('h1, h1 + p, h2, label, input:not([aria-hidden="true"]), button, [role="combobox"], [role="tab"], a, th, td, caption, dt, dd')].filter((el) => el.getClientRects().length > 0).map((el) => {
         const r = el.getBoundingClientRect()
-        return { name: `${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 20)}`, x: round(r.x - corner.x), y: round(r.y - corner.y), w: round(r.width), h: round(r.height) }
+        const own = el.cloneNode(true)
+        for (const unseen of own.querySelectorAll('select[aria-hidden="true"]')) unseen.remove()
+        return { name: `${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') ?? own.textContent ?? '').trim().slice(0, 20)}`, x: round(r.x - corner.x), y: round(r.y - corner.y), w: round(r.width), h: round(r.height) }
       })
     })
   /** `slack`: how far to the side a piece may stand, and how much wider or narrower it may be. Never higher or lower. */

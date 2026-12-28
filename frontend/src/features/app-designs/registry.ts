@@ -2,9 +2,10 @@ import { accountMappingParts } from '@/features/accounting/pages/account-mapping
 import { accountingSettingsParts } from '@/features/accounting/pages/accounting-settings-page.design'
 import { chartOfAccountsParts } from '@/features/accounting/pages/accounts-page.design'
 import { statementsLayout, statementsParts } from '@/features/accounting/pages/financial-reports-page.design'
-import { journalParts, journalsParts } from '@/features/accounting/pages/journal-pages.design'
+import { journalParts, journalsParts, newJournalParts } from '@/features/accounting/pages/journal-pages.design'
 import { ledgerParts } from '@/features/accounting/pages/ledger-page.design'
-import { reconciliationsParts } from '@/features/accounting/pages/reconcile-pages.design'
+import { openingBalancesParts } from '@/features/accounting/pages/opening-balances-page.design'
+import { reconciliationParts, reconciliationsParts } from '@/features/accounting/pages/reconcile-pages.design'
 import { aiInsightsLayout, aiInsightsParts } from '@/features/ai/pages/ai-insights-page.design'
 import { auditLogParts } from '@/features/audit/pages/audit-log-page.design'
 import { signInsParts } from '@/features/audit/pages/sign-ins-page.design'
@@ -193,8 +194,11 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'accounting.ledger': ledgerParts,
   'accounting.statements': statementsParts,
   'accounting.journals': journalsParts,
+  'accounting.journals.new': newJournalParts,
   'accounting.journals.journal': journalParts,
   'accounting.reconciliations': reconciliationsParts,
+  'accounting.reconciliations.reconciliation': reconciliationParts,
+  'accounting.opening-balances': openingBalancesParts,
   'accounting.mapping': accountMappingParts,
   'accounting.settings': accountingSettingsParts,
   'hr.employees': employeesParts,
