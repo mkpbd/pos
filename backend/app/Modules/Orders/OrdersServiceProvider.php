@@ -13,6 +13,7 @@ use App\Modules\Marketing\Application\Contracts\ConversionOrders;
 use App\Modules\Orders\Application\Contracts\ChatOrders;
 use App\Modules\Orders\Application\Contracts\CustomerOrderStatus;
 use App\Modules\Orders\Application\Contracts\OrderBaskets;
+use App\Modules\Orders\Application\Contracts\OrderedUnits;
 use App\Modules\Orders\Application\Contracts\OrderLineReviews;
 use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Orders\Application\Contracts\OrderPreviews;
@@ -33,6 +34,7 @@ use App\Modules\Orders\Infrastructure\EloquentConversionOrders;
 use App\Modules\Orders\Infrastructure\EloquentCustomerOrderStatus;
 use App\Modules\Orders\Infrastructure\EloquentCustomerWebOrders;
 use App\Modules\Orders\Infrastructure\EloquentOrderBaskets;
+use App\Modules\Orders\Infrastructure\EloquentOrderedUnits;
 use App\Modules\Orders\Infrastructure\EloquentOrderPreviews;
 use App\Modules\Orders\Infrastructure\EloquentPurchaseVerifier;
 use App\Modules\Orders\Infrastructure\Models\CodRemittance;
@@ -87,6 +89,8 @@ class OrdersServiceProvider extends ModuleServiceProvider
         $this->app->bindIf(OrderLoyalty::class, NoOrderLoyalty::class);
         // P1b: web orders as baskets for "frequently bought together" (OnlineCatalog).
         $this->app->bind(OrderBaskets::class, EloquentOrderBaskets::class);
+        // SGP1: units ordered online for the catalog's popularity figures (OnlineCatalog).
+        $this->app->bind(OrderedUnits::class, EloquentOrderedUnits::class);
         // P2a: web orders by campaign attribution (declared by Marketing).
         $this->app->bind(AttributedOrders::class, EloquentAttributedOrders::class);
         // B14: masked orders for the store builder's order page sample (Storefront).

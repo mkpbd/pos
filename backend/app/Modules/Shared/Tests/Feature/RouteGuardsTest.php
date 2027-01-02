@@ -43,7 +43,7 @@ class RouteGuardsTest extends TestCase
             'POST api/v1/store/account/otp/register',
         ],
         'Public storefront catalog and content, read-only (organization from the host)' => [
-            'GET api/v1/store/bootstrap', 'GET api/v1/store/homepage', 'GET api/v1/store/products', 'GET api/v1/store/products/{slug}',
+            'GET api/v1/store/bootstrap', 'GET api/v1/store/homepage', 'GET api/v1/store/shop-groups', 'GET api/v1/store/products', 'GET api/v1/store/products/{slug}',
             'GET api/v1/store/products/{slug}/related', 'GET api/v1/store/products/{slug}/reviews', 'GET api/v1/store/products/{slug}/questions',
             'GET api/v1/store/categories', 'GET api/v1/store/categories/{slug}', 'GET api/v1/store/brands', 'GET api/v1/store/brands/{slug}',
             'GET api/v1/store/search/suggest', 'GET api/v1/store/blog', 'GET api/v1/store/blog/categories', 'GET api/v1/store/blog/{slug}',

@@ -13505,6 +13505,67 @@
       }
     }
   },
+  "storefront.product-groups": {
+    "title": "Product groups",
+    "route": "/storefront/product-groups",
+    "permissions": [
+      [
+        "storefront.view"
+      ]
+    ],
+    "parts": {
+      "header": {
+        "label": "Page title and buttons",
+        "class": "functional",
+        "required": true,
+        "gap": 8,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      },
+      "tabs": {
+        "label": "Tabs",
+        "class": "functional",
+        "required": false,
+        "gap": 8,
+        "was": [],
+        "fields": []
+      },
+      "sections": {
+        "label": "Product groups on the shop page",
+        "class": "functional",
+        "required": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "heading", "label": "Heading of the card", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "intro", "label": "Text below the heading", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "preview", "label": "Open the shop page", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "add", "label": "Add group", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "state", "label": "What the store shows now", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "shown", "label": "Switch to show or hide a section", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "move", "label": "Up and down buttons", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "edit", "label": "Edit button of a section", "required": true, "words": false, "width": false, "was": [] },
+          { "id": "copy", "label": "Copy button of a section", "required": false, "words": false, "width": false, "was": [] },
+          { "id": "delete", "label": "Delete button of a section", "required": false, "words": false, "width": false, "was": [] }
+        ]
+      },
+      "page": {
+        "label": "The page itself",
+        "class": "functional",
+        "required": false,
+        "whole": true,
+        "gap": 0,
+        "was": [],
+        "fields": [
+          { "id": "title", "label": "Title", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "was": [] }
+        ]
+      }
+    }
+  },
   "storefront.pages": {
     "title": "Page builder",
     "route": "/storefront/pages",

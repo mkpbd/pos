@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, CopyIcon, ExternalLinkIcon, InfoIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageItem, PageItems, PagePart } from '@/components/common/page-part'
@@ -18,17 +18,24 @@ import {
   useSectionsQuery,
   useSectionTypesQuery,
   type HomepageSection,
+  type SectionPlacement,
   type SectionState,
   type SectionConfigs,
   type SectionTypeInfo,
 } from '@/features/storefront/api'
+import { PRODUCT_SOURCE_LABELS } from '@/features/storefront/catalog-sections'
 import { HotDealsSummary } from '@/features/storefront/components/hot-deals-fields'
 import { BlogPostsSummary } from '@/features/storefront/components/blog-posts-fields'
 import { SectionEditor } from '@/features/storefront/components/section-editor'
 import { StorefrontHeader } from '@/features/storefront/components/storefront-header'
+import { useDocumentsQuery } from '@/features/store-builder/api'
+import { summaryTemplate } from '@/features/store-builder/store-pages-api'
 import { enumLabel } from '@/i18n/labels'
 import { errorMessage } from '@/i18n/api-errors'
 import { useT } from '@/i18n/use-i18n'
+
+/** SGP1: the product groups of the shop page are made of this section type only. */
+const GROUP_TYPE = 'product_carousel'
 
 const STATE: Record<SectionState, 'success' | 'soft' | 'info' | 'warning'> = { live: 'success', disabled: 'soft', scheduled: 'info', expired: 'warning' }
 
@@ -54,8 +61,9 @@ function TypePicker({ types, onPick }: { types: SectionTypeInfo[]; onPick: (info
   )
 }
 
-function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete }: {
+function SectionRow({ section, placement, index, count, canManage, onMove, onEdit, onDelete }: {
   section: HomepageSection
+  placement: SectionPlacement
   index: number
   count: number
   canManage: boolean
@@ -66,7 +74,8 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
   const t = useT()
   const save = useSaveSectionMutation()
   const duplicate = useDuplicateSectionMutation()
-  const typeLabel = enumLabel(t, 'storeAdmin.sectionType', section.type, section.type_label)
+  // A product group says where its products come from; they all are of one type.
+  const typeLabel = placement === 'shop' ? PRODUCT_SOURCE_LABELS[(section.config as SectionConfigs['product_carousel']).source] : enumLabel(t, 'storeAdmin.sectionType', section.type, section.type_label)
   const name = section.title ?? typeLabel
   const itemCount = section.item_ids?.length ?? 0
 
@@ -121,17 +130,47 @@ function SectionRow({ section, index, count, canManage, onMove, onEdit, onDelete
 }
 
 export function HomepagePage() {
+  return <SectionsPage placement="home" />
+}
+
+/** SGP1: the product groups above the full list of the shop page ("Popular products", "New arrivals", own ones). */
+export function ProductGroupsPage() {
+  return <SectionsPage placement="shop" />
+}
+
+/** A published page builder design of the shop page takes the place of the standard page, groups included. */
+function ShopDesignNotice() {
+  const t = useT()
+  const documents = useDocumentsQuery()
+  if (!documents.data?.some((d) => d.published !== null && summaryTemplate(d) === 'shop')) return null
+  return (
+    <p role="note" className="mb-4 flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
+      <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>{t('storeAdmin.productGroups.designLive')}</span>
+    </p>
+  )
+}
+
+/** The sections of one store page, top to bottom: the homepage's, or the product groups of the shop page. */
+function SectionsPage({ placement }: { placement: SectionPlacement }) {
   const t = useT()
   const can = useCan()
   const canManage = can('storefront.manage')
-  const sections = useSectionsQuery()
+  const shop = placement === 'shop'
+  const sections = useSectionsQuery(placement)
   const types = useSectionTypesQuery()
-  const reorder = useReorderSectionsMutation()
+  const reorder = useReorderSectionsMutation(placement)
   const remove = useDeleteSectionMutation()
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<{ info: SectionTypeInfo; section?: HomepageSection } | null>(null)
   const [deleting, setDeleting] = useState<HomepageSection | null>(null)
   const infoOf = (type: string) => types.data?.find((t) => t.type === type)
+  const title = t(shop ? 'storeAdmin.productGroups.title' : 'storeAdmin.homepage.title')
+  const add = () => {
+    if (!shop) return setAdding(true)
+    const info = infoOf(GROUP_TYPE)
+    if (info) setEditing({ info })
+  }
 
   const move = (list: HomepageSection[], index: number, direction: -1 | 1) => {
     const ids = list.map((s) => s.id)
@@ -147,33 +186,35 @@ export function HomepagePage() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div>
-            <PageItem id="heading">{(words) => <CardTitle>{words(t('storeAdmin.homepage.title'))}</CardTitle>}</PageItem>
-            <PageItem id="intro">{(words) => <CardDescription>{words(t('storeAdmin.homepage.description'))}</CardDescription>}</PageItem>
+            <PageItem id="heading">{(words) => <CardTitle>{words(title)}</CardTitle>}</PageItem>
+            <PageItem id="intro">{(words) => <CardDescription>{words(t(shop ? 'storeAdmin.productGroups.description' : 'storeAdmin.homepage.description'))}</CardDescription>}</PageItem>
           </div>
           <div className="flex gap-2">
             <PageItem id="preview">
               {(words) => (
                 <Button asChild variant="outline">
-                  <a href="/?preview=1" target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {words(t('storeAdmin.homepage.preview'))}</a>
+                  <a href={shop ? '/shop' : '/?preview=1'} target="_blank" rel="noreferrer"><ExternalLinkIcon data-icon="inline-start" /> {words(t(shop ? 'storeAdmin.productGroups.preview' : 'storeAdmin.homepage.preview'))}</a>
                 </Button>
               )}
             </PageItem>
-            {canManage && <PageItem id="add">{(words) => <Button onClick={() => setAdding(true)} disabled={!types.data}><PlusIcon data-icon="inline-start" /> {words(t('storeAdmin.section.add'))}</Button>}</PageItem>}
+            {canManage && <PageItem id="add">{(words) => <Button onClick={add} disabled={!types.data}><PlusIcon data-icon="inline-start" /> {words(t(shop ? 'storeAdmin.productGroups.add' : 'storeAdmin.section.add'))}</Button>}</PageItem>}
           </div>
         </CardHeader>
         <CardContent>
+          {shop && <ShopDesignNotice />}
           {sections.isPending ? (
-            <LoadingState label={t('storeAdmin.homepage.loading')} />
+            <LoadingState label={t(shop ? 'storeAdmin.productGroups.loading' : 'storeAdmin.homepage.loading')} />
           ) : sections.error ? (
             <ErrorState error={sections.error} onRetry={() => sections.refetch()} />
           ) : sections.data.length === 0 ? (
-            <EmptyState title={t('storeAdmin.homepage.empty')} description={t('storeAdmin.homepage.emptyHint')} />
+            <EmptyState title={t(shop ? 'storeAdmin.productGroups.empty' : 'storeAdmin.homepage.empty')} description={t(shop ? 'storeAdmin.productGroups.emptyHint' : 'storeAdmin.homepage.emptyHint')} />
           ) : (
-            <ol className="flex flex-col divide-y" aria-label={t('storeAdmin.homepage.title')}>
+            <ol className="flex flex-col divide-y" aria-label={title}>
               {sections.data.map((s, i) => (
                 <SectionRow
                   key={s.id}
                   section={s}
+                  placement={placement}
                   index={i}
                   count={sections.data.length}
                   canManage={canManage && !reorder.isPending}
@@ -208,22 +249,22 @@ export function HomepagePage() {
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         {/* UX-OS-02: a stray click outside keeps what was typed; Cancel, × and Esc still close. */}
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl" onInteractOutside={(e) => e.preventDefault()}>
-          {editing && <SectionEditor info={editing.info} section={editing.section} onDone={() => setEditing(null)} />}
+          {editing && <SectionEditor info={editing.info} section={editing.section} placement={placement} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
 
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={t('storeAdmin.homepage.deleteTitle')}
-        description={t('storeAdmin.homepage.deleteDescription')}
-        confirmLabel={t('storeAdmin.homepage.delete')}
+        title={t(shop ? 'storeAdmin.productGroups.deleteTitle' : 'storeAdmin.homepage.deleteTitle')}
+        description={t(shop ? 'storeAdmin.productGroups.deleteDescription' : 'storeAdmin.homepage.deleteDescription')}
+        confirmLabel={t(shop ? 'storeAdmin.productGroups.delete' : 'storeAdmin.homepage.delete')}
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success(t('storeAdmin.homepage.deleted'))
+              toast.success(t(shop ? 'storeAdmin.productGroups.deleted' : 'storeAdmin.homepage.deleted'))
               setDeleting(null)
             },
             onError: (e) => toast.error(errorMessage(e)),

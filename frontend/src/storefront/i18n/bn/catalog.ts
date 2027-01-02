@@ -171,6 +171,7 @@ export const catalog: Translations<typeof en> = {
   'catalog.listing.filtersActive': '(চালু)',
   'catalog.listing.narrowDown': 'পণ্যের তালিকা ছোট করে আনুন',
   'catalog.listing.products': 'পণ্যসমূহ',
+  'catalog.listing.allProducts': 'সব পণ্য',
   'catalog.listing.showCount': { one: '{count}টি পণ্য দেখুন', other: '{count}টি পণ্য দেখুন' },
   'catalog.listing.showProducts': 'পণ্য দেখুন',
   'catalog.listing.subcategories': 'সাব-ক্যাটাগরি',

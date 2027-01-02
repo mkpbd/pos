@@ -17,7 +17,7 @@ class EloquentOrderBaskets implements OrderBaskets
     private const PAGE = 500;
 
     /** Orders that stand as sales (statuses after a confirmed placement). */
-    private const COUNTED = [OrderStatus::Confirmed, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Delivered];
+    public const COUNTED = [OrderStatus::Confirmed, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Delivered];
 
     public function since(string $organizationId, DateTimeInterface $since): iterable
     {

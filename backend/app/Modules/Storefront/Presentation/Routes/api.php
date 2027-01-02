@@ -31,6 +31,7 @@ use App\Modules\Storefront\Presentation\Http\Controllers\StoreFormController;
 use App\Modules\Storefront\Presentation\Http\Controllers\StorefrontAdminController;
 use App\Modules\Storefront\Presentation\Http\Controllers\StoreHomepageController;
 use App\Modules\Storefront\Presentation\Http\Controllers\StoreRedirectController;
+use App\Modules\Storefront\Presentation\Http\Controllers\StoreShopGroupsController;
 use App\Modules\Storefront\Presentation\Http\Controllers\ThemeDraftController;
 use App\Modules\Storefront\Presentation\Http\Middleware\EnsureBuilderEditLock;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,8 @@ Route::middleware(['storefront', 'throttle:storefront'])->prefix('store')->group
     // The session cookies (and XSRF-TOKEN) start here so the SPA's first unsafe request passes CSRF.
     Route::get('bootstrap', StoreBootstrapController::class)->middleware(['storefront.session', 'storefront.cache'])->name('store.bootstrap');
     Route::get('homepage', StoreHomepageController::class)->middleware('storefront.cache')->name('store.homepage');
+    // SGP1: the product groups above the full list of the shop page.
+    Route::get('shop-groups', StoreShopGroupsController::class)->middleware('storefront.cache')->name('store.shop-groups');
     // B1: published store builder pages — `home` or a landing page slug (`?preview=draft` for staff).
     Route::get('builder/pages/{slug}', StoreBuilderPageController::class)->middleware('storefront.cache')
         ->where('slug', '[a-z0-9-]{2,60}')->name('store.builder-page');

@@ -84,7 +84,7 @@ import { storePagesParts } from '@/features/store-builder/pages/pages-page.desig
 import { assistantParts } from '@/features/storefront/pages/assistant-page.design'
 import { bannersParts } from '@/features/storefront/pages/banners-page.design'
 import { festivalsParts } from '@/features/storefront/pages/festivals-page.design'
-import { homepageParts } from '@/features/storefront/pages/homepage-page.design'
+import { homepageParts, productGroupsParts } from '@/features/storefront/pages/homepage-page.design'
 import { menusLayout, menusParts } from '@/features/storefront/pages/menus-page.design'
 import { redirectsParts } from '@/features/storefront/pages/redirects-page.design'
 import { sizeGuidesParts } from '@/features/storefront/pages/size-guides-page.design'
@@ -236,6 +236,7 @@ export const PARTS: Readonly<Record<string, PageParts>> = {
   'storefront.size-guides': sizeGuidesParts,
   'storefront.menus': menusParts,
   'storefront.homepage': homepageParts,
+  'storefront.product-groups': productGroupsParts,
   'storefront.assistant': assistantParts,
   'storefront.shipping': shippingParts,
   'storefront.shipping.couriers': couriersParts,

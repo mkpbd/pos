@@ -17,6 +17,7 @@ use App\Modules\Shared\Application\Contracts\HtmlSanitizer;
 use App\Modules\Shared\Application\Support\TranslationInput;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shipping\Infrastructure\Models\ShippingMethod;
+use App\Modules\Storefront\Domain\SectionPlacement;
 use App\Modules\Storefront\Infrastructure\Models\Banner;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSection;
 use App\Modules\Storefront\Infrastructure\Models\MenuItem;
@@ -105,7 +106,7 @@ class DemoTranslationsSeeder extends Seeder
                 'Weekly offers in your inbox' => ['title' => 'সাপ্তাহিক অফার আপনার ইনবক্সে', 'text' => 'সপ্তাহে একটি ই-মেইল। যেকোনো সময় আনসাবস্ক্রাইব করুন।', 'button_label' => 'সাবস্ক্রাইব'],
             ];
             foreach ($sections as $title => $fields) {
-                $bn(HomepageSection::query()->where('title', $title)->first(), $fields);
+                $bn(HomepageSection::query()->placedOn(SectionPlacement::Home)->where('title', $title)->first(), $fields);
             }
 
             foreach (['about-us' => 'আমাদের কথা', 'faq' => 'সাধারণ জিজ্ঞাসা', 'contact' => 'যোগাযোগ করুন'] as $slug => $title) {

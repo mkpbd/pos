@@ -4,6 +4,7 @@ import {
   clearFilters,
   EMPTY_LISTING_STATE,
   hasActiveFilters,
+  isWholeList,
   paginationItems,
   parseListingState,
   resultSummary,
@@ -50,6 +51,11 @@ describe('listing state ↔ URL', () => {
     const qs = 'q=tee&brand=sunny&attr.size=M&price_min=10&on_sale=1&sort=latest&per_page=12&view=list&page=2'
     expect(serializeListingState(parse(qs)).toString()).toBe(qs)
     expect(serializeListingState(EMPTY_LISTING_STATE).toString()).toBe('')
+  })
+
+  it('knows the whole list from one that is narrowed, sorted or paged (SGP1)', () => {
+    for (const qs of ['', 'view=list&per_page=12', 'page=1', 'sort=featured', 'sort=nonsense']) expect(isWholeList(parse(qs)), qs).toBe(true)
+    for (const qs of ['page=2', 'sort=latest', 'brand=sunny', 'category=drinks', 'attr.size=M', 'price_min=10', 'in_stock=1', 'on_sale=1']) expect(isWholeList(parse(qs)), qs).toBe(false)
   })
 
   it('clears filters but keeps the term, sort, page size and view', () => {

@@ -28,7 +28,7 @@ describe('Online store navigation (UX2)', () => {
     const nav = await screen.findByRole('navigation', { name: 'Online store sections' })
     const links = () => within(nav).getAllByRole('link').map((link) => link.textContent?.trim())
     // No Catalogue (online_catalog.view) and no AI (off for this organization).
-    expect(links()).toEqual(['Settings', 'Design', 'Delivery & payment', 'Theme', 'Menus', 'Homepage', 'Page builder', 'Banners', 'Festivals'])
+    expect(links()).toEqual(['Settings', 'Design', 'Delivery & payment', 'Theme', 'Menus', 'Homepage', 'Product groups', 'Page builder', 'Banners', 'Festivals'])
     expect(within(nav).getByRole('link', { name: 'Design' })).toHaveAttribute('aria-current', 'true')
     expect(within(nav).getByRole('link', { name: 'Banners' })).toHaveAttribute('aria-current', 'page')
 

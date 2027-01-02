@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Presentation\Http\Requests;
 
 use App\Modules\Shared\Application\Support\TranslationInput;
 use App\Modules\Storefront\Domain\SectionConfigRules;
+use App\Modules\Storefront\Domain\SectionPlacement;
 use App\Modules\Storefront\Domain\SectionType;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSection;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,7 +12,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * A homepage section. The config rules depend on the section's type, which is given on
- * creation and fixed afterwards. On update, a sent `config` replaces the whole config.
+ * creation and fixed afterwards, like its page (`placement`, default the homepage). On update,
+ * a sent `config` replaces the whole config. A product group of the shop page needs a title.
  */
 class SaveHomepageSectionRequest extends FormRequest
 {
@@ -20,10 +22,13 @@ class SaveHomepageSectionRequest extends FormRequest
         $section = $this->route('section');
         $creating = ! $section instanceof HomepageSection;
         $type = $creating ? SectionType::tryFrom((string) $this->input('type')) : $section->type;
+        $placement = $creating ? SectionPlacement::tryFrom((string) $this->input('placement', SectionPlacement::Home->value)) : $section->placement;
+        $shop = $placement === SectionPlacement::Shop;
 
         $rules = [
-            'type' => $creating ? ['required', Rule::enum(SectionType::class)] : ['prohibited'],
-            'title' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'placement' => $creating ? ['sometimes', Rule::enum(SectionPlacement::class)] : ['prohibited'],
+            'type' => $creating ? ['required', Rule::enum(SectionType::class)->only($placement?->types() ?? [])] : ['prohibited'],
+            'title' => [$shop && $creating ? 'required' : 'sometimes', $shop ? 'filled' : 'nullable', 'string', 'max:120'],
             'subtitle' => ['sometimes', 'nullable', 'string', 'max:255'],
             'is_enabled' => ['sometimes', 'boolean'],
             'starts_at' => ['sometimes', 'nullable', 'date'],
@@ -60,6 +65,9 @@ class SaveHomepageSectionRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['type.prohibited' => 'A section\'s type cannot change. Add a new section instead.'];
+        return [
+            'type.prohibited' => 'A section\'s type cannot change. Add a new section instead.',
+            'placement.prohibited' => 'A section cannot move to another page. Add a new one there instead.',
+        ];
     }
 }

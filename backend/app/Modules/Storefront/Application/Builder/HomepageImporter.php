@@ -4,6 +4,7 @@ namespace App\Modules\Storefront\Application\Builder;
 
 use App\Modules\Shared\Domain\Translations;
 use App\Modules\Storefront\Domain\Builder\BuilderDocumentSchema;
+use App\Modules\Storefront\Domain\SectionPlacement;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSection;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSectionItem;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ class HomepageImporter
     {
         $document = BuilderDocumentSchema::blank();
 
-        foreach (HomepageSection::query()->with('items')->orderBy('sort_order')->get() as $section) {
+        foreach (HomepageSection::query()->placedOn(SectionPlacement::Home)->with('items')->get() as $section) {
             $type = $section->type;
             $config = $type->normalize($section->config);
             $schedule = $section->starts_at === null && $section->ends_at === null ? null : [

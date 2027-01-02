@@ -379,7 +379,7 @@ class StorefrontSeoTest extends TestCase
         [$t] = $this->shop();
         $this->asVisitor();
 
-        foreach (['products', 'products/cap', 'categories', 'brands/polo', 'homepage', 'blog'] as $path) {
+        foreach (['products', 'products/cap', 'categories', 'brands/polo', 'homepage', 'shop-groups', 'blog'] as $path) {
             $first = $this->getJson("http://berry.test/api/v1/store/{$path}")->assertOk()
                 ->assertHeader('Cache-Control', 'max-age=60, public, stale-while-revalidate=300');
             $etag = $first->headers->get('ETag');
@@ -412,6 +412,7 @@ class StorefrontSeoTest extends TestCase
             foreach ([1, 2] as $round) {
                 $this->getJson('http://berry.test/api/v1/store/bootstrap')->assertOk();
                 $this->getJson('http://berry.test/api/v1/store/homepage')->assertOk();
+                $this->getJson('http://berry.test/api/v1/store/shop-groups')->assertOk()->assertJsonCount(1, 'data.groups');
                 $this->getJson('http://berry.test/api/v1/store/products')->assertOk()->assertJsonCount(2, 'data');
                 $this->get('http://berry.test/sitemap.xml')->assertOk();
                 $this->get('http://berry.test/sitemaps/products-1.xml')->assertOk();

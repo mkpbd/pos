@@ -4,6 +4,25 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Online store: product groups on the shop page (SGP1)
+
+#### Added
+- **The shop page shows products in groups above the full list:** *Popular products* (most sold in the last 30 days) and *New arrivals* at first, each a row with a *View all* link. The full list with filters, sorting and pages stands below, under *All products*.
+- **Online store → Product groups:** add, edit, order, schedule, hide and delete groups. A group takes best sellers, new products, products on sale, featured products, a category or hand-picked products. Up to 10 groups, with Bangla titles.
+- Endpoint `GET /store/shop-groups`; `shop_groups` in the store bootstrap; `placement` (`home` or `shop`) on `/storefront/homepage-sections`.
+
+#### Changed
+- **Web orders now count as sales for popularity**, next to till sales: confirmed, processing, shipped and delivered orders that are not refunded, less returned goods and parcels the courier brought back. This changes the *popularity* sort and every *best sellers* row, also on the homepage. Before, a store that sells only online had no best sellers.
+
+#### Notes
+- The groups step aside while a shopper filters, sorts or opens another page of the list. Empty groups are not shown.
+- If a page builder design of the shop page is published, it takes the place of the whole page, so the groups are not shown. *Product groups* says so.
+- The sales figures are refreshed every hour by the scheduler, as before.
+- No new permission (`storefront.view`, `storefront.manage`). English and Bangla.
+
+#### Migration
+- `2027_02_08_100000_add_placement_to_homepage_sections`: one column with a CHECK. Existing stores get the two automatic groups, so **their shop page changes with the update**; switch the groups off or delete them to have the old page. Release it with the site in maintenance mode, and read the deployment guide before a rollback: the earlier version would show the groups on the homepage.
+
 ### Page builder: accounting pages that post to the ledger (U8, first module)
 
 #### Added

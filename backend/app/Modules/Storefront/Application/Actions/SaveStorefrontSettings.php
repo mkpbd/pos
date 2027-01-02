@@ -48,6 +48,7 @@ class SaveStorefrontSettings
         private readonly TenantContext $tenant,
         private readonly AuditTrail $audit,
         private readonly SmsSender $sms,
+        private readonly ManageHomepageSections $sections,
     ) {}
 
     /**
@@ -115,7 +116,8 @@ class SaveStorefrontSettings
 
         return DB::transaction(function () use ($attributes, $assistant) {
             $settings = $this->config->settings();
-            $before = $settings->exists ? $settings->only(self::AUDITED) : [];
+            $creating = ! $settings->exists;
+            $before = $creating ? [] : $settings->only(self::AUDITED);
 
             // BD1a: the phone check can only be switched on while SMS codes can be sent.
             $verification = $attributes['checkout_phone_verification'] ?? null;
@@ -140,6 +142,9 @@ class SaveStorefrontSettings
                 throw new BusinessRuleViolation('STOREFRONT_DOMAIN_REQUIRED', 'Add a domain before opening the storefront.');
             }
             $settings->save();
+            if ($creating) {
+                $this->sections->addStandardShopGroups();
+            }
 
             [$old, $new] = Changes::between($before, $settings->only(self::AUDITED));
             if ($new !== []) {

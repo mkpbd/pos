@@ -62,6 +62,7 @@ class StorefrontBootstrap
         private readonly CheckoutContact $contact,
         private readonly StoreTracking $tracking,
         private readonly StoreLiveChat $liveChat,
+        private readonly StorefrontShopGroups $shopGroups,
     ) {}
 
     /**
@@ -206,6 +207,8 @@ class StorefrontBootstrap
             ],
             // E12b: the language of this payload (and of the page the shell serves).
             'locale' => $locale,
+            // SGP1: how many product groups the shop page has (0 = it never asks for them).
+            'shop_groups' => $this->shopGroups->liveCount(),
             'theme' => [
                 // T1: the look the theme started from; the layout carries the variants.
                 'preset' => $t['preset'],

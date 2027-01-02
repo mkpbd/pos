@@ -121,6 +121,7 @@ export const nav = {
   'nav.tab.storefront.theme': 'Theme',
   'nav.tab.storefront.menus': 'Menus',
   'nav.tab.storefront.homepage': 'Homepage',
+  'nav.tab.storefront.productGroups': 'Product groups',
   'nav.tab.storefront.pages': 'Page builder',
   'nav.tab.storefront.festivals': 'Festivals',
   'nav.tab.storefront.banners': 'Banners',

@@ -40,6 +40,8 @@ type Props = {
   categoryUrl?: (id: string) => string | null
   /** B24a (store builder): the link picker for "View all" (default: a plain address box). */
   linkInput?: ComponentType<BannerLinkInputProps>
+  /** SGP1: what an empty "View all" link does, where it is not simply left out. */
+  viewAllHint?: string
 }
 
 const CATEGORY = 'category:'
@@ -107,7 +109,7 @@ function TabsEditor({ tabs, onChange, categories, errors }: { tabs: ProductTab[]
 }
 
 /** Config and hand-picked items of the product, category and brand homepage sections. */
-export function CatalogSectionFields({ type, config, onChange, items, onItemsChange, errors, title, categoryUrl, linkInput }: Props) {
+export function CatalogSectionFields({ type, config, onChange, items, onItemsChange, errors, title, categoryUrl, linkInput, viewAllHint }: Props) {
   const t = useT()
   const kind = SECTION_ITEM_KIND[type]
   const manual = usesManualItems(type, config)
@@ -173,9 +175,9 @@ export function CatalogSectionFields({ type, config, onChange, items, onItemsCha
             </FormField>
           )}
           {LinkInput ? (
-            <LinkInput label={t('storeAdmin.catalog.viewAll')} value={c.view_all_url} onChange={(url) => onChange({ ...c, view_all_url: url || null })} error={errors['config.view_all_url']} hint={t('storeAdmin.catalog.viewAllHint')} />
+            <LinkInput label={t('storeAdmin.catalog.viewAll')} value={c.view_all_url} onChange={(url) => onChange({ ...c, view_all_url: url || null })} error={errors['config.view_all_url']} hint={viewAllHint ?? t('storeAdmin.catalog.viewAllHint')} />
           ) : (
-            <FormField label={t('storeAdmin.catalog.viewAll')} error={errors['config.view_all_url']} hint={t('storeAdmin.catalog.viewAllHint')}>
+            <FormField label={t('storeAdmin.catalog.viewAll')} error={errors['config.view_all_url']} hint={viewAllHint ?? t('storeAdmin.catalog.viewAllHint')}>
               <Input spellCheck={false} maxLength={255} value={c.view_all_url ?? ''} onChange={(e) => onChange({ ...c, view_all_url: e.target.value || null })} />
             </FormField>
           )}

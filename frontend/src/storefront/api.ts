@@ -6,7 +6,7 @@ import { useLocale } from './i18n/locale'
 import { parseLocale, type Locale } from './i18n/runtime'
 import { previewLinkActive } from './preview-link'
 import { localized } from './store-keys'
-import type { ContactInput, StorefrontBootstrap, StorefrontHomepage, StorePage } from './types'
+import type { ContactInput, ShopGroup, StorefrontBootstrap, StorefrontHomepage, StorePage } from './types'
 
 export const BOOTSTRAP_ELEMENT_ID = 'storefront-bootstrap'
 
@@ -16,6 +16,7 @@ export const storefrontKeys = {
   bootstrapFor: (requested: Locale | null) => ['store', 'bootstrap', requested ?? 'default'] as const,
   homepage: (preview: boolean) => ['store', 'homepage', { preview }] as const,
   homepageAll: ['store', 'homepage'] as const,
+  shopGroups: ['store', 'shop-groups'] as const,
   page: (slug: string) => ['store', 'pages', slug] as const,
   /** B4: a staff draft preview (`?preview=draft`) of a CMS page is cached apart from the published one. */
   pageFor: (slug: string, draft: boolean) => (draft ? (['store', 'pages', slug, { draft: true }] as const) : (['store', 'pages', slug] as const)),
@@ -109,6 +110,17 @@ export function useHomepageQuery(preview: boolean) {
     queryKey: localized(storefrontKeys.homepage(preview), locale),
     queryFn: ({ signal }) => storeApi.get<StorefrontHomepage>('/store/homepage', { signal, query: preview ? { preview: 1 } : undefined }).then((r) => r.data),
     staleTime: preview ? 0 : 60_000,
+  })
+}
+
+/** SGP1: the product groups above the full list of /shop. */
+export function useShopGroupsQuery(enabled: boolean) {
+  const { locale } = useLocale()
+  return useQuery({
+    queryKey: localized(storefrontKeys.shopGroups, locale),
+    queryFn: ({ signal }) => storeApi.get<{ groups: ShopGroup[] }>('/store/shop-groups', { signal }).then((r) => r.data.groups),
+    staleTime: 60_000,
+    enabled,
   })
 }
 

@@ -4,11 +4,13 @@ namespace App\Modules\Storefront\Presentation\Http\Controllers;
 
 use App\Modules\Shared\Infrastructure\Http\Responses\ApiResponse;
 use App\Modules\Storefront\Application\Actions\ManageHomepageSections;
+use App\Modules\Storefront\Domain\SectionPlacement;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSection;
 use App\Modules\Storefront\Presentation\Http\Requests\SaveHomepageSectionRequest;
 use App\Modules\Storefront\Presentation\Http\Support\ContentPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class HomepageSectionController
 {
@@ -16,11 +18,13 @@ class HomepageSectionController
      * List homepage sections
      *
      * In display order, with `state`: `live`, `disabled`, `scheduled` or `expired`.
+     * `?placement=shop` lists the product groups of the shop page instead (SGP1).
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return ApiResponse::success(HomepageSection::query()->with('items')->orderBy('sort_order')->get()
-            ->map(fn (HomepageSection $s) => ContentPresenter::section($s))->all());
+        $request->validate(['placement' => ['sometimes', Rule::enum(SectionPlacement::class)]]);
+
+        return $this->sectionsOn($request->enum('placement', SectionPlacement::class) ?? SectionPlacement::Home);
     }
 
     /**
@@ -42,7 +46,8 @@ class HomepageSectionController
      * Add a section
      *
      * Goes last. Banner sections take `banner_ids` (banners of the type's placement, in order).
-     * Rich text is sanitized. Validation of `config` depends on `type`.
+     * Rich text is sanitized. Validation of `config` depends on `type`. `placement` = `shop`
+     * adds a product group to the shop page: type `product_carousel`, with a title (SGP1).
      */
     public function store(SaveHomepageSectionRequest $request, ManageHomepageSections $sections): JsonResponse
     {
@@ -74,16 +79,24 @@ class HomepageSectionController
     /**
      * Reorder sections
      *
-     * Every section id exactly once, in the new order.
+     * Every section id of the page (`placement`, default `home`) exactly once, in the new order.
      */
     public function reorder(Request $request, ManageHomepageSections $sections): JsonResponse
     {
         $data = $request->validate([
-            'ids' => ['present', 'array', 'max:'.ManageHomepageSections::MAX_SECTIONS],
+            'placement' => ['sometimes', Rule::enum(SectionPlacement::class)],
+            'ids' => ['present', 'array', 'max:'.SectionPlacement::Home->maxSections()],
             'ids.*' => ['uuid', 'distinct'],
         ]);
-        $sections->reorder($data['ids']);
+        $placement = SectionPlacement::from($data['placement'] ?? SectionPlacement::Home->value);
+        $sections->reorder($data['ids'], $placement);
 
-        return $this->index();
+        return $this->sectionsOn($placement);
+    }
+
+    private function sectionsOn(SectionPlacement $placement): JsonResponse
+    {
+        return ApiResponse::success(HomepageSection::query()->placedOn($placement)->with('items')->get()
+            ->map(fn (HomepageSection $s) => ContentPresenter::section($s))->all());
     }
 }

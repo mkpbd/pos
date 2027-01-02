@@ -4,8 +4,8 @@ namespace App\Modules\Storefront\Application\Queries;
 
 use App\Modules\Shared\Application\Contracts\StorefrontContentVersion;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
+use App\Modules\Storefront\Domain\SectionPlacement;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSection;
-use App\Modules\Storefront\Infrastructure\Models\HomepageSectionItem;
 
 /**
  * The homepage as the storefront renders it: sections in order with their banners and
@@ -50,22 +50,13 @@ class StorefrontHomepage
      */
     private function compute(bool $preview): array
     {
-        $sections = HomepageSection::query()->with('items')->orderBy('sort_order')->get();
+        $sections = HomepageSection::query()->placedOn(SectionPlacement::Home)->with('items')->get();
         if (! $preview) {
             $sections = $sections->filter(fn (HomepageSection $s) => $s->scheduleState() === 'live');
         }
 
         // B1: the section content is built by the resolver the store builder shares.
-        $content = $this->sections->resolve($sections->map(fn (HomepageSection $s) => [
-            'id' => $s->id,
-            'type' => $s->type,
-            'title' => $s->title,
-            'subtitle' => $s->subtitle,
-            'config' => $s->config,
-            'items' => $s->items->map(fn (HomepageSectionItem $item) => ['item_type' => $item->item_type, 'item_id' => $item->item_id])->values()->all(),
-            'translations' => $s->translations,
-            'state' => $s->scheduleState(),
-        ])->values()->all(), $preview);
+        $content = $this->sections->resolve($sections->map(fn (HomepageSection $s) => $s->contentInput())->values()->all(), $preview);
 
         return ['sections' => array_values($content)];
     }

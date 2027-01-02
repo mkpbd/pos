@@ -174,6 +174,11 @@ export function hasActiveFilters(state: ListingState): boolean {
   )
 }
 
+/** SGP1: the whole list from its start, in its own order — not narrowed, sorted or paged (the view and page size do not count). */
+export function isWholeList(state: ListingState): boolean {
+  return !hasActiveFilters(state) && state.sort === DEFAULT_SORT && state.page === 1
+}
+
 /** CAT1: how many filters are set — one per chip of the active filters (a price range counts once). */
 export function activeFilterCount(state: ListingState): number {
   return (

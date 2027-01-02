@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { TranslationsInput, TranslationsMap } from '@/features/translations/translations'
 import { api } from '@/lib/api/client'
 import { translate } from '@/i18n/use-i18n'
@@ -378,8 +378,12 @@ export type SectionConfigs = {
 }
 export type AnySectionConfig = SectionConfigs[SectionType]
 
+/** The store page a section stands on: the homepage, or (SGP1) the shop page, where sections are its product groups. */
+export type SectionPlacement = 'home' | 'shop'
+
 export type HomepageSection = {
   id: string
+  placement?: SectionPlacement
   type: SectionType
   type_label: string
   title: string | null
@@ -412,6 +416,8 @@ export type SectionTypeInfo = {
 }
 
 export type SectionInput = {
+  /** Only when it is made, and only for the shop page (absent = the homepage). */
+  placement?: SectionPlacement
   type?: SectionType
   title: string | null
   subtitle: string | null
@@ -439,6 +445,7 @@ export const storefrontKeys = {
   banners: ['storefront', 'banners'] as const,
   sections: ['storefront', 'homepage-sections'] as const,
   sectionTypes: ['storefront', 'homepage-sections', 'types'] as const,
+  shopGroups: ['storefront', 'shop-groups'] as const,
 }
 
 export function useStorefrontSettingsQuery(enabled = true) {
@@ -494,7 +501,11 @@ export function useSaveStorefrontSettingsMutation() {
       > & { assistant?: AssistantSettingsInput },
     ) =>
       api.patch<StorefrontSettings>('/storefront/settings', input).then((r) => r.data),
-    onSuccess: (data) => queryClient.setQueryData(storefrontKeys.settings, data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(storefrontKeys.settings, data)
+      // SGP1: the first save of a store also creates its standard product groups.
+      void queryClient.invalidateQueries({ queryKey: storefrontKeys.shopGroups })
+    },
   })
 }
 
@@ -771,10 +782,17 @@ export function useSectionTypesQuery() {
   })
 }
 
-export function useSectionsQuery() {
+const sectionsKey = (placement: SectionPlacement) => (placement === 'shop' ? storefrontKeys.shopGroups : storefrontKeys.sections)
+
+/** The list of either page (only the one that is open is asked for again). */
+function refreshSections(queryClient: QueryClient) {
+  return Promise.all([sectionsKey('home'), sectionsKey('shop')].map((queryKey) => queryClient.invalidateQueries({ queryKey, exact: true })))
+}
+
+export function useSectionsQuery(placement: SectionPlacement = 'home') {
   return useQuery({
-    queryKey: storefrontKeys.sections,
-    queryFn: ({ signal }) => api.get<HomepageSection[]>('/storefront/homepage-sections', { signal }).then((r) => r.data),
+    queryKey: sectionsKey(placement),
+    queryFn: ({ signal }) => api.get<HomepageSection[]>('/storefront/homepage-sections', { signal, ...(placement === 'shop' && { query: { placement } }) }).then((r) => r.data),
   })
 }
 
@@ -784,7 +802,7 @@ export function useSaveSectionMutation() {
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: Partial<SectionInput> }) =>
       (id ? api.patch<HomepageSection>(`/storefront/homepage-sections/${id}`, input) : api.post<HomepageSection>('/storefront/homepage-sections', input)).then((r) => r.data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: storefrontKeys.sections, exact: true }),
+    onSuccess: () => refreshSections(queryClient),
   })
 }
 
@@ -793,7 +811,7 @@ export function useDuplicateSectionMutation() {
 
   return useMutation({
     mutationFn: (id: string) => api.post<HomepageSection>(`/storefront/homepage-sections/${id}/duplicate`).then((r) => r.data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: storefrontKeys.sections, exact: true }),
+    onSuccess: () => refreshSections(queryClient),
   })
 }
 
@@ -802,16 +820,16 @@ export function useDeleteSectionMutation() {
 
   return useMutation({
     mutationFn: (id: string) => api.delete(`/storefront/homepage-sections/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: storefrontKeys.sections, exact: true }),
+    onSuccess: () => refreshSections(queryClient),
   })
 }
 
-export function useReorderSectionsMutation() {
+export function useReorderSectionsMutation(placement: SectionPlacement = 'home') {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (ids: string[]) => api.put<HomepageSection[]>('/storefront/homepage-sections/order', { ids }).then((r) => r.data),
-    onSuccess: (sections) => queryClient.setQueryData(storefrontKeys.sections, sections),
+    mutationFn: (ids: string[]) => api.put<HomepageSection[]>('/storefront/homepage-sections/order', { ids, ...(placement === 'shop' && { placement }) }).then((r) => r.data),
+    onSuccess: (sections) => queryClient.setQueryData(sectionsKey(placement), sections),
   })
 }
 

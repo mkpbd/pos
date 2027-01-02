@@ -121,6 +121,7 @@ export const nav: Translations<typeof en> = {
   'nav.tab.storefront.theme': 'থিম',
   'nav.tab.storefront.menus': 'মেনু',
   'nav.tab.storefront.homepage': 'হোমপেজ',
+  'nav.tab.storefront.productGroups': 'পণ্যের গ্রুপ',
   'nav.tab.storefront.pages': 'পেজ বিল্ডার',
   'nav.tab.storefront.festivals': 'উৎসব',
   'nav.tab.storefront.banners': 'ব্যানার',

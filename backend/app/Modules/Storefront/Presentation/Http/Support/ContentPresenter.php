@@ -60,6 +60,7 @@ final class ContentPresenter
 
         return [
             'id' => $s->id,
+            'placement' => $s->placement->value,
             'type' => $s->type->value,
             'type_label' => $s->type->label(),
             'title' => $s->title,

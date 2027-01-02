@@ -16,6 +16,7 @@ use App\Modules\Shared\Application\Support\TranslationInput;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Storefront\Domain\ScheduleWindow;
+use App\Modules\Storefront\Domain\SectionPlacement;
 use App\Modules\Storefront\Domain\SectionType;
 use App\Modules\Storefront\Infrastructure\Models\Banner;
 use App\Modules\Storefront\Infrastructure\Models\HomepageSection;
@@ -26,11 +27,12 @@ use Illuminate\Support\Facades\DB;
  * The homepage builder: save a section with its config and attached banners or hand-picked
  * products/categories/brands, duplicate, delete and reorder. A section's type never changes
  * after creation. New sections go last.
+ *
+ * SGP1: the product groups of the shop page are sections too (`placement` = shop, fixed after
+ * creation); each page has its own order and its own limit.
  */
 class ManageHomepageSections
 {
-    public const MAX_SECTIONS = 40;
-
     public function __construct(
         private readonly MediaLibrary $media,
         private readonly HtmlSanitizer $sanitizer,
@@ -41,13 +43,14 @@ class ManageHomepageSections
     ) {}
 
     /**
-     * @param  array<string, mixed>  $attributes  validated; `config`, `banner_ids` and `item_ids` optional on update
+     * @param  array<string, mixed>  $attributes  validated; `placement` on creation (default home); `config`, `banner_ids` and `item_ids` optional on update
      */
     public function save(HomepageSection $section, array $attributes): HomepageSection
     {
         $creating = ! $section->exists;
         $type = $creating ? SectionType::from($attributes['type']) : $section->type;
-        unset($attributes['type']);
+        $placement = $creating ? SectionPlacement::from($attributes['placement'] ?? SectionPlacement::Home->value) : $section->placement;
+        unset($attributes['type'], $attributes['placement']);
 
         $attributes = Instants::normalize($attributes, ['starts_at', 'ends_at']);
         $bannerIds = array_key_exists('banner_ids', $attributes) ? array_values($attributes['banner_ids'] ?? []) : null;
@@ -80,15 +83,14 @@ class ManageHomepageSections
             $itemIds = null;
         }
 
-        return DB::transaction(function () use ($section, $attributes, $type, $bannerIds, $itemIds, $manual, $creating) {
+        return DB::transaction(function () use ($section, $attributes, $type, $placement, $bannerIds, $itemIds, $manual, $creating) {
             $before = $creating ? [] : $this->snapshot($section);
 
             if ($creating) {
-                if (HomepageSection::query()->count() >= self::MAX_SECTIONS) {
-                    throw new BusinessRuleViolation('LIMIT_REACHED', 'The homepage can have at most '.self::MAX_SECTIONS.' sections.');
-                }
+                $this->assertRoom($placement);
+                $section->placement = $placement;
                 $section->type = $type;
-                $section->sort_order = (int) HomepageSection::query()->max('sort_order') + 1;
+                $section->sort_order = (int) HomepageSection::query()->where('placement', $placement)->max('sort_order') + 1;
             }
             $section->fill($attributes);
             ScheduleWindow::assertValid($section->starts_at, $section->ends_at);
@@ -116,10 +118,8 @@ class ManageHomepageSections
     public function duplicate(HomepageSection $section): HomepageSection
     {
         return DB::transaction(function () use ($section) {
-            if (HomepageSection::query()->count() >= self::MAX_SECTIONS) {
-                throw new BusinessRuleViolation('LIMIT_REACHED', 'The homepage can have at most '.self::MAX_SECTIONS.' sections.');
-            }
-            HomepageSection::query()->where('sort_order', '>', $section->sort_order)->increment('sort_order');
+            $this->assertRoom($section->placement);
+            HomepageSection::query()->where('placement', $section->placement)->where('sort_order', '>', $section->sort_order)->increment('sort_order');
             // Mass updates fire no model events: invalidate cached storefront reads (E12).
             app(StorefrontContentVersion::class)->bump(app(TenantContext::class)->requireOrganization());
 
@@ -147,12 +147,12 @@ class ManageHomepageSections
     }
 
     /**
-     * @param  list<string>  $ids  every section id, in the new order
+     * @param  list<string>  $ids  every section id of the page, in the new order
      */
-    public function reorder(array $ids): void
+    public function reorder(array $ids, SectionPlacement $placement = SectionPlacement::Home): void
     {
-        DB::transaction(function () use ($ids) {
-            $existing = HomepageSection::query()->lockForUpdate()->pluck('id')->all();
+        DB::transaction(function () use ($ids, $placement) {
+            $existing = HomepageSection::query()->where('placement', $placement)->lockForUpdate()->pluck('id')->all();
             if (count($ids) !== count($existing) || array_diff($existing, $ids) !== []) {
                 throw new BusinessRuleViolation('ORDER_MISMATCH', 'Send every section exactly once. Reload the list and try again.');
             }
@@ -162,8 +162,35 @@ class ManageHomepageSections
             }
             // Mass updates fire no model events: invalidate cached storefront reads (E12).
             app(StorefrontContentVersion::class)->bump(app(TenantContext::class)->requireOrganization());
-            $this->audit->record('homepage.reordered', null, [], ['ids' => array_values($ids)]);
+            $this->audit->record('homepage.reordered', null, [], ['placement' => $placement->value, 'ids' => array_values($ids)]);
         });
+    }
+
+    /**
+     * SGP1: a new store starts with the automatic product groups on its shop page. Does nothing
+     * once the page has a group of its own.
+     */
+    public function addStandardShopGroups(): void
+    {
+        if (HomepageSection::query()->where('placement', SectionPlacement::Shop)->exists()) {
+            return;
+        }
+        foreach (SectionPlacement::SHOP_DEFAULTS as [$source, $title, $bangla]) {
+            $this->save(new HomepageSection, [
+                'placement' => SectionPlacement::Shop->value,
+                'type' => SectionType::ProductCarousel->value,
+                'title' => $title,
+                'translations' => ['bn' => ['title' => $bangla]],
+                'config' => ['source' => $source],
+            ]);
+        }
+    }
+
+    private function assertRoom(SectionPlacement $placement): void
+    {
+        if (HomepageSection::query()->where('placement', $placement)->count() >= $placement->maxSections()) {
+            throw new BusinessRuleViolation('LIMIT_REACHED', $placement->limitMessage());
+        }
     }
 
     /**
@@ -279,6 +306,7 @@ class ManageHomepageSections
         $manual = $section->type->manualItemLimits();
 
         return [
+            'placement' => $section->placement->value,
             'type' => $section->type->value,
             'title' => $section->title,
             'subtitle' => $section->subtitle,

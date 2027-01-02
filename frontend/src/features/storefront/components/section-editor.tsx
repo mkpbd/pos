@@ -28,6 +28,7 @@ import {
   type HomepageSection,
   type SectionConfigs,
   type SectionInput,
+  type SectionPlacement,
   type SectionTypeInfo,
   type TestimonialItem,
 } from '@/features/storefront/api'
@@ -396,8 +397,10 @@ export function ConfigFields({ info, config, onChange, errors }: { info: Section
 }
 
 /** Add or edit one homepage section; mounted inside DialogContent. */
-export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo; section?: HomepageSection; onDone: () => void }) {
+/** `placement` shop (SGP1): a product group of the shop page — the same form in its own words, and it needs a title. */
+export function SectionEditor({ info, section, placement = 'home', onDone }: { info: SectionTypeInfo; section?: HomepageSection; placement?: SectionPlacement; onDone: () => void }) {
   const t = useT()
+  const shop = placement === 'shop'
   const save = useSaveSectionMutation()
   const [draft, setDraft] = useState<SectionDraft>(() => ({
     title: section?.title ?? '',
@@ -418,6 +421,7 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const local = validateSectionDraft(info, draft)
+    if (shop && !draft.title.trim()) local.title = t('storeAdmin.check.title')
     if (Object.keys(local).length > 0) return setErrors(local)
     setErrors({})
 
@@ -436,14 +440,14 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
       ends_at: fromLocalInput(draft.endsAt),
       ...(info.banner_placement && info.items ? { banner_ids: draft.bannerIds } : {}),
       ...(SECTION_ITEM_KIND[info.type] ? { item_ids: usesManualItems(info.type, draft.config) ? draft.items.map((i) => i.id) : [] } : {}),
-      ...(section ? {} : { type: info.type }),
+      ...(section ? {} : { type: info.type, ...(shop && { placement }) }),
       ...(bnFields.length > 0 ? { translations: toTranslationsInput(draft.bn, bnFields.map((f) => f.name), section?.translations) } : {}),
     }
     save.mutate(
       { id: section?.id, input },
       {
         onSuccess: () => {
-          toast.success(section ? t('storeAdmin.section.saved') : t('storeAdmin.section.added'))
+          toast.success(shop ? t(section ? 'storeAdmin.productGroups.saved' : 'storeAdmin.productGroups.added') : t(section ? 'storeAdmin.section.saved' : 'storeAdmin.section.added'))
           onDone()
         },
         onError: (error) => setErrors(error instanceof ApiError && error.code !== 'VALIDATION_FAILED' ? { form: errorMessage(error) } : fieldErrorMap(error)),
@@ -454,13 +458,17 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
       <DialogHeader>
-        <DialogTitle>{t(section ? 'storeAdmin.section.editTitle' : 'storeAdmin.section.newTitle', { type: enumLabel(t, 'storeAdmin.sectionType', info.type, info.label).toLowerCase() })}</DialogTitle>
-        <DialogDescription>{enumLabel(t, 'storeAdmin.sectionTypeHint', info.type, info.description)}</DialogDescription>
+        <DialogTitle>
+          {shop
+            ? t(section ? 'storeAdmin.productGroups.editTitle' : 'storeAdmin.productGroups.newTitle')
+            : t(section ? 'storeAdmin.section.editTitle' : 'storeAdmin.section.newTitle', { type: enumLabel(t, 'storeAdmin.sectionType', info.type, info.label).toLowerCase() })}
+        </DialogTitle>
+        <DialogDescription>{shop ? t('storeAdmin.productGroups.editorHint') : enumLabel(t, 'storeAdmin.sectionTypeHint', info.type, info.description)}</DialogDescription>
       </DialogHeader>
 
       {info.type !== 'hero_slider' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('storeAdmin.form.title')} error={errors.title} hint={t('storeAdmin.section.titleHint')}>
+          <FormField label={t('storeAdmin.form.title')} error={errors.title} required={shop} hint={shop ? undefined : t('storeAdmin.section.titleHint')}>
             <Input maxLength={120} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
           </FormField>
           <FormField label={t('storeAdmin.form.subtitle')} error={errors.subtitle}>
@@ -480,7 +488,17 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
       )}
 
       {isCatalogSection(info.type) ? (
-        <CatalogSectionFields type={info.type} config={draft.config} onChange={(config) => set({ config })} items={draft.items} onItemsChange={(items) => set({ items })} errors={errors} />
+        <CatalogSectionFields
+          type={info.type}
+          config={draft.config}
+          onChange={(config, extra) => set({ config, ...extra })}
+          items={draft.items}
+          onItemsChange={(items) => set({ items })}
+          errors={errors}
+          // A group of a category is named after it until it has a title of its own.
+          title={shop ? draft.title : undefined}
+          viewAllHint={shop ? t('storeAdmin.productGroups.viewAllHint') : undefined}
+        />
       ) : (
         <ConfigFields info={info} config={draft.config} onChange={(config) => set({ config })} errors={errors} />
       )}
@@ -491,7 +509,7 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
       <div className="grid gap-4 rounded-md bg-muted/50 p-3 sm:grid-cols-3">
         <div className="flex items-center gap-2">
           <Switch id="section-enabled" checked={draft.isEnabled} onCheckedChange={(isEnabled) => set({ isEnabled })} />
-          <Label htmlFor="section-enabled">{t('storeAdmin.section.shown')}</Label>
+          <Label htmlFor="section-enabled">{t(shop ? 'storeAdmin.productGroups.shown' : 'storeAdmin.section.shown')}</Label>
         </div>
         <FormField label={t('storeAdmin.form.showFrom')} hint={t('storeAdmin.form.optional')}>
           <Input type="datetime-local" value={draft.startsAt} onChange={(e) => set({ startsAt: e.target.value })} />
@@ -505,7 +523,7 @@ export function SectionEditor({ info, section, onDone }: { info: SectionTypeInfo
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {section ? t('storeAdmin.section.save') : t('storeAdmin.section.add')}
+          {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />} {shop ? t(section ? 'storeAdmin.productGroups.save' : 'storeAdmin.productGroups.add') : t(section ? 'storeAdmin.section.save' : 'storeAdmin.section.add')}
         </Button>
       </DialogFooter>
     </form>

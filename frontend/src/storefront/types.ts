@@ -238,6 +238,8 @@ export type StorefrontBootstrap = {
   }
   /** E12b: the language this payload was resolved in (`?lang=`, else the store default). */
   locale?: string
+  /** SGP1: how many product groups the shop page has switched on (empty ones included); 0 / absent = none to ask for. */
+  shop_groups?: number
   preview: boolean
   theme: StorefrontTheme
   menus: Partial<Record<MenuLocation, StorefrontMenu>>
@@ -445,6 +447,16 @@ export type ProductCard = {
   swatches?: CardSwatches | null
   /** P1b: the owner's own labels (≤ 2, request language), after the automatic ones; [] or absent when none. */
   badges?: CustomBadge[]
+}
+
+/** SGP1: a product group above the full list of /shop ("Popular products", "New arrivals", a category, hand-picked). Never empty. */
+export type ShopGroup = {
+  id: string
+  title: string
+  subtitle: string | null
+  /** The store page that lists the same products; null = none. */
+  view_all_url: string | null
+  products: ProductCard[]
 }
 
 /** P1b: the colour family of an owner's label; the storefront picks a text colour that keeps AA contrast. */

@@ -140,6 +140,7 @@ const pages = {
   storefrontMenus: page(() => import('@/features/storefront/pages/menus-page'), 'MenusPage'),
   mediaLibrary: page(() => import('@/features/media/pages/media-library-page'), 'MediaLibraryPage'),
   storefrontHomepage: page(() => import('@/features/storefront/pages/homepage-page'), 'HomepagePage'),
+  storefrontProductGroups: page(() => import('@/features/storefront/pages/homepage-page'), 'ProductGroupsPage'),
   storefrontBanners: page(() => import('@/features/storefront/pages/banners-page'), 'BannersPage'),
   // B17: festival calendar and one-click setup.
   storefrontFestivals: page(() => import('@/features/storefront/pages/festivals-page'), 'FestivalsPage'),
@@ -479,6 +480,7 @@ export const routes: RouteObject[] = [
               guarded('storefront.view', 'storefront/theme', pages.storefrontTheme),
               guarded('storefront.view', 'storefront/menus', pages.storefrontMenus),
               guarded('storefront.view', 'storefront/homepage', pages.storefrontHomepage),
+              guarded('storefront.view', 'storefront/product-groups', pages.storefrontProductGroups),
               guarded('storefront.view', 'storefront/banners', pages.storefrontBanners),
               guarded('storefront.view', 'storefront/pages', pages.storeBuilderPages),
               guarded('storefront.view', 'storefront/festivals', pages.storefrontFestivals),

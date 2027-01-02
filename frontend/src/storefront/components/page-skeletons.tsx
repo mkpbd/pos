@@ -1,5 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { PRODUCT_RAIL_ITEM } from '../catalog/product-rail'
 
 /*
  * The shape of a page while its data loads, so the content does not jump in under a spinner. Read
@@ -49,6 +50,31 @@ export function ProductSkeleton({ label }: { label: string }) {
           <Box className="h-12 w-full" />
           <Box className="h-12 w-full" />
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** SGP1: the product groups above the list of /shop: a heading and a row of products each. */
+export function ProductRowsSkeleton({ label, rows }: { label: string; rows: number }) {
+  return (
+    <div role="status" data-testid="product-rows-skeleton">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden>
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className="mx-auto max-w-sf px-4 pt-8">
+            <Box className="mb-5 h-8 w-48" />
+            <div className="flex gap-5 overflow-hidden pb-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className={cn('flex shrink-0 flex-col gap-3', PRODUCT_RAIL_ITEM)}>
+                  <Box className="aspect-square w-full rounded-sf-card" />
+                  <Box className="h-5 w-4/5" />
+                  <Box className="h-5 w-1/3" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   )

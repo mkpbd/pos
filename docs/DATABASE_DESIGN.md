@@ -149,7 +149,7 @@ No existing table changed in E4 (the idempotency scope change of ADR-014 lands w
 
 Storefront module:
 - `banners` — placement (`hero_slider|home_promo`, CHECK), name (admin label), kicker, title, subtitle, link_url, button_label, secondary_link_url, secondary_button_label, desktop_media_id → media (`RESTRICT`, required), mobile_media_id → media (`RESTRICT`), text_color char(7), text_position (`left|center|right`), starts_at/ends_at (CHECK end > start), is_active, sort_order. Index `(organization_id, placement, is_active, sort_order)`.
-- `homepage_sections` — type (validated by `Domain\SectionType`), title, subtitle, config jsonb (normalized per type; media ids for testimonial photos and the newsletter picture are protected by a tagged `MediaReferences` checker), is_enabled, starts_at/ends_at (CHECK), sort_order.
+- `homepage_sections` — type (validated by `Domain\SectionType`), title, subtitle, config jsonb (normalized per type; media ids for testimonial photos and the newsletter picture are protected by a tagged `MediaReferences` checker), is_enabled, starts_at/ends_at (CHECK), sort_order. SGP1: `placement` says which page it stands on.
 - `homepage_section_items` — section (cascade), item_type (`banner` now; products/categories/brands later), item_id, sort_order; unique `(section_id, item_type, item_id)`. Banner deletion is refused while an item points at it.
 - `menu_items` (changed, additive): `target_id uuid NULL` and type `page`; CHECK `(type = 'custom' AND url IS NOT NULL) OR (type <> 'custom' AND target_id IS NOT NULL)`; index `(organization_id, type, target_id)`.
 
@@ -169,7 +169,7 @@ OnlineCatalog module (1:1 web tables beside the POS catalog; slugs are lower-cas
 - `category_listings` — category_id → categories (**unique**, cascade), slug, is_visible (default true), image_media_id / banner_media_id → media (`RESTRICT`), description_html, seo_title, seo_description, author columns. Since WEB1 every new category gets a visible row on create (backfilled by `2027_01_22_100000`).
 - `brand_listings` — brand_id → brands (**unique**, cascade), slug, is_visible (default true), logo_media_id → media (`RESTRICT`), description varchar(1000), seo_title, seo_description, author columns. Since WEB1 every new brand gets a visible row on create (backfilled by `2027_01_22_100100`).
 - `related_products` — organization_id, product_id → products (cascade), related_product_id → products (cascade), kind (`related|frequently_bought`, CHECK on PostgreSQL), sort_order smallint; primary key `(product_id, related_product_id, kind)`; CHECK not self on PostgreSQL; index `(organization_id, product_id, kind)`. No surrogate id.
-- `product_stats` — product_id → products (**primary key**, cascade), organization_id, units_sold_30d / units_sold_total NUMERIC(18,3), refreshed_at; index `(organization_id, units_sold_30d)`. A projection, not a ledger: each refresh replaces the organization's rows (net units of completed sales minus completed returns, never below zero). No rating columns yet (E10).
+- `product_stats` — product_id → products (**primary key**, cascade), organization_id, units_sold_30d / units_sold_total NUMERIC(18,3), refreshed_at; index `(organization_id, units_sold_30d)`. A projection, not a ledger: each refresh replaces the organization's rows (net units of completed sales minus completed returns, and since SGP1 of web orders that stand as sales minus returned goods, without orders whose parcel the courier returned; never below zero). No rating columns yet (E10).
 - `products` (index only, PostgreSQL): extension `pg_trgm` and `products_name_trgm_index` — GIN `(lower(name) gin_trgm_ops)` for substring search.
 
 Catalog module:
@@ -876,6 +876,12 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - Loyalty and store credit balances are joined into the kept customer's account; opening balances are added. Journals are not changed: a posted line keeps its party.
 - `down` restores the five trigger functions and keeps the two columns, the only record of where a merged customer went.
 - **A new table with a foreign key to `customers` needs a merge step** (`CustomerMergeStep`, see [MODULE_STRUCTURE.md](MODULE_STRUCTURE.md)); `CustomerMergeTest` fails without one.
+
+### Product groups on the shop page SGP1 (implemented)
+
+- Migration `2027_02_08_100000_add_placement_to_homepage_sections` (Storefront; additive, manual SQL in its comment): `homepage_sections.placement` varchar(20) NOT NULL DEFAULT `'home'`, CHECK `homepage_sections_placement_check` (`home`, `shop`). Every existing row is `home`; `sort_order` counts per organization and placement. No new index: an organization has at most 50 sections.
+- Data: every organization with a `storefront_settings` row and no shop group gets two (`best_sellers`, `new_arrivals`; titles in English and Bangla). New stores get them when their settings are first saved.
+- `down` switches the shop groups off before it drops the column, so they do not turn up on the homepage.
 
 ## 3. Indexing strategy
 

@@ -171,6 +171,7 @@ export const catalog = {
   'catalog.listing.filtersActive': '(active)',
   'catalog.listing.narrowDown': 'Narrow down the products',
   'catalog.listing.products': 'Products',
+  'catalog.listing.allProducts': 'All products',
   'catalog.listing.showCount': { one: 'Show {count} product', other: 'Show {count} products' },
   'catalog.listing.showProducts': 'Show products',
   'catalog.listing.subcategories': 'Subcategories',

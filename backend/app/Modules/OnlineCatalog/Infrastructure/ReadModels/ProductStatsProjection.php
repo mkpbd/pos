@@ -2,6 +2,7 @@
 
 namespace App\Modules\OnlineCatalog\Infrastructure\ReadModels;
 
+use App\Modules\Orders\Application\Contracts\OrderedUnits;
 use App\Modules\Shared\Application\Contracts\StorefrontContentVersion;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Carbon\CarbonImmutable;
@@ -9,12 +10,14 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Rebuilds product_stats (units sold in the last 30 days and in total) from completed POS
- * sales minus completed returns. Returns count against the period of the sale they
- * reverse. Sums are exact decimals (computed in PHP, so SQLite matches PostgreSQL).
- * Reads the Sales and Products tables read-only.
+ * sales minus completed returns, plus (SGP1) the web orders that stand as sales minus what came
+ * back. Returns count against the period of the sale or order they reverse. Sums are exact
+ * decimals. Reads the Sales and Products tables read-only, web orders through OrderedUnits.
  */
 class ProductStatsProjection
 {
+    public function __construct(private readonly OrderedUnits $orders) {}
+
     /**
      * @return int organizations refreshed
      */
@@ -67,6 +70,12 @@ class ProductStatsProjection
             ->select(['rl.id', 'pv.product_id', 'rl.quantity', 's.sold_at'])
             ->lazyById(1000, 'rl.id', 'id')
             ->each(fn (object $row) => $add($row->product_id, (string) $row->quantity, CarbonImmutable::parse($row->sold_at)->gte($since), -1));
+
+        foreach ($this->orders->byProduct($organizationId, $since) as $productId => $units) {
+            $totals[$productId] ??= ['30d' => '0.000', 'total' => '0.000'];
+            $totals[$productId]['30d'] = Decimal::add($totals[$productId]['30d'], $units['recent'], 3);
+            $totals[$productId]['total'] = Decimal::add($totals[$productId]['total'], $units['total'], 3);
+        }
 
         DB::transaction(function () use ($organizationId, $totals, $now) {
             DB::table('product_stats')->where('organization_id', $organizationId)->delete();

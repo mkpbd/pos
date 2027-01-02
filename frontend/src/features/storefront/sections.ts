@@ -23,6 +23,7 @@ export const STOREFRONT_GROUPS: StorefrontGroup[] = [
       { to: '/storefront/theme', label: 'nav.tab.storefront.theme', permission: 'storefront.view' },
       { to: '/storefront/menus', label: 'nav.tab.storefront.menus', permission: 'storefront.view' },
       { to: '/storefront/homepage', label: 'nav.tab.storefront.homepage', permission: 'storefront.view' },
+      { to: '/storefront/product-groups', label: 'nav.tab.storefront.productGroups', permission: 'storefront.view' },
       { to: '/storefront/pages', label: 'nav.tab.storefront.pages', permission: 'storefront.view' },
       { to: '/storefront/banners', label: 'nav.tab.storefront.banners', permission: 'storefront.view' },
       { to: '/storefront/festivals', label: 'nav.tab.storefront.festivals', permission: 'storefront.view' },

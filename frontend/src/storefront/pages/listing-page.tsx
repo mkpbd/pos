@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { useBrandQuery, useCategoryQuery } from '../catalog/api'
 import { ListingBody, ListingSpinner } from '../catalog/listing-body'
 import { ListingHeader } from '../catalog/listing-header'
 import { listingBreadcrumbs } from '../catalog/listing-header-parts'
 import { useListingController } from '../catalog/listing-controller'
-import { parseListingState, type ListingScope } from '../catalog/listing-params'
-import { useStorefront } from '../api'
+import { isWholeList, parseListingState, type ListingScope } from '../catalog/listing-params'
+import { useShopGroupsQuery, useStorefront } from '../api'
 import { useTemplateQuery } from '../builder/api'
 import { brandContext, categoryContext, storeContext } from '../builder/templates/context'
 import type { StorePageRuntime } from '../builder/templates/runtime'
@@ -17,6 +17,7 @@ import { BuilderZone } from '../builder/zone'
 import { useLocale } from '../i18n/locale'
 import { useListingMeta } from './listing-meta'
 import { NotFoundPage } from './not-found-page'
+import { ShopGroups } from './shop-groups'
 
 export function ShopPage() {
   return <ListingRoute scope={{ kind: 'shop' }} template="shop" />
@@ -91,12 +92,17 @@ function TemplateListingPage({ scope, template }: { scope: ListingScope; templat
 /**
  * The product listing shared by /shop, /search, /category/:slug and /brand/:slug: header with
  * breadcrumbs, filters (sidebar on desktop, drawer on mobile), toolbar, cards and pagination.
- * Every filter, the sort, page size, page and view live in the URL.
+ * Every filter, the sort, page size, page and view live in the URL. SGP1: /shop shows its product
+ * groups above the list until the shopper narrows, sorts or pages it.
  */
 function ListingPage({ scope }: { scope: ListingScope }) {
   const controller = useListingController(scope)
   const { state, results: listing } = controller
   const { t } = useLocale()
+  const groupCount = useStorefront().shop_groups ?? 0
+  const grouped = scope.kind === 'shop' && groupCount > 0 && isWholeList(state)
+  const groups = useShopGroupsQuery(grouped)
+  const listRef = useListWithoutGroups(grouped, grouped && (groups.isPending || (groups.data?.length ?? 0) > 0))
 
   const category = useCategoryQuery(scope.kind === 'category' ? scope.slug : '', scope.kind === 'category')
   const brand = useBrandQuery(scope.kind === 'brand' ? scope.slug : '', scope.kind === 'brand')
@@ -110,8 +116,31 @@ function ListingPage({ scope }: { scope: ListingScope }) {
     <div data-testid="listing-page">
       <ListingHeader heading={heading} breadcrumbs={listingBreadcrumbs(scope, heading, category.data, t)} category={category.data} brand={brand.data} />
       <BuilderZone zone="listing.top" />
-      <ListingBody controller={controller} />
+      {grouped && <ShopGroups count={groupCount} groups={groups.data} pending={groups.isPending} />}
+      <div ref={listRef} tabIndex={-1} className="scroll-mt-32 outline-none">
+        <ListingBody controller={controller} />
+      </div>
       <BuilderZone zone="listing.bottom" />
     </div>
   )
+}
+
+/**
+ * SGP1: the list stays in view when the groups above it go. Most browsers keep the page in place by
+ * themselves (scroll anchoring); this is for the others, and for "View all": its link goes with its
+ * group, so the list takes the focus. `drawn`: rows (or the room kept for them) are on the page;
+ * without them nothing moves, so the page stays where the shopper left it.
+ */
+function useListWithoutGroups(grouped: boolean, drawn: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const before = useRef(drawn)
+  useLayoutEffect(() => {
+    const gone = before.current && !grouped
+    before.current = drawn
+    if (!gone) return
+    const focusLost = document.activeElement === null || document.activeElement === document.body
+    if (focusLost || !window.CSS?.supports?.('overflow-anchor', 'auto')) ref.current?.scrollIntoView?.({ block: 'start' })
+    if (focusLost) ref.current?.focus({ preventScroll: true })
+  }, [grouped, drawn])
+  return ref
 }

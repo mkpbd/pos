@@ -306,7 +306,7 @@ class DemoThemesSeederTest extends TestCase
         $this->assertNotNull($flash, $key);
         $this->assertSame(count($data['flash_sale']['products']), DB::table('promotion_targets')->where('promotion_id', $flash->id)->count());
 
-        $this->assertSame(array_column($data['sections'], 'type'), DB::table('homepage_sections')->where('organization_id', $org->id)->orderBy('sort_order')->pluck('type')->all());
+        $this->assertSame(array_column($data['sections'], 'type'), DB::table('homepage_sections')->where('organization_id', $org->id)->where('placement', 'home')->orderBy('sort_order')->pluck('type')->all());
         $this->assertSame(['footer_1', 'main'], DB::table('menus')->where('organization_id', $org->id)->orderBy('location')->pluck('location')->all());
         $this->assertSame(5, $count('cms_pages'), $key);
         $this->assertSame(4, $count('faq_items'), $key);

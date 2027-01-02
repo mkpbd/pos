@@ -192,6 +192,7 @@ const PAGES: readonly (readonly [group: AdminMessageKey, pages: readonly Page[]]
     ['/storefront/theme', 'nav.tab.storefront.theme'],
     ['/storefront/menus', 'nav.tab.storefront.menus'],
     ['/storefront/homepage', 'nav.tab.storefront.homepage'],
+    ['/storefront/product-groups', 'nav.tab.storefront.productGroups'],
     ['/storefront/pages', 'nav.tab.storefront.pages'],
     ['/storefront/banners', 'nav.tab.storefront.banners'],
     ['/storefront/festivals', 'nav.tab.storefront.festivals'],
