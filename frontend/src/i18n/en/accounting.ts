@@ -30,6 +30,7 @@ export const accounting = {
   'accounting.source.sale_cancellation': 'Sale cancellation',
   'accounting.source.sale_return': 'Sale return',
   'accounting.source.customer_payment': 'Customer payment',
+  'accounting.source.customer_payment_void': 'Customer payment void',
   'accounting.source.goods_receipt': 'Goods receipt',
   'accounting.source.purchase_return': 'Purchase return',
   'accounting.source.supplier_payment': 'Supplier payment',

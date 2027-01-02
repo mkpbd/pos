@@ -38,6 +38,7 @@ export const pos: Translations<typeof en> = {
   'pos.clear': 'খালি করুন',
   'pos.exchange.cancelled': 'এক্সচেঞ্জ বাতিল হয়েছে; কিছু ফেরত নেওয়া হয়নি।',
   'pos.customer.owes': '{name}: বাকি {amount}',
+  'pos.customer.collectDue': 'বাকি জমা নিন',
   'pos.customer.creditAvailable': 'আরও বাকি দেওয়া যাবে {amount}',
   'pos.customer.overdue': 'সময় পার {amount} (শেষ তারিখ {date})',
   'pos.customer.group': 'গ্রুপ ছাড় −{percent}%',

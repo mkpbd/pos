@@ -90,6 +90,7 @@ export const permissions: Translations<typeof en> = {
   'permissions.organization.view': 'প্রতিষ্ঠানের প্রোফাইল ও সেটিংস দেখা',
   'permissions.payment_gateways.manage': 'অনলাইন স্টোরের পেমেন্ট পদ্ধতি (ক্যাশ অন ডেলিভারি, ব্যাংক ট্রান্সফার, গেটওয়ে) সাজানো',
   'permissions.payments.collect': 'কাস্টমারের বাকির টাকা গ্রহণ',
+  'permissions.payments.void': 'ভুল করে নেওয়া কাস্টমারের পেমেন্ট বাতিল করা (বাকি আবার ফিরে আসে)',
   'permissions.payments.view': 'অনুমতি থাকা ব্রাঞ্চের পেমেন্টের খতিয়ান (সব টাকা নেওয়া ও দেওয়া) দেখা',
   'permissions.payroll.approve': 'বেতন রান অনুমোদন (হিসাবে পোস্ট হয়) ও অনুমোদিত রান বাতিল',
   'permissions.payroll.manage': 'বেতন ঠিক করা, বেতন রান তৈরি ও সম্পাদনা, অগ্রিম দেওয়া (payroll.pay সহ)',

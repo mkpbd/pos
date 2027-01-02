@@ -15,6 +15,7 @@ use App\Modules\Sales\Application\Services\NoLoyaltyProgram;
 use App\Modules\Sales\Infrastructure\EloquentSaleBaskets;
 use App\Modules\Sales\Infrastructure\EloquentStaffSales;
 use App\Modules\Sales\Infrastructure\MergeCustomerSales;
+use App\Modules\Sales\Infrastructure\Models\CustomerPayment;
 use App\Modules\Sales\Infrastructure\Models\ReturnReason;
 use App\Modules\Sales\Infrastructure\Models\Sale;
 use App\Modules\Sales\Infrastructure\Models\SaleReturn;
@@ -58,6 +59,7 @@ class SalesServiceProvider extends ModuleServiceProvider
         Route::model('sale', Sale::class);
         Route::model('saleReturn', SaleReturn::class);
         Route::model('returnReason', ReturnReason::class);
+        Route::model('customerPayment', CustomerPayment::class);
 
         parent::boot();
 
@@ -82,6 +84,8 @@ class SalesServiceProvider extends ModuleServiceProvider
             'returns.approve' => 'Approve or reject return requests and issue refunds (own returns complete at once)',
             'returns.manage' => 'Manage return reasons',
             'payments.collect' => 'Receive payments from customers against what they owe',
+            // CT2: not for cashiers: cash goes back out of the drawer and the due returns.
+            'payments.void' => 'Void a customer payment recorded by mistake (the customer owes the amount again)',
         ];
     }
 }

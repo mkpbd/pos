@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Customer statement: every document that changed what the customer owes, with a running
  * balance. Positive = the customer owes us. Same arithmetic as CustomerCredit:
  * invoices (+total, −paid at the till), cancellations (−due), returns (−total, +refunded),
- * payments (−amount).
+ * payments (−amount), CT2: voided payments (+amount, on the day of the void).
  *
  * AC0: `$branchIds` (the viewer's branches; null = every branch) limits the statement to the
  * documents of those branches. The customer's own opening balance belongs to no branch, so a
@@ -100,6 +100,9 @@ class CustomerAccount
         }
         foreach (CustomerPayment::query()->where('customer_id', $customerId)->tap($branches)->get() as $payment) {
             $rows->push($entry($payment->created_at, 'payment', $payment->id, $payment->number, 'Payment received'.($payment->reference ? " ({$payment->reference})" : ''), Decimal::negate($payment->amount, 2)));
+            if ($payment->voided_at !== null) {
+                $rows->push($entry($payment->voided_at, 'payment_void', $payment->id, $payment->number, "Payment voided ({$payment->void_reason})", $payment->amount));
+            }
         }
 
         return $rows->sortBy(fn (array $r) => $r['at']->getTimestamp())->values()

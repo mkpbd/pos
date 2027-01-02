@@ -50,7 +50,7 @@ class SalesCustomerTimeline implements CustomerTimelineSource
             ->map(fn (CustomerPayment $p) => [
                 'type' => 'payment', 'at' => $p->created_at, 'id' => $p->id, 'number' => $p->number,
                 'amount' => (string) $p->amount, 'currency' => $p->currency, 'kind' => $p->method,
-                'text' => $p->reference, 'actor_id' => $p->created_by,
+                'text' => $p->reference, 'status' => $p->voided_at === null ? null : 'voided', 'actor_id' => $p->created_by,
             ]);
 
         return [...$sales->all(), ...$returns->all(), ...$payments->all()];

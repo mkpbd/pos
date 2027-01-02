@@ -23,6 +23,12 @@ abstract class VoidRule implements PostingRule
     /** The document's own (date) column its journal is dated on. */
     abstract protected function dateColumn(): string;
 
+    /** Where the posting window starts in that column (an instant for a timestamp column). */
+    protected function datedFrom(string $organizationId, string $fromDate): string
+    {
+        return $fromDate;
+    }
+
     /** The source type of the document's own journal. */
     abstract protected function reverses(): string;
 
@@ -51,7 +57,7 @@ abstract class VoidRule implements PostingRule
         return $this->documents($organizationId)
             ->where("{$table}.voided_at", '>=', $this->support->dayStart($organizationId, $fromDate))
             // Only voids of documents that are (or will be) posted: dated in the window, or posted already.
-            ->where(fn (Builder $q) => $q->where("{$table}.{$this->dateColumn()}", '>=', $fromDate)
+            ->where(fn (Builder $q) => $q->where("{$table}.{$this->dateColumn()}", '>=', $this->datedFrom($organizationId, $fromDate))
                 ->orWhereExists(fn (Builder $j) => $j->selectRaw('1')->from('journals')
                     ->whereColumn('journals.organization_id', "{$table}.organization_id")
                     ->where('journals.source_type', $this->reverses())

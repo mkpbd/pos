@@ -2,10 +2,12 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 import type { ReceiptFormat } from '@/features/sales/receipt-formats'
+import { receiptText, type ReceiptLanguage } from '@/features/sales/receipt-text'
 
 /**
  * POS1b: the slip for money taken at the till that is not a sale — a gift card sold (with its
- * full code, shown and printed this once) or a customer advance. Same look as the sale receipt.
+ * full code, shown and printed this once), a customer advance, or a customer's due payment (CT2:
+ * in the store's receipt language). Same look as the sale receipt.
  */
 export type SlipData = {
   organization: string | null
@@ -18,6 +20,11 @@ export type SlipData = {
   /** The full gift card code (grouped); never stored, only shown and printed now. */
   code?: string
   footer?: string
+  /** CT2: the language of the words this component adds (English when absent), and the store's time zone. */
+  language?: ReceiptLanguage
+  timeZone?: string | null
+  /** CT2: a boxed word under the head: COPY or CANCELLED. */
+  banner?: string | null
 }
 
 const PAGE: Record<ReceiptFormat, string> = {
@@ -28,6 +35,7 @@ const PAGE: Record<ReceiptFormat, string> = {
 
 export function StoredValueSlip({ slip, format = '80mm' }: { slip: SlipData; format?: ReceiptFormat }) {
   const thermal = format !== 'a4'
+  const words = receiptText(slip.language ?? 'en')
 
   return (
     <div
@@ -45,8 +53,9 @@ export function StoredValueSlip({ slip, format = '80mm' }: { slip: SlipData; for
       </div>
       <div className="my-1 border-t border-dashed border-black" />
       <div>{slip.title}: <b>{slip.number}</b></div>
-      <div>{new Date(slip.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</div>
-      {slip.cashier && <div>Cashier: {slip.cashier}</div>}
+      <div>{words.date(slip.at, slip.timeZone)}</div>
+      {slip.cashier && <div>{words.t('cashier', { name: slip.cashier })}</div>}
+      {slip.banner && <div className="my-1 border border-black text-center font-bold" data-testid="slip-banner">{slip.banner}</div>}
       <div className="my-1 border-t border-dashed border-black" />
       {slip.code && (
         <div className="my-1 text-center">

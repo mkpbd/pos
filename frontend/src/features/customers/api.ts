@@ -409,6 +409,20 @@ export type CustomerPayment = {
   notes: string | null
   created_by: { id: string; name: string | null } | null
   created_at: string
+  /** CT2: what the customer owed just before and after it (null: recorded before CT2). */
+  balance_before?: string | null
+  balance_after?: string | null
+  /** CT2: recorded by mistake and taken back; it stays listed. */
+  voided_at?: string | null
+  voided_by?: { id: string; name: string | null } | null
+  void_reason?: string | null
+  /** CT2: the head of its money receipt; only on a single payment, not in the list. */
+  receipt?: {
+    organization_name: string | null
+    language?: 'en' | 'bn'
+    timezone: string | null
+    branch: { id: string; code: string; name: string; address: string | null; phone: string | null } | null
+  }
 }
 
 export type CustomerPaymentInput = {
@@ -423,7 +437,7 @@ export type CustomerPaymentInput = {
 }
 
 /** Signed amount: positive raises what the customer owes, negative lowers it. */
-export type CustomerStatementEntryType = 'sale' | 'sale_payment' | 'sale_cancellation' | 'sale_return' | 'refund' | 'payment'
+export type CustomerStatementEntryType = 'sale' | 'sale_payment' | 'sale_cancellation' | 'sale_return' | 'refund' | 'payment' | 'payment_void'
 
 export type CustomerStatementEntry = {
   date: string
@@ -448,6 +462,7 @@ export const accountKeys = {
   all: ['customer-accounts'] as const,
   payments: (params: Record<string, unknown>) => ['customer-accounts', 'payments', params] as const,
   statement: (customerId: string | undefined, params: Record<string, unknown>) => ['customer-accounts', 'statement', customerId, params] as const,
+  payment: (id: string | null) => ['customer-accounts', 'payment', id] as const,
 }
 
 export type CustomerPaymentsParams = { page: number; customer_id?: string; branch_id?: string; search?: string }
@@ -473,21 +488,47 @@ export function useCustomerStatementQuery(customerId: string | undefined, params
   })
 }
 
-/** Idempotent: pass the same key when retrying the same payment. */
-export function useReceiveCustomerPaymentMutation() {
+/** CT2: one payment with the head of its money receipt, for a reprint. */
+export function useCustomerPaymentQuery(id: string | null) {
+  return useQuery({
+    queryKey: accountKeys.payment(id),
+    queryFn: ({ signal }) => api.get<CustomerPayment>(`/customer-payments/${id}`, { signal }).then((r) => r.data),
+    enabled: id !== null,
+  })
+}
+
+/** What a customer owes changed: everything that shows it. */
+function useInvalidateDues() {
   const queryClient = useQueryClient()
   const invalidateMoney = useInvalidateMoney()
+  return () => {
+    invalidateMoney()
+    // Balances shown on the Customers page and at the till (GET /sales/customer-balances).
+    void queryClient.invalidateQueries({ queryKey: [...salesKeys.all, 'customer-balances'] })
+    // CU1: the list's due column.
+    void queryClient.invalidateQueries({ queryKey: customerKeys.all })
+    // CT2: the till's cart shows what the customer owes, overdue and available credit.
+    void queryClient.invalidateQueries({ queryKey: ['pos', 'price'] })
+  }
+}
+
+/** CT2: takes back a payment recorded by mistake (`payments.void`). */
+export function useVoidCustomerPaymentMutation() {
+  const invalidateDues = useInvalidateDues()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post<CustomerPayment>(`/customer-payments/${id}/void`, { reason }).then((r) => r.data),
+    onSuccess: invalidateDues,
+  })
+}
+
+/** Idempotent: pass the same key when retrying the same payment. */
+export function useReceiveCustomerPaymentMutation() {
+  const invalidateDues = useInvalidateDues()
 
   return useMutation({
     mutationFn: ({ input, idempotencyKey }: { input: CustomerPaymentInput; idempotencyKey: string }) =>
       api.post<CustomerPayment>('/customer-payments', input, { idempotencyKey }).then((r) => r.data),
-    onSuccess: () => {
-      invalidateMoney()
-      // Balances shown on the Customers page and at the till (GET /sales/customer-balances).
-      void queryClient.invalidateQueries({ queryKey: [...salesKeys.all, 'customer-balances'] })
-      // CU1: the list's due column.
-      void queryClient.invalidateQueries({ queryKey: customerKeys.all })
-    },
+    onSuccess: invalidateDues,
   })
 }
 

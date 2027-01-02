@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  *   collected = Σ entries in of POS sales (`sale`), customer collections (`customer_payment`)
  *               and web orders (`online_order`: bank transfers confirmed and cash on delivery
  *               recorded — COD remittances record one entry per order)
- *   refunded  = Σ entries out of sale cancellations, POS returns and web refunds
+ *   refunded  = Σ entries out of sale cancellations, POS returns, voided customer payments (CT2)
+ *               and web refunds
  *   net       = collected − refunded
  * Cash in/out of drawers, expenses and other income are not collections. Grouped by day,
  * method, branch, cashier (the user who recorded the entry) or source.
@@ -30,7 +31,7 @@ class PaymentCollectionsReport implements Report
 {
     public const IN = ['sale', 'customer_payment', 'online_order'];
 
-    public const OUT = ['sale_cancellation', 'sale_return', 'online_order_refund'];
+    public const OUT = ['sale_cancellation', 'sale_return', 'customer_payment_void', 'online_order_refund'];
 
     private const SOURCES = [
         'sale' => 'POS sales', 'customer_payment' => 'Customer collections', 'online_order' => 'Online orders',
@@ -76,7 +77,7 @@ class PaymentCollectionsReport implements Report
             'day' => $context->sql->localDate('p.created_at'),
             'branch' => 'p.branch_id',
             'cashier' => 'p.created_by',
-            'source' => "CASE WHEN p.source_type IN ('online_order', 'online_order_refund') THEN 'online_order' WHEN p.source_type = 'customer_payment' THEN 'customer_payment' ELSE 'sale' END",
+            'source' => "CASE WHEN p.source_type IN ('online_order', 'online_order_refund') THEN 'online_order' WHEN p.source_type IN ('customer_payment', 'customer_payment_void') THEN 'customer_payment' ELSE 'sale' END",
             default => 'p.method',
         };
         $measures = "SUM(CASE WHEN p.direction = 'in' THEN 1 ELSE 0 END) as entries, "
@@ -127,7 +128,7 @@ class PaymentCollectionsReport implements Report
     private function base(ReportContext $context): Builder
     {
         $sources = match ($context->channel()) {
-            'pos' => ['sale', 'customer_payment', 'sale_cancellation', 'sale_return'],
+            'pos' => ['sale', 'customer_payment', 'sale_cancellation', 'sale_return', 'customer_payment_void'],
             'online' => ['online_order', 'online_order_refund'],
             default => [...self::IN, ...self::OUT],
         };

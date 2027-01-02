@@ -33,7 +33,7 @@ class CustomerOverdue
     public function columns(): array
     {
         $today = $this->context->today();
-        $paid = CustomerPayment::query()->whereColumn('customer_payments.customer_id', 'customers.id')
+        $paid = CustomerPayment::query()->notVoided()->whereColumn('customer_payments.customer_id', 'customers.id')
             ->selectRaw('coalesce(sum(customer_payments.amount), 0)')->toBase();
         // What payments leave after the opening balance (an advance counts as paid).
         $left = '('.$paid->toSql().') - customers.opening_balance';

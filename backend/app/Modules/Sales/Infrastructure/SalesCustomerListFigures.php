@@ -31,7 +31,7 @@ class SalesCustomerListFigures implements CustomerListFigures
 
         $due = $completed()->selectRaw('coalesce(sum(sales.due_total), 0)')->toBase();
         $credited = $returns()->selectRaw('coalesce(sum(sale_returns.credited_total), 0)')->toBase();
-        $paid = CustomerPayment::query()->whereColumn('customer_payments.customer_id', 'customers.id')->selectRaw('coalesce(sum(customer_payments.amount), 0)')->toBase();
+        $paid = CustomerPayment::query()->notVoided()->whereColumn('customer_payments.customer_id', 'customers.id')->selectRaw('coalesce(sum(customer_payments.amount), 0)')->toBase();
         $sold = $completed()->selectRaw('coalesce(sum(sales.total), 0)')->toBase();
         $returned = $returns()->selectRaw('coalesce(sum(sale_returns.total), 0)')->toBase();
 

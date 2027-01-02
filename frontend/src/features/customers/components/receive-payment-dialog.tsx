@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/use-auth'
-import { useReceiveCustomerPaymentMutation } from '@/features/customers/api'
+import { useReceiveCustomerPaymentMutation, type CustomerPayment } from '@/features/customers/api'
+import { MoneyReceiptContent } from '@/features/customers/components/money-receipt'
 import { isRetryable, useIdempotencyKey } from '@/features/returns/api'
 import { useCustomerBalancesQuery } from '@/features/sales/api'
 import { ApiError } from '@/lib/api/client'
@@ -43,10 +44,12 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   customer: { id: string; code: string; name: string } | null
+  /** CT2: where the keyboard goes when it closes (the till: its search field), else back to the button. */
+  returnFocus?: () => void
 }
 
 /** Mounted inside DialogContent, so each opening starts with an empty form. */
-function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'open'> & { receive: ReturnType<typeof useReceiveCustomerPaymentMutation> }) {
+function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'open' | 'returnFocus'> & { receive: ReturnType<typeof useReceiveCustomerPaymentMutation> }) {
   const me = useAuth()
   const { t, money } = useI18n()
   const currency = me.organization?.base_currency
@@ -55,6 +58,8 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
   const balances = useCustomerBalancesQuery(customer ? [customer.id] : [], !!customer)
   const balance = customer ? balances.data?.[customer.id] : undefined
   const owes = balance !== undefined && compareDecimal(balance.replace(/^-/, ''), '0') > 0 && !balance.startsWith('-')
+  // CT2: the payment just taken: its money receipt takes the form's place.
+  const [taken, setTaken] = useState<CustomerPayment | null>(null)
   const [blocker, setBlocker] = useState<{ code: string; message: string } | null>(null)
   // One Idempotency-Key per logical payment, reused when the same payload is retried.
   const idempotency = useIdempotencyKey()
@@ -75,7 +80,8 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
       onSuccess: (p) => {
         idempotency.settle()
         toast.success(t('customers.payment.received', { number: p.number, amount: money(p.amount, p.currency), name: customer.name }))
-        onOpenChange(false)
+        if (p.receipt) setTaken(p)
+        else onOpenChange(false)
       },
       onError: (error) => {
         idempotency.settle(error)
@@ -94,6 +100,8 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
       },
     })
   })
+
+  if (taken) return <MoneyReceiptContent payment={taken} fresh onClose={() => onOpenChange(false)} />
 
   return (
     <>
@@ -183,13 +191,14 @@ function ReceivePaymentForm({ onOpenChange, customer, receive }: Omit<Props, 'op
 
 /**
  * Records money a customer pays against what they owe (accounts receivable). Paid into the
- * active branch; cash goes into the cashier's open register session there.
+ * active branch; cash goes into the cashier's open register session there. CT2: then shows the
+ * money receipt to print.
  */
-export function ReceivePaymentDialog({ open, onOpenChange, customer }: Props) {
+export function ReceivePaymentDialog({ open, onOpenChange, customer, returnFocus }: Props) {
   const receive = useReceiveCustomerPaymentMutation()
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!receive.isPending) onOpenChange(o) }}>
-      <DialogContent>
+      <DialogContent className="max-h-[92svh] overflow-y-auto" onCloseAutoFocus={returnFocus && ((e) => { e.preventDefault(); returnFocus() })}>
         <ReceivePaymentForm onOpenChange={onOpenChange} customer={customer} receive={receive} />
       </DialogContent>
     </Dialog>

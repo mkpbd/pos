@@ -26,6 +26,7 @@ export const accounting: Translations<typeof en> = {
   'accounting.source.sale_cancellation': 'বিক্রি বাতিল',
   'accounting.source.sale_return': 'বিক্রি ফেরত',
   'accounting.source.customer_payment': 'কাস্টমারের পেমেন্ট',
+  'accounting.source.customer_payment_void': 'কাস্টমারের পেমেন্ট বাতিল',
   'accounting.source.goods_receipt': 'মাল গ্রহণ',
   'accounting.source.purchase_return': 'সাপ্লায়ারকে ফেরত',
   'accounting.source.supplier_payment': 'সাপ্লায়ারকে পরিশোধ',

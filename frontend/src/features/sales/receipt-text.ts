@@ -7,6 +7,7 @@
  */
 import type { ReceiptLoyalty } from '@/features/sales/api'
 import { paymentRowLabel } from '@/features/sales/payment-label'
+import { addDecimal, compareDecimal } from '@/lib/money'
 
 export type ReceiptLanguage = 'en' | 'bn'
 
@@ -51,6 +52,8 @@ const EN = {
   change: 'Change',
   balanceDue: 'Balance due',
   payBy: 'Pay by',
+  previousDue: 'Previous due',
+  totalDue: 'Total due',
   youSaved: 'You saved',
   storeCreditLeft: 'Store credit left',
   pointsEarned: 'Points earned',
@@ -58,6 +61,12 @@ const EN = {
   pointsExpiring: 'Points expiring by {date}',
   thanks: 'Thank you for shopping with us!',
   online: 'Your receipt online:',
+  moneyReceipt: 'Money receipt',
+  customerLabel: 'Customer',
+  amountPaid: 'Paid',
+  paidBy: 'Paid by',
+  dueNow: 'Due now',
+  paymentThanks: 'Thank you for your payment!',
   exchangeFor: 'Exchange for {sale} ({return})',
   againstOwed: 'Against amount owed',
   returnedValue: 'Returned value',
@@ -124,6 +133,8 @@ const BN: Record<ReceiptTextKey, string> = {
   change: 'ফেরত',
   balanceDue: 'বাকি',
   payBy: 'পরিশোধের শেষ তারিখ',
+  previousDue: 'আগের বাকি',
+  totalDue: 'মোট বাকি',
   youSaved: 'আপনার সাশ্রয়',
   storeCreditLeft: 'অবশিষ্ট স্টোর ক্রেডিট',
   pointsEarned: 'অর্জিত পয়েন্ট',
@@ -131,6 +142,12 @@ const BN: Record<ReceiptTextKey, string> = {
   pointsExpiring: '{date}-এর মধ্যে মেয়াদ শেষ',
   thanks: 'কেনাকাটার জন্য ধন্যবাদ!',
   online: 'অনলাইনে আপনার রসিদ:',
+  moneyReceipt: 'টাকা জমার রসিদ',
+  customerLabel: 'কাস্টমার',
+  amountPaid: 'জমা',
+  paidBy: 'পদ্ধতি',
+  dueNow: 'এখন বাকি',
+  paymentThanks: 'টাকা জমা দেওয়ার জন্য ধন্যবাদ!',
   exchangeFor: '{sale} ({return})-এর এক্সচেঞ্জ',
   againstOwed: 'বাকির সাথে সমন্বয়',
   returnedValue: 'ফেরত পণ্যের মূল্য',
@@ -199,6 +216,16 @@ export function receiptText(language: ReceiptLanguage): ReceiptText {
       ? { ...p, method_label: BN_METHODS[p.method] ?? null, wallet_label: p.wallet ? BN_WALLETS[p.wallet] ?? p.wallet_label : null }
       : p),
   }
+}
+
+/**
+ * CT2: what the customer owed before this sale and owes with it, as it was then (null: nothing owed
+ * before, a walk-in or cancelled sale, or a sale from before CT2). Never on the public receipt page.
+ * An exchange gives the total only: its return has already lowered what was owed before the sale.
+ */
+export function previousDue(sale: { status: string; due_total: string; balance_before?: string | null; exchange?: unknown }): { before: string | null; total: string } | null {
+  if (!sale.balance_before || sale.status === 'cancelled' || compareDecimal(sale.balance_before, '0') <= 0) return null
+  return { before: sale.exchange ? null : sale.balance_before, total: addDecimal(sale.balance_before, sale.due_total, 2) }
 }
 
 /** LOY2: the points rows print when the sale earned or spent points or the customer has some. */

@@ -24,6 +24,7 @@ import { useExchangePending } from '@/features/pos/exchange-api'
 import { HeldSalesSheet } from '@/features/pos/components/held-sales-sheet'
 import { ManagerApprovalProvider } from '@/features/pos/components/manager-approval'
 import { PaymentDialog, type LoyaltyTender, type StoreCreditTender } from '@/features/pos/components/payment-dialog'
+import { CollectDue } from '@/features/pos/components/collect-due'
 import { StoredValueMenu } from '@/features/pos/components/stored-value-menu'
 import { LayawayDialog } from '@/features/pos/components/layaway-dialog'
 import { useLayawaySettingsQuery } from '@/features/layaways/api'
@@ -502,6 +503,16 @@ function PosTerminal() {
           )}
           {!priced?.customer && cart.customer && creditBalance !== null && !isZeroDecimal(creditBalance) && (
             <p className="text-xs text-muted-foreground" data-testid="cart-store-credit">{t('pos.customer.storeCreditOf', { name: cart.customer.name, amount: money(creditBalance) })}</p>
+          )}
+          {/* Not during an exchange: what the returned items are worth depends on the due, and it is already worked out. */}
+          {cart.customer && !cart.exchange && (
+            <CollectDue
+              key={cart.customer.id}
+              customer={cart.customer}
+              priced={priced?.customer?.id === cart.customer.id ? priced.customer.credit.outstanding : null}
+              currency={me.organization?.base_currency}
+              onClosed={() => searchRef.current?.focus()}
+            />
           )}
           {priced ? (
             <CartTotals priced={priced} cart={cart} canDiscount={canDiscount} apply={apply} />

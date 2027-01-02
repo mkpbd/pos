@@ -94,6 +94,7 @@ export const permissions = {
   'permissions.organization.view': 'View organization profile and settings',
   'permissions.payment_gateways.manage': 'Configure the online store\'s payment methods (cash on delivery, bank transfer, gateways)',
   'permissions.payments.collect': 'Receive payments from customers against what they owe',
+  'permissions.payments.void': 'Void a customer payment recorded by mistake (the customer owes the amount again)',
   'permissions.payments.view': 'View the payments ledger (all money received and paid out) of accessible branches',
   'permissions.payroll.approve': 'Approve payroll runs (posts them to the books) and cancel approved ones',
   'permissions.payroll.manage': 'Manage salaries, prepare and edit payroll runs, give advances (with payroll.pay)',

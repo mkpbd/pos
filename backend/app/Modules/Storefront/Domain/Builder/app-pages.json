@@ -8445,7 +8445,8 @@
           { "id": "customer", "label": "Customer", "required": false, "words": true, "width": true, "was": [] },
           { "id": "method", "label": "Method", "required": false, "words": true, "width": true, "was": [] },
           { "id": "by", "label": "By", "required": false, "words": true, "width": true, "was": [] },
-          { "id": "amount", "label": "Amount", "required": false, "words": true, "width": true, "was": [] }
+          { "id": "amount", "label": "Amount", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] }
         ]
       },
       "pagination": {

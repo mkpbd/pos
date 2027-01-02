@@ -323,6 +323,8 @@ class SalePresenter
             'paid_total' => $sale->paid_total,
             'change_total' => $sale->change_total,
             'due_total' => $sale->due_total,
+            // CT2: what the customer owed before this sale (never on the public receipt).
+            'balance_before' => $sale->balance_before,
             // CT1: when a credit sale must be paid.
             'due_date' => $sale->due_date?->toDateString(),
             'cancelled_at' => $sale->cancelled_at?->toIso8601String(),

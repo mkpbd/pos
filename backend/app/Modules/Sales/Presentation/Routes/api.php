@@ -46,5 +46,8 @@ Route::prefix('return-reasons')->middleware(['auth:sanctum', 'tenant'])->group(f
 Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::get('customer-payments', [CustomerPaymentController::class, 'index'])->middleware('can:payments.view');
     Route::post('customer-payments', [CustomerPaymentController::class, 'store'])->middleware(['can:payments.collect', 'idempotent']);
+    // CT2: one receipt, and taking back a payment recorded by mistake.
+    Route::get('customer-payments/{customerPayment}', [CustomerPaymentController::class, 'show'])->whereUuid('customerPayment')->middleware('can:payments.view');
+    Route::post('customer-payments/{customerPayment}/void', [CustomerPaymentController::class, 'void'])->whereUuid('customerPayment')->middleware('can:payments.void');
     Route::get('customers/{customerId}/statement', [CustomerPaymentController::class, 'statement'])->whereUuid('customerId');
 });

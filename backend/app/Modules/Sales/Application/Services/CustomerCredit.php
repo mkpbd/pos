@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What customers owe from sales (accounts receivable), computed from the posted documents:
- * opening balance + dues of completed sales − returns credited against them − payments received.
+ * opening balance + dues of completed sales − returns credited against them − payments received (voided ones left out).
  */
 class CustomerCredit implements CustomerDues
 {
@@ -57,7 +57,7 @@ class CustomerCredit implements CustomerDues
             ->groupBy('customer_id')
             ->selectRaw('customer_id, SUM(credited_total) as amount')
             ->pluck('amount', 'customer_id');
-        $paid = CustomerPayment::query()
+        $paid = CustomerPayment::query()->notVoided()
             ->whereIn('customer_id', $customerIds)
             ->groupBy('customer_id')
             ->selectRaw('customer_id, SUM(amount) as amount')

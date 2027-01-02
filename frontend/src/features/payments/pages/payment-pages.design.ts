@@ -46,6 +46,7 @@ export const customerPaymentsParts: PageParts = {
     method: 'payments.col.method',
     by: 'payments.col.by',
     amount: 'payments.col.amount',
+    actions: needed('payments.col.actions', { words: false }),
   }),
   pagination,
 }

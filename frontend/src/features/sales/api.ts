@@ -31,6 +31,8 @@ export type SaleHeader = {
   due_total: string
   /** CT1: the pay-by date (Y-m-d) of a sale on due; null when paid in full or sold before CT1. */
   due_date?: string | null
+  /** CT2: what the customer owed just before this sale (null: walk-in, or sold before CT2). */
+  balance_before?: string | null
   cancelled_at: string | null
   cancelled_by: string | null
   cancellation_reason: string | null

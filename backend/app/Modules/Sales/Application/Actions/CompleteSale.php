@@ -18,6 +18,7 @@ use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Sales\Application\Events\SaleCompleted;
 use App\Modules\Sales\Application\Services\CreditTerms;
+use App\Modules\Sales\Application\Services\CustomerCredit;
 use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Sales\Application\Services\StoredValueTenders;
 use App\Modules\Sales\Application\Services\TillCheckout;
@@ -63,6 +64,8 @@ class CompleteSale
         private readonly StoreAccess $storeAccess,
         // CT1: the customer's credit terms (limit, overdue debt) and who may pass them.
         private readonly CreditTerms $credit,
+        // CT2: what the customer owed before the sale, for the receipt.
+        private readonly CustomerCredit $dues,
         private readonly StockLedger $stockLedger,
         private readonly SequenceGenerator $sequences,
         private readonly PaymentLedger $payments,
@@ -149,6 +152,10 @@ class CompleteSale
         }
 
         return DB::transaction(function () use ($actor, $organizationId, $store, $priced, $variants, $customer, $serials, $settlement, $hasDue, $redeemed, $data, $till, $exchange, $soldBy) {
+            // The customer before the register session, in the same order as payments, their voids and returns.
+            if ($hasDue) {
+                $this->dues->lock($customer['id']);
+            }
             $this->payments->requireSession($actor, $store['branch_id']);
             $creditApproval = $hasDue ? $this->credit->authorize($actor, $store['id'], $customer, $settlement['due'], $data) : null;
 
@@ -196,6 +203,7 @@ class CompleteSale
                 'paid_total' => $settlement['paid_total'],
                 'change_total' => $settlement['change'],
                 'due_total' => $settlement['due'],
+                'balance_before' => $customer === null ? null : $this->dues->outstanding($customer),
                 // CT1: the pay-by date from the customer's terms, and who let the sale pass them.
                 'due_date' => $hasDue ? CarbonImmutable::parse($this->context->today())->addDays($customer['credit_days'])->toDateString() : null,
                 'credit_approved_by' => $creditApproval['approver_id'] ?? null,

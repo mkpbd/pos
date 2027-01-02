@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * A customer pays (part of) what they owe from credit sales. The payment cannot exceed the
  * outstanding balance (no advances), goes into the payments ledger (cash into the
- * receiver's drawer) and is immutable.
+ * receiver's drawer) and is immutable: a mistake is voided (VoidCustomerPayment), never edited.
  */
 class ReceiveCustomerPayment
 {
@@ -76,6 +76,8 @@ class ReceiveCustomerPayment
                 'number' => $this->sequences->next($organizationId, 'customer_payment', 'RCP-'),
                 'currency' => $currency,
                 'amount' => $amount->amount(),
+                // CT2: kept for the receipt (previous due, paid, due now).
+                'balance_before' => $outstanding->amount(),
                 'method' => $method->value,
                 'wallet' => MobileWallet::forMethod($method->value, $data['wallet'] ?? null)?->value,
                 'reference' => filled($data['reference'] ?? null) ? trim($data['reference']) : null,

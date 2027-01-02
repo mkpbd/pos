@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { PrinterIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ExportMenu } from '@/components/common/export-menu'
 import { PageHeader } from '@/components/common/page-header'
@@ -11,15 +13,18 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useAuth } from '@/features/auth/use-auth'
-import { customerPaymentsListQuery, useCustomerPaymentsQuery } from '@/features/customers/api'
+import { useAuth, useCan } from '@/features/auth/use-auth'
+import { customerPaymentsListQuery, useCustomerPaymentsQuery, type CustomerPayment } from '@/features/customers/api'
+import { MoneyReceiptDialog } from '@/features/customers/components/money-receipt'
 import { SectionTabs } from '@/features/inventory/components/inventory-tabs'
 import { PAYMENTS_TABS } from '@/features/inventory/sections'
 import { PAYMENT_SOURCES, usePaymentsLedgerQuery, type PaymentDirection, type PaymentEntry } from '@/features/payments/api'
+import { VoidCustomerPaymentDialog } from '@/features/payments/components/void-customer-payment-dialog'
 import { enumLabel, methodLabel, walletLabel } from '@/i18n/labels'
 import { useI18n, useT } from '@/i18n/use-i18n'
 import { MOBILE_WALLETS, MONEY_METHODS, type MobileWallet, type MoneyMethod } from '@/lib/payment-methods'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { cn } from '@/lib/utils'
 import { pageFrom, useUrlFilters } from '@/lib/use-url-filters'
 
 const ALL = 'all'
@@ -222,6 +227,10 @@ export function CustomerPaymentsPage() {
   const filters = { search: term || undefined }
   const { data, error, isPending, refetch } = useCustomerPaymentsQuery({ page, ...filters })
   const filtered = search.trim() !== ''
+  // CT2: reprint a money receipt, take back a payment recorded by mistake.
+  const canVoid = useCan()('payments.void')
+  const [printing, setPrinting] = useState<string | null>(null)
+  const [voiding, setVoiding] = useState<CustomerPayment | null>(null)
 
   return (
     <div className="flex flex-col gap-6">
@@ -258,17 +267,25 @@ export function CustomerPaymentsPage() {
                     <TableHead column="method">{t('payments.col.method')}</TableHead>
                     <TableHead column="by" className="hidden md:table-cell">{t('payments.col.by')}</TableHead>
                     <TableHead column="amount" className="text-right">{t('payments.col.amount')}</TableHead>
+                    <TableHead column="actions"><span className="sr-only">{t('payments.col.actions')}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.items.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell column="receipt" className="font-mono text-sm">{p.number}</TableCell>
+                      <TableCell column="receipt" className="font-mono text-sm">
+                        {p.number}
+                        {p.voided_at && <div className="font-sans text-xs text-destructive">{p.voided_by?.name ? t('payments.void.noteBy', { name: p.voided_by.name }) : t('payments.void.note')}{p.void_reason && `: ${p.void_reason}`}</div>}
+                      </TableCell>
                       <TableCell column="date" className="text-sm whitespace-nowrap">{dateTime(p.created_at)}</TableCell>
                       <TableCell column="customer" className="text-sm">{p.customer?.name ?? '—'} <span className="font-mono text-xs text-muted-foreground">{p.customer?.code}</span></TableCell>
                       <TableCell column="method" className="text-sm">{locale === 'en' ? p.method_label : methodLabel(t, p.method)}{p.wallet && <span className="text-muted-foreground"> · {walletLabel(t, p.wallet, p.wallet_label)}</span>}{p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}</TableCell>
                       <TableCell column="by" className="hidden text-sm md:table-cell">{p.created_by?.name ?? '—'}</TableCell>
-                      <TableCell column="amount" className="text-right font-mono">{money(p.amount, p.currency)}</TableCell>
+                      <TableCell column="amount" className={cn('text-right font-mono', p.voided_at && 'text-muted-foreground line-through')}>{money(p.amount, p.currency)}</TableCell>
+                      <TableCell column="actions" className="text-right whitespace-nowrap">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('payments.receipt.aria', { number: p.number })} title={t('payments.receipt.open')} onClick={() => setPrinting(p.id)}><PrinterIcon /></Button>
+                        {canVoid && !p.voided_at && <Button variant="ghost" size="sm" className="text-destructive" aria-label={t('payments.void.aria', { number: p.number })} onClick={() => setVoiding(p)}>{t('payments.void.confirm')}</Button>}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -278,6 +295,8 @@ export function CustomerPaymentsPage() {
           </>
         )}
       </PagePart>
+      <MoneyReceiptDialog paymentId={printing} onClose={() => setPrinting(null)} />
+      {voiding && <VoidCustomerPaymentDialog key={voiding.id} payment={voiding} onClose={() => setVoiding(null)} />}
     </div>
   )
 }

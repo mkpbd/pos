@@ -31,6 +31,8 @@ class CustomerPaymentsExport extends SalesListExport
             ExportColumn::text('reference', 'Reference'),
             ExportColumn::money('amount', 'Amount'),
             ExportColumn::text('created_by.name', 'Received by'),
+            ExportColumn::dateTime('voided_at', 'Voided'),
+            ExportColumn::text('void_reason', 'Void reason'),
         ];
     }
 

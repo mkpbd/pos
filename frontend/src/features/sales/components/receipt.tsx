@@ -4,7 +4,7 @@ import { addDecimal, compareDecimal, formatMoney, isZeroDecimal, subtractDecimal
 import { cn } from '@/lib/utils'
 import { lineLabel, type Mushak, type Sale, type SaleExchange, type SaleLine } from '@/features/sales/api'
 import type { ReceiptFormat } from '@/features/sales/receipt-formats'
-import { receiptLanguage, receiptText, type ReceiptLanguage, type ReceiptText, pointsBalanceText, showPoints } from '@/features/sales/receipt-text'
+import { receiptLanguage, receiptText, type ReceiptLanguage, type ReceiptText, pointsBalanceText, previousDue, showPoints } from '@/features/sales/receipt-text'
 
 /** POS1a: the line was sold below or above its list price (changed at the till). */
 const priceChanged = (l: SaleLine): l is SaleLine & { list_price: string } =>
@@ -30,6 +30,7 @@ export function Receipt({ sale, format, copy = false }: { sale: Sale; format: Re
   const branch = sale.receipt.branch
   const discount = addDecimal(sale.item_discount_total, sale.invoice_discount_total, 2)
   const payments = sale.payments.filter((p) => p.kind === 'payment')
+  const owed = previousDue(sale)
   // VAT1: the Mushak-6.3 block, present only when the shop has a BIN.
   const mushak = sale.mushak ?? null
   const bin = sale.receipt.tax_number?.trim() || mushak?.seller.bin || null
@@ -156,6 +157,9 @@ export function Receipt({ sale, format, copy = false }: { sale: Sale; format: Re
         {!isZeroDecimal(sale.change_total) && <Row label={t('change')} value={formatMoney(sale.change_total)} />}
         {!isZeroDecimal(sale.due_total) && <Row label={t('balanceDue')} value={formatMoney(sale.due_total, c)} bold />}
         {!isZeroDecimal(sale.due_total) && sale.due_date && <Row label={t('payBy')} value={sale.due_date} />}
+        {/* CT2: what was owed before this sale, and altogether. */}
+        {owed?.before && <Row label={t('previousDue')} value={formatMoney(owed.before, c)} />}
+        {owed && <Row label={t('totalDue')} value={formatMoney(owed.total, c)} bold />}
         {sale.savings_total && compareDecimal(sale.savings_total, '0') > 0 && <Row label={t('youSaved')} value={formatMoney(sale.savings_total, c)} bold />}
         {/* POS1b: what the customer still has to spend after this sale. */}
         {sale.customer && sale.receipt.customer_store_credit_balance != null

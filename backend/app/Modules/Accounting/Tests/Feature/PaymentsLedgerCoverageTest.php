@@ -19,6 +19,7 @@ class PaymentsLedgerCoverageTest extends TestCase
         'sale_cancellation' => 'sale_cancellation',
         'sale_return' => 'sale_return',
         'customer_payment' => 'customer_payment',
+        'customer_payment_void' => 'customer_payment_void',
         // Expenses and other income (one rule; COD courier fees and amounts on account are
         // posted with their COD remittance / landed cost voucher instead).
         'expense' => 'expense',

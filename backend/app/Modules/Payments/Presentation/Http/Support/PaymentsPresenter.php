@@ -35,6 +35,7 @@ class PaymentsPresenter
         'sale_cancellation' => 'Sale cancellations',
         'sale_return' => 'Refunds',
         'customer_payment' => 'Customer payments',
+        'customer_payment_void' => 'Voided customer payments',
         'expense' => 'Expenses',
         'income' => 'Other income',
         'expense_void' => 'Voided expenses',

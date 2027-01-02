@@ -38,6 +38,7 @@ export const pos = {
   'pos.clear': 'Clear',
   'pos.exchange.cancelled': 'Exchange cancelled; nothing was returned.',
   'pos.customer.owes': '{name}: owes {amount}',
+  'pos.customer.collectDue': 'Collect due',
   'pos.customer.creditAvailable': 'credit available {amount}',
   'pos.customer.overdue': 'overdue {amount} (pay by {date})',
   'pos.customer.group': 'group −{percent}%',

@@ -81,7 +81,7 @@ class CustomerDuesReport implements Report
         $this->scope($returns, $context, 'r', $customer);
         $aging->addCredits($returns->groupBy('r.customer_id')->selectRaw('r.customer_id as party, SUM(r.credited_total) as amount'));
 
-        $payments = DB::table('customer_payments as p')->where('p.organization_id', $org);
+        $payments = DB::table('customer_payments as p')->where('p.organization_id', $org)->whereNull('p.voided_at');
         $this->scope($payments, $context, 'p', $customer);
         $aging->addCredits((clone $payments)->groupBy('p.customer_id')->selectRaw('p.customer_id as party, SUM(p.amount) as amount'));
         $lastPayments = (clone $payments)->groupBy('p.customer_id')->selectRaw('p.customer_id as party, MAX(p.created_at) as last_at')->pluck('last_at', 'party');

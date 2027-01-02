@@ -3,6 +3,18 @@
 All notable changes are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+### Collecting dues at the till (CT2)
+
+#### Added
+- **Collect dues at the till:** choose a customer, also with an empty cart. The till shows what they owe, with *Collect due* beside it.
+- **A money receipt for every due payment:** previous due, paid and due now, in the shop's receipt language. It prints on the till's printer like a sale, also when the payment is taken on the *Customers* page. *Payments → Customer payments* (permission `payments.view`, so not cashiers) prints it again, marked as a copy.
+- **The previous due on the memo:** a sale to a customer who already owed something also prints *Previous due* and *Total due*. The amounts are kept with the sale and the payment, so a reprint stays the same. An exchange prints *Total due* only. The public receipt page, SMS and e-mail do not show them.
+- **Void a payment recorded by mistake:** *Payments → Customer payments → Void*, with a reason. The customer owes the amount again, cash comes out of your open drawer, and the books and reports follow. The payment stays listed as voided, and the customer's statement shows both lines.
+- Permission `payments.void` for branch managers, accountants and organization admins; cashiers do not get it. A cash payment is voided from an open cash drawer, so an accountant, who has none, can void only the other payments.
+
+#### Migration
+- `2027_02_11_100000_add_voids_and_balances_to_customer_payments`: nullable columns on `customer_payments` and `sales`, a CHECK and a new trigger function. Run `pos:permissions:sync`. Earlier sales and payments have no previous due to print. English and Bangla.
+
 ### Credit for members at the till: limits, days to pay, overdue (CT1)
 
 #### Added

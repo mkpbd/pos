@@ -13,6 +13,9 @@ final readonly class PaymentSource
     /** Refunds of web orders (E10). */
     public const ONLINE_ORDER_REFUND = 'online_order_refund';
 
+    /** CT2: a customer's due payment taken back because it was recorded by mistake (Sales). */
+    public const CUSTOMER_PAYMENT_VOID = 'customer_payment_void';
+
     /** ST1: money paid to a supplier (Purchasing); its reversal is `supplier_payment_void`. */
     public const SUPPLIER_PAYMENT = 'supplier_payment';
 

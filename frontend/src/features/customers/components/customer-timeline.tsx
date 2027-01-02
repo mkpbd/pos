@@ -50,6 +50,7 @@ function Event({ event: e }: { event: CustomerTimelineEvent }) {
     else if (e.due && !isZeroDecimal(e.due)) detail = t('customers.timeline.due', { amount: money(e.due, e.currency) })
   } else if (e.type === 'payment') {
     detail = [paymentMethodLabel(e.kind ?? ''), e.text].filter(Boolean).join(' · ')
+    if (e.status === 'voided') badge = { label: t('customers.timeline.cancelled'), variant: 'outline' }
   } else if (e.type === 'web_order' && e.status) {
     badge = statusBadge(e.status)
   } else if (e.type === 'web_return' && e.status) {

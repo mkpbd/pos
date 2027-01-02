@@ -100,7 +100,7 @@ Deviations from the original sketch, by design:
 Payments module:
 - `cash_registers` — branch, code (unique per organization, case-insensitive), name, active.
 - `cash_register_sessions` — number `SES-{BRANCH}-000001`, register, branch, status `open|closed`, currency, opening_float, opened_by/at; on close expected_cash, counted_cash, variance, closing_notes, closed_by/at. Partial unique indexes: one open session per register and per user. Immutable once closed (model guard).
-- `payments` — **the payments ledger**: branch, register session (nullable), direction `in|out`, method (`cash`, `card`, `mobile_banking`, `bank_transfer`, `cheque`), currency, amount (> 0), source_type (`sale`, `sale_cancellation`, `sale_return`, `customer_payment`, `expense`, `income`, `expense_void`, `income_void`, `cash_in`, `cash_out`) + source_id/number, customer, reference, description, created_by, created_at. Append-only (trigger `prevent_payments_mutation()`). Cash movements of a drawer are ledger rows with `source_type` `cash_in`/`cash_out` — no separate table.
+- `payments` — **the payments ledger**: branch, register session (nullable), direction `in|out`, method (`cash`, `card`, `mobile_banking`, `bank_transfer`, `cheque`), currency, amount (> 0), source_type (`sale`, `sale_cancellation`, `sale_return`, `customer_payment`, `customer_payment_void` (CT2), `expense`, `income`, `expense_void`, `income_void`, `cash_in`, `cash_out`) + source_id/number, customer, reference, description, created_by, created_at. Append-only (trigger `prevent_payments_mutation()`). Cash movements of a drawer are ledger rows with `source_type` `cash_in`/`cash_out` — no separate table.
 
 Sales module additions:
 - `return_reasons` — name (unique per organization), `restock_by_default`, active.
@@ -108,7 +108,7 @@ Sales module additions:
 - `sale_return_lines` — sale line, variant, quantity, restock flag, net/tax/line totals, unit_cost/cost_total, serials (JSON). Append-only.
 - `sale_return_line_stock` — which sale-line allocation (and batch) restocked goods went back to, quantity, unit cost. Append-only.
 - `sale_return_refunds` — method (incl. `loyalty_points`), amount, reference. Append-only. (The planned separate `refunds` table became this.)
-- `customer_payments` — number `RCP-000001`, customer, branch, amount, method, reference, notes. Append-only.
+- `customer_payments` — number `RCP-000001`, customer, branch, amount, method, reference, notes. Append-only, except one void (CT2).
 - `sale_payments.method` now also allows `loyalty_points`.
 
 Expenses module:
@@ -891,6 +891,15 @@ Three migrations, manual SQL in their comments:
 - `2027_02_09_100100_add_pay_by_date_to_sales` (Sales): `sales.due_date` date NULL and `credit_approved_by` uuid NULL → `users` (SET NULL). Not backfilled: earlier credit sales have no date and are never overdue. Partial index `sales_open_credit_index (customer_id, due_date) WHERE due_total > 0 AND status = 'completed'`.
 - `2027_02_09_100200_add_credit_approvals` (Pos): `pos_approvals_action_check` also allows `credit`.
 - What is overdue is not stored. `CustomerOverdue` works it out from the opening balance, open credit sales, completed returns and customer payments.
+
+### Collecting dues CT2 (implemented)
+
+One migration, `2027_02_11_100000_add_voids_and_balances_to_customer_payments` (Sales), manual SQL in its comment:
+
+- `customer_payments.balance_before` and `sales.balance_before` NUMERIC(18,2) NULL: what the customer owed just before the document, for its receipt. Null for a walk-in sale and for everything before CT2; not backfilled. Never used to work out a balance.
+- `customer_payments.voided_at`, `voided_by` (→ `users`, SET NULL) and `void_reason` varchar(255); CHECK `customer_payments_void_check`: date and reason together or not at all.
+- Trigger `customer_payments_append_only` now runs `prevent_customer_payment_mutation()`. It lets through one void (no other column changed) and a recorded customer merge (CU1c), nothing else.
+- A voided payment counts nowhere: every sum over `customer_payments` needs `voided_at IS NULL` (`CustomerPayment::notVoided()`). `payments` gets an opposite row with source type `customer_payment_void`; the journal is the reversal of the payment's own, dated on the day of the void.
 
 ## 3. Indexing strategy
 

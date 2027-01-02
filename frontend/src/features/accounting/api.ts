@@ -176,7 +176,7 @@ export type PostingStatus = { failures: PostingFailure[]; unposted_counts: Recor
 
 /** Source documents the poster knows, for filters and labels. */
 export const SOURCE_TYPES: Record<string, string> = labels('accounting.source', [
-  'sale', 'sale_cancellation', 'sale_return', 'customer_payment', 'goods_receipt', 'purchase_return', 'supplier_payment', 'supplier_payment_void',
+  'sale', 'sale_cancellation', 'sale_return', 'customer_payment', 'customer_payment_void', 'goods_receipt', 'purchase_return', 'supplier_payment', 'supplier_payment_void',
   'supplier_refund', 'supplier_refund_void', 'expense', 'expense_void', 'stock_adjustment', 'stocktake', 'web_order', 'web_order_payment',
   'web_order_refund', 'web_order_return', 'web_order_cancellation', 'cod_remittance', 'landed_cost_voucher', 'store_credit_top_up',
   'store_credit_withdrawal', 'store_credit_adjustment', 'gift_card_sale', 'gift_card_issue', 'gift_card_void', 'cash_in', 'cash_out', 'register_close',
@@ -195,6 +195,7 @@ export function sourceLink(type: string | null | undefined, id: string | null | 
     case 'sale_return':
       return { to: `/returns/${at}`, permission: 'returns.view' }
     case 'customer_payment':
+    case 'customer_payment_void':
       return { to: '/payments/customers', permission: 'payments.view' }
     case 'goods_receipt':
       return { to: `/purchasing/receipts/${at}`, permission: 'purchases.view' }
