@@ -72,7 +72,7 @@ describe('TM1 till money', () => {
 
     await user.type(within(dialog).getByPlaceholderText('Cheque number'), 'CHQ 4471')
     await user.click(within(dialog).getByRole('button', { name: 'Complete sale' }))
-    expect(onSubmit).toHaveBeenCalledWith([{ method: 'cheque', amount: '100.00', reference: 'CHQ 4471' }])
+    expect(onSubmit).toHaveBeenCalledWith([{ method: 'cheque', amount: '100.00', reference: 'CHQ 4471' }], {})
   })
 
   it('lets the organization choose the cash rounding', async () => {

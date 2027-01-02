@@ -89,8 +89,12 @@ class CustomerResource extends JsonResource
                 'name' => $this->group->name,
                 'discount_percent' => $this->group->discount_percent,
                 'price_level' => $this->group->price_level,
+                'credit_limit' => $this->group->credit_limit,
+                'credit_days' => $this->group->credit_days,
             ] : null),
-            'credit_limit' => $this->credit_limit,
+            // CT1: the limit that applies, and whether it is the customer's own or the group's.
+            'credit_limit' => $this->resource->creditLimit(),
+            'credit_limit_from' => $this->credit_limit === null ? 'group' : 'customer',
             'opening_balance' => $this->opening_balance,
             'notes' => $this->notes,
             'is_active' => $this->is_active,
@@ -122,6 +126,9 @@ class CustomerResource extends JsonResource
             'has_online_account' => (bool) $this->resource->getAttribute('has_online_account'),
             ...($request->user()?->can('sales.view') === true ? ['figures' => [
                 'due' => Decimal::round((string) ($this->resource->getAttribute('due') ?? '0'), 2),
+                // CT1: owed past its pay-by date, and the earliest pay-by date still open.
+                'overdue' => Decimal::round((string) ($this->resource->getAttribute('overdue') ?? '0'), 2),
+                'pay_by' => ($payBy = $this->resource->getAttribute('pay_by')) === null ? null : substr((string) $payBy, 0, 10),
                 'total_spent' => Decimal::round((string) ($this->resource->getAttribute('total_spent') ?? '0'), 2),
                 'orders_count' => (int) $this->resource->getAttribute('orders_count'),
                 'last_purchase_at' => $last === null ? null : CarbonImmutable::parse($last)->toIso8601String(),

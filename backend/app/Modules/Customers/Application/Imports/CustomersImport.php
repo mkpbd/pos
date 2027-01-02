@@ -48,7 +48,7 @@ final class CustomersImport extends BaseImportHandler
             new ImportColumn('address', 'Address', false, 'House 5, Road 2, Dhanmondi, Dhaka', maxLength: 1000),
             new ImportColumn('code', 'Customer code', false, '', 'Optional own code (letters, digits, - _ .). Blank: the next number is given.', maxLength: 30),
             new ImportColumn('tax_number', 'Tax number', false, '', 'BIN / TIN.', maxLength: 64),
-            new ImportColumn('credit_limit', 'Credit limit', false, '5000', 'How much the customer may owe (0 = no credit).', ColumnType::Decimal),
+            new ImportColumn('credit_limit', 'Credit limit', false, '5000', 'How much the customer may owe (0 = no credit). Blank: a new customer gets the limit of the customer group; an existing customer keeps the limit they have.', ColumnType::Decimal),
             new ImportColumn('opening_balance', 'Opening balance', false, '0', 'Amount the customer owed you when you started (negative: you owed the customer).', ColumnType::Decimal),
             new ImportColumn('notes', 'Notes', false, '', maxLength: 5000),
             new ImportColumn('is_active', 'Active', false, 'yes', 'yes or no (default yes).', ColumnType::Boolean),

@@ -10,6 +10,7 @@ use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -154,7 +155,8 @@ class CartPricer
                 'name' => $customer['name'],
                 'phone' => $customer['phone'],
                 'group_discount_percent' => $customer['group_discount_percent'],
-                'credit' => $this->credit->position($customer),
+                // CT1: with the pay-by date a credit sale gets today.
+                'credit' => [...$this->credit->position($customer), 'due_date' => CarbonImmutable::parse($this->context->today())->addDays($customer['credit_days'])->toDateString()],
             ],
             'currency' => $currency,
             'tax_mode' => $taxMode->value,

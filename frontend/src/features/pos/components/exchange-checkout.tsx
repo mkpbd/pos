@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useCan } from '@/features/auth/use-auth'
-import type { CartInput, PricedCart } from '@/features/pos/api'
+import { posKeys, type CartInput, type CreditPass, type PricedCart } from '@/features/pos/api'
 import { cartOps, type Cart } from '@/features/pos/cart-store'
 import { ExchangeRefundDialog } from '@/features/pos/components/exchange-refund-dialog'
 import { PaymentDialog, type LoyaltyTender, type StoreCreditTender } from '@/features/pos/components/payment-dialog'
@@ -18,7 +18,7 @@ import {
 import { useExchangeMutation, type ExchangeResult } from '@/features/pos/exchange-api'
 import { useManagerApproval } from '@/features/pos/manager-approval-context'
 import { storeCreditKey, tenderProblem } from '@/features/pos/stored-value-api'
-import { isTillProblem } from '@/features/pos/till-helpers'
+import { isCreditApprovalProblem, isCreditTermsProblem, isTillProblem } from '@/features/pos/till-helpers'
 import { isRetryable, type RefundInput } from '@/features/returns/api'
 import { CreditNoteDialog } from '@/features/returns/components/credit-note-dialog'
 import { TillReceiptDialog } from '@/features/pos/components/till-receipt-dialog'
@@ -37,6 +37,7 @@ type Props = {
   cartInput: CartInput | null
   priced: PricedCart | undefined
   canCredit: boolean
+  canOverrideCredit: boolean
   loyalty: LoyaltyTender | null
   storeCredit: StoreCreditTender | null
   /** Price / discount approvals and the coupon are sorted out in the cart (as at checkout). */
@@ -53,9 +54,9 @@ type Props = {
  * without `returns.approve` gets a manager's PIN approval of the return first. Then the new
  * sale's receipt, the refund paid out, and a credit note's code (shown once).
  */
-export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, priced, canCredit, loyalty, storeCredit, onTillProblem, onSessionLost, onFinished }: Props) {
+export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, priced, canCredit, canOverrideCredit, loyalty, storeCredit, onTillProblem, onSessionLost, onFinished }: Props) {
   const can = useCan()
-  const { t, money, locale } = useI18n()
+  const { t, money, date, locale } = useI18n()
   const queryClient = useQueryClient()
   const requestApproval = useManagerApproval()
   const exchange = useExchangeMutation()
@@ -69,7 +70,7 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
   const amounts = draft && priced ? exchangeAmounts(draft.value, priced.total) : null
   const otherApprovals = !!cart.discountApprovalId || cart.lines.some((l) => !!l.price_approval_id)
 
-  const submit = async (payments: ExchangePayment[], refunds: RefundInput[], forceApproval = false) => {
+  const submit = async (payments: ExchangePayment[], refunds: RefundInput[], credit: CreditPass = {}, forceApproval = false) => {
     if (!cartInput || !draft || asking || exchange.isPending) return
     let approvalId = forceApproval ? null : draft.approvalId ?? null
     if (!approvalId && (forceApproval || approvalDemanded || !can('returns.approve'))) {
@@ -86,11 +87,11 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
 
     const input = exchangeInput(cartInput, { ...draft, approvalId }, payments, refunds)
     const fingerprint = exchangeFingerprint(input)
-    // Retrying the same payload (e.g. after a timeout) reuses its key, so the exchange cannot happen twice.
-    const key = cart.pendingCheckout?.fingerprint === fingerprint ? cart.pendingCheckout.key : crypto.randomUUID()
-    apply((c) => ({ ...c, pendingCheckout: { fingerprint, key } }))
+    // After a lost answer the same exchange goes out again as it was, as at checkout (pos-terminal-page.tsx), so it cannot happen twice.
+    const attempt = cart.pendingCheckout?.fingerprint === fingerprint ? cart.pendingCheckout : { fingerprint, key: crypto.randomUUID(), credit }
+    apply((c) => ({ ...c, pendingCheckout: attempt }))
 
-    exchange.mutate({ input, idempotencyKey: key }, {
+    exchange.mutate({ input: { ...input, ...attempt.credit }, idempotencyKey: attempt.key }, {
       onSuccess: (result) => {
         apply((c) => cartOps.empty(c.storeId))
         setApprovalDemanded(false)
@@ -109,9 +110,16 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
           // Ask the manager again (the approval expired, was used, or is needed after all), then resend.
           apply((c) => (c.exchange ? { ...c, exchange: { ...c.exchange, approvalId: null } } : c))
           setApprovalDemanded(true)
-          void submit(payments, refunds, true)
+          void submit(payments, refunds, credit, true)
           return
         }
+        if (isCreditApprovalProblem(error)) {
+          apply((c) => ({ ...c, creditApproval: null }))
+          void queryClient.invalidateQueries({ queryKey: posKeys.price(cartInput) })
+          toast.error(errorMessage(error))
+          return
+        }
+        if (isCreditTermsProblem(error)) void queryClient.invalidateQueries({ queryKey: posKeys.price(cartInput) })
         if (isInvoiceProblem(error)) {
           onOpenChange(false)
           const problem = invoiceProblemText(error, draft.invoice.number)
@@ -152,11 +160,14 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
           onOpenChange={close}
           priced={priced}
           canCredit={canCredit}
+          canOverrideCredit={canOverrideCredit}
+          creditApproval={cart.creditApproval}
+          onCreditApproval={(creditApproval) => apply((c) => ({ ...c, creditApproval }))}
           loyalty={loyalty}
           storeCredit={storeCredit}
           checkoutError={exchange.error}
           pending={exchange.isPending || asking}
-          onSubmit={(payments) => void submit(payments, [])}
+          onSubmit={(payments, credit) => void submit(payments, [], credit)}
           exchange={{ applied: amounts.applied, number: draft.invoice.number }}
         />
       ) : (
@@ -198,7 +209,7 @@ export function ExchangeCheckout({ open, onOpenChange, cart, apply, cartInput, p
             ) : isZeroDecimal(result.sale.due_total) ? (
               <span>{t('pos.completed.change')} <b className="font-mono">{money(result.sale.change_total, result.sale.currency)}</b></span>
             ) : (
-              <span>{t('pos.completed.due')} <b className="font-mono">{money(result.sale.due_total, result.sale.currency)}</b></span>
+              <span>{t('pos.completed.due')} <b className="font-mono">{money(result.sale.due_total, result.sale.currency)}</b>{result.sale.due_date && ` · ${t('pos.completed.payBy', { date: date(result.sale.due_date) })}`}</span>
             )}
           </span>
         )}

@@ -112,7 +112,8 @@ export type PricedCart = {
     name: string
     phone: string | null
     group_discount_percent: string
-    credit: { outstanding: string; credit_limit: string; available: string }
+    /** CT1: `overdue` debt (to be paid by `pay_by`, the earliest) stops new credit; `due_date` is the pay-by date a credit sale would get today. */
+    credit: { outstanding: string; credit_limit: string; available: string; overdue?: string; pay_by?: string | null; due_date?: string | null }
   } | null
   currency: string
   tax_mode: 'inclusive' | 'exclusive'
@@ -154,7 +155,10 @@ export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
   gift_card: 'Gift card',
 }
 
-export type CheckoutInput = CartInput & {
+/** CT1: what lets a due pass outside the customer's credit terms: a manager's PIN approval, or the seller's own say (sales.credit_override). */
+export type CreditPass = { credit_approval_id?: string; credit_override?: true }
+
+export type CheckoutInput = CartInput & CreditPass & {
   payments: { method: PaymentMethod; amount: string; reference?: string | null }[]
   held_sale_id?: string | null
 }

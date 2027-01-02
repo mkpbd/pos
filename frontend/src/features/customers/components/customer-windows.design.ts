@@ -39,6 +39,8 @@ export const customerGroupWindowParts: PageParts = {
       description: 'customers.groups.description',
       discount_percent: 'customers.groups.discount',
       price_level: 'customers.groups.priceLevel',
+      credit_limit: 'customers.form.creditLimit',
+      credit_days: 'customers.groups.creditDays',
     }),
     { required: true },
   ),

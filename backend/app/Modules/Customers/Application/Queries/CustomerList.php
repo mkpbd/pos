@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * CU1: the customer list with its figures — `due` (opening balance + dues from sales),
+ * CU1: the customer list with its figures — `due` (opening balance + dues from sales), CT1:
+ * `overdue` (owed past its pay-by date) and `pay_by` (the earliest one still open),
  * `total_spent` (shop + online), `orders_count` (shop sales + web orders), `last_purchase_at`
  * and `has_online_account` — taken from the modules that own them (CustomerListFigures).
  *
@@ -21,7 +22,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 class CustomerList
 {
     /** Sorts on figures; nulls (never bought) go last either way. */
-    public const FIGURE_SORTS = ['due', 'total_spent', 'orders_count', 'last_purchase_at'];
+    public const FIGURE_SORTS = ['due', 'overdue', 'total_spent', 'orders_count', 'last_purchase_at'];
 
     public function __construct(private readonly Container $container) {}
 
@@ -38,7 +39,7 @@ class CustomerList
     }
 
     /**
-     * @param  array<string, mixed>  $filters  as plain(), plus due (bool), inactive_days (int), online_account (bool), tier (int)
+     * @param  array<string, mixed>  $filters  as plain(), plus due (bool), overdue (bool), inactive_days (int), online_account (bool), tier (int)
      * @return Builder<Customer>
      */
     public function withFigures(array $filters): Builder
@@ -65,6 +66,8 @@ class CustomerList
         };
         $columns = [
             'due' => 'customers.opening_balance + coalesce('.$part('sales_due').', 0)',
+            'overdue' => 'coalesce('.$part('sales_overdue').', 0)',
+            'pay_by' => $part('sales_pay_by'),
             'total_spent' => 'coalesce('.$part('shop_spent').', 0) + coalesce('.$part('online_spent').', 0)',
             'orders_count' => 'coalesce('.$part('shop_count').', 0) + coalesce('.$part('online_count').', 0)',
             'last_purchase_at' => 'greatest('.$part('shop_last_at').', '.$part('online_last_at').')',
@@ -80,6 +83,9 @@ class CustomerList
         $query->when($filters['archived'] ?? false, fn (Builder $q) => $q->onlyTrashed());
         if ($filters['due'] ?? false) {
             $query->where('customers.due', '>', 0);
+        }
+        if ($filters['overdue'] ?? false) {
+            $query->where('customers.overdue', '>', 0);
         }
         if (isset($filters['inactive_days'])) {
             $since = CarbonImmutable::now()->subDays((int) $filters['inactive_days']);

@@ -22,13 +22,14 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class ApprovalController
 {
-    private const ACTIONS = [TillApprovals::PRICE_OVERRIDE, TillApprovals::DISCOUNT, TillApprovals::RETURN, TillApprovals::NO_SALE, TillApprovals::REGISTER_CLOSE];
+    private const ACTIONS = [TillApprovals::PRICE_OVERRIDE, TillApprovals::DISCOUNT, TillApprovals::RETURN, TillApprovals::NO_SALE, TillApprovals::REGISTER_CLOSE, TillApprovals::CREDIT];
 
     /**
      * Who can approve
      *
      * Active users with a PIN, the action's permission (`price_override` → `sales.price_override`,
-     * `discount` → `sales.discount`, `return` → `returns.approve`, `no_sale` → `pos.no_sale`) and access to the store's
+     * `discount` → `sales.discount`, `return` → `returns.approve`, `no_sale` → `pos.no_sale`,
+     * `credit` → `sales.credit_override`) and access to the store's
      * branch — not the requester.
      */
     public function approvers(Request $request, GiveApproval $approvals): JsonResponse
@@ -51,7 +52,9 @@ class ApprovalController
      * (an exchange) needs `details.sale_id`, the original invoice; `no_sale` (POS1d: open the
      * drawer without a sale) takes no details and is used by `POST /pos/drawer-openings`;
      * `register_close` (REG1) needs `details.session_id`, a register session of the store's branch
-     * (another branch's is a validation error, like an unknown one). Errors:
+     * (another branch's is a validation error, like an unknown one); `credit` (CT1) needs
+     * `details.customer_id` and `details.due`, the most that may stay due, and goes with the
+     * checkout as `credit_approval_id`. Errors:
      * `APPROVER_NOT_ALLOWED`, `PIN_INVALID` (`details.attempts_left`), `PIN_LOCKED` (423,
      * `details.retry_after`), `PIN_NOT_SET`.
      */
@@ -68,6 +71,8 @@ class ApprovalController
             'details.unit_price' => ['sometimes', 'nullable', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
             'details.scope' => ['sometimes', 'nullable', Rule::in(['line', 'invoice'])],
             'details.sale_id' => ['required_if:action,'.TillApprovals::RETURN, 'nullable', 'uuid'],
+            'details.customer_id' => ['required_if:action,'.TillApprovals::CREDIT, 'nullable', 'uuid'],
+            'details.due' => ['required_if:action,'.TillApprovals::CREDIT, 'nullable', 'decimal:0,2', 'gt:0', 'max:9999999999999'],
             'details.session_id' => ['required_if:action,'.TillApprovals::REGISTER_CLOSE, 'nullable', 'uuid'],
         ]);
         $this->authorizeAction($user, $data['action']);

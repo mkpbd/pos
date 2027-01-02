@@ -54,6 +54,8 @@ export type PublicReceipt = {
   paid_total: string
   change_total: string
   due_total: string
+  /** CT1: the pay-by date (Y-m-d) of a sale on due. */
+  due_date: string | null
   savings_total: string | null
   payments: PublicReceiptPayment[]
   exchange: PublicReceiptExchange | null
@@ -113,6 +115,7 @@ export function normalizePublicReceipt(raw: unknown): PublicReceipt {
     paid_total: amount(totals.paid_total),
     change_total: amount(totals.change_total, totals.change),
     due_total: amount(totals.due_total),
+    due_date: str(totals.due_date),
     savings_total: str(totals.savings_total),
     payments: list(r.payments)
       .filter((p) => p.kind === undefined || p.kind === 'payment')

@@ -73,6 +73,8 @@ export const sales = {
   'sales.totals.rounding': 'Rounding',
   'sales.totals.payable': 'Payable',
   'sales.totals.due': 'Due',
+  'sales.totals.payBy': 'Pay by',
+  'sales.totals.creditApprovedBy': 'Due allowed by',
   'sales.totals.cost': 'Cost of goods',
   'sales.returns.title': 'Returns',
   'sales.receiptTitle': 'Receipt {number}',

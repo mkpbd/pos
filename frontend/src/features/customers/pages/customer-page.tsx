@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth, useCan } from '@/features/auth/use-auth'
-import { useArchiveCustomerMutation, useCustomerGroupsQuery, useCustomerQuery, type Customer } from '@/features/customers/api'
+import { DEFAULT_CREDIT_DAYS, useArchiveCustomerMutation, useCustomerGroupsQuery, useCustomerQuery, type Customer } from '@/features/customers/api'
 import { LoyaltyTab, StatementTab } from '@/features/customers/components/customer-account-sheet'
 import { CustomerDialog } from '@/features/customers/components/customer-dialog'
 import { CustomerNotes } from '@/features/customers/components/customer-notes'
@@ -58,7 +58,13 @@ function Details({ c, currency }: { c: Customer; currency?: string }) {
       <PageItem id="tax_number">{(words) => <Value label={words(t('customers.form.bin'))}>{c.tax_number}</Value>}</PageItem>
       <PageItem id="date_of_birth">{(words) => <Value label={words(t('customers.form.dateOfBirth'))}>{c.date_of_birth && date(c.date_of_birth)}</Value>}</PageItem>
       <PageItem id="group">{(words) => <Value label={words(t('customers.form.group'))}>{c.group?.name}</Value>}</PageItem>
-      <PageItem id="credit_limit">{(words) => <Value label={words(t('customers.form.creditLimit'))}>{isZeroDecimal(c.credit_limit) ? t('customers.noCredit') : <span className="font-mono">{money(c.credit_limit, currency)}</span>}</Value>}</PageItem>
+      <PageItem id="credit_limit">{(words) => <Value label={words(t('customers.form.creditLimit'))}>{isZeroDecimal(c.credit_limit) ? t('customers.noCredit') : (
+        <>
+          <span className="font-mono">{money(c.credit_limit, currency)}</span>
+          {c.credit_limit_from === 'group' && ` · ${t('customers.credit.fromGroup')}`}
+          {` · ${t('customers.credit.days', { days: String(c.group?.credit_days ?? DEFAULT_CREDIT_DAYS) })}`}
+        </>
+      )}</Value>}</PageItem>
       <PageItem id="opening_balance">{(words) => <Value label={words(t('customers.page.openingBalance'))}><span className="font-mono">{money(c.opening_balance, currency)}</span></Value>}</PageItem>
       <PageItem id="joined">{(words) => <Value label={words(t('customers.page.joined'))}>{c.created_at && date(c.created_at)}</Value>}</PageItem>
       <PageItem id="address">{(words) => <Value label={words(t('customers.form.address'))}>{c.address}</Value>}</PageItem>
@@ -154,6 +160,11 @@ export function CustomerPage() {
                 {c.figures && (
                   <>
                     <PageItem id="due">{(words) => <Figure label={words(t('customers.col.balance'))} warn={!isZeroDecimal(c.figures!.due) && !c.figures!.due.startsWith('-')}>{money(c.figures!.due, currency)}</Figure>}</PageItem>
+                    {c.figures.overdue && !isZeroDecimal(c.figures.overdue) && (
+                      <PageItem id="overdue">
+                        {(words) => <Figure label={words(t('customers.filter.overdue'))} warn>{money(c.figures!.overdue!, currency)}{c.figures!.pay_by && <span className="block font-sans text-xs font-normal text-muted-foreground">{t('customers.credit.payBy', { date: date(c.figures!.pay_by) })}</span>}</Figure>}
+                      </PageItem>
+                    )}
                     <PageItem id="total_spent">{(words) => <Figure label={words(t('customers.col.totalSpent'))}>{money(c.figures!.total_spent, currency)}</Figure>}</PageItem>
                     <PageItem id="orders">{(words) => <Figure label={words(t('customers.col.orders'))}>{c.figures!.orders_count}</Figure>}</PageItem>
                     <PageItem id="last_purchase">{(words) => <Figure label={words(t('customers.col.lastPurchase'))}>{c.figures!.last_purchase_at ? date(c.figures!.last_purchase_at, { day: 'numeric', month: 'short', year: 'numeric' }) : t('customers.never')}</Figure>}</PageItem>

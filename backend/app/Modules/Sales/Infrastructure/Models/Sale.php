@@ -5,6 +5,7 @@ namespace App\Modules\Sales\Infrastructure\Models;
 use App\Modules\Sales\Domain\SaleStatus;
 use App\Modules\Sales\Domain\TaxMode;
 use App\Modules\Shared\Infrastructure\Persistence\Concerns\BelongsToOrganization;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -45,13 +46,15 @@ use LogicException;
  * @property Carbon $created_at
  * @property ?string $coupon_code POS1a: the coupon applied
  * @property ?string $discount_approved_by POS1a: the manager who approved the manual discounts
+ * @property ?CarbonImmutable $due_date CT1: the day a credit sale must be paid by
+ * @property ?string $credit_approved_by CT1: who let the sale pass the customer's credit terms
  */
 #[Fillable([
     'id', 'organization_id', 'branch_id', 'store_id', 'number', 'customer_id', 'sold_by_user_id', 'status', 'tax_mode', 'currency',
     'subtotal', 'item_discount_total', 'invoice_discount_type', 'invoice_discount_value', 'invoice_discount_source',
     'invoice_discount_total', 'tax_total', 'total', 'rounding_total', 'paid_total', 'change_total', 'due_total', 'cost_total',
     'notes', 'sold_at', 'created_by', 'cancelled_at', 'cancelled_by', 'cancellation_reason',
-    'coupon_code', 'discount_approved_by',
+    'coupon_code', 'discount_approved_by', 'due_date', 'credit_approved_by',
 ])]
 class Sale extends Model
 {
@@ -76,6 +79,7 @@ class Sale extends Model
             'paid_total' => 'decimal:2',
             'change_total' => 'decimal:2',
             'due_total' => 'decimal:2',
+            'due_date' => 'immutable_date',
             'cost_total' => 'decimal:2',
             'sold_at' => 'datetime',
             'cancelled_at' => 'datetime',

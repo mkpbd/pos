@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { useAuth, useCan } from '@/features/auth/use-auth'
 import { useBranchesQuery } from '@/features/branches/api'
 import { useLoyaltyBalancesQuery, useLoyaltySettingsQuery } from '@/features/loyalty/api'
-import { itemLabel, lookupCode, useCheckoutMutation, useHoldMutation, usePriceQuery, type HeldSale, type PaymentMethod, type PosItem, type PricedCart } from '@/features/pos/api'
+import { itemLabel, lookupCode, useCheckoutMutation, useHoldMutation, usePriceQuery, type CreditPass, type HeldSale, type PaymentMethod, type PosItem, type PricedCart } from '@/features/pos/api'
 import { cartOps, toCartInput, usePosCart, type LineInfo } from '@/features/pos/cart-store'
 import { CartLines, CartTotals } from '@/features/pos/components/cart-panel'
 import { CouponField } from '@/features/pos/components/coupon-field'
@@ -35,7 +35,7 @@ import { RecentSalesSheet } from '@/features/pos/components/recent-sales-sheet'
 import { RegisterSessionBar } from '@/features/pos/components/register-session-bar'
 import { TillLockScreen } from '@/features/pos/components/till-lock-screen'
 import { hasTillPin } from '@/features/pos/till-api'
-import { isTillProblem } from '@/features/pos/till-helpers'
+import { isCreditApprovalProblem, isCreditTermsProblem, isTillProblem } from '@/features/pos/till-helpers'
 import { AUTO_LOCK_MS, useIdleTimer, useTillLockStore } from '@/features/pos/till-lock'
 import { MAX_TIMES, splitTimes, timesUnits, TOOL_LABEL, useTillViewStore } from '@/features/pos/till-view'
 import { useCurrentSessionQuery } from '@/features/registers/api'
@@ -275,20 +275,24 @@ function PosTerminal() {
       if (canOperate && !session.data) setOpeningRegister(true)
       return
     }
+    // CT1: an old debt is often paid just before, at another till or in another tab; the window then shows the new terms.
+    const credit = priced.customer?.credit
+    if (credit && (!isZeroDecimal(credit.overdue ?? '0') || compareDecimal(priced.total, credit.available) > 0)) void price.refetch()
     checkout.reset()
     setPaying(true)
   }
 
-  const complete = (payments: { method: PaymentMethod; amount: string; reference: string | null }[]) => {
+  const complete = (payments: { method: PaymentMethod; amount: string; reference: string | null }[], credit: CreditPass) => {
     if (!cartInput) return
-    const input = { ...cartInput, payments, held_sale_id: cart.heldSaleId }
+    const sale = { ...cartInput, payments, held_sale_id: cart.heldSaleId }
     // POS1b: the fingerprint is kept with the cart (localStorage), so a gift card code is only hashed into it.
-    const fingerprint = JSON.stringify({ ...input, payments: payments.map((p) => (p.method === 'gift_card' && p.reference ? { ...p, reference: codeFingerprint(p.reference) } : p)) })
-    // Retrying the same payload (e.g. after a timeout) must reuse the key so it cannot sell twice.
-    const key = cart.pendingCheckout?.fingerprint === fingerprint ? cart.pendingCheckout.key : crypto.randomUUID()
-    apply((c) => ({ ...c, pendingCheckout: { fingerprint, key } }))
+    const fingerprint = JSON.stringify({ ...sale, payments: payments.map((p) => (p.method === 'gift_card' && p.reference ? { ...p, reference: codeFingerprint(p.reference) } : p)) })
+    // The same sale after a lost answer (e.g. a timeout) may have gone through: it goes out again with its key and, CT1,
+    // with what was said about its due then, whatever the customer's terms look like by now, so it cannot sell twice.
+    const attempt = cart.pendingCheckout?.fingerprint === fingerprint ? cart.pendingCheckout : { fingerprint, key: crypto.randomUUID(), credit }
+    apply((c) => ({ ...c, pendingCheckout: attempt }))
 
-    checkout.mutate({ input, idempotencyKey: key }, {
+    checkout.mutate({ input: { ...sale, ...attempt.credit }, idempotencyKey: attempt.key }, {
       onSuccess: (sale) => {
         setPaying(false)
         setCompleted(sale)
@@ -301,6 +305,15 @@ function PosTerminal() {
         }
         const retryable = !(error instanceof ApiError) || error.status === 0 || error.status >= 500 || error.code === 'IDEMPOTENCY_REQUEST_IN_PROGRESS'
         if (!retryable) apply((c) => ({ ...c, pendingCheckout: null }))
+        // CT1: the payment window stays open; it asks for a new approval, or shows the customer's terms as they are now.
+        if (isCreditApprovalProblem(error)) {
+          apply((c) => ({ ...c, creditApproval: null }))
+          // The due may have grown since (a price went up): the manager must be asked for the amount it is now.
+          void price.refetch()
+          toast.error(errorMessage(error))
+          return
+        }
+        if (isCreditTermsProblem(error)) void price.refetch()
         // POS1a: approvals, prices and the coupon are sorted out in the cart (manager approval, price, remove coupon).
         if (isTillProblem(error)) {
           setPaying(false)
@@ -480,6 +493,9 @@ function PosTerminal() {
             <p className="text-xs text-muted-foreground">
               {t('pos.customer.owes', { name: priced.customer.name, amount: money(priced.customer.credit.outstanding, priced.currency) })}
               {!isZeroDecimal(priced.customer.credit.credit_limit) && ` · ${t('pos.customer.creditAvailable', { amount: money(priced.customer.credit.available) })}`}
+              {priced.customer.credit.overdue && !isZeroDecimal(priced.customer.credit.overdue) && (
+                <span className="font-medium text-destructive" data-testid="cart-overdue"> · {t('pos.customer.overdue', { amount: money(priced.customer.credit.overdue), date: priced.customer.credit.pay_by ? date(priced.customer.credit.pay_by) : '' })}</span>
+              )}
               {!isZeroDecimal(priced.customer.group_discount_percent) && ` · ${t('pos.customer.group', { percent: trimDecimal(priced.customer.group_discount_percent) })}`}
               {creditBalance !== null && !isZeroDecimal(creditBalance) && <span data-testid="cart-store-credit"> · {t('pos.customer.storeCredit', { amount: money(creditBalance, priced.currency) })}</span>}
             </p>
@@ -546,6 +562,7 @@ function PosTerminal() {
         cartInput={cartInput}
         priced={priced}
         canCredit={can('sales.credit')}
+        canOverrideCredit={can('sales.credit_override')}
         loyalty={loyalty}
         storeCredit={storeCredit}
         onTillProblem={(error) => setCheckoutProblem({ error, cart: JSON.stringify(cartInput) })}
@@ -570,6 +587,9 @@ function PosTerminal() {
           onOpenChange={(o) => { if (!checkout.isPending) setPaying(o) }}
           priced={priced}
           canCredit={can('sales.credit')}
+          canOverrideCredit={can('sales.credit_override')}
+          creditApproval={cart.creditApproval}
+          onCreditApproval={(creditApproval) => apply((c) => ({ ...c, creditApproval }))}
           loyalty={loyalty}
           storeCredit={storeCredit}
           checkoutError={checkout.error}
@@ -586,7 +606,7 @@ function PosTerminal() {
         description={completed && (
           isZeroDecimal(completed.due_total)
             ? <span className="text-base">{t('pos.completed.change')} <b className="font-mono">{money(completed.change_total, completed.currency)}</b></span>
-            : <span className="text-base">{t('pos.completed.due')} <b className="font-mono">{money(completed.due_total, completed.currency)}</b></span>
+            : <span className="text-base">{t('pos.completed.due')} <b className="font-mono">{money(completed.due_total, completed.currency)}</b>{completed.due_date && ` · ${t('pos.completed.payBy', { date: date(completed.due_date) })}`}</span>
         )}
         closeLabel={t('pos.completed.newSale')}
       />

@@ -17,14 +17,16 @@ use Illuminate\Support\Facades\DB;
  * - Everything the duplicate has — sales, payments, web orders, points, store credit, chats,
  *   notes… — moves to the kept customer (each module's CustomerMergeStep), so dues, points and
  *   credit add up by themselves. The two opening balances are added together.
- * - The kept customer's own details win; its blank ones are filled from the duplicate.
+ * - The kept customer's own details win; its blank ones are filled from the duplicate. CT1: that
+ *   includes the duplicate's own credit limit, so a customer without credit (0) does not get the
+ *   group's by the merge.
  * - The duplicate is archived with `merged_into_id` and can no longer be restored.
  * - Journals are not rewritten: account balances do not depend on the party, and posted lines
  *   keep the name the customer had when they were posted.
  */
 class MergeCustomers
 {
-    private const FILLED = ['phone', 'email', 'address', 'tax_number', 'date_of_birth', 'customer_group_id'];
+    private const FILLED = ['phone', 'email', 'address', 'tax_number', 'date_of_birth', 'customer_group_id', 'credit_limit'];
 
     public function __construct(private readonly Container $container, private readonly AuditTrail $audit) {}
 

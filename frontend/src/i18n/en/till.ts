@@ -7,6 +7,7 @@ export const till = {
   'till.approval.title.return': 'Approve a return',
   'till.approval.title.no_sale': 'Approve opening the drawer',
   'till.approval.title.register_close': 'Approve closing the register',
+  'till.approval.title.credit': 'Approve a sale on due',
   'till.approval.notAllowed': 'This person cannot approve this here.',
   'till.approval.withPin': 'A manager approves with their till PIN.',
   'till.approval.loading': 'Loading approvers',

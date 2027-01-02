@@ -133,7 +133,7 @@ describe('a window with a design', () => {
     await user.type(await within(box).findByRole('textbox', { name: 'Name' }), 'Salma')
     await user.click(within(box).getByRole('button', { name: 'Create customer' }))
     await waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]).toEqual({ name: 'Salma', phone: null, email: null, address: null, tax_number: null, date_of_birth: null, notes: null, customer_group_id: null, credit_limit: '0', opening_balance: '0', is_active: true })
+    expect(sent[0]).toEqual({ name: 'Salma', phone: null, email: null, address: null, tax_number: null, date_of_birth: null, notes: null, customer_group_id: null, credit_limit: null, opening_balance: '0', is_active: true })
   })
 
   it('shows an input the design leaves out once the server refuses it', async () => {

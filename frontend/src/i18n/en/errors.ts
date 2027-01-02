@@ -53,6 +53,7 @@ export const errors = {
   'errors.CUSTOMER_REQUIRED': 'Choose a customer for this sale.',
   'errors.CREDIT_SALE_NOT_ALLOWED': 'You are not allowed to sell on credit; collect the full amount.',
   'errors.CREDIT_LIMIT_EXCEEDED': 'Over the credit limit: the limit is {credit_limit}, {outstanding} is already due.',
+  'errors.CREDIT_OVERDUE': 'No new credit: {overdue} is overdue (it was to be paid by {pay_by}).',
   'errors.NON_CASH_OVERPAYMENT': 'Card and mobile payments must not exceed the amount due; only cash can be more.',
   'errors.PAYMENT_EXCEEDS_BALANCE': 'The payment is more than the customer owes ({outstanding}).',
   'errors.NO_DUE': 'Nothing is due.',

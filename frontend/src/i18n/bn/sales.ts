@@ -73,6 +73,8 @@ export const sales: Translations<typeof en> = {
   'sales.totals.rounding': 'রাউন্ডিং',
   'sales.totals.payable': 'দিতে হবে',
   'sales.totals.due': 'বাকি',
+  'sales.totals.payBy': 'পরিশোধের শেষ তারিখ',
+  'sales.totals.creditApprovedBy': 'বাকির অনুমোদন দিয়েছেন',
   'sales.totals.cost': 'পণ্যের খরচ',
   'sales.returns.title': 'ফেরত',
   'sales.receiptTitle': 'রসিদ {number}',

@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { pointsFor, pointsValue } from '@/features/loyalty/api'
-import { PAYMENT_METHODS, type PaymentMethod, type PricedCart } from '@/features/pos/api'
+import { PAYMENT_METHODS, type CreditPass, type PaymentMethod, type PricedCart } from '@/features/pos/api'
+import type { CreditApproval } from '@/features/pos/cart-store'
 import { cashRounding, payableTotal } from '@/features/pos/cash-rounding'
 import { GiftCardCodeField, StoreCreditNote } from '@/features/pos/components/stored-value-tender'
 import { allocate, checkedCard, storedValueProblem, type TenderRow } from '@/features/pos/stored-value-tenders'
 import { lookupGiftCard, normalizeGiftCode, tenderProblem } from '@/features/pos/stored-value-api'
+import { useManagerApproval } from '@/features/pos/manager-approval-context'
 import { ApiError } from '@/lib/api/client'
 import { compareDecimal, isZeroDecimal, MONEY_PATTERN, subtractDecimal, sumDecimals } from '@/lib/money'
 import { errorMessage } from '@/i18n/api-errors'
@@ -66,12 +70,17 @@ const positive = (v: string) => MONEY_PATTERN.test(v.trim()) && !/^0+(\.0+)?$/.t
  * Takes the payments for a priced cart: any mix of cash, card, mobile banking, loyalty points and
  * (POS1b) the customer's store credit or gift cards (checked by code first). Shows what
  * is still due or the change to hand back. The server settles the payments again.
+ * CT1: a due outside the customer's credit terms needs a manager's PIN, or the seller's own say
+ * when they hold `sales.credit_override`.
  */
 export function PaymentDialog({
   open,
   onOpenChange,
   priced,
   canCredit,
+  canOverrideCredit = false,
+  creditApproval,
+  onCreditApproval,
   loyalty,
   storeCredit,
   checkoutError,
@@ -83,17 +92,25 @@ export function PaymentDialog({
   onOpenChange: (open: boolean) => void
   priced: PricedCart
   canCredit: boolean
+  /** CT1: sales.credit_override — may let a due pass the customer's terms. */
+  canOverrideCredit?: boolean
+  /** CT1: a manager's approval already given for this cart. */
+  creditApproval?: CreditApproval | null
+  onCreditApproval?: (approval: CreditApproval) => void
   loyalty?: LoyaltyTender | null
   /** POS1b: offered only with a customer on the sale. */
   storeCredit?: StoreCreditTender | null
   /** POS1b: the last checkout refusal; store credit / gift card refusals show at their tender. */
   checkoutError?: unknown
   pending: boolean
-  onSubmit: (payments: { method: PaymentMethod; amount: string; reference: string | null; wallet?: MobileWallet | null }[]) => void
+  onSubmit: (payments: { method: PaymentMethod; amount: string; reference: string | null; wallet?: MobileWallet | null }[], credit: CreditPass) => void
   /** POS1c: an exchange — the returned items pay `applied` of the total; the tenders settle the rest. */
   exchange?: { applied: string; number: string } | null
 }) {
-  const { t: tr, money } = useI18n()
+  const { t: tr, money, date } = useI18n()
+  const requestApproval = useManagerApproval()
+  const [allowDue, setAllowDue] = useState(false)
+  const [asking, setAsking] = useState(false)
   const total = exchange ? subtractDecimal(priced.total, exchange.applied, 2) : priced.total
   const [tenders, setTenders] = useState<Tender[]>(() => [tender('cash', total)])
   const [touched, setTouched] = useState(false)
@@ -131,9 +148,18 @@ export function PaymentDialog({
     tenderError ? tenderError
     : compareDecimal(nonCash, total) > 0 ? tr('pay.error.nonCash')
     : hasDue && !priced.customer ? tr('pay.error.fullAmount')
-    : hasDue && !canCredit ? tr('pay.error.noCredit')
-    : hasDue && compareDecimal(due, priced.customer?.credit.available ?? '0') > 0 ? tr('pay.error.creditLimit', { amount: money(priced.customer?.credit.available ?? '0', priced.currency), name: priced.customer?.name ?? '' })
     : null
+
+  // CT1: the customer's terms, in the order the server checks them.
+  const customer = hasDue ? priced.customer : null
+  const terms = customer?.credit
+  const termsProblem = !customer || !terms ? null
+    : terms.overdue && !isZeroDecimal(terms.overdue) ? tr('pay.error.overdue', { name: customer.name, amount: money(terms.overdue, priced.currency), date: terms.pay_by ? date(terms.pay_by) : '' })
+    : compareDecimal(due, terms.available) > 0 ? tr('pay.error.creditLimit', { amount: money(terms.available, priced.currency), name: customer.name })
+    : null
+  const creditProblem = customer && !canCredit ? tr('pay.error.noCredit') : termsProblem
+  const approved = creditProblem && creditApproval && creditApproval.customerId === customer?.id && compareDecimal(due, creditApproval.due) <= 0 ? creditApproval : null
+  const needsManager = !!creditProblem && !canOverrideCredit && !approved
 
   const set = (i: number, patch: Partial<Tender>) => setTenders((ts) => ts.map((t, j) => (j === i ? { ...t, ...patch } : t)))
 
@@ -197,10 +223,28 @@ export function PaymentDialog({
     )
   }
 
-  const submit = (e: React.FormEvent) => {
+  /** CT1: what goes with the due, asking the manager when it needs one; null = not allowed (yet). */
+  const creditPass = async (): Promise<CreditPass | null> => {
+    if (!creditProblem || !customer) return {}
+    if (approved) return { credit_approval_id: approved.id }
+    if (canOverrideCredit) return allowDue ? { credit_override: true } : null
+    setAsking(true)
+    const approval = await requestApproval({
+      action: 'credit',
+      description: [tr('pay.credit.request', { name: customer.name, amount: money(due, priced.currency) }), termsProblem].filter(Boolean).join(' '),
+      details: { customer_id: customer.id, due },
+    }).finally(() => setAsking(false))
+    if (!approval) return null
+    onCreditApproval?.({ id: approval.id, customerId: customer.id, due, approver: approval.approver.name })
+    return { credit_approval_id: approval.id }
+  }
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setTouched(true)
-    if (error || pending) return
+    if (error || pending || asking) return
+    const credit = await creditPass()
+    if (!credit) return
     onSubmit(valid.map((t) => ({
       method: t.method,
       amount: t.amount.trim(),
@@ -208,7 +252,7 @@ export function PaymentDialog({
         : t.method === 'gift_card' ? normalizeGiftCode(t.reference)
         : null,
       ...(t.method === 'mobile_banking' ? { wallet: t.wallet || null } : {}),
-    })))
+    })), credit)
   }
 
   return (
@@ -227,7 +271,7 @@ export function PaymentDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <form id="payment-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
+        <form id="payment-form" onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-3">
           {tenders.map((t, i) => (
             <div key={t.id} className="grid grid-cols-[9rem_1fr_auto] items-start gap-2">
               <Select value={t.method} onValueChange={(v) => changeMethod(i, v as PaymentMethod)}>
@@ -345,6 +389,12 @@ export function PaymentDialog({
               <>
                 <dt className="font-medium text-amber-600 dark:text-amber-400">{tr('pay.balanceDue')}</dt>
                 <dd className="text-right font-mono font-semibold text-amber-600 dark:text-amber-400">{money(due, priced.currency)}</dd>
+                {terms?.due_date && (
+                  <>
+                    <dt className="text-muted-foreground">{tr('pay.payBy')}</dt>
+                    <dd className="text-right" data-testid="pay-by">{date(terms.due_date)}</dd>
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -353,14 +403,27 @@ export function PaymentDialog({
               </>
             )}
           </dl>
+          {!error && creditProblem && (
+            <div className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" role="status" data-testid="credit-terms">
+              <p>{creditProblem}</p>
+              {!canCredit && termsProblem && <p>{termsProblem}</p>}
+              {approved ? <p className="font-medium">{tr('pay.credit.approved', { name: approved.approver })}</p>
+                : canOverrideCredit ? (
+                  <div className="flex items-center gap-2">
+                    <Checkbox id="allow-due" checked={allowDue} aria-invalid={touched && !allowDue} onCheckedChange={(v) => setAllowDue(v === true)} />
+                    <Label htmlFor="allow-due">{tr('pay.credit.allow')}</Label>
+                  </div>
+                ) : <p>{tr('pay.credit.managerHint')}</p>}
+            </div>
+          )}
           {touched && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           {!touched && error && hasDue && <p className="text-sm text-muted-foreground">{error}</p>}
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tr('pay.backToCart')}</Button>
-          <Button type="submit" form="payment-form" disabled={pending}>
+          <Button type="submit" form="payment-form" disabled={pending || asking || (!error && !!creditProblem && canOverrideCredit && !approved && !allowDue)}>
             {pending && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
-            {exchange ? tr('pay.completeExchange') : tr('pay.completeSale')}
+            {!error && needsManager ? tr('pay.credit.askManager') : exchange ? tr('pay.completeExchange') : tr('pay.completeSale')}
           </Button>
         </DialogFooter>
       </DialogContent>

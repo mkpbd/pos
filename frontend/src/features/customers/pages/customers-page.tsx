@@ -24,6 +24,7 @@ import { CatalogRecordDialog } from '@/features/catalog/components/catalog-recor
 import { ImportButton } from '@/features/imports/components/import-button'
 import {
   CUSTOMER_SORTS,
+  DEFAULT_CREDIT_DAYS,
   INACTIVE_DAYS,
   JOINED,
   MONEY_SORTS,
@@ -50,26 +51,27 @@ import { PAGE_SIZES } from '@/features/web-orders/orders'
 import { errorMessage } from '@/i18n/api-errors'
 import type { AdminMessageKey } from '@/i18n/types'
 import { useI18n } from '@/i18n/use-i18n'
-import { decimalPattern, isZeroDecimal } from '@/lib/money'
+import { decimalPattern, isZeroDecimal, MONEY_PATTERN } from '@/lib/money'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { pageFrom, useListState, useUrlFilters } from '@/lib/use-url-filters'
 import { cn } from '@/lib/utils'
 
 const ALL = 'all'
 /** price_level: null = Retail (the dialog's "none" choice). */
-type GroupValues = { name: string; description: string | null; discount_percent: string; price_level: 'wholesale' | null }
+type GroupValues = { name: string; description: string | null; discount_percent: string; price_level: 'wholesale' | null; credit_limit: string | null; credit_days: string | null }
+const NEW_GROUP: GroupValues = { name: '', description: null, discount_percent: '0', price_level: null, credit_limit: null, credit_days: null }
 
-function GroupsTab({ canManage }: { canManage: boolean }) {
+function GroupsTab({ canManage, currency }: { canManage: boolean; currency?: string }) {
   const { t, money } = useI18n()
   const groups = useCustomerGroupsQuery()
   const save = useSaveCustomerGroupMutation()
   const remove = useDeleteCustomerGroupMutation()
   const [editing, setEditing] = useState<CustomerGroup | null | undefined>(undefined)
-  const [defaults, setDefaults] = useState<GroupValues>({ name: '', description: null, discount_percent: '0', price_level: null })
+  const [defaults, setDefaults] = useState<GroupValues>(NEW_GROUP)
   const [deleting, setDeleting] = useState<CustomerGroup | null>(null)
 
   const open = (g: CustomerGroup | null) => {
-    setDefaults({ name: g?.name ?? '', description: g?.description ?? null, discount_percent: g?.discount_percent ?? '0', price_level: g?.price_level === 'wholesale' ? 'wholesale' : null })
+    setDefaults(g ? { name: g.name, description: g.description, discount_percent: g.discount_percent, price_level: g.price_level === 'wholesale' ? 'wholesale' : null, credit_limit: g.credit_limit ?? null, credit_days: g.credit_days ? String(g.credit_days) : null } : NEW_GROUP)
     setEditing(g)
   }
 
@@ -77,6 +79,7 @@ function GroupsTab({ canManage }: { canManage: boolean }) {
     { id: 'name', head: t('customers.groups.col.name'), cellProps: { className: 'font-medium' }, cell: (g) => <>{g.name}<div className="text-xs text-muted-foreground">{g.description}</div></> },
     { id: 'discount', head: t('customers.groups.col.discount'), cell: (g) => <>{money(g.discount_percent)} %</> },
     { id: 'price_level', head: t('customers.groups.col.priceLevel'), cell: (g) => (g.price_level === 'wholesale' ? <Badge variant="info">{t('customers.groups.wholesale')}</Badge> : t('customers.groups.retail')) },
+    { id: 'credit', head: t('customers.col.creditLimit'), cell: (g) => (g.credit_limit && !isZeroDecimal(g.credit_limit) ? <>{money(g.credit_limit, currency)}<div className="text-xs text-muted-foreground">{t('customers.credit.days', { days: String(g.credit_days ?? DEFAULT_CREDIT_DAYS) })}</div></> : t('customers.noCredit')) },
     { id: 'customers', head: t('customers.groups.col.customers'), cell: (g) => g.customers_count ?? 0 },
   ]
   if (canManage) {
@@ -117,11 +120,13 @@ function GroupsTab({ canManage }: { canManage: boolean }) {
           { name: 'description', label: t('customers.groups.description'), type: 'text' },
           { name: 'discount_percent', label: t('customers.groups.discount'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: decimalPattern(2), message: 'customers.validation.percent' } } },
           { name: 'price_level', label: t('customers.groups.priceLevel'), type: 'select', noneLabel: t('customers.groups.retail'), options: [{ value: 'wholesale', label: t('customers.groups.wholesale') }], hint: t('customers.groups.wholesaleHint') },
+          { name: 'credit_limit', label: currency ? t('customers.form.creditLimitIn', { currency }) : t('customers.form.creditLimit'), type: 'text', inputMode: 'decimal', rules: { pattern: { value: MONEY_PATTERN, message: 'customers.validation.amount' } }, hint: t('customers.groups.creditLimitHint') },
+          { name: 'credit_days', label: t('customers.groups.creditDays'), type: 'text', inputMode: 'numeric', rules: { pattern: { value: /^([1-9]\d?|[12]\d\d|3[0-5]\d|36[0-5])$/, message: 'customers.validation.days365' } }, hint: t('customers.groups.creditDaysHint', { days: String(DEFAULT_CREDIT_DAYS) }) },
         ]}
         defaultValues={defaults}
         submitLabel={editing ? t('customers.groups.saveChanges') : t('customers.groups.create')}
         isPending={save.isPending}
-        onSubmit={(values) => save.mutateAsync({ id: editing?.id, input: { ...values, discount_percent: values.discount_percent || '0', price_level: values.price_level ?? 'retail' } }).then((g) => toast.success(t('customers.groups.saved', { name: g.name })))}
+        onSubmit={(values) => save.mutateAsync({ id: editing?.id, input: { ...values, discount_percent: values.discount_percent || '0', price_level: values.price_level ?? 'retail', credit_days: values.credit_days ? Number(values.credit_days) : null } }).then((g) => toast.success(t('customers.groups.saved', { name: g.name })))}
       />
       <ConfirmDialog
         open={deleting !== null}
@@ -143,6 +148,7 @@ const SORT_LABELS: Record<CustomerSort, AdminMessageKey> = {
   '-created_at': 'customers.sort.newest',
   created_at: 'customers.sort.oldest',
   '-due': 'customers.sort.due',
+  '-overdue': 'customers.sort.overdue',
   '-total_spent': 'customers.sort.spent',
   '-orders_count': 'customers.sort.orders',
   '-last_purchase_at': 'customers.sort.recent',
@@ -159,7 +165,7 @@ export function CustomersPage() {
   const canCollect = can('payments.collect')
   const currency = me.organization?.base_currency
   // CL-04 / CU1: filters, sort, page size and page live in the URL, so a reload or a shared link keeps them.
-  const [params, setFilters] = useUrlFilters({ search: '', group: ALL, archived: '', page: '1', sort: 'name', due: '', inactive: '', online: '', tier: '', joined: '', per_page: String(PAGE_SIZES[0]) })
+  const [params, setFilters] = useUrlFilters({ search: '', group: ALL, archived: '', page: '1', sort: 'name', due: '', overdue: '', inactive: '', online: '', tier: '', joined: '', per_page: String(PAGE_SIZES[0]) })
   const { search } = params
   const groupId = params.group
   const archived = params.archived === '1'
@@ -186,6 +192,7 @@ export function CustomersPage() {
   const sort: CustomerSort = (CUSTOMER_SORTS as readonly string[]).includes(params.sort) && (canSeeBalances || !MONEY_SORTS.includes(params.sort as CustomerSort)) ? (params.sort as CustomerSort) : 'name'
   const inactive = canSeeBalances ? INACTIVE_DAYS.find((d) => d === params.inactive) : undefined
   const due = canSeeBalances && params.due === '1'
+  const overdue = canSeeBalances && params.overdue === '1'
   const online = ONLINE.find((o) => o === params.online)
   const tier = tiers.some((tr) => String(tr.min_points) === params.tier) ? Number(params.tier) : undefined
   const joined = joinedRange(params.joined, me.organization?.timezone)
@@ -195,6 +202,7 @@ export function CustomersPage() {
     archived,
     sort: sort === 'name' ? undefined : sort,
     due: due || undefined,
+    overdue: overdue || undefined,
     inactive_days: inactive,
     online_account: online === undefined ? undefined : online === 'yes',
     tier,
@@ -202,8 +210,8 @@ export function CustomersPage() {
     joined_to: joined?.to,
   }
   // UX-CL-04: an empty list because of the filters offers a way back.
-  const filtered = search.trim() !== '' || groupId !== ALL || archived || due || !!inactive || !!online || tier !== undefined || !!joined
-  const clearFilters = () => setFilters({ search: '', group: ALL, archived: '', due: '', inactive: '', online: '', tier: '', joined: '', page: '1' })
+  const filtered = search.trim() !== '' || groupId !== ALL || archived || due || overdue || !!inactive || !!online || tier !== undefined || !!joined
+  const clearFilters = () => setFilters({ search: '', group: ALL, archived: '', due: '', overdue: '', inactive: '', online: '', tier: '', joined: '', page: '1' })
   const { data, error, isPending, refetch } = useCustomersQuery({ page, per_page: perPage === PAGE_SIZES[0] ? undefined : perPage, ...filters })
   const rows = data?.items ?? []
   // CU1: list rows carry their figures; an older server without them falls back to the balances call.
@@ -263,7 +271,7 @@ export function CustomersPage() {
     { id: 'credit_limit', head: t('customers.col.creditLimit'), headProps: { className: 'hidden lg:table-cell text-right' }, cellProps: { className: 'hidden text-right font-mono text-sm lg:table-cell' }, cell: (c) => (c.credit_limit === '0.00' ? t('customers.noCredit') : money(c.credit_limit, currency)) },
   ]
   if (canSeeBalances) {
-    columns.push({ id: 'balance', head: t('customers.col.balance'), headProps: { className: 'text-right' }, cellProps: { className: 'text-right font-mono text-sm' }, cell: (c) => { const owed = dueOf(c); return owed !== undefined ? money(owed, currency) : '…' } })
+    columns.push({ id: 'balance', head: t('customers.col.balance'), headProps: { className: 'text-right' }, cellProps: { className: 'text-right font-mono text-sm' }, cell: (c) => <>{dueOf(c) !== undefined ? money(dueOf(c)!, currency) : '…'}{c.figures?.overdue && !isZeroDecimal(c.figures.overdue) && <div className="text-xs font-medium text-destructive">{t('customers.overdueAmount', { amount: money(c.figures.overdue) })}</div>}</> })
   }
   if (canSeeBalances && hasFigures) {
     columns.push(
@@ -419,6 +427,16 @@ export function CustomersPage() {
                   )}
                 </PageItem>
               )}
+              {canSeeBalances && (
+                <PageItem id="overdue">
+                  {(words) => (
+                    <div className="flex items-center gap-2">
+                      <Switch id="customers-overdue" checked={overdue} onCheckedChange={(v) => setFilters({ overdue: v ? '1' : '', page: '1' })} />
+                      <Label htmlFor="customers-overdue" className="font-normal">{words(t('customers.filter.overdue'))}</Label>
+                    </div>
+                  )}
+                </PageItem>
+              )}
               <PageItem id="archived">
                 {(words) => (
                   <div className="flex items-center gap-2">
@@ -468,7 +486,7 @@ export function CustomersPage() {
         </TabsContent>
         <TabsContent value="groups" className="pt-4">
           <PagePart id="groups">
-            <GroupsTab canManage={canManage} />
+            <GroupsTab canManage={canManage} currency={currency} />
           </PagePart>
         </TabsContent>
         {/* CU1c: in the place of the customers list, so a page design made before this tab still fits the page. */}

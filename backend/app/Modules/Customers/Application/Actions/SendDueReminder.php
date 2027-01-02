@@ -48,7 +48,7 @@ class SendDueReminder
         }
 
         return DB::transaction(function () use ($customer, $phone, $due, $organizationId) {
-            $messageId = $this->reminders->queue($customer, $phone, $due);
+            $messageId = $this->reminders->queue($customer, $phone, $due, payBy: $this->reminders->payBy([$customer])[$customer->id] ?? null);
             $status = match ($messageId === null ? null : $this->sms->messageStatus($organizationId, $messageId)) {
                 'queued', 'sent' => 'queued',
                 'skipped' => 'skipped',

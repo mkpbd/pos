@@ -21,7 +21,7 @@ import { handleFormError } from '@/lib/forms'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00` }))
 const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7'] as const
-const SCHEDULES: DueReminderSchedule[] = ['off', 'weekly', 'monthly']
+const SCHEDULES: DueReminderSchedule[] = ['off', 'weekly', 'monthly', 'pay_by']
 
 const whole = (max: number, message: string) => z.string().trim().regex(/^\d{1,4}$/, message).refine((v) => Number(v) <= max, message)
 
@@ -30,7 +30,7 @@ const schema = z.object({
   daily_summary_hour: z.string(),
   expiry_alert_days: whole(365, 'organization.alerts.validation.days365'),
   register_open_hours: whole(168, 'organization.alerts.validation.hours168'),
-  due_reminders: z.enum(['off', 'weekly', 'monthly']),
+  due_reminders: z.enum(['off', 'weekly', 'monthly', 'pay_by']),
   due_reminder_weekday: z.string(),
   due_reminder_min: z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, 'organization.alerts.validation.amount'),
   supplier_bills_due: z.boolean(),

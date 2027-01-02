@@ -15,7 +15,7 @@ import { useT } from '@/i18n/use-i18n'
 const NONE = '__none__'
 
 export type FieldConfig<T extends FieldValues> =
-  | { name: Path<T>; label: string; type: 'text'; rules?: RegisterOptions<T>; hint?: string; inputMode?: 'decimal' }
+  | { name: Path<T>; label: string; type: 'text'; rules?: RegisterOptions<T>; hint?: string; inputMode?: 'decimal' | 'numeric' }
   | { name: Path<T>; label: string; type: 'switch'; hint?: string }
   | { name: Path<T>; label: string; type: 'select'; options: { value: string; label: string }[]; noneLabel?: string; hint?: string; disabled?: boolean }
 

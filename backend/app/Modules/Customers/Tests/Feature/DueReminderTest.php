@@ -241,6 +241,37 @@ class DueReminderTest extends TestCase
         $this->assertSame([$betaCustomer->id], $beta->pluck('related_id')->all());
     }
 
+    /** CT1: 3 days before the earliest open pay-by date, on it, and every week after it. */
+    public function test_scheduled_reminders_around_the_pay_by_date(): void
+    {
+        $this->enableSms(['templates' => ['due_reminder' => ['en' => '{name}: {due} by {date}']]]);
+        $this->patchJson('/api/v1/settings/alerts', ['due_reminders' => 'pay_by'])->assertOk()->assertJsonPath('data.due_reminders', 'pay_by');
+        // Owes an opening balance only: no pay-by date, so never on this schedule.
+        $this->withPhone($this->customer($this->org, 'Opening', '0', null, '500'), '01812345670');
+
+        // Bought on credit on 1 March (Dhaka), to pay by 31 March; the sale of the set-up is older.
+        $this->travelTo(CarbonImmutable::parse('2027-03-01 05:00:00', 'UTC'));
+        $buyer = $this->withPhone($this->customer($this->org, 'Karim', '1000'), '01912345671');
+        $soap = $this->sellable($this->org, 'Soap', '150.00');
+        $store = $this->mainStoreId($this->org);
+        $this->stockUp($store, $soap, '10');
+        $this->checkout($this->cart($store, [[$soap, '1']], [], ['customer_id' => $buyer->id]))->assertCreated()->assertJsonPath('data.due_date', '2027-03-31');
+        $this->inTenant($this->org, fn () => $this->rahim->delete());
+
+        $sentOn = [];
+        for ($day = CarbonImmutable::parse('2027-03-01 05:00:00', 'UTC'); $day->lte('2027-04-15 05:00:00'); $day = $day->addDay()) {
+            $this->travelTo($day);
+            $before = count($this->messages());
+            $this->artisan('customers:due-reminders')->assertSuccessful();
+            if (count($this->messages()) > $before) {
+                $sentOn[] = $day->toDateString();
+            }
+        }
+        $this->assertSame(['2027-03-28', '2027-03-31', '2027-04-07', '2027-04-14'], $sentOn);
+        $this->assertSame([$buyer->id], array_values(array_unique(array_map(fn (SmsMessage $m) => $m->related_id, $this->messages()))));
+        $this->assertSame('Karim: 150.00 by 2027-03-31', $this->messages()[0]->body);
+    }
+
     public function test_the_command_is_scheduled_hourly(): void
     {
         $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'customers:due-reminders'));

@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
  */
 class SalesContext
 {
-    /** @var array<string, mixed>|null */
-    private ?array $organization = null;
+    /** @var array<string, array<string, mixed>> keyed by organization: scheduled jobs visit several */
+    private array $organization = [];
 
     public function __construct(
         private readonly TenantContext $tenant,
@@ -36,7 +36,17 @@ class SalesContext
      */
     public function organization(): array
     {
-        return $this->organization ??= $this->organizations->summary($this->organizationId()) ?? [];
+        $id = $this->organizationId();
+
+        return $this->organization[$id] ??= $this->organizations->summary($id) ?? [];
+    }
+
+    /** Today in the organization's timezone (Y-m-d). */
+    public function today(): string
+    {
+        $timezone = $this->organization()['timezone'] ?? null;
+
+        return CarbonImmutable::now(is_string($timezone) && $timezone !== '' ? $timezone : config('app.timezone'))->toDateString();
     }
 
     public function currency(): string
@@ -68,9 +78,7 @@ class SalesContext
      */
     public function fiscalYear(): array
     {
-        $timezone = $this->organization()['timezone'] ?? null;
-        $today = CarbonImmutable::now(is_string($timezone) && $timezone !== '' ? $timezone : config('app.timezone'))->toDateString();
-        $start = CarbonImmutable::createFromFormat('!Y-m-d', $this->fiscal->fiscalYearStart($this->organizationId(), $today));
+        $start = CarbonImmutable::createFromFormat('!Y-m-d', $this->fiscal->fiscalYearStart($this->organizationId(), $this->today()));
 
         return [
             'start' => $start->toDateString(),
@@ -87,7 +95,7 @@ class SalesContext
     }
 
     /**
-     * @return array{id: string, code: string, name: string, phone: ?string, is_active: bool, archived: bool, credit_limit: string, opening_balance: string, group_discount_percent: string}
+     * @return array{id: string, code: string, name: string, phone: ?string, is_active: bool, archived: bool, credit_limit: string, credit_days: int, opening_balance: string, group_discount_percent: string}
      *
      * @throws ValidationException
      */

@@ -22,7 +22,7 @@ const schema = z.object({
   phone: z.union([z.string().trim().regex(/^\+?[0-9 ()-]{5,32}$/, 'pos.newCustomer.phoneInvalid'), z.literal('')]),
   email: z.union([z.email('auth.validation.email'), z.literal('')]),
   address: z.string().trim().max(1000),
-  credit_limit: z.string().trim().regex(MONEY_PATTERN, 'pos.newCustomer.amountInvalid'),
+  credit_limit: z.union([z.string().trim().regex(MONEY_PATTERN, 'pos.newCustomer.amountInvalid'), z.literal('')]),
 })
 type Values = z.infer<typeof schema>
 const FIELDS = ['name', 'phone', 'email', 'address', 'credit_limit'] as const
@@ -56,7 +56,7 @@ export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onC
   const [lookingUp, setLookingUp] = useState(false)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { ...prefillFromSearch(search), email: '', address: '', credit_limit: '0' },
+    defaultValues: { ...prefillFromSearch(search), email: '', address: '', credit_limit: '' },
   })
   const { errors } = form.formState
 
@@ -70,7 +70,7 @@ export function NewCustomerDialog({ search, canSetTerms, currency, onSelect, onC
       address: blank(v.address),
       tax_number: null,
       notes: null,
-      ...(canSetTerms ? { credit_limit: v.credit_limit.trim() } : {}),
+      ...(canSetTerms ? { credit_limit: blank(v.credit_limit) } : {}),
     }
     save.mutate(
       { input },

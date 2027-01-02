@@ -22,9 +22,9 @@ export const MAX_TEMPLATE = 480
 const SALE_RECEIPT_PLACEHOLDERS = ['shop', 'name', 'invoice', 'total', 'link']
 const SALE_RECEIPT_EXAMPLES = { invoice: 'INV-MAIN-000123', link: 'https://shop.example.com/receipt/k3Jx9QaZ' }
 
-/** R1: the due reminder knows the amount owed and the shop's account page. */
-const DUE_REMINDER_PLACEHOLDERS = ['shop', 'name', 'due', 'link']
-const DUE_REMINDER_EXAMPLES = { due: '2,450.00', link: 'https://shop.example.com/account' }
+/** R1: the due reminder knows the amount owed, CT1 the pay-by date, and the shop's account page. */
+const DUE_REMINDER_PLACEHOLDERS = ['shop', 'name', 'due', 'date', 'link']
+const DUE_REMINDER_EXAMPLES = { due: '2,450.00', date: '2026-12-31', link: 'https://shop.example.com/account' }
 
 /** BD2b: the cart reminder links to the store's cart. */
 const CART_REMINDER_PLACEHOLDERS = ['shop', 'name', 'link']

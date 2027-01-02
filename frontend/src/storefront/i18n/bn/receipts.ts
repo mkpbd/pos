@@ -32,6 +32,7 @@ export const receipts: Translations<typeof en> = {
   'receipts.tendered': 'দেওয়া হয়েছে {amount}',
   'receipts.change': 'ফেরত',
   'receipts.due': 'বাকি',
+  'receipts.payBy': 'পরিশোধের শেষ তারিখ',
   'receipts.saved': 'আপনার সাশ্রয়',
   'receipts.exchange.title': '{number}-এর বদলে এক্সচেঞ্জ ({returnNumber})',
   'receipts.exchange.returned': 'ফেরত পণ্যের মূল্য',

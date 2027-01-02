@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
  * filter by them in one query. Customers depends on no module for them: each owner tags its
  * implementation with TAG in its service provider.
  *
- * Figure names the list combines: `sales_due`, `shop_spent`, `shop_count`, `shop_last_at`
+ * Figure names the list combines: `sales_due`, `sales_overdue`, `sales_pay_by`, `shop_spent`, `shop_count`, `shop_last_at`
  * (Sales); `online_spent`, `online_count`, `online_last_at` (Orders); `has_online_account`
  * (CustomerAccounts). A module that is not there simply adds nothing (0 / none).
  */

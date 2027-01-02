@@ -45,7 +45,7 @@ PostgreSQL 18 is the system of record. This document defines conventions (bindin
 - `product_barcodes` (variant_id, barcode; unique per organization). Archived products keep their barcodes and SKUs reserved so they can always be restored.
 - `product_images` (product_id, path on the `public` disk, original_name, mime_type, size, sort_order).
 - `suppliers` (code, contact data, tax_number, payment_terms_days, opening_balance `NUMERIC(18,2)`, soft delete).
-- `customer_groups` (name, discount_percent) and `customers` (code, group, phone, credit_limit, opening_balance, soft delete).
+- `customer_groups` (name, discount_percent, credit_limit and credit_days since CT1) and `customers` (code, group, phone, credit_limit: null = the group's, opening_balance, soft delete).
 
 Deviations from the original sketch, by design:
 - No `product_prices` history table: price changes are captured with before/after values in `audit_logs` (`product.updated`). Branch-specific prices are deferred until a concrete need appears (POS phase).
@@ -882,6 +882,15 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - Migration `2027_02_08_100000_add_placement_to_homepage_sections` (Storefront; additive, manual SQL in its comment): `homepage_sections.placement` varchar(20) NOT NULL DEFAULT `'home'`, CHECK `homepage_sections_placement_check` (`home`, `shop`). Every existing row is `home`; `sort_order` counts per organization and placement. No new index: an organization has at most 50 sections.
 - Data: every organization with a `storefront_settings` row and no shop group gets two (`best_sellers`, `new_arrivals`; titles in English and Bangla). New stores get them when their settings are first saved.
 - `down` switches the shop groups off before it drops the column, so they do not turn up on the homepage.
+
+### Credit terms CT1 (implemented)
+
+Three migrations, manual SQL in their comments:
+
+- `2027_02_09_100000_add_credit_terms_to_customer_groups` (Customers): `customer_groups.credit_limit` NUMERIC(18,2) NULL (CHECK ≥ 0) and `credit_days` smallint NULL (CHECK 1–365; null = 30). `customers.credit_limit` becomes nullable without a default, and **every 0 becomes null**: null follows the group, 0 means no credit.
+- `2027_02_09_100100_add_pay_by_date_to_sales` (Sales): `sales.due_date` date NULL and `credit_approved_by` uuid NULL → `users` (SET NULL). Not backfilled: earlier credit sales have no date and are never overdue. Partial index `sales_open_credit_index (customer_id, due_date) WHERE due_total > 0 AND status = 'completed'`.
+- `2027_02_09_100200_add_credit_approvals` (Pos): `pos_approvals_action_check` also allows `credit`.
+- What is overdue is not stored. `CustomerOverdue` works it out from the opening balance, open credit sales, completed returns and customer payments.
 
 ## 3. Indexing strategy
 

@@ -108,6 +108,7 @@ export function saleDocument(sale: Sale, link: string | null = null, copy = fals
   }
   if (!isZeroDecimal(sale.change_total)) blocks.push(row(t('change'), formatMoney(sale.change_total)))
   if (!isZeroDecimal(sale.due_total)) blocks.push(row(t('balanceDue'), formatMoney(sale.due_total, c), true))
+  if (!isZeroDecimal(sale.due_total) && sale.due_date) blocks.push(row(t('payBy'), sale.due_date))
   if (sale.savings_total && compareDecimal(sale.savings_total, '0') > 0) blocks.push(row(t('youSaved'), formatMoney(sale.savings_total, c), true))
   const credit = r.customer_store_credit_balance
   if (sale.customer && credit != null && (!isZeroDecimal(credit) || payments.some((p) => p.method === 'store_credit'))) blocks.push(row(t('storeCreditLeft'), formatMoney(credit, c)))

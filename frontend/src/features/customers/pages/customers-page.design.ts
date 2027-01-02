@@ -25,6 +25,8 @@ export const customersParts: PageParts = {
       joined: wordless('customers.filter.joined'),
       sort: wordless('customers.sort.label'),
       due: 'customers.filter.due',
+      // CT1: needs sales.view too.
+      overdue: 'customers.filter.overdue',
       archived: 'customers.archived',
     },
     { gap: 0 },
@@ -53,6 +55,7 @@ export const customersParts: PageParts = {
       name: needed('customers.groups.col.name'),
       discount: 'customers.groups.col.discount',
       price_level: 'customers.groups.col.priceLevel',
+      credit: 'customers.col.creditLimit',
       customers: 'customers.groups.col.customers',
       actions: needed('customers.col.actions', { words: false }),
     },

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property ?string $email
  * @property ?string $address
  * @property ?string $tax_number
- * @property string $credit_limit
+ * @property ?string $credit_limit CT1: the customer's own limit; null follows the group (creditLimit())
  * @property string $opening_balance
  * @property ?string $notes
  * @property bool $is_active
@@ -39,7 +39,6 @@ class Customer extends Model
     use BelongsToOrganization, HasUuids, SoftDeletes, TracksAuthor;
 
     protected $attributes = [
-        'credit_limit' => '0',
         'opening_balance' => '0',
         'is_active' => true,
     ];
@@ -61,6 +60,18 @@ class Customer extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(CustomerGroup::class, 'customer_group_id');
+    }
+
+    /** CT1: how much the customer may owe: their own limit, else their group's, else nothing. */
+    public function creditLimit(): string
+    {
+        return $this->credit_limit ?? $this->loadMissing('group')->group?->credit_limit ?? '0.00';
+    }
+
+    /** CT1: in how many days a credit sale must be paid. */
+    public function creditDays(): int
+    {
+        return $this->loadMissing('group')->group?->credit_days ?? CustomerGroup::DEFAULT_CREDIT_DAYS;
     }
 
     /**

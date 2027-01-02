@@ -90,7 +90,8 @@ class OperationalReportsTest extends TestCase
         $this->actingAsUser($admin);
         $this->travelTo($this->dhaka('2026-07-01 10:00'));
         $this->stockUp($store, $soap, '50');
-        $sale = fn (string $quantity, string $cash, string $customer) => $this->checkout($this->cart($store, [[$soap, $quantity]], $cash === '0' ? [] : [['cash', $cash]], ['customer_id' => $customer]))->assertCreated();
+        // CT1: Rina's first invoice is overdue by October; the admin lets her later sales pass.
+        $sale = fn (string $quantity, string $cash, string $customer) => $this->checkout($this->cart($store, [[$soap, $quantity]], $cash === '0' ? [] : [['cash', $cash]], ['customer_id' => $customer, 'credit_override' => true]))->assertCreated();
         $sale('3', '0', $rina->id);                                   // 300 due, 129 days old
         $this->travelTo($this->dhaka('2026-10-01 10:00'));
         $sale('3', '100', $rina->id);                                 // 200 due, 37 days old

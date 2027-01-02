@@ -31,7 +31,10 @@ class CustomersExport extends ListExport
             ExportColumn::text('phone', 'Phone'),
             ExportColumn::text('email', 'E-mail'),
             ExportColumn::text('group.name', 'Group'),
-            ExportColumn::money('credit_limit', 'Credit limit'),
+            // CT1: the customer's own limit only. The import reads this column, and a limit that comes
+            // from the group must not come back as the customer's own.
+            ExportColumn::money('credit_limit', 'Credit limit', fn (array $row) => $row['credit_limit_from'] === 'customer' ? $row['credit_limit'] : null),
+            ExportColumn::money('group.credit_limit', 'Group credit limit'),
             ExportColumn::money('opening_balance', 'Opening balance'),
             ExportColumn::yesNo('is_active', 'Active'),
             ExportColumn::date('created_at', 'Created'),

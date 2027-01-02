@@ -308,6 +308,33 @@ class ExchangeTest extends TestCase
         $this->assertSame(1, SaleReturn::query()->withoutGlobalScopes()->count());
     }
 
+    /** CT1: what an exchange leaves due needs the same approval as any credit sale, besides the return's own. */
+    public function test_the_difference_stays_due_with_a_managers_credit_approval(): void
+    {
+        $rina = $this->customer($this->org, 'Rina', creditLimit: '1000');
+        $sale = $this->checkout($this->cart($this->store, [[$this->shirt, '1']], [['cash', '500']], ['customer_id' => $rina->id]))->assertCreated()->json('data');
+        $this->actingAsUser($this->cashier);
+        $payload = ['customer_id' => $rina->id] + $this->payload($sale, [[$this->shirt, '1']], [[$this->jeans, '1']]);
+
+        $this->exchange($payload + ['approval_id' => $this->approval($sale['id'])])->assertStatus(422)->assertJsonPath('error.code', 'CREDIT_SALE_NOT_ALLOWED');
+        $credit = fn (string $due) => $this->inTenant($this->org, fn () => PosApproval::query()->create([
+            'organization_id' => $this->org->id, 'store_id' => $this->store, 'action' => 'credit', 'approver_id' => $this->manager->id, 'requester_id' => $this->cashier->id,
+            'details' => ['customer_id' => $rina->id, 'due' => $due], 'expires_at' => now()->addMinutes(10), 'created_at' => now(),
+        ]))->id;
+        $return = $this->approval($sale['id']);
+        $this->exchange($payload + ['approval_id' => $return, 'credit_approval_id' => $credit('299.99')])->assertStatus(422)
+            ->assertJsonPath('error.code', 'APPROVAL_INVALID')->assertJsonPath('error.details.action', 'credit');
+        $this->assertSame(0, SaleReturn::query()->withoutGlobalScopes()->count());
+
+        // Jeans 800 − shirt 500: 300 stays due. Neither approval was used up by the refusal.
+        $used = $credit('300');
+        $this->exchange($payload + ['approval_id' => $return, 'credit_approval_id' => $used])->assertCreated()
+            ->assertJsonPath('data.sale.due_total', '300.00')
+            ->assertJsonPath('data.sale.credit_approved_by.id', $this->manager->id);
+        $this->assertNotNull(PosApproval::query()->withoutGlobalScopes()->findOrFail($used)->used_at);
+        $this->assertNotNull(PosApproval::query()->withoutGlobalScopes()->findOrFail($return)->used_at);
+    }
+
     public function test_only_completed_invoices_of_the_tills_branch_within_what_can_be_returned(): void
     {
         $sale = $this->checkout($this->cart($this->store, [[$this->shirt, '1']], [['cash', '500']]))->assertCreated()->json('data');

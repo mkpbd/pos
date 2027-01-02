@@ -30,11 +30,12 @@ class CustomerController
      * `search` matches code, name, phone and e-mail. Filters: `customer_group_id`, `is_active`,
      * `archived=1`, CU1: `ids[]` (≤ 500: the selected rows, for export), `joined_from` /
      * `joined_to` (Y-m-d, the organization's days), `online_account` (1 / 0), `tier` (a loyalty
-     * tier, by its `min_points`) and, with `sales.view`, `due=1` (owes something) and `inactive_days` (30, 60, 90 or
+     * tier, by its `min_points`) and, with `sales.view`, `due=1` (owes something),
+     * `overdue=1` (CT1: owes something past its pay-by date) and `inactive_days` (30, 60, 90 or
      * 180: nothing bought since, counting from joining when never). `sort`: `name` (default),
-     * `code`, `created_at` and, with `sales.view`, `due`, `total_spent`, `orders_count`,
+     * `code`, `created_at` and, with `sales.view`, `due`, `overdue`, `total_spent`, `orders_count`,
      * `last_purchase_at` (`-` = descending; never-bought customers last). Rows carry
-     * `has_online_account` and, with `sales.view`, `figures: {due, total_spent, orders_count,
+     * `has_online_account` and, with `sales.view`, `figures: {due, overdue, pay_by, total_spent, orders_count,
      * last_purchase_at}` (due = opening balance + dues from sales; spent and orders = shop +
      * online). A money filter or sort without `sales.view` → 403.
      */
@@ -51,16 +52,17 @@ class CustomerController
             'online_account' => ['sometimes', 'boolean'],
             'tier' => ['sometimes', 'integer', 'min:0'],
             'due' => ['sometimes', 'boolean'],
+            'overdue' => ['sometimes', 'boolean'],
             'inactive_days' => ['sometimes', 'integer', 'in:30,60,90,180'],
         ]);
-        foreach (['is_active', 'archived', 'online_account', 'due'] as $flag) {
+        foreach (['is_active', 'archived', 'online_account', 'due', 'overdue'] as $flag) {
             if (array_key_exists($flag, $filters)) {
                 $filters[$flag] = $request->boolean($flag);
             }
         }
         $sort = (string) $request->query('sort', 'name');
         $figureSort = in_array(ltrim($sort, '-'), CustomerList::FIGURE_SORTS, true);
-        if (($figureSort || ($filters['due'] ?? false) || isset($filters['inactive_days'])) && $request->user()?->can('sales.view') !== true) {
+        if (($figureSort || ($filters['due'] ?? false) || ($filters['overdue'] ?? false) || isset($filters['inactive_days'])) && $request->user()?->can('sales.view') !== true) {
             throw new AuthorizationException;
         }
         $filters['timezone'] = $organizations->summary($tenant->requireOrganization())['timezone'] ?? config('app.timezone');

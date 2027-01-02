@@ -22,7 +22,8 @@ class EloquentCustomerDirectory implements CustomerDirectory
             'is_active' => $customer->is_active,
             'archived' => $customer->trashed(),
             'merged' => $customer->merged_into_id !== null,
-            'credit_limit' => $customer->credit_limit,
+            'credit_limit' => $customer->creditLimit(),
+            'credit_days' => $customer->creditDays(),
             'opening_balance' => $customer->opening_balance,
             'group_discount_percent' => $customer->group?->discount_percent ?? '0.00',
             // ST2c: wholesale group members pay the variant's wholesale price at the till.

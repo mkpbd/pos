@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Infrastructure;
 
 use App\Modules\Customers\Application\Contracts\CustomerListFigures;
+use App\Modules\Sales\Application\Services\CustomerOverdue;
 use App\Modules\Sales\Domain\ReturnStatus;
 use App\Modules\Sales\Domain\SaleStatus;
 use App\Modules\Sales\Infrastructure\Models\CustomerPayment;
@@ -16,10 +17,13 @@ use Illuminate\Support\Facades\DB;
  * CU1: shop figures of the customer list. `sales_due` is CustomerCredit::dues() as a subquery
  * (completed sales' dues − returns credited against them − payments received; the opening
  * balance is added by the list); `shop_spent` = completed sales − completed returns;
- * `shop_count` and `shop_last_at` count completed sales only.
+ * `shop_count` and `shop_last_at` count completed sales only. CT1: `sales_overdue` and
+ * `sales_pay_by` come from CustomerOverdue.
  */
 class SalesCustomerListFigures implements CustomerListFigures
 {
+    public function __construct(private readonly CustomerOverdue $overdue) {}
+
     public function columns(): array
     {
         $completed = fn () => Sale::query()->whereColumn('sales.customer_id', 'customers.id')->where('sales.status', SaleStatus::Completed->value);
@@ -31,7 +35,11 @@ class SalesCustomerListFigures implements CustomerListFigures
         $sold = $completed()->selectRaw('coalesce(sum(sales.total), 0)')->toBase();
         $returned = $returns()->selectRaw('coalesce(sum(sale_returns.total), 0)')->toBase();
 
+        ['overdue' => $overdue, 'pay_by' => $payBy] = $this->overdue->columns();
+
         return [
+            'sales_overdue' => $overdue,
+            'sales_pay_by' => $payBy,
             'sales_due' => self::difference($due, $credited, $paid),
             'shop_spent' => self::difference($sold, $returned),
             'shop_count' => $completed()->selectRaw('count(*)')->toBase(),

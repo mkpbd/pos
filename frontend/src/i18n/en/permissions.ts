@@ -130,6 +130,7 @@ export const permissions = {
   'permissions.roles.view': 'View roles and permissions',
   'permissions.sales.cancel': 'Cancel completed sales without returns (restocks goods and reverses payments)',
   'permissions.sales.credit': 'Sell on credit: leave an amount due on a customer account (within the credit limit)',
+  'permissions.sales.credit_override': 'Allow a due over the limit or for a customer with overdue dues, and approve it at the till by PIN',
   'permissions.sales.discount': 'Give manual item and invoice discounts at the till (within product limits)',
   'permissions.sales.price_override': 'Change an item\'s price at the till',
   'permissions.sales.view': 'View sales history, invoices and the daily sales summary of accessible branches',

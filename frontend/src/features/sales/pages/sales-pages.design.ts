@@ -69,6 +69,9 @@ export const saleParts: PageParts = {
     paid: 'sales.totals.paid',
     change: 'sales.totals.change',
     due: needed('sales.totals.due'),
+    // CT1: of a sale on due.
+    pay_by: 'sales.totals.payBy',
+    credit_approved_by: 'sales.totals.creditApprovedBy',
     cost: 'sales.totals.cost',
   }, { required: true }),
   offers: card('sales.offers.title', {

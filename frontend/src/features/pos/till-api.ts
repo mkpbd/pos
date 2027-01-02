@@ -13,8 +13,8 @@ export type TillTerminal = {
   users: { id: string; name: string }[]
 }
 
-/** POS1c: `return` = taking back items in an exchange (bound to `details.sale_id`). POS1d: `no_sale` = opening the drawer without a sale. */
-export type ApprovalAction = 'price_override' | 'discount' | 'return' | 'no_sale' | 'register_close'
+/** POS1c: `return` = taking back items in an exchange (bound to `details.sale_id`). POS1d: `no_sale` = opening the drawer without a sale. CT1: `credit` = a due outside the customer's terms (bound to `details.customer_id` and at most `details.due`). */
+export type ApprovalAction = 'price_override' | 'discount' | 'return' | 'no_sale' | 'register_close' | 'credit'
 
 export type Approver = { id: string; name: string }
 

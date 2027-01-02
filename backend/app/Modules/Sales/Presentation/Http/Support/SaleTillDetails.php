@@ -57,6 +57,8 @@ final class SaleTillDetails
                 'coupon_code' => $sale->coupon_code,
                 'savings_total' => $savings->amount(),
                 'discount_approved_by' => $person($sale->discount_approved_by),
+                // CT1: who let the sale pass the customer's credit terms.
+                'credit_approved_by' => $person($sale->credit_approved_by),
             ],
             'lines' => $result,
         ];

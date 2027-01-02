@@ -27,6 +27,10 @@ class CheckoutRequest extends CartRequest
             'payments.*.reference' => ['nullable', 'string', 'max:100', 'required_if:payments.*.method,bank_transfer,cheque'],
             // WAL1: bKash / Nagad / Rocket / Upay, for mobile banking only.
             'payments.*.wallet' => ['nullable', Rule::enum(MobileWallet::class), 'prohibited_unless:payments.*.method,mobile_banking'],
+            // CT1: a credit sale outside the customer's terms: a manager's PIN approval, or the
+            // seller's own `sales.credit_override` used on purpose.
+            'credit_approval_id' => ['sometimes', 'nullable', 'uuid'],
+            'credit_override' => ['sometimes', 'boolean'],
             'held_sale_id' => ['nullable', 'uuid'],
         ];
     }

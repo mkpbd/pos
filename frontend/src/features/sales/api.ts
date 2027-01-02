@@ -29,6 +29,8 @@ export type SaleHeader = {
   paid_total: string
   change_total: string
   due_total: string
+  /** CT1: the pay-by date (Y-m-d) of a sale on due; null when paid in full or sold before CT1. */
+  due_date?: string | null
   cancelled_at: string | null
   cancelled_by: string | null
   cancellation_reason: string | null
@@ -147,6 +149,8 @@ export type Sale = SaleHeader & {
   savings_total?: string
   /** POS1a: the manager who approved the manual discount by PIN. */
   discount_approved_by?: SalePerson | null
+  /** CT1: who let the due pass the customer's credit terms; null when it was within them. */
+  credit_approved_by?: SalePerson | null
   /** POS1c: set when the sale was made in an exchange (absent before POS1c). */
   exchange?: SaleExchange | null
   /** POS1d: receipts sent by SMS / e-mail, newest first (absent before POS1d). */

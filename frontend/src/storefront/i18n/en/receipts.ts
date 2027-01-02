@@ -32,6 +32,7 @@ export const receipts = {
   'receipts.tendered': 'tendered {amount}',
   'receipts.change': 'Change',
   'receipts.due': 'Balance due',
+  'receipts.payBy': 'Pay by',
   'receipts.saved': 'You saved',
   'receipts.exchange.title': 'Exchange for {number} ({returnNumber})',
   'receipts.exchange.returned': 'Returned value',

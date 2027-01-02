@@ -126,6 +126,7 @@ export const permissions: Translations<typeof en> = {
   'permissions.roles.view': 'রোল ও অনুমতি দেখা',
   'permissions.sales.cancel': 'ফেরত ছাড়াই সম্পন্ন বিক্রি বাতিল (মাল স্টকে ফেরে ও পেমেন্ট উল্টে যায়)',
   'permissions.sales.credit': 'বাকিতে বিক্রি: কাস্টমারের খাতায় বাকি রাখা (বাকির সীমার মধ্যে)',
+  'permissions.sales.credit_override': 'সীমার বেশি বা সময় পার হওয়া বাকি থাকলেও বাকি দেওয়া, আর টিলে PIN দিয়ে তার অনুমোদন দেওয়া',
   'permissions.sales.discount': 'টিলে হাতে পণ্য ও ইনভয়েস ছাড় দেওয়া (পণ্যের সীমার মধ্যে)',
   'permissions.sales.price_override': 'টিলে পণ্যের দাম বদলানো',
   'permissions.sales.view': 'অনুমতি থাকা ব্রাঞ্চের বিক্রির ইতিহাস, ইনভয়েস ও দৈনিক বিক্রির সারসংক্ষেপ দেখা',

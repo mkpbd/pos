@@ -98,7 +98,11 @@ class CustomerDuesReport implements Report
         }
 
         $results = array_filter($aging->results(), fn (array $r) => ! Decimal::isZero($r['outstanding']));
-        $info = WhereInChunks::get(DB::table('customers')->where('organization_id', $org), 'id', array_keys($results), ['id', 'name', 'code', 'phone', 'credit_limit'])->keyBy('id');
+        $info = WhereInChunks::get(DB::table('customers')->where('organization_id', $org), 'id', array_keys($results), [
+            'id', 'name', 'code', 'phone',
+            // CT1: the customer's own limit, else the group's.
+            DB::raw('coalesce(customers.credit_limit, (select g.credit_limit from customer_groups g where g.id = customers.customer_group_id), 0) as credit_limit'),
+        ])->keyBy('id');
 
         $rows = [];
         $totals = array_fill_keys(['outstanding', ...Aging::BUCKETS], '0.00');

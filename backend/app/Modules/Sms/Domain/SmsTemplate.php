@@ -10,8 +10,8 @@ namespace App\Modules\Sms\Domain;
  * POS1d: `sale_receipt` — the digital receipt of a till sale ({shop} {name} {invoice} {total}
  * {link}), sent on demand by the cashier.
  *
- * R1: `due_reminder` — a customer's outstanding balance ({shop} {name} {due} {link}), sent on
- * demand from the customer page or on the scheduled reminder day.
+ * R1: `due_reminder` — a customer's outstanding balance ({shop} {name} {due} {link}, CT1
+ * {date}: the pay-by date), sent on demand from the customer page or on the scheduled reminder day.
  *
  * BD2b: `cart_reminder` — an abandoned-cart reminder to a signed-in shopper without an e-mail
  * address ({shop} {name} {link}: the store's cart page), sent once per cart by `cart:reminders`.

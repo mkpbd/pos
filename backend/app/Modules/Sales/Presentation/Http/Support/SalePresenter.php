@@ -111,7 +111,7 @@ class SalePresenter
         $users = $this->users->names($org, array_values(array_unique(array_filter([
             $sale->created_by, $sale->sold_by_user_id, $sale->cancelled_by, ...$payments->pluck('created_by')->all(),
             // POS1a: the managers who approved changed prices and manual discounts.
-            $sale->discount_approved_by, ...$lines->pluck('price_approved_by')->all(),
+            $sale->discount_approved_by, $sale->credit_approved_by, ...$lines->pluck('price_approved_by')->all(),
         ]))));
         $till = SaleTillDetails::of($sale, $lines, $users);
         $organization = $this->context->organization();
@@ -323,6 +323,8 @@ class SalePresenter
             'paid_total' => $sale->paid_total,
             'change_total' => $sale->change_total,
             'due_total' => $sale->due_total,
+            // CT1: when a credit sale must be paid.
+            'due_date' => $sale->due_date?->toDateString(),
             'cancelled_at' => $sale->cancelled_at?->toIso8601String(),
             'cancelled_by' => $sale->cancelled_by === null ? null : ($users[$sale->cancelled_by] ?? null),
             'cancellation_reason' => $sale->cancellation_reason,

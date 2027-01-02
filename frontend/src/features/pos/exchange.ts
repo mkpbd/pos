@@ -1,4 +1,4 @@
-import type { CartInput, PaymentMethod } from '@/features/pos/api'
+import type { CartInput, CreditPass, PaymentMethod } from '@/features/pos/api'
 import type { Cart, CustomerRef } from '@/features/pos/cart-store'
 import { codeFingerprint } from '@/features/pos/stored-value-api'
 import type { RefundableMethod, RefundInput, ReturnLineInput, Settlement } from '@/features/returns/api'
@@ -68,7 +68,7 @@ export function refundSettlement(draft: ExchangeDraft, refundDue: string): Settl
 
 export type ExchangePayment = { method: PaymentMethod; amount: string; reference: string | null }
 
-export type ExchangeInput = Omit<CartInput, 'customer_id'> & {
+export type ExchangeInput = Omit<CartInput, 'customer_id'> & CreditPass & {
   customer_id?: string | null
   return: ExchangeDraft['return']
   approval_id?: string

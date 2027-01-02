@@ -49,6 +49,7 @@
           { "id": "joined", "label": "Filter by date joined", "required": false, "words": false, "width": false, "was": [] },
           { "id": "sort", "label": "Sort customers", "required": false, "words": false, "width": false, "was": [] },
           { "id": "due", "label": "Owes money", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "overdue", "label": "Overdue", "required": false, "words": true, "width": false, "was": [] },
           { "id": "archived", "label": "Archived", "required": false, "words": true, "width": false, "was": [] }
         ]
       },
@@ -92,6 +93,7 @@
           { "id": "name", "label": "Name", "required": true, "words": true, "width": true, "was": [] },
           { "id": "discount", "label": "Discount", "required": false, "words": true, "width": true, "was": [] },
           { "id": "price_level", "label": "Price level", "required": false, "words": true, "width": true, "was": [] },
+          { "id": "credit", "label": "Credit limit", "required": false, "words": true, "width": true, "was": [] },
           { "id": "customers", "label": "Customers", "required": false, "words": true, "width": true, "was": [] },
           { "id": "actions", "label": "Actions", "required": true, "words": false, "width": true, "was": [] }
         ]
@@ -201,7 +203,9 @@
           { "id": "name", "label": "Name", "required": true, "words": true, "width": false, "help": true, "span": true, "was": [] },
           { "id": "description", "label": "Description", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
           { "id": "discount_percent", "label": "Default discount (%)", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
-          { "id": "price_level", "label": "Price level", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
+          { "id": "price_level", "label": "Price level", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "credit_limit", "label": "Credit limit", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] },
+          { "id": "credit_days", "label": "Days to pay", "required": false, "words": true, "width": false, "help": true, "span": true, "was": [] }
         ]
       },
       "footer": {
@@ -304,6 +308,7 @@
         "was": [],
         "fields": [
           { "id": "due", "label": "Balance owed", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "overdue", "label": "Overdue", "required": false, "words": true, "width": false, "was": [] },
           { "id": "total_spent", "label": "Total spent", "required": false, "words": true, "width": false, "was": [] },
           { "id": "orders", "label": "Orders", "required": false, "words": true, "width": false, "was": [] },
           { "id": "last_purchase", "label": "Last purchase", "required": false, "words": true, "width": false, "was": [] },
@@ -1318,6 +1323,8 @@
           { "id": "paid", "label": "Paid", "required": false, "words": true, "width": false, "was": [] },
           { "id": "change", "label": "Change", "required": false, "words": true, "width": false, "was": [] },
           { "id": "due", "label": "Due", "required": true, "words": true, "width": false, "was": [] },
+          { "id": "pay_by", "label": "Pay by", "required": false, "words": true, "width": false, "was": [] },
+          { "id": "credit_approved_by", "label": "Due allowed by", "required": false, "words": true, "width": false, "was": [] },
           { "id": "cost", "label": "Cost of goods", "required": false, "words": true, "width": false, "was": [] }
         ]
       },

@@ -112,7 +112,7 @@ class CustomerListFiguresTest extends TestCase
 
         $this->assertSame(['0.00', '400.00', 1], [$rows['Karim Ahmed']['figures']['due'], $rows['Karim Ahmed']['figures']['total_spent'], $rows['Karim Ahmed']['figures']['orders_count']]);
         $this->assertSame(now()->subDays(10)->toDateString(), substr($rows['Karim Ahmed']['figures']['last_purchase_at'], 0, 10));
-        $this->assertSame(['0.00', '0.00', 0, null], array_values($rows['Salma Begum']['figures']));
+        $this->assertSame(['due' => '0.00', 'overdue' => '0.00', 'pay_by' => null, 'total_spent' => '0.00', 'orders_count' => 0, 'last_purchase_at' => null], $rows['Salma Begum']['figures']);
         $this->assertFalse($rows['Salma Begum']['has_online_account']);
     }
 

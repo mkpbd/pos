@@ -3,6 +3,32 @@
 All notable changes are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+### Credit for members at the till: limits, days to pay, overdue (CT1)
+
+#### Added
+- **A customer group can give credit:** how much each member may owe, and in how many days a credit sale must be paid (30 when left blank, 1–365).
+- **Every credit sale has a pay-by date.** It is on the receipt, the invoice page and the public receipt, and the payment window shows it before the sale is made.
+- **Overdue customers:** a badge, an *Overdue* filter and sorting in the customer list, and the overdue amount with its pay-by date on the customer page.
+- **New credit stops while something is overdue.** A manager can let one sale pass with their PIN at the till; the same now works for a sale over the limit and for a cashier who may not sell on credit. Who allowed it is on the invoice and in the audit log.
+- **Due reminders by date:** *Settings → Alerts & reminders → By pay-by date* sends an SMS 3 days before the date, on the date, and then every week until it is paid. The text can name the date with `{date}`.
+- Permission `sales.credit_override` (allow credit outside the customer's terms) for branch managers and organization admins.
+
+#### Changed
+- **A customer's own credit limit may be blank:** the limit of the group then applies. 0 means no credit, whatever the group gives.
+- Payments settle the oldest debt first: the opening balance, then credit sales without a date, then by pay-by date.
+- A cashier's refused credit sale can now be approved by a manager at the till; before, the sale had to be paid in full.
+- **The customer export has two limit columns:** the customer's own (blank when they follow the group) and the group's. To import an exported list again, remove the columns *Group*, *Group credit limit* and *Created*; the group's limit then does not become the customer's own.
+- **Merging two customers keeps the duplicate's own credit limit** when the kept customer has none, so a customer without credit does not get the group's by a merge.
+- The public receipt shows the amount due also when nothing was paid, and no longer shows it on a cancelled sale.
+
+#### Notes
+- **Old debts are never overdue.** The opening balance and credit sales from before this update have no pay-by date. They still count toward the limit.
+- Giving a group a limit gives credit at once to every member without a limit of their own. The group form says so.
+- Reminders stay off until they are switched on, and the standard text does not contain `{date}`. *By pay-by date* does not reach customers who owe only old debts; *Weekly* and *Monthly* do.
+- Shop only: the online store does not sell on credit. English and Bangla.
+
+#### Migration
+- `2027_02_09_100000_add_credit_terms_to_customer_groups`, `2027_02_09_100100_add_pay_by_date_to_sales`, `2027_02_09_100200_add_credit_approvals`. Customers with a limit of 0 become blank; no group has a limit yet, so nobody's credit changes with the update. Run `php artisan pos:permissions:sync` for the new permission, and read the deployment guide before a rollback.
 
 ### Online store: product groups on the shop page (SGP1)
 

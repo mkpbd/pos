@@ -17,7 +17,9 @@ use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
  *   consumed by the drawer opening (its id goes where a sale id goes);
  * - `register_close` (REG1, approver needs `cash_registers.manage`) is bound to
  *   `details.session_id` — the register session whose variance passes the register's limit; it
- *   is consumed by the close (the session id goes where a sale id goes).
+ *   is consumed by the close (the session id goes where a sale id goes);
+ * - `credit` (CT1, approver needs `sales.credit_override`) is bound to `details.customer_id` and
+ *   lets at most `details.due` stay due on their account outside their credit terms.
  */
 interface TillApprovals
 {
@@ -33,17 +35,20 @@ interface TillApprovals
     /** REG1: closing a register with a variance beyond its limit (approver needs `cash_registers.manage`). */
     public const REGISTER_CLOSE = 'register_close';
 
+    /** CT1: a credit sale outside the customer's terms (approver needs `sales.credit_override`). */
+    public const CREDIT = 'credit';
+
     /**
      * Checks an approval for this requester and action. For `price_override` pass
      * `['variant_id' => …]`, for `return` pass `['sale_id' => …]` (the original invoice), for
-     * `register_close` pass `['session_id' => …]`; an
+     * `register_close` pass `['session_id' => …]`, for `credit` pass `['customer_id' => …, 'due' => …]`; an
      * optional `store_id` must match the store it was given at, an optional `branch_id` (AC0) the
      * branch of that store.
      *
      * @param  array<string, mixed>  $details
      * @return array{id: string, approver_id: string, approver_name: string}
      *
-     * @throws BusinessRuleViolation APPROVAL_INVALID — unknown, expired, used, another user's, action, variant, sale, session, store or branch
+     * @throws BusinessRuleViolation APPROVAL_INVALID — unknown, expired, used, another user's, action, variant, sale, session, customer, store or branch, or a larger due
      */
     public function check(string $approvalId, string $requesterId, string $action, array $details): array;
 

@@ -12,10 +12,17 @@ export type CustomerGroup = {
   discount_percent: string
   /** ST2c: wholesale members pay the variant's wholesale price at the till. */
   price_level?: PriceLevel
+  /** CT1: what members without a limit of their own may owe; null = no credit from the group. */
+  credit_limit?: string | null
+  /** CT1: days to pay a sale on due; null = 30. */
+  credit_days?: number | null
   customers_count?: number
 }
 
 export type PriceLevel = 'retail' | 'wholesale'
+
+/** CT1: days to pay when the customer's group sets none (CustomerGroup::DEFAULT_CREDIT_DAYS on the server). */
+export const DEFAULT_CREDIT_DAYS = 30
 
 export type Customer = {
   id: string
@@ -27,8 +34,10 @@ export type Customer = {
   tax_number: string | null
   /** LOY2: YYYY-MM-DD, for birthday points (absent on older servers). */
   date_of_birth?: string | null
-  group: { id: string; name: string; discount_percent: string } | null
+  group: { id: string; name: string; discount_percent: string; credit_limit?: string | null; credit_days?: number | null } | null
+  /** CT1: the limit that applies: their own (`customer`) or their group's (`group`). */
   credit_limit: string
+  credit_limit_from?: 'customer' | 'group'
   opening_balance: string
   notes: string | null
   is_active: boolean
@@ -52,6 +61,9 @@ export type Customer = {
 /** CU1: what the customer owes, spent and bought, shop and online together (server-computed). */
 export type CustomerFigures = {
   due: string
+  /** CT1: the part of the due whose pay-by date has passed, and the earliest open pay-by date (Y-m-d). */
+  overdue?: string
+  pay_by?: string | null
   total_spent: string
   orders_count: number
   last_purchase_at: string | null
@@ -81,7 +93,8 @@ export type CustomerInput = {
   notes: string | null
   // Commercial terms: only accepted for users with customers.manage.
   customer_group_id?: string | null
-  credit_limit?: string
+  /** CT1: null = the limit of their group. */
+  credit_limit?: string | null
   opening_balance?: string
   is_active?: boolean
 }
@@ -93,9 +106,9 @@ const customerKeys = {
 }
 
 /** CU1: sorts of GET /customers; due / total_spent / orders_count / last_purchase_at need sales.view. */
-export const CUSTOMER_SORTS = ['name', '-created_at', 'created_at', '-due', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at'] as const
+export const CUSTOMER_SORTS = ['name', '-created_at', 'created_at', '-due', '-overdue', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at'] as const
 export type CustomerSort = (typeof CUSTOMER_SORTS)[number]
-export const MONEY_SORTS: readonly CustomerSort[] = ['-due', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at']
+export const MONEY_SORTS: readonly CustomerSort[] = ['-due', '-overdue', '-total_spent', '-orders_count', '-last_purchase_at', 'last_purchase_at']
 export const INACTIVE_DAYS = ['30', '60', '90', '180'] as const
 export const JOINED = ['last7', 'last30', 'thisMonth', 'thisYear'] as const
 type Joined = (typeof JOINED)[number]
@@ -117,6 +130,8 @@ export type CustomerListParams = {
   sort?: CustomerSort
   /** CU1: only customers who owe money (sales.view). */
   due?: boolean
+  /** CT1: only customers with a due past its pay-by date (sales.view). */
+  overdue?: boolean
   /** CU1: no purchase for this many days (sales.view). */
   inactive_days?: (typeof INACTIVE_DAYS)[number]
   /** CU1: true = has an online store account, false = has none. */
@@ -131,12 +146,13 @@ export type CustomerListParams = {
 
 /** Query string of GET /customers — shared by the list and its export. */
 export function customerListQuery(params: Omit<CustomerListParams, 'page'> & { page?: number }) {
-  const { archived, due, online_account, ids, ...rest } = params
+  const { archived, due, overdue, online_account, ids, ...rest } = params
 
   return {
     ...rest,
     archived: archived ? 1 : undefined,
     due: due ? 1 : undefined,
+    overdue: overdue ? 1 : undefined,
     online_account: online_account === undefined ? undefined : online_account ? 1 : 0,
     // The API client sends flat values; Laravel reads ids[0]=…&ids[1]=… as a list.
     ...Object.fromEntries((ids ?? []).map((id, i) => [`ids[${i}]`, id])),
@@ -269,9 +285,13 @@ export function useSaveCustomerGroupMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: { name: string; description: string | null; discount_percent: string; price_level: PriceLevel } }) =>
+    mutationFn: ({ id, input }: { id?: string; input: { name: string; description: string | null; discount_percent: string; price_level: PriceLevel; credit_limit: string | null; credit_days: number | null } }) =>
       (id ? api.patch<CustomerGroup>(`/customer-groups/${id}`, input) : api.post<CustomerGroup>('/customer-groups', input)).then((r) => r.data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.groups }),
+    onSuccess: () => {
+      // CT1: members show the limit of their group.
+      void queryClient.invalidateQueries({ queryKey: customerKeys.all })
+      return queryClient.invalidateQueries({ queryKey: customerKeys.groups })
+    },
   })
 }
 
@@ -280,7 +300,11 @@ export function useDeleteCustomerGroupMutation() {
 
   return useMutation({
     mutationFn: (id: string) => api.delete(`/customer-groups/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.groups }),
+    onSuccess: () => {
+      // CT1: members show the limit of their group.
+      void queryClient.invalidateQueries({ queryKey: customerKeys.all })
+      return queryClient.invalidateQueries({ queryKey: customerKeys.groups })
+    },
   })
 }
 

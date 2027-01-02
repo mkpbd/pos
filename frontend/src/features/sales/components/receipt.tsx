@@ -155,6 +155,7 @@ export function Receipt({ sale, format, copy = false }: { sale: Sale; format: Re
         })}
         {!isZeroDecimal(sale.change_total) && <Row label={t('change')} value={formatMoney(sale.change_total)} />}
         {!isZeroDecimal(sale.due_total) && <Row label={t('balanceDue')} value={formatMoney(sale.due_total, c)} bold />}
+        {!isZeroDecimal(sale.due_total) && sale.due_date && <Row label={t('payBy')} value={sale.due_date} />}
         {sale.savings_total && compareDecimal(sale.savings_total, '0') > 0 && <Row label={t('youSaved')} value={formatMoney(sale.savings_total, c)} bold />}
         {/* POS1b: what the customer still has to spend after this sale. */}
         {sale.customer && sale.receipt.customer_store_credit_balance != null

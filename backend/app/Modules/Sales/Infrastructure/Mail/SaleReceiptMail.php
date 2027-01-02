@@ -111,6 +111,9 @@ class SaleReceiptMail extends Mailable implements ShouldQueue
         }
         if (Decimal::compare((string) $r['due_total'], '0') > 0) {
             $html .= $row('Due', $money($r['due_total']));
+            if ($r['due_date'] !== null) {
+                $html .= $row('Pay by', $e(CarbonImmutable::parse($r['due_date'])->format('d M Y')));
+            }
         }
         $html .= '</table>';
 

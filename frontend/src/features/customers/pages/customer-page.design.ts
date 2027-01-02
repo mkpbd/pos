@@ -17,6 +17,8 @@ export const customerParts: PageParts = {
   }, { required: true }),
   figures: part('customers.page.figures', {
     due: 'customers.col.balance',
+    // CT1: only while something is overdue.
+    overdue: 'customers.filter.overdue',
     total_spent: 'customers.col.totalSpent',
     orders: 'customers.col.orders',
     last_purchase: 'customers.col.lastPurchase',

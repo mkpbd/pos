@@ -76,6 +76,7 @@ class PublicReceiptPresenter
             'paid_total' => $doc['paid_total'],
             'change_total' => $doc['change_total'],
             'due_total' => $doc['due_total'],
+            'due_date' => $doc['due_date'],
             'payments' => array_map(fn (array $p) => [
                 'kind' => $p['kind'],
                 'method' => $p['method'],

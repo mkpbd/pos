@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 class CustomerGroupController
 {
+    private const AUDITED = ['name', 'description', 'discount_percent', 'price_level', 'credit_limit', 'credit_days'];
+
     public function __construct(private readonly AuditTrail $audit) {}
 
     public function index(): JsonResponse
@@ -42,7 +44,7 @@ class CustomerGroupController
     {
         DB::transaction(function () use ($customerGroup) {
             ReferentialIntegrity::deleteOrFail($customerGroup, 'customer group');
-            $this->audit->record('customer_group.deleted', $customerGroup, old: $customerGroup->only(['name', 'discount_percent', 'price_level']));
+            $this->audit->record('customer_group.deleted', $customerGroup, old: $customerGroup->only(self::AUDITED));
         });
 
         return ApiResponse::noContent();
@@ -55,10 +57,10 @@ class CustomerGroupController
     {
         return DB::transaction(function () use ($group, $attributes) {
             $creating = ! $group->exists;
-            $before = $creating ? [] : $group->only(['name', 'description', 'discount_percent', 'price_level']);
+            $before = $creating ? [] : $group->only(self::AUDITED);
             $group->fill($attributes)->save();
 
-            [$old, $new] = Changes::between($before, $group->only(['name', 'description', 'discount_percent', 'price_level']));
+            [$old, $new] = Changes::between($before, $group->only(self::AUDITED));
             if ($creating || $new !== []) {
                 $this->audit->record($creating ? 'customer_group.created' : 'customer_group.updated', $group, $old, $new);
             }

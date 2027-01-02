@@ -3,6 +3,7 @@
 namespace App\Modules\Pos\Application\Actions;
 
 use App\Modules\Authentication\Application\Contracts\TillPins;
+use App\Modules\Customers\Application\Contracts\CustomerDirectory;
 use App\Modules\Inventory\Application\Services\StoreAccess;
 use App\Modules\Payments\Infrastructure\Models\RegisterSession;
 use App\Modules\Pos\Application\Contracts\TillApprovals;
@@ -13,6 +14,7 @@ use App\Modules\Shared\Application\Contracts\AuditTrail;
 use App\Modules\Shared\Application\Contracts\TenantUser;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -33,6 +35,8 @@ class GiveApproval
         // POS1d: opening the cash drawer without a sale.
         TillApprovals::NO_SALE => 'pos.no_sale',
         TillApprovals::REGISTER_CLOSE => 'cash_registers.manage',
+        // CT1: a credit sale outside the customer's terms.
+        TillApprovals::CREDIT => 'sales.credit_override',
     ];
 
     public function __construct(
@@ -40,6 +44,7 @@ class GiveApproval
         private readonly StoreAccess $storeAccess,
         private readonly TillPins $pins,
         private readonly ProductDirectory $products,
+        private readonly CustomerDirectory $customers,
         private readonly AuditTrail $audit,
     ) {}
 
@@ -131,6 +136,16 @@ class GiveApproval
             }
 
             return ['session_id' => $sessionId];
+        }
+
+        if ($action === TillApprovals::CREDIT) {
+            // CT1: whose debt, and how much of this sale may stay due.
+            $customerId = $details['customer_id'] ?? null;
+            if (! is_string($customerId) || $this->customers->find($customerId, $organizationId) === null) {
+                throw ValidationException::withMessages(['details.customer_id' => ['Choose the customer who buys on credit.']]);
+            }
+
+            return ['customer_id' => $customerId, 'due' => Decimal::round((string) $details['due'], 2)];
         }
 
         if ($action === TillApprovals::RETURN) {

@@ -77,6 +77,7 @@ AI assistant and insights (Phase 8 / AI1, optional, **off by default**): *AI Ins
 | 8 / LC1a | Live chat of the online store with staff (off by default): chat button for guests and signed-in shoppers, staff inbox with assign, close and a number in the menu; both sides poll, no websockets | ✅ |
 | 8 / LC1b | Live chat: quick replies, product cards, order status, private pictures, opening hours, the shopper's chats in *My account* | ✅ |
 | 8 / SGP1 | Online store: product groups above the full list of the shop page — *Popular products*, *New arrivals*, categories and hand-picked products; web orders count for popularity | ✅ |
+| 8 / CT1 | Credit for members at the till: limit and days to pay per customer group, pay-by date on every credit sale, overdue customers, no new credit while overdue unless a manager allows it with a PIN, reminders by date | ✅ |
 | 8 / CU1c | Customers: find duplicates by phone or e-mail and merge them (sales, dues, points, store credit, web orders and online login move to the kept customer) | ✅ |
 | 9 | Test hardening, security review, performance: G1a–G1c (sign-in security, operations, deployment files, CI, production-size performance), Phase 9 part 1, H2a (security sweep, route guard test, dependency patches, performance of the newer features) | ◐ (slow paths on very large shops open, see PERFORMANCE.md) |
 | 10 | Production deployment and documentation | ☐ |

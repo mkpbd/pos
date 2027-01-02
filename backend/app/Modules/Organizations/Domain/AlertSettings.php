@@ -10,7 +10,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  * - daily_summary / daily_summary_hour: the owners' daily summary from that local hour;
  * - expiry_alert_days: batches expiring within that many days (0 = off);
  * - register_open_hours: register sessions open longer than that (0 = off);
- * - due_reminders (off | weekly | monthly), due_reminder_min (amount), due_reminder_weekday
+ * - due_reminders (off | weekly | monthly | CT1 pay_by: around each customer's pay-by date), due_reminder_min (amount), due_reminder_weekday
  *   (ISO 1 = Monday … 7 = Sunday): scheduled SMS reminders to customers who owe money;
  * - SC4a: supplier_bills_due / supplier_bills_days_ahead (1–14): the daily "Supplier bills due"
  *   alert (bills overdue and due within that many days) to users who pay suppliers;
@@ -19,7 +19,7 @@ use App\Modules\Shared\Domain\ValueObjects\Decimal;
  */
 final class AlertSettings
 {
-    public const DUE_REMINDER_SCHEDULES = ['off', 'weekly', 'monthly'];
+    public const DUE_REMINDER_SCHEDULES = ['off', 'weekly', 'monthly', 'pay_by'];
 
     public const DEFAULTS = [
         'daily_summary' => true,

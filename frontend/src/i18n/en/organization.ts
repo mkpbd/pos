@@ -80,6 +80,7 @@ export const organization = {
   'organization.alerts.schedule.off': 'Off',
   'organization.alerts.schedule.weekly': 'Weekly',
   'organization.alerts.schedule.monthly': 'Monthly (on the 1st)',
+  'organization.alerts.schedule.pay_by': 'By pay-by date (3 days before, that day, then weekly)',
   'organization.alerts.weekday': 'Day of the week',
   'organization.alerts.weekday.1': 'Monday',
   'organization.alerts.weekday.2': 'Tuesday',

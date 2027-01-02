@@ -61,7 +61,8 @@ export function useUpdateOrganizationMutation() {
 }
 
 /** R1: organization.settings.alerts — scheduled summaries, alerts and due (বাকি) reminders (GET/PATCH /settings/alerts). */
-export type DueReminderSchedule = 'off' | 'weekly' | 'monthly'
+/** CT1: `pay_by` = 3 days before each customer's pay-by date, on it, and weekly after it. */
+export type DueReminderSchedule = 'off' | 'weekly' | 'monthly' | 'pay_by'
 
 export type AlertSettings = {
   daily_summary: boolean

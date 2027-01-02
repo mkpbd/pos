@@ -88,7 +88,7 @@ describe('CustomersPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Wholesale' }))
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
 
-    await waitFor(() => expect(patched).toEqual({ name: 'Traders', description: null, discount_percent: '0.00', price_level: 'wholesale' }))
+    await waitFor(() => expect(patched).toEqual({ name: 'Traders', description: null, discount_percent: '0.00', price_level: 'wholesale', credit_limit: null, credit_days: null }))
   })
 })
 

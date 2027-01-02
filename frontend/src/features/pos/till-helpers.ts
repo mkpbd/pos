@@ -30,6 +30,16 @@ export function isTillProblem(error: unknown): error is ApiError {
   return error instanceof ApiError && (TILL_PROBLEM_CODES as readonly string[]).includes(error.code)
 }
 
+/** CT1: the manager's approval of the due expired or was used: ask again in the payment window. */
+export function isCreditApprovalProblem(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'APPROVAL_INVALID' && error.details.action === 'credit'
+}
+
+/** CT1: the customer's credit terms refused the due; the till's preview of them was out of date. */
+export function isCreditTermsProblem(error: unknown): boolean {
+  return error instanceof ApiError && ['CREDIT_SALE_NOT_ALLOWED', 'CREDIT_OVERDUE', 'CREDIT_LIMIT_EXCEEDED'].includes(error.code)
+}
+
 /** The PIN problem on screen, with the lockout countdown (seconds left, ticking each second). */
 export function usePinProblem() {
   const [problem, setProblem] = useState<PinProblem | null>(null)

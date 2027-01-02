@@ -17,7 +17,7 @@ use App\Modules\Payments\Domain\PaymentMethod as LedgerMethod;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Sales\Application\Contracts\LoyaltyProgram;
 use App\Modules\Sales\Application\Events\SaleCompleted;
-use App\Modules\Sales\Application\Services\CustomerCredit;
+use App\Modules\Sales\Application\Services\CreditTerms;
 use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Sales\Application\Services\StoredValueTenders;
 use App\Modules\Sales\Application\Services\TillCheckout;
@@ -38,8 +38,8 @@ use App\Modules\Shared\Domain\MobileWallet;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Users\Application\Contracts\UserDirectory;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -61,7 +61,8 @@ class CompleteSale
     public function __construct(
         private readonly SalesContext $context,
         private readonly StoreAccess $storeAccess,
-        private readonly CustomerCredit $credit,
+        // CT1: the customer's credit terms (limit, overdue debt) and who may pass them.
+        private readonly CreditTerms $credit,
         private readonly StockLedger $stockLedger,
         private readonly SequenceGenerator $sequences,
         private readonly PaymentLedger $payments,
@@ -138,9 +139,6 @@ class CompleteSale
         if ($hasDue && $customer === null) {
             throw new BusinessRuleViolation('CUSTOMER_REQUIRED', 'Choose a customer to leave an amount due; walk-in sales must be paid in full.', ['due' => $settlement['due']]);
         }
-        if ($hasDue && ! Gate::forUser($actor)->allows('sales.credit')) {
-            throw new BusinessRuleViolation('CREDIT_SALE_NOT_ALLOWED', 'You are not allowed to sell on credit; collect the full amount.', ['due' => $settlement['due']]);
-        }
         $redeemed = array_reduce(
             array_filter($settlement['payments'], fn (array $p) => $p['method'] === PaymentMethod::LoyaltyPoints),
             fn (string $sum, array $p) => Decimal::add($sum, $p['amount'], 2),
@@ -152,9 +150,7 @@ class CompleteSale
 
         return DB::transaction(function () use ($actor, $organizationId, $store, $priced, $variants, $customer, $serials, $settlement, $hasDue, $redeemed, $data, $till, $exchange, $soldBy) {
             $this->payments->requireSession($actor, $store['branch_id']);
-            if ($hasDue) {
-                $this->assertCredit($customer, $settlement['due']);
-            }
+            $creditApproval = $hasDue ? $this->credit->authorize($actor, $store['id'], $customer, $settlement['due'], $data) : null;
 
             $saleId = (string) Str::uuid7();
             $number = $exchange?->saleNumber ?? $this->invoiceNumber($store);
@@ -200,6 +196,9 @@ class CompleteSale
                 'paid_total' => $settlement['paid_total'],
                 'change_total' => $settlement['change'],
                 'due_total' => $settlement['due'],
+                // CT1: the pay-by date from the customer's terms, and who let the sale pass them.
+                'due_date' => $hasDue ? CarbonImmutable::parse($this->context->today())->addDays($customer['credit_days'])->toDateString() : null,
+                'credit_approved_by' => $creditApproval['approver_id'] ?? null,
                 'cost_total' => array_reduce($costs, fn (Money $sum, array $c) => $sum->plus($c['cost_total']), Money::zero($priced['currency']))->amount(),
                 'notes' => filled($data['notes'] ?? null) ? trim($data['notes']) : null,
                 'sold_at' => $now,
@@ -209,6 +208,9 @@ class CompleteSale
                 'discount_approved_by' => $till['discount_approval']['approver_id'] ?? null,
             ]);
             $this->tillCheckout->settle($sale, $till, $customer);
+            if ($creditApproval !== null) {
+                $this->credit->settle($sale, $creditApproval);
+            }
 
             foreach ($priced['lines'] as $i => $line) {
                 $saleLine = SaleLine::query()->create([
@@ -318,24 +320,6 @@ class CompleteSale
         }
 
         return $this->sequences->next($this->context->organizationId(), $key, $prefix);
-    }
-
-    /**
-     * @param  array<string, mixed>  $customer
-     */
-    private function assertCredit(array $customer, string $due): void
-    {
-        $this->credit->lock($customer['id']);
-        $position = $this->credit->position($customer);
-
-        if (Decimal::compare(Decimal::add($position['outstanding'], $due, 2), $position['credit_limit']) > 0) {
-            throw new BusinessRuleViolation('CREDIT_LIMIT_EXCEEDED', "{$customer['name']} can owe at most {$position['credit_limit']}; {$position['outstanding']} is already outstanding.", [
-                'credit_limit' => $position['credit_limit'],
-                'outstanding' => $position['outstanding'],
-                'available' => $position['available'],
-                'due' => $due,
-            ]);
-        }
     }
 
     /**

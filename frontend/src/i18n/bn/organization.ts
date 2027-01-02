@@ -80,6 +80,7 @@ export const organization: Translations<typeof en> = {
   'organization.alerts.schedule.off': 'বন্ধ',
   'organization.alerts.schedule.weekly': 'সাপ্তাহিক',
   'organization.alerts.schedule.monthly': 'মাসিক (মাসের 1 তারিখে)',
+  'organization.alerts.schedule.pay_by': 'পরিশোধের শেষ তারিখ ধরে (3 দিন আগে, সেদিন, পরে প্রতি সপ্তাহে)',
   'organization.alerts.weekday': 'সপ্তাহের দিন',
   'organization.alerts.weekday.1': 'সোমবার',
   'organization.alerts.weekday.2': 'মঙ্গলবার',

@@ -12,7 +12,7 @@ use App\Modules\Storefront\Application\Queries\StorefrontConfig;
 
 /**
  * R1: due (বাকি) reminders — what a customer owes (opening balance + dues from sales, through
- * CustomerDues), the `due_reminder` text ({name} {due} {link}: the online store's account page
+ * CustomerDues), the `due_reminder` text ({name} {due}, CT1 {date}: the pay-by date, {link}: the online store's account page
  * while the store is open, else nothing) in the store's language, the WhatsApp click-to-chat link
  * with that text, and queuing the SMS (purpose `due_reminder`, related to the customer).
  * Runs in the customer's organization (request or TenantContext::runAs).
@@ -39,12 +39,24 @@ class DueReminders
         return $list->mapWithKeys(fn (Customer $c) => [$c->id => Decimal::add((string) $c->opening_balance, $dues[$c->id] ?? '0', 2)])->all();
     }
 
-    public function text(string $organizationId, Customer $customer, string $due): string
+    /**
+     * CT1: the earliest pay-by date each customer has not settled yet (Y-m-d; null = none), keyed by id.
+     *
+     * @param  iterable<Customer>  $customers
+     * @return array<string, ?string>
+     */
+    public function payBy(iterable $customers): array
+    {
+        return array_map(fn (array $row) => $row['pay_by'], $this->dues->overdue(collect($customers)->pluck('id')->all()));
+    }
+
+    public function text(string $organizationId, Customer $customer, string $due, ?string $payBy = null): string
     {
         return $this->sms->renderTemplate($organizationId, SmsSender::DUE_REMINDER, $this->locale(), [
             'name' => $customer->name,
             'due' => ExportValues::grouped($due, 2),
             'link' => $this->link(),
+            'date' => $payBy,
         ]);
     }
 
@@ -60,15 +72,15 @@ class DueReminders
             return null;
         }
 
-        return 'https://wa.me/88'.$phone.'?text='.rawurlencode($this->text($customer->organization_id, $customer, $due));
+        return 'https://wa.me/88'.$phone.'?text='.rawurlencode($this->text($customer->organization_id, $customer, $due, $this->payBy([$customer])[$customer->id] ?? null));
     }
 
     /** Queues the reminder to the (normalized) phone; the message id, or null when nothing was queued. */
-    public function queue(Customer $customer, string $phone, string $due, ?string $dedupeKey = null): ?string
+    public function queue(Customer $customer, string $phone, string $due, ?string $dedupeKey = null, ?string $payBy = null): ?string
     {
         $organizationId = $customer->organization_id;
 
-        return $this->sms->queue($organizationId, $phone, SmsSender::DUE_REMINDER, $this->text($organizationId, $customer, $due), $dedupeKey, 'customer', $customer->id);
+        return $this->sms->queue($organizationId, $phone, SmsSender::DUE_REMINDER, $this->text($organizationId, $customer, $due, $payBy), $dedupeKey, 'customer', $customer->id);
     }
 
     private function link(): ?string

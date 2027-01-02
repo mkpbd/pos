@@ -73,6 +73,8 @@ function ReceiptView({ receipt }: { receipt: PublicReceipt }) {
         return Number.isNaN(date.getTime()) ? receipt.sold_at : dateFormat({ dateStyle: 'medium', timeStyle: 'short', ...(head.timezone ? { timeZone: head.timezone } : {}) }).format(date)
       })()
     : ''
+  // CT1: a cancelled sale asks for no money any more.
+  const owes = receipt.status !== 'cancelled' && !isZeroDecimal(receipt.due_total)
   const title = head.is_tax_invoice && head.tax_number ? t('receipts.taxInvoice', { number: receipt.number }) : t('receipts.title', { number: receipt.number })
 
   return (
@@ -146,7 +148,7 @@ function ReceiptView({ receipt }: { receipt: PublicReceipt }) {
           <Row label={t('receipts.total')} value={money(receipt.total)} strong testId="receipt-total" />
         </dl>
 
-        {receipt.payments.length > 0 && (
+        {(receipt.payments.length > 0 || owes) && (
           <div>
             <h2 className="mb-2 font-heading text-base font-bold text-sf-heading">{t('receipts.payments')}</h2>
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 tabular-nums" data-testid="receipt-payments">
@@ -158,7 +160,8 @@ function ReceiptView({ receipt }: { receipt: PublicReceipt }) {
                 />
               ))}
               {!isZeroDecimal(receipt.change_total) && <Row label={t('receipts.change')} value={money(receipt.change_total)} />}
-              {!isZeroDecimal(receipt.due_total) && <Row label={t('receipts.due')} value={money(receipt.due_total)} strong />}
+              {owes && <Row label={t('receipts.due')} value={money(receipt.due_total)} strong />}
+              {owes && receipt.due_date && <Row label={t('receipts.payBy')} value={receipt.due_date} />}
               {receipt.savings_total && compareDecimal(receipt.savings_total, '0') > 0 && <Row label={t('receipts.saved')} value={money(receipt.savings_total)} strong />}
             </dl>
           </div>

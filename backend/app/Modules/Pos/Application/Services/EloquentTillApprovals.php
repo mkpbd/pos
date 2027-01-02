@@ -7,6 +7,7 @@ use App\Modules\Pos\Application\Contracts\TillApprovals;
 use App\Modules\Pos\Infrastructure\Models\PosApproval;
 use App\Modules\Shared\Application\Tenancy\TenantContext;
 use App\Modules\Shared\Domain\Exceptions\BusinessRuleViolation;
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,11 +35,13 @@ class EloquentTillApprovals implements TillApprovals
             || ($action === self::PRICE_OVERRIDE && ($approval->details['variant_id'] ?? null) !== ($details['variant_id'] ?? null))
             || ($action === self::RETURN && (($details['sale_id'] ?? null) === null || ($approval->details['sale_id'] ?? null) !== $details['sale_id']))
             || ($action === self::REGISTER_CLOSE && (($details['session_id'] ?? null) === null || ($approval->details['session_id'] ?? null) !== $details['session_id']))
+            || ($action === self::CREDIT && (($details['customer_id'] ?? null) === null || ($approval->details['customer_id'] ?? null) !== $details['customer_id']
+                || Decimal::compare((string) $details['due'], (string) ($approval->details['due'] ?? '0')) > 0))
             || (isset($details['store_id']) && $approval->store_id !== $details['store_id'])
             // AC0: given at a store of this branch (the approver was checked for that branch).
             || (isset($details['branch_id']) && ($this->branches->store($approval->store_id, $this->tenant->requireOrganization())['branch_id'] ?? null) !== $details['branch_id'])
         ) {
-            throw self::invalid();
+            throw self::invalid($action);
         }
 
         $names = $this->users->names($this->tenant->requireOrganization(), [$approval->approver_id]);
@@ -59,15 +62,16 @@ class EloquentTillApprovals implements TillApprovals
                 return;
             }
             if ($approval === null || $approval->used_at !== null || $approval->expires_at->isPast()) {
-                throw self::invalid();
+                throw self::invalid($approval?->action);
             }
 
             $approval->forceFill(['used_at' => now(), 'sale_id' => $saleId])->save();
         });
     }
 
-    public static function invalid(): BusinessRuleViolation
+    /** `details.action` tells the till which of the sale's approvals to ask for again. */
+    public static function invalid(?string $action = null): BusinessRuleViolation
     {
-        return new BusinessRuleViolation('APPROVAL_INVALID', 'The manager approval is no longer valid. Ask for approval again.');
+        return new BusinessRuleViolation('APPROVAL_INVALID', 'The manager approval is no longer valid. Ask for approval again.', array_filter(['action' => $action]));
     }
 }

@@ -14,12 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property ?string $description
  * @property string $discount_percent
+ * @property ?string $credit_limit CT1: how much each member may owe (null = no credit from the group)
+ * @property ?int $credit_days CT1: days to pay a credit sale (null = DEFAULT_CREDIT_DAYS)
  * @property string $price_level ST2c: retail|wholesale — wholesale members pay the wholesale price at the till
  */
-#[Fillable(['organization_id', 'name', 'description', 'discount_percent', 'price_level'])]
+#[Fillable(['organization_id', 'name', 'description', 'discount_percent', 'price_level', 'credit_limit', 'credit_days'])]
 class CustomerGroup extends Model
 {
     use BelongsToOrganization, HasUuids, TracksAuthor;
+
+    public const DEFAULT_CREDIT_DAYS = 30;
 
     protected $attributes = [
         'discount_percent' => '0',
@@ -30,6 +34,8 @@ class CustomerGroup extends Model
     {
         return [
             'discount_percent' => 'decimal:2',
+            'credit_limit' => 'decimal:2',
+            'credit_days' => 'integer',
         ];
     }
 

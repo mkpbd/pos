@@ -243,7 +243,7 @@ export function SalePage() {
   const { saleId } = useParams()
   const can = useCan()
   const i18n = useI18n()
-  const { t, money, dateTime } = i18n
+  const { t, money, date, dateTime } = i18n
   const { data: sale, error, isPending, refetch } = useSaleQuery(saleId)
   const cancel = useCancelSaleMutation()
   const backTo = useBackTo('/sales')
@@ -393,6 +393,8 @@ export function SalePage() {
                   <PageItem id="paid">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.paid'))}</dt><dd className="text-right font-mono">{money(sale.paid_total)}</dd></>}</PageItem>
                   <PageItem id="change">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.change'))}</dt><dd className="text-right font-mono">{money(sale.change_total)}</dd></>}</PageItem>
                   <PageItem id="due">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.due'))}</dt><dd className="text-right font-mono">{money(sale.due_total)}</dd></>}</PageItem>
+                  {!isZeroDecimal(sale.due_total) && sale.due_date && <PageItem id="pay_by">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.payBy'))}</dt><dd className="text-right">{date(sale.due_date!)}</dd></>}</PageItem>}
+                  {sale.credit_approved_by && <PageItem id="credit_approved_by">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.creditApprovedBy'))}</dt><dd className="text-right">{sale.credit_approved_by!.name}</dd></>}</PageItem>}
                   {sale.cost_total !== null && <PageItem id="cost">{(words) => <><dt className="text-muted-foreground">{words(t('sales.totals.cost'))}</dt><dd className="text-right font-mono">{money(sale.cost_total)}</dd></>}</PageItem>}
                 </InDesignOrder>
               </dl>

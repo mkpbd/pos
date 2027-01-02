@@ -6,7 +6,7 @@ import type { SmsTemplates } from '@/features/sms/api'
 import { defaultTemplates, paged, SMS_ADMIN, smsMessage, smsSettings } from '@/features/sms/test-data'
 import { mockApi, ok, renderRoutes } from '@/test/utils'
 
-/* R1 §4: Settings → SMS lists the "Due reminder" template (when the server has it) with {shop} {name} {due} {link}. */
+/* R1 §4: Settings → SMS lists the "Due reminder" template (when the server has it) with {shop} {name} {due} {date} {link}. */
 
 const dueReminder = { enabled: true, en: '{shop}: Dear {name}, you owe Tk {due}. Please pay at your convenience. {link}', bn: '{shop}: {name}, আপনার বাকি ৳{due}। {link}' }
 const withReminder = (): SmsTemplates => ({ ...defaultTemplates(), due_reminder: dueReminder })
@@ -39,7 +39,7 @@ describe('SMS → Due reminder template', () => {
     expect(within(reminder).getByRole('heading', { name: 'Due reminder' })).toBeInTheDocument()
     expect(within(reminder).getByRole('switch', { name: 'Send “Due reminder”' })).toBeChecked()
     const chips = within(reminder).getAllByRole('button', { name: /^Insert \{/ }).map((b) => b.textContent)
-    expect(chips).toEqual(['{shop}', '{name}', '{due}', '{link}'])
+    expect(chips).toEqual(['{shop}', '{name}', '{due}', '{date}', '{link}'])
     // The order templates offer neither {due} nor {invoice}.
     expect(within(within(card).getByTestId('template-order_placed')).queryByRole('button', { name: /Insert \{due\}/ })).not.toBeInTheDocument()
     expect(within(reminder).getByTestId('template-due_reminder-en-count')).toHaveTextContent(/characters · 1 SMS · GSM with example values/)

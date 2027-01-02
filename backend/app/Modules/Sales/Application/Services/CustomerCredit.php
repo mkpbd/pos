@@ -17,6 +17,14 @@ use Illuminate\Support\Facades\DB;
  */
 class CustomerCredit implements CustomerDues
 {
+    public function __construct(private readonly CustomerOverdue $overdue) {}
+
+    /** CT1: what each customer owes past its pay-by date, and the earliest pay-by date still open. */
+    public function overdue(array $customerIds): array
+    {
+        return $this->overdue->of($customerIds);
+    }
+
     /**
      * @param  array{id: string, opening_balance: string}  $customer
      */
@@ -66,17 +74,19 @@ class CustomerCredit implements CustomerDues
 
     /**
      * @param  array{credit_limit: string, opening_balance: string, id: string}  $customer
-     * @return array{outstanding: string, credit_limit: string, available: string}
+     * @return array{outstanding: string, credit_limit: string, available: string, overdue: string, pay_by: ?string}
      */
     public function position(array $customer): array
     {
         $outstanding = $this->outstanding($customer);
         $available = Decimal::sub($customer['credit_limit'], $outstanding, 2);
+        $overdue = $this->overdue->of([$customer['id']])[$customer['id']] ?? ['overdue' => '0.00', 'pay_by' => null];
 
         return [
             'outstanding' => $outstanding,
             'credit_limit' => Decimal::round($customer['credit_limit'], 2),
             'available' => Decimal::isNegative($available) ? '0.00' : $available,
+            ...$overdue,
         ];
     }
 

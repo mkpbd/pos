@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { CartInput, DiscountInput, HeldSale, PosItem } from '@/features/pos/api'
+import type { CartInput, CreditPass, DiscountInput, HeldSale, PosItem } from '@/features/pos/api'
 import { itemLabel } from '@/features/pos/api'
 import type { ExchangeDraft } from '@/features/pos/exchange'
 import { addDecimal, subtractDecimal, trimDecimal } from '@/lib/money'
@@ -33,6 +33,11 @@ export type CartLine = {
 
 export type LineInfo = Pick<CartLine, 'label' | 'sku' | 'unit_code' | 'allow_decimal' | 'track_serials' | 'price' | 'open_price'>
 
+/** A sale sent without an answer yet: its key and (CT1) what was said about its due, to send it again as it was. */
+export type PendingCheckout = { fingerprint: string; key: string; credit?: CreditPass }
+
+export type CreditApproval = { id: string; customerId: string; due: string; approver: string }
+
 export type Cart = {
   storeId: string | null
   customer: CustomerRef | null
@@ -44,9 +49,11 @@ export type Cart = {
   notes: string
   heldSaleId: string | null
   /** Idempotency key of the checkout in progress, reused for retries of the same payload. */
-  pendingCheckout: { fingerprint: string; key: string } | null
+  pendingCheckout: PendingCheckout | null
   /** POS1a: manager approval for manual discounts (cashiers without sales.discount). */
   discountApprovalId?: string | null
+  /** CT1: a manager let this customer owe up to `due` on this sale; kept for retries. */
+  creditApproval?: CreditApproval | null
   /** POS1a: coupon typed at the till. */
   couponCode?: string | null
   /** POS1c: the till is in exchange mode — items of this invoice come back and pay the cart. */
@@ -123,8 +130,8 @@ export const cartOps = {
 
   /** Drops every manager approval (expired or used); the same cart when there is none. */
   clearApprovals(cart: Cart): Cart {
-    if (!cart.discountApprovalId && !cart.lines.some((l) => l.price_approval_id)) return cart
-    return { ...cart, discountApprovalId: null, lines: cart.lines.map((l) => (l.price_approval_id ? { ...l, price_approval_id: null } : l)) }
+    if (!cart.discountApprovalId && !cart.creditApproval && !cart.lines.some((l) => l.price_approval_id)) return cart
+    return { ...cart, discountApprovalId: null, creditApproval: null, lines: cart.lines.map((l) => (l.price_approval_id ? { ...l, price_approval_id: null } : l)) }
   },
 
   setQuantity(cart: Cart, key: string, quantity: string): Cart {

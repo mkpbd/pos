@@ -74,6 +74,8 @@ class SalesServiceProvider extends ModuleServiceProvider
             // POS1a: without it a manager approves each changed price at the till.
             'sales.price_override' => "Change an item's price at the till",
             'sales.credit' => 'Sell on credit: leave an amount due on a customer account (within the credit limit)',
+            // CT1: without it a manager approves the credit at the till with their PIN.
+            'sales.credit_override' => 'Sell on credit past the credit limit or to a customer with overdue dues, and approve it at the till',
             'sales.cancel' => 'Cancel completed sales without returns (restocks goods and reverses payments)',
             'returns.view' => 'View sales returns and their refunds in accessible branches',
             'returns.create' => 'Request returns against sale invoices',

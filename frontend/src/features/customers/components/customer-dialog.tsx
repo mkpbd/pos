@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2Icon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -29,7 +29,8 @@ const schema = z.object({
   date_of_birth: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'customers.validation.date'), z.literal('')]),
   notes: z.string().max(5000),
   customer_group_id: z.string().nullable(),
-  credit_limit: z.string().trim().regex(MONEY_PATTERN, 'customers.validation.amount'),
+  // CT1: blank = the limit of their group.
+  credit_limit: z.union([z.string().trim().regex(MONEY_PATTERN, 'customers.validation.amount'), z.literal('')]),
   opening_balance: z.string().trim().regex(/^-?\d{1,16}(\.\d{1,2})?$/, 'customers.validation.amount'),
   is_active: z.boolean(),
 })
@@ -38,7 +39,7 @@ const FIELDS = ['name', 'phone', 'email', 'address', 'tax_number', 'date_of_birt
 
 const toValues = (c: Customer | null): Values => ({
   name: c?.name ?? '', phone: c?.phone ?? '', email: c?.email ?? '', address: c?.address ?? '', tax_number: c?.tax_number ?? '', date_of_birth: c?.date_of_birth ?? '',
-  notes: c?.notes ?? '', customer_group_id: c?.group?.id ?? null, credit_limit: c?.credit_limit ?? '0',
+  notes: c?.notes ?? '', customer_group_id: c?.group?.id ?? null, credit_limit: c?.credit_limit_from === 'group' ? '' : c?.credit_limit ?? '',
   opening_balance: c?.opening_balance ?? '0', is_active: c?.is_active ?? true,
 })
 
@@ -57,6 +58,8 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
   const save = useSaveCustomerMutation()
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(customer) })
   const { errors } = form.formState
+  const groupId = useWatch({ control: form.control, name: 'customer_group_id' })
+  const groupLimit = groups.find((g) => g.id === groupId)?.credit_limit
 
   useEffect(() => {
     if (open) form.reset(toValues(customer))
@@ -66,7 +69,7 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
     const blank = (x: string) => x.trim() || null
     const input = {
       name: v.name, phone: blank(v.phone), email: blank(v.email), address: blank(v.address), tax_number: blank(v.tax_number), date_of_birth: blank(v.date_of_birth), notes: blank(v.notes),
-      ...(canSetTerms ? { customer_group_id: v.customer_group_id, credit_limit: v.credit_limit, opening_balance: v.opening_balance, is_active: v.is_active } : {}),
+      ...(canSetTerms ? { customer_group_id: v.customer_group_id, credit_limit: blank(v.credit_limit), opening_balance: v.opening_balance, is_active: v.is_active } : {}),
     }
     save.mutate(
       { id: customer?.id, input },
@@ -112,7 +115,7 @@ export function CustomerDialog({ open, onOpenChange, customer, groups, canSetTer
                 )} />
               </FormField>
               <FormField name="credit_limit" label={currency ? t('customers.form.creditLimitIn', { currency }) : t('customers.form.creditLimit')} error={errors.credit_limit?.message} hint={t('customers.form.creditHint')}>
-                <Input inputMode="decimal" {...form.register('credit_limit')} />
+                <Input inputMode="decimal" placeholder={groupLimit ? money(groupLimit) : undefined} {...form.register('credit_limit')} />
               </FormField>
               {/* UX-CL-03: on an existing customer this changes what they owe now. */}
               <FormField name="opening_balance" label={t('customers.form.openingBalance')} error={errors.opening_balance?.message} hint={customer ? t('customers.form.openingHint', { name: customer.name }) : undefined}>
