@@ -112,8 +112,8 @@ export type PricedCart = {
     name: string
     phone: string | null
     group_discount_percent: string
-    /** CT1: `overdue` debt (to be paid by `pay_by`, the earliest) stops new credit; `due_date` is the pay-by date a credit sale would get today. */
-    credit: { outstanding: string; credit_limit: string; available: string; overdue?: string; pay_by?: string | null; due_date?: string | null }
+    /** CT3: `held` = online orders on account not delivered yet; they take up the limit too. CT1: `overdue` debt (to be paid by `pay_by`, the earliest) stops new credit; `due_date` is the pay-by date a credit sale would get today. */
+    credit: { outstanding: string; held?: string; credit_limit: string; available: string; overdue?: string; pay_by?: string | null; due_date?: string | null }
   } | null
   currency: string
   tax_mode: 'inclusive' | 'exclusive'

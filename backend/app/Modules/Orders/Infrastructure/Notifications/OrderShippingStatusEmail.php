@@ -30,6 +30,8 @@ class OrderShippingStatusEmail extends Notification implements ShouldQueue
         public readonly array $tracking,
         public readonly ?string $url,
         public readonly bool $reviewable = false,
+        // CT3: a delivered order on account.
+        public readonly ?string $payLine = null,
     ) {}
 
     /**
@@ -66,6 +68,9 @@ class OrderShippingStatusEmail extends Notification implements ShouldQueue
 
         $mail->subject("Your order {$this->orderNumber} at {$this->storeName} was delivered")
             ->line("Your order {$this->orderNumber} was delivered. Thank you for shopping with us!");
+        if ($this->payLine !== null) {
+            $mail->line($this->payLine);
+        }
         if ($this->reviewable) {
             $mail->line('Tell other shoppers what you think of your items.');
         }

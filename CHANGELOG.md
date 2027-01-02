@@ -4,6 +4,27 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Buying on account in the online store (CT3)
+
+#### Added
+- **Customers with a credit limit can order on credit in the online store.** They sign in and choose *On account* at checkout, which shows how much credit is left and when the order has to be paid. Nobody else sees it.
+- **One limit for the shop and the online store.** An order takes up the limit as soon as it is placed, and the till sees that too. The customer owes the amount from the day of delivery; the days to pay count from that day.
+- An order is refused when something is overdue or the order is more than the credit left. In the online store nobody can let it pass.
+- **My credit** on the customer's account page: what they owe, by when, what is overdue and what they can still buy on credit.
+- **Web orders** show *On account · Pays later* instead of *Unpaid*. The order page, the shipping and delivery windows and the packing slip say that no money is collected.
+- **Returns:** the refund first comes off what the customer owes. Only what they had already paid is given back, and only then a payment method is asked.
+- Online orders on account are on the customer's statement, in the *Customer dues* report, in overdue and in the SMS reminders, and in the books. Dues are paid as before: at the till or on the *Customers* page.
+
+#### How to switch it on
+- *Online store → Payments → On account (credit)*. It is off after the update. The customer needs a credit limit, of their own or from their group (CT1).
+- Signing up online always makes a new customer. A member of the shop can use their credit online once staff have merged the two (*Customers → Duplicates*) or given the online customer a limit.
+
+#### Limits
+- Orders entered by staff and landing-page orders cannot be on account. Dues cannot be paid online. A delivered order on account cannot be deleted for good; take it off with a return.
+
+#### Migration
+- `2027_02_12_100000_add_on_account_to_orders`: three columns on `orders`, one on `order_returns`, CHECKs and a partial index. No new permission. English and Bangla. Read the note on going back to the earlier version in the deployment guide first.
+
 ### Safer running of the server (OPS1)
 
 #### Security

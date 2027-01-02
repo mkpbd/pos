@@ -1,8 +1,9 @@
 import { InfoIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useLocale } from '../i18n/locale'
+import { formatDate } from '../i18n/format'
 import { formatPrice } from '../money'
-import type { CodAdvance, ManualPaymentOption } from '../types'
+import type { CheckoutPreview, CodAdvance, ManualPaymentOption } from '../types'
 import { accountTypeLabel, methodNames } from './manual-methods'
 
 /*
@@ -29,5 +30,25 @@ export function CodAdvanceNotice({ advance, currency, className }: { advance: Co
       <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>{t('payments.codAdvance.notice', { amount: formatPrice(advance.amount, currency), methods: methods || 'bKash / Nagad / Rocket' })}</span>
     </span>
+  )
+}
+
+/** CT3: what is left of the shopper's credit and when this order must be paid — or why it cannot go on account. */
+export function CreditNote({ credit, currency }: { credit: NonNullable<CheckoutPreview['credit']>; currency: string | null }) {
+  const { t } = useLocale()
+  if (credit.problem === 'overdue') {
+    return (
+      <span className="block text-sm font-medium text-sf-sale" data-testid="credit-problem">
+        {t('checkout.payment.creditOverdue', { amount: formatPrice(credit.overdue, currency), date: formatDate(credit.pay_by) })}
+      </span>
+    )
+  }
+  return (
+    <>
+      <span className={cn('block text-sm', credit.problem === 'limit' && 'font-medium text-sf-sale')} data-testid={credit.problem === 'limit' ? 'credit-problem' : 'credit-left'}>
+        {t(credit.problem === 'limit' ? 'checkout.payment.creditLimit' : 'checkout.payment.creditLeft', { available: formatPrice(credit.available, currency), limit: formatPrice(credit.credit_limit, currency) })}
+      </span>
+      {credit.problem === null && <span className="block text-sm">{credit.credit_days > 0 ? t('checkout.payment.creditDays', { count: credit.credit_days }) : t('checkout.payment.creditSameDay')}</span>}
+    </>
   )
 }

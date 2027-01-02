@@ -8,6 +8,7 @@ use App\Modules\Inventory\Domain\MovementType;
 use App\Modules\Inventory\Domain\StockChange;
 use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\OnlinePayments\Application\Contracts\CheckoutPaymentMethods;
+use App\Modules\Orders\Application\Services\OnAccountPolicy;
 use App\Modules\Orders\Application\Services\OrderEditability;
 use App\Modules\Orders\Application\Services\StaffOrderPricing;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
@@ -61,6 +62,7 @@ class EditOrder
         private readonly ProductDirectory $products,
         private readonly AuditTrail $audit,
         private readonly LocaleContext $locale,
+        private readonly OnAccountPolicy $onAccount,
     ) {}
 
     /**
@@ -71,7 +73,8 @@ class EditOrder
     public function __invoke(Order $order, array $data, string $actorId): Order
     {
         // Snapshots (product, delivery method and promotion names) in the base language, as at placement.
-        return $this->locale->runAs(LocaleContext::BASE, fn () => DB::transaction(fn () => $this->edit($order, $data, $actorId)));
+        // CT3: retried on a deadlock: an order on account locks the customer's credit after the order, a merge of that customer the other way round.
+        return $this->locale->runAs(LocaleContext::BASE, fn () => DB::transaction(fn () => $this->edit($order, $data, $actorId), attempts: 3));
     }
 
     /**
@@ -133,6 +136,11 @@ class EditOrder
                 'total' => $total->amount(),
                 'preview' => $this->pricing->present($preview),
             ], 409);
+        }
+
+        // CT3: a dearer order on account must still fit the member's credit.
+        if ($locked->isOnAccount()) {
+            $this->onAccount->authorizeIncrease($locked, $total->amount());
         }
 
         $costs = $this->replaceLines($locked, $quote['lines']);

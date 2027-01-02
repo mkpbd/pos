@@ -16,7 +16,7 @@ import type { CodAdvance, ManualPaymentMethodCode, ManualPaymentOption, PaymentM
 export const MANUAL_METHODS: readonly ManualPaymentMethodCode[] = ['bkash_manual', 'nagad_manual', 'rocket_manual']
 
 /** Every method an order can be placed with from the storefront. */
-export const PLACEABLE_METHODS: readonly PaymentMethodCode[] = ['cod', 'bank_transfer', ...MANUAL_METHODS]
+export const PLACEABLE_METHODS: readonly PaymentMethodCode[] = ['cod', 'bank_transfer', 'on_account', ...MANUAL_METHODS]
 
 export function isManualMethod(code: string | null | undefined): code is ManualPaymentMethodCode {
   return MANUAL_METHODS.includes(code as ManualPaymentMethodCode)
@@ -29,6 +29,7 @@ export function isPlaceableMethod(code: string | null | undefined): code is Paym
 const METHOD_LABELS: Record<string, MessageKey> = {
   cod: 'orders.trackOrder.method.cod',
   bank_transfer: 'orders.trackOrder.method.bankTransfer',
+  on_account: 'orders.trackOrder.method.onAccount',
   bkash_manual: 'payments.method.bkashManual',
   nagad_manual: 'payments.method.nagadManual',
   rocket_manual: 'payments.method.rocketManual',
@@ -56,11 +57,18 @@ export function sendToKey(type: string | null | undefined): MessageKey {
   return type === 'agent' ? 'payments.due.sendTo.agent' : type === 'merchant' ? 'payments.due.sendTo.merchant' : 'payments.due.sendTo.personal'
 }
 
-/** "Partly paid", "Paid", "Pay on delivery", "Awaiting payment". */
+/** "Partly paid", "Paid", "Pay on delivery", "Pay later", "Refunded", "Awaiting payment". */
 export function paymentStateKey(paymentStatus: string, paymentMethod: string): MessageKey {
   if (paymentStatus === 'paid') return 'orders.paymentState.paid'
   if (paymentStatus === 'partially_paid') return 'payments.state.partiallyPaid'
+  if (paymentMethod === 'on_account') return paymentStatus === 'refunded' ? 'orders.paymentState.refunded' : 'orders.paymentState.onAccount'
   return paymentMethod === 'cod' ? 'orders.paymentState.cod' : 'orders.paymentState.awaiting'
+}
+
+/** "Cash on delivery · Pay on delivery". CT3: a cancelled order on account is only "On account", because nothing is owed for it. */
+export function paymentLine(method: string, state: string, order: { status: string; payment_method: string }): string {
+  const nothingOwed = order.payment_method === 'on_account' && (order.status === 'cancelled' || order.status === 'failed')
+  return nothingOwed ? method : `${method} · ${state}`
 }
 
 /** "bKash / Nagad / Rocket" — the methods' short names (display name without "(Send Money)"). */

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TranslationsInput, TranslationsMap } from '@/features/translations/translations'
 import { api } from '@/lib/api/client'
 
-export type OfflineGatewayCode = 'cod' | 'bank_transfer' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
+export type OfflineGatewayCode = 'cod' | 'bank_transfer' | 'on_account' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
 
 /**
  * An online-store payment method. `settings`: `hold_hours` (bank transfer, Send Money), `max_order_total` (COD);

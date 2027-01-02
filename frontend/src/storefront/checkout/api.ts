@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError } from '@/lib/api/client'
 import { storeApi } from '../http'
 import { useLocale } from '../i18n/locale'
-import { checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
+import { accountKeys, checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
 import type { CheckoutOptions, DeliveryArea, CheckoutPreview, CheckoutPreviewInput, OrderView, PhoneCodeSent, PlacedOrder, PlaceOrderInput } from '../types'
 import { rememberOrderToken } from './order-token'
 
@@ -53,6 +53,7 @@ export function usePlaceOrderMutation() {
       queryClient.removeQueries({ queryKey: checkoutKeys.previewAll })
       void queryClient.invalidateQueries({ queryKey: customerKeys.cart })
       void queryClient.invalidateQueries({ queryKey: checkoutKeys.options })
+      void queryClient.invalidateQueries({ queryKey: accountKeys.credit })
       if (input.save_address) void queryClient.invalidateQueries({ queryKey: customerKeys.addresses })
     },
   })

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/use-auth'
 import { MushakInvoice } from '@/features/sales/components/receipt'
 import { usePrintQuery, type PrintDocument, type PrintKind, type PrintOrder, type PrintOrganization } from '@/features/web-orders/api'
-import { formatDateTime, paymentBadge, paymentMethodLabel, PRINT_KIND_LABELS, printedText, printParams, promotionKindLabel } from '@/features/web-orders/orders'
+import { formatDateTime, onAccountTerms, orderPaymentBadge, paymentMethodLabel, PRINT_KIND_LABELS, printedText, printParams, promotionKindLabel } from '@/features/web-orders/orders'
 import { useT } from '@/i18n/use-i18n'
 import { formatMoney, isZeroDecimal, trimDecimal } from '@/lib/money'
 
@@ -88,6 +88,9 @@ function Charges({ order }: { order: PrintOrder }) {
   )
 }
 
+/** A plain day ("2027-02-05") on the sheet, which is always in English. */
+const printedDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { dateStyle: 'medium' })
+
 function Sheet({ doc, order, timeZone }: { doc: PrintDocument; order: PrintOrder; timeZone: string | undefined }) {
   const invoice = doc.kind === 'invoice'
   const a = order.shipping_address
@@ -120,13 +123,15 @@ function Sheet({ doc, order, timeZone }: { doc: PrintDocument; order: PrintOrder
         <div>
           <div className="text-xs font-semibold text-neutral-600 uppercase">Payment & delivery</div>
           <div>
-            {order.payment_method_label ?? paymentMethodLabel(order.payment_method, printedText)} · {paymentBadge(order.payment_status, printedText).label}
+            {order.payment_method_label ?? paymentMethodLabel(order.payment_method, printedText)} · {orderPaymentBadge(order, printedText).label}
           </div>
           {order.shipping_method_name && <div>{order.shipping_method_name}</div>}
           {order.courier_name && <div>{order.courier_name}{order.tracking_number && <> · <span className="font-mono">{order.tracking_number}</span></>}</div>}
           {order.payment_method === 'cod' && order.payment_status === 'unpaid' && order.total !== undefined && (
             <div className="font-bold">Collect {formatMoney(order.total, order.currency)}</div>
           )}
+          {order.payment_method === 'on_account' && <div className="font-bold">Do not collect money on delivery</div>}
+          {order.on_account && !isZeroDecimal(order.on_account.amount) && <div>{onAccountTerms(order.on_account, printedDay, printedText)}</div>}
         </div>
       </div>
 

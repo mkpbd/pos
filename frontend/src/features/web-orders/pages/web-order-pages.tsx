@@ -34,7 +34,7 @@ import {
   historyLabel,
   isCustomerCancellation,
   orderSourceLabel,
-  paymentBadge,
+  orderPaymentBadge,
   paymentMethodLabel,
   paymentRecorder,
   printPath,
@@ -42,6 +42,7 @@ import {
   recordedMethodLabel,
   serverLabel,
   statusBadge,
+  onAccountTerms,
 } from '@/features/web-orders/orders'
 import { addDecimal, isZeroDecimal, trimDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -93,9 +94,10 @@ function DiscountRow({ label, detail, amount }: { label: string; detail?: string
 }
 
 function PaymentCard({ order, timeZone }: { order: WebOrder; timeZone: string | undefined }) {
-  const { t, money } = useI18n()
+  const { t, money, date } = useI18n()
   const canRemit = useCan()('web_orders.remit')
-  const payment = paymentBadge(order.payment_status)
+  const payment = orderPaymentBadge(order)
+  const canCustomer = useCan()('customers.view')
   const awaitingTransfer = order.payment_method === 'bank_transfer' && order.status === 'pending_payment'
 
   return (
@@ -111,6 +113,17 @@ function PaymentCard({ order, timeZone }: { order: WebOrder; timeZone: string | 
             {t('webOrders.detail.awaitingTransfer')}
             {order.expires_at && <> {rich(t('webOrders.detail.autoCancel'), { date: <strong>{formatDateTime(order.expires_at, timeZone)}</strong> })}</>}
           </p>
+        )}
+        {order.on_account && (
+          <div className="flex flex-col gap-1 rounded-md border bg-muted/40 p-2" data-testid="order-on-account">
+            {/* Nothing of it is on the account any more once all of it was refunded. */}
+            {!isZeroDecimal(order.on_account.amount) && <p>{t(order.status === 'delivered' ? 'webOrders.onAccount.owed' : 'webOrders.onAccount.willOwe', { amount: money(order.on_account.amount, order.currency) })} {onAccountTerms(order.on_account, (day) => date(day, { dateStyle: 'medium' }))}</p>}
+            {order.credited_total && !isZeroDecimal(order.credited_total) && <p>{t('webOrders.onAccount.credited', { amount: money(order.credited_total, order.currency) })}</p>}
+            <p className="text-muted-foreground">
+              {t('webOrders.onAccount.collectHint')}
+              {canCustomer && order.customer_id && <> <Link to={`/customers/${order.customer_id}`} className="text-foreground underline-offset-4 hover:underline">{t('webOrders.onAccount.openCustomer')}</Link></>}
+            </p>
+          </div>
         )}
         {order.payment_instructions && (
           <details>
@@ -132,7 +145,7 @@ function PaymentCard({ order, timeZone }: { order: WebOrder; timeZone: string | 
         {!isZeroDecimal(order.refunded_total) && (
           <p data-testid="order-refunded">{rich(t('webOrders.detail.refundedOnReturns'), { amount: <span className="font-mono font-medium">{money(order.refunded_total, order.currency)}</span> })}</p>
         )}
-        {order.payments.length === 0 ? (
+        {order.payments.length === 0 ? order.on_account ? null : (
           <p className="text-muted-foreground">{t('webOrders.detail.noPayment')}</p>
         ) : (
           <ul className="flex flex-col gap-2" aria-label={t('webOrders.detail.payments')}>
@@ -253,7 +266,7 @@ export function WebOrderPage() {
   const summary = () => orderSummaryText(order, t, money, {
     status: serverLabel(order.status_label, status.label),
     payment: serverLabel(order.payment_method_label, paymentMethodLabel(order.payment_method)),
-    paymentStatus: paymentBadge(order.payment_status).label,
+    paymentStatus: orderPaymentBadge(order).label,
   })
 
   return (

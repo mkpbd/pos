@@ -96,6 +96,12 @@ export const checkout: Translations<typeof en> = {
   'checkout.payment.bankTransfer':
     'মোট টাকা আমাদের ব্যাংক অ্যাকাউন্টে ট্রান্সফার করুন। অর্ডার করার পর অ্যাকাউন্টের তথ্য পাবেন, আর পেমেন্ট আসা পর্যন্ত আমরা আপনার অর্ডারটি রেখে দেব।',
   'checkout.payment.notWith': '{method}-এর সাথে প্রযোজ্য নয়।',
+  'checkout.payment.onAccount': 'এখন পণ্য নিন, দোকানকে পরে টাকা দিন।',
+  'checkout.payment.creditLeft': 'আপনার {limit} বাকির সীমার মধ্যে {available} অবশিষ্ট আছে।',
+  'checkout.payment.creditDays': { one: 'ডেলিভারির {count} দিনের মধ্যে পরিশোধ করুন।', other: 'ডেলিভারির {count} দিনের মধ্যে পরিশোধ করুন।' },
+  'checkout.payment.creditSameDay': 'ডেলিভারির দিনই পরিশোধ করুন।',
+  'checkout.payment.creditLimit': 'এই অর্ডার আপনার অবশিষ্ট বাকির সীমার চেয়ে বেশি: {limit}-এর মধ্যে {available} অবশিষ্ট।',
+  'checkout.payment.creditOverdue': '{amount} পরিশোধের তারিখ ছিল {date}। আগে দোকানে পরিশোধ করুন, অথবা অন্য পেমেন্ট পদ্ধতি বেছে নিন।',
   'checkout.payment.codFee': '{amount} ক্যাশ অন ডেলিভারি চার্জ প্রযোজ্য।',
   'checkout.payment.codUnavailable': 'এই নম্বরের জন্য ক্যাশ অন ডেলিভারি প্রযোজ্য নয়।',
 
@@ -148,6 +154,9 @@ export const checkout: Translations<typeof en> = {
   'checkout.problem.insufficientStock': 'দুঃখিত, আপনি চেকআউট করার সময় কিছু পণ্য বিক্রি হয়ে গেছে। অনুগ্রহ করে কার্টটি দেখে নিন।',
   'checkout.problem.shippingUnavailable': 'বেছে নেওয়া ডেলিভারি পদ্ধতিতে এই ঠিকানায় ডেলিভারি দেওয়া সম্ভব নয়। অনুগ্রহ করে অন্য ডেলিভারি পদ্ধতি বা ঠিকানা বেছে নিন।',
   'checkout.problem.paymentUnavailable': 'বেছে নেওয়া পেমেন্ট পদ্ধতিটি এই অর্ডারের জন্য প্রযোজ্য নয়। অনুগ্রহ করে অন্য একটি বেছে নিন।',
+  'checkout.problem.creditNotAvailable': 'আপনার জন্য বাকিতে কেনা প্রযোজ্য নয়। অনুগ্রহ করে অন্য একটি পেমেন্ট পদ্ধতি বেছে নিন।',
+  'checkout.problem.creditOverdue': 'আপনার একটি বকেয়ার মেয়াদ পার হয়েছে। আগে দোকানে পরিশোধ করুন, অথবা অন্য পেমেন্ট পদ্ধতি বেছে নিন।',
+  'checkout.problem.creditLimit': 'এই অর্ডার আপনার অবশিষ্ট বাকির সীমার চেয়ে বেশি। অনুগ্রহ করে অন্য একটি পেমেন্ট পদ্ধতি বেছে নিন।',
   'checkout.problem.codNotAvailable': 'এই অর্ডারের জন্য ক্যাশ অন ডেলিভারি প্রযোজ্য নয়। অনুগ্রহ করে অন্য একটি পেমেন্ট পদ্ধতি বেছে নিন।',
   'checkout.problem.checkoutUnavailable': 'এই মুহূর্তে অনলাইনে অর্ডার নেওয়া হচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
   'checkout.problem.guestDisabled': 'অর্ডার করতে অনুগ্রহ করে সাইন ইন করুন।',

@@ -96,6 +96,12 @@ export const checkout = {
   'checkout.payment.bankTransfer':
     'Transfer the total to our bank account. You get the account details after placing the order, and we keep your order for you until the payment arrives.',
   'checkout.payment.notWith': 'Not available with {method}.',
+  'checkout.payment.onAccount': 'Take your order now and pay the shop later.',
+  'checkout.payment.creditLeft': '{available} of your {limit} credit is left.',
+  'checkout.payment.creditDays': { one: 'Pay within {count} day of delivery.', other: 'Pay within {count} days of delivery.' },
+  'checkout.payment.creditSameDay': 'Pay on the day of delivery.',
+  'checkout.payment.creditLimit': 'This order is more than the credit you have left: {available} of {limit}.',
+  'checkout.payment.creditOverdue': '{amount} was due on {date}. Please pay the shop first, or choose another payment method.',
   'checkout.payment.codFee': 'A cash on delivery fee of {amount} applies.',
   'checkout.payment.codUnavailable': 'Cash on delivery is not available for this number.',
 
@@ -148,6 +154,9 @@ export const checkout = {
   'checkout.problem.insufficientStock': 'Sorry, some items sold out while you were checking out. Please review your cart.',
   'checkout.problem.shippingUnavailable': 'We cannot deliver to this address with the chosen delivery method. Please choose another delivery method or address.',
   'checkout.problem.paymentUnavailable': 'The chosen payment method is not available for this order. Please choose another one.',
+  'checkout.problem.creditNotAvailable': 'Buying on account is not available for you. Please choose another payment method.',
+  'checkout.problem.creditOverdue': 'You have a payment overdue. Please pay the shop first, or choose another payment method.',
+  'checkout.problem.creditLimit': 'This order is more than the credit you have left. Please choose another payment method.',
   'checkout.problem.codNotAvailable': 'Cash on delivery is not available for this order. Please choose another payment method.',
   'checkout.problem.checkoutUnavailable': 'Online ordering is not available right now. Please try again later.',
   'checkout.problem.guestDisabled': 'Please sign in to place your order.',

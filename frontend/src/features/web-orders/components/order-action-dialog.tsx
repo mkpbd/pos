@@ -34,6 +34,8 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
   // BD1c: after an advance, only the rest is collected on delivery.
   const rest = remainingAfterAdvance(order)
   const onDelivery = rest ? money(rest, order.currency) : total
+  // CT3: nobody collects an order on account; delivering it puts it on the customer's dues.
+  const onAccount = order.on_account ? ` ${t('webOrders.do.onAccount', { total: money(order.on_account.amount, order.currency) })}` : ''
   switch (action) {
     case 'confirm':
       return {
@@ -64,7 +66,7 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
         description:
           order.payment_method === 'cod' && (order.payment_status === 'unpaid' || rest !== null)
             ? t('webOrders.do.ship.descriptionCod', { amount: onDelivery })
-            : t('webOrders.do.ship.description'),
+            : t('webOrders.do.ship.description') + onAccount,
         submit: t('webOrders.do.ship.submit'),
         success: t('webOrders.do.ship.success', { number }),
       }
@@ -80,14 +82,14 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
       if (order.fulfilment === 'pickup') {
         return {
           title: t('webOrders.do.collect.title', { number }),
-          description: t('webOrders.do.collect.description'),
+          description: t('webOrders.do.collect.description') + onAccount,
           submit: t('webOrders.do.collect.submit'),
           success: t('webOrders.do.collect.success', { number }),
         }
       }
       return {
         title: t('webOrders.do.deliver.title', { number }),
-        description: t('webOrders.do.deliver.description'),
+        description: t('webOrders.do.deliver.description') + onAccount,
         submit: t('webOrders.do.deliver.submit'),
         success: t('webOrders.do.deliver.success', { number }),
       }
@@ -98,7 +100,7 @@ function copyFor({ t, money }: I18n, action: WebOrderAction, order: WebOrder, re
         description:
           order.payment_method === 'cod' && (order.payment_status === 'unpaid' || rest !== null)
             ? t('webOrders.do.deliverDirect.descriptionCod', { amount: onDelivery })
-            : t('webOrders.do.deliverDirect.description'),
+            : t('webOrders.do.deliverDirect.description') + onAccount,
         submit: t('webOrders.do.deliverDirect.submit'),
         success: t('webOrders.do.deliverDirect.success', { number }),
       }

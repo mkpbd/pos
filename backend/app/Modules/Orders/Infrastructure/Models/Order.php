@@ -79,6 +79,9 @@ use LogicException;
  * @property ?string $pickup_point_name BD3: its name at placement
  * @property ?CarbonImmutable $ready_at BD3: when a pickup order became ready for pickup
  * @property ?list<array{key: string, label: string, type: string, value: string}> $custom_fields CF1: answers to the store's own checkout fields
+ * @property ?int $credit_days CT3: an order on account — the member's days to pay when they ordered
+ * @property ?CarbonImmutable $due_date CT3: the day it must be paid by, set at delivery
+ * @property string $credited_total CT3: what returns took off its due
  * @property-read ?Shipment $shipment
  */
 #[Fillable([
@@ -100,6 +103,8 @@ use LogicException;
     'fulfilment', 'pickup_point_id', 'pickup_point_name', 'ready_at',
     // CF1.
     'custom_fields',
+    // CT3: bought on credit.
+    'credit_days', 'due_date', 'credited_total',
 ])]
 class Order extends Model
 {
@@ -133,6 +138,8 @@ class Order extends Model
         'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'updated_at',
         // BD3.
         'ready_at',
+        // CT3.
+        'due_date', 'credited_total',
     ];
 
     /** BD1b: the contents an order edit (EditOrder, inside Order::revising) may replace too. */
@@ -165,6 +172,12 @@ class Order extends Model
         return $this->fulfilment === self::FULFILMENT_PICKUP;
     }
 
+    /** CT3: bought on credit: owed from delivery, paid later with the customer's other dues. */
+    public function isOnAccount(): bool
+    {
+        return $this->payment_method === OrderPaymentMethod::OnAccount;
+    }
+
     protected function casts(): array
     {
         return [
@@ -188,6 +201,9 @@ class Order extends Model
             'total' => 'decimal:2',
             'paid_total' => 'decimal:2',
             'refunded_total' => 'decimal:2',
+            'credited_total' => 'decimal:2',
+            'credit_days' => 'integer',
+            'due_date' => 'immutable_date',
             'cost_total' => 'decimal:2',
             'attribution' => 'array',
             'custom_fields' => 'array',

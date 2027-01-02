@@ -34,6 +34,12 @@ export function placementProblem(error: unknown, t: Translate): PlacementProblem
       return { code: error.code, message: t('checkout.problem.paymentUnavailable'), field: 'payment_method' }
     case 'COD_NOT_AVAILABLE':
       return { code: error.code, message: t('checkout.problem.codNotAvailable'), field: 'payment_method' }
+    case 'CREDIT_NOT_AVAILABLE':
+      return { code: error.code, message: t('checkout.problem.creditNotAvailable'), field: 'payment_method' }
+    case 'CREDIT_OVERDUE':
+      return { code: error.code, message: t('checkout.problem.creditOverdue'), field: 'payment_method' }
+    case 'CREDIT_LIMIT_EXCEEDED':
+      return { code: error.code, message: t('checkout.problem.creditLimit'), field: 'payment_method' }
     case 'CHECKOUT_UNAVAILABLE':
       return { code: error.code, message: t('checkout.problem.checkoutUnavailable') }
     case 'GUEST_CHECKOUT_DISABLED':

@@ -12,6 +12,7 @@ use App\Modules\Orders\Application\Services\CheckoutPhoneCheck;
 use App\Modules\Orders\Application\Services\CheckoutQuoter;
 use App\Modules\Orders\Application\Services\CodAdvancePolicy;
 use App\Modules\Orders\Application\Services\CodRiskPolicy;
+use App\Modules\Orders\Application\Services\OnAccountPolicy;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Presentation\Http\Support\CheckoutVerifiedPhones;
@@ -44,6 +45,7 @@ class StoreCheckoutController
         private readonly ShoppingCart $carts,
         private readonly CheckoutQuoter $quoter,
         private readonly CheckoutContact $contact,
+        private readonly OnAccountPolicy $onAccount,
     ) {}
 
     /**
@@ -60,6 +62,8 @@ class StoreCheckoutController
      * when placing the order.
      * CF2: `notes_field` optional | hidden (a hidden note is not taken when placing the order)
      * and `field_labels` `{<field>: {en?, bn?}}` — the store's names for the standard fields.
+     * CT3: `payment_methods` ends with `on_account` only for a signed-in customer with a credit
+     * limit, when the store switched it on.
      */
     public function options(Request $request, CheckoutPaymentMethods $payments, BranchDirectory $branches, TenantContext $tenant, PickupPointDirectory $pickupPoints): JsonResponse
     {
@@ -87,7 +91,7 @@ class StoreCheckoutController
             // BD1c: Send Money methods add {instructions, account_number, account_type}.
             'payment_methods' => array_map(fn (array $m) => $payments->shopperView($m) + [
                 'instructions_preview' => null,
-            ], $payments->enabled()),
+            ], array_values(array_filter([...$payments->enabled(), $this->onAccount->method($this->account()?->customer_id)]))),
             'signed_in' => $this->account() !== null,
             'email_field' => $this->contact->emailMode(),
             'phone_verification' => $this->contact->phoneVerification(),
@@ -123,6 +127,9 @@ class StoreCheckoutController
      * `address.area_id` when the district has active areas (field error `address.area_id`; for
      * a saved address whose area matches none of them, `shipping_address_id`); the order keeps
      * the area's name in `shipping_address.area` and shows `shipping_breakdown` too.
+     * CT3: `credit` `{outstanding, held, credit_limit, available, overdue, pay_by, credit_days,
+     * problem: overdue | limit | null}` for a signed-in customer who may buy on account, else
+     * null. With a problem `on_account` is unusable (`payment_method` null).
      */
     public function preview(Request $request, BranchDirectory $branches, TenantContext $tenant, CodRiskPolicy $codRisk, CodAdvancePolicy $codAdvance): JsonResponse
     {
@@ -162,7 +169,9 @@ class StoreCheckoutController
         $phones = [$data['contact']['phone'] ?? null, $data['address']['phone'] ?? null, $quote['saved_address']['phone'] ?? null];
 
         // BD1c: `cod_advance` — the advance delivery charge cash on delivery would owe.
-        return ApiResponse::success($codAdvance->preview($codRisk->preview($quote['preview'], $phones), $phones));
+        $preview = $codAdvance->preview($codRisk->preview($quote['preview'], $phones), $phones);
+
+        return ApiResponse::success($this->onAccount->preview($preview, $this->account()?->customer_id));
     }
 
     /**
@@ -181,6 +190,10 @@ class StoreCheckoutController
      * `GUEST_CHECKOUT_DISABLED`, `TOTAL_CHANGED` (409), field errors; BD1b: `COD_NOT_AVAILABLE`
      * (cash on delivery to a blocked number). A COD order may start `pending_confirmation`
      * (the store's `cod_review`: staff call to confirm it).
+     *
+     * CT3: `payment_method` `on_account` needs a signed-in customer whose credit allows the
+     * total: `CREDIT_NOT_AVAILABLE`, `CREDIT_OVERDUE` (details.overdue, pay_by),
+     * `CREDIT_LIMIT_EXCEEDED` (details.available).
      *
      * P2a: `attribution` (optional) — the campaign the shopper came from (UTM parameters,
      * short link, first landing path, referrer host); sanitized and stored on the order.

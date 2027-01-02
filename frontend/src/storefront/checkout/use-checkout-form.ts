@@ -96,8 +96,8 @@ export function useCheckoutForm({ customer, addresses, options, cart, design = n
   const [draft] = useState(() => readCheckoutDraft(draftOwner))
   const [defaultValues] = useState(() => {
     const values = withDraft(initialCheckoutValues(customer, addresses), draft, addresses.map((a) => a.id), NEW_ADDRESS)
-    // CX1: a store with one way to pay has it chosen already.
-    if (!values.payment_method && options.payment_methods.length === 1) values.payment_method = options.payment_methods[0]!.code
+    // CX1: a store with one way to pay has it chosen already — CT3: but nobody takes credit without choosing it.
+    if (!values.payment_method && options.payment_methods.length === 1 && options.payment_methods[0]!.code !== 'on_account') values.payment_method = options.payment_methods[0]!.code
     if (design && design.fields.length > 0) values.design_fields = ownFieldValues(design.fields, draft?.design_fields)
     return values
   })
@@ -194,6 +194,11 @@ export function useCheckoutForm({ customer, addresses, options, cart, design = n
     if (paymentMethod === 'cod' && ((selectedMethod && !selectedMethod.cod_allowed) || codUnavailable(current))) form.setValue('payment_method', '')
   }, [paymentMethod, selectedMethod, current, form])
 
+  // CT3: nor may an order go on account that the shopper's credit does not allow (any more). A preview without `credit` says nothing about it.
+  useEffect(() => {
+    if (paymentMethod === 'on_account' && current && current.credit !== undefined && current.credit?.problem !== null) form.setValue('payment_method', '')
+  }, [paymentMethod, current, form])
+
   // UX1: the recipient is the contact person (not asked twice) unless the shopper says someone else receives the order.
   useEffect(() => {
     if (otherRecipient) return
@@ -288,6 +293,13 @@ export function useCheckoutForm({ customer, addresses, options, cart, design = n
         if (result.field) form.setError(result.field, { type: 'server', message: result.message })
         void queryClient.invalidateQueries({ queryKey: checkoutKeys.previewAll })
         return result
+      case 'CREDIT_NOT_AVAILABLE':
+      case 'CREDIT_OVERDUE':
+      case 'CREDIT_LIMIT_EXCEEDED':
+        if (result.field) form.setError(result.field, { type: 'server', message: result.message })
+        void queryClient.invalidateQueries({ queryKey: checkoutKeys.previewAll })
+        void queryClient.invalidateQueries({ queryKey: checkoutKeys.options })
+        return result
       case 'CHECKOUT_UNAVAILABLE':
       case 'GUEST_CHECKOUT_DISABLED':
         void queryClient.invalidateQueries({ queryKey: checkoutKeys.options })
@@ -365,6 +377,8 @@ export function useCheckoutForm({ customer, addresses, options, cart, design = n
     deliveryPending,
     codBlockedForNumber,
     codAdvance: codAdvanceOf(shown),
+    /** CT3: the shopper's credit; null = they cannot buy on account. */
+    credit: shown?.credit ?? null,
     /** A free-shipping promotion waives the delivery fee whichever method is chosen. */
     freeShipping: Boolean(cart?.free_shipping) || (shown?.promotions ?? []).some((p) => p.kind === 'shipping'),
     needsAttention,

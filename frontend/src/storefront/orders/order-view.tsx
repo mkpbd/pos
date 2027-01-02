@@ -7,12 +7,13 @@ import { displayQuantity } from '../cart/quantity'
 import { ProductImage } from '../catalog/product-image'
 import { etaLabel, formatDateTime } from '../checkout/delivery'
 import { SummaryTotals } from '../checkout/summary-totals'
+import { formatDate } from '../i18n/format'
 import { useLocale } from '../i18n/locale'
 import { orderStatusLabel } from './returns-api'
 import { rich } from '../i18n/rich'
 import type { Translate } from '../i18n/translate'
 import { formatDiscount, formatPrice } from '../money'
-import { paymentStateKey } from '../payments/manual-methods'
+import { paymentLine, paymentStateKey } from '../payments/manual-methods'
 import type { PaymentTitle } from '../payments/payment-due-card'
 import type { OrderView } from '../types'
 
@@ -233,7 +234,12 @@ export function TrackParcelLink({ url }: { url: string | null | undefined }) {
   )
 }
 
-function paymentStateLabel(order: Pick<OrderView, 'payment_status' | 'payment_method'>, t: Translate): string {
+function paymentStateLabel(order: Pick<OrderView, 'payment_status' | 'payment_method' | 'on_account'>, t: Translate): string {
+  // CT3: an order on account says when it must be paid: by a date once delivered, before that so many days after it.
+  if (order.on_account && order.payment_status !== 'refunded') {
+    if (order.on_account.due_date) return t('orders.onAccount.payBy', { date: formatDate(order.on_account.due_date) })
+    return order.on_account.credit_days > 0 ? t('orders.onAccount.payWithin', { count: order.on_account.credit_days }) : t('orders.onAccount.payAtDelivery')
+  }
   // BD1c: `partially_paid` (a cash-on-delivery order's advance is paid) reads "Partly paid".
   return t(paymentStateKey(order.payment_status, order.payment_method))
 }
@@ -270,7 +276,7 @@ export function orderDeliveryRows(order: (OrderView | Omit<OrderView, 'lines'>) 
           },
         ]
       : []),
-    { id: 'payment', label: t('orders.delivery.payment'), value: `${order.payment_method_label} · ${paymentStateLabel(order, t)}`, testId: 'order-payment' },
+    { id: 'payment', label: t('orders.delivery.payment'), value: paymentLine(order.payment_method_label, paymentStateLabel(order, t), order), testId: 'order-payment' },
     { id: 'contact', label: t('orders.delivery.contact'), value: [order.contact.name, order.contact.phone, order.contact.email].filter(Boolean).join(' · ') },
   ]
 }

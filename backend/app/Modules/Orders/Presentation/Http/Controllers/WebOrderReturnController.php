@@ -216,17 +216,20 @@ class WebOrderReturnController
      * `{method: cash|bank_transfer|mobile_banking, reference? (≤ 80)}`: `received` →
      * `refunded`; the refund amount goes out through the payments ledger (`online_order_refund`
      * — cash from your open register session in the order's branch: `CASH_SESSION_REQUIRED`,
-     * `INSUFFICIENT_CASH`). The order becomes `partially_refunded` or `refunded`. The customer
+     * `INSUFFICIENT_CASH`). CT3: for an order on account the refund first comes off what the
+     * customer owes (`on_account` of the return says how much); `method` is needed only when a
+     * part is paid out. The order becomes `partially_refunded` or `refunded`. The customer
      * is e-mailed.
      */
     public function refund(Request $request, OrderReturn $orderReturn, OrderReturnWorkflow $workflow): JsonResponse
     {
         $data = $request->validate([
-            'method' => ['required', Rule::enum(RefundMethod::class)],
+            // CT3: needed unless the whole refund comes off what the customer owes (checked by the workflow).
+            'method' => [$orderReturn->order->isOnAccount() ? 'nullable' : 'required', Rule::enum(RefundMethod::class)],
             'reference' => ['sometimes', 'nullable', 'string', 'max:80'],
         ]);
 
-        return $this->document($request, $workflow->refund($orderReturn, RefundMethod::from($data['method']), self::text($data, 'reference'), $request->user()));
+        return $this->document($request, $workflow->refund($orderReturn, RefundMethod::tryFrom((string) ($data['method'] ?? '')), self::text($data, 'reference'), $request->user()));
     }
 
     /**

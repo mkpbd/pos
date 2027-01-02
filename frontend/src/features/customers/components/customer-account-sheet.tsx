@@ -25,6 +25,8 @@ import { fieldErrorMap } from '@/lib/forms'
 function entryLink(e: CustomerStatementEntry): string | null {
   if (e.type === 'sale' || e.type === 'sale_payment' || e.type === 'sale_cancellation') return `/sales/${e.id}`
   if (e.type === 'sale_return' || e.type === 'refund') return `/returns/${e.id}`
+  if (e.type === 'web_order') return `/web-orders/${e.id}`
+  if (e.type === 'web_order_return' || e.type === 'web_order_refund') return `/web-returns/${e.id}`
   return null
 }
 

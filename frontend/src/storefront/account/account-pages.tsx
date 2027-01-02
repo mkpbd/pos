@@ -2,20 +2,23 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useSearchParams } from 'react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { HeartIcon, LogOutIcon, MapPinIcon, MessagesSquareIcon, PackageIcon, ShoppingBagIcon, StarIcon, Undo2Icon, UserIcon } from 'lucide-react'
+import { HeartIcon, LogOutIcon, MapPinIcon, MessagesSquareIcon, NotebookPenIcon, PackageIcon, ShoppingBagIcon, StarIcon, Undo2Icon, UserIcon } from 'lucide-react'
 import { ApiError } from '@/lib/api/client'
+import { isZeroDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { useStorefront } from '../api'
 import { applyServerErrors, storeFormError } from '../form-errors'
 import type { MessageKey } from '../i18n/en'
 import { useLocale } from '../i18n/locale'
 import { rich } from '../i18n/rich'
+import { usePriceFormat } from '../money'
 import type { Customer } from '../types'
 import { formatDate, formatNumber } from '../i18n/format'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
 import { RecentOrders } from '../orders/recent-orders'
 import {
   sendAccountCode,
+  useAccountCreditQuery,
   useChangePasswordMutation,
   useCustomer,
   useLogoutMutation,
@@ -144,6 +147,7 @@ export function AccountPage() {
       <p className="text-lg">{rich(t('account.overview.hello'), { name: <strong className="text-sf-heading">{customer.name}</strong> })}</p>
       <p className="mt-1 text-sm">{t('account.overview.signedInAs', { email: customer.email ?? customer.phone ?? '' })}</p>
       {customer.loyalty && <LoyaltyPoints loyalty={customer.loyalty} />}
+      <MyCredit />
       <RecentOrders />
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {TILES.filter((tile) => liveChat || tile.to !== CHATS).map(({ to, label, text, icon: Icon }) => (
@@ -176,6 +180,32 @@ function LoyaltyPoints({ loyalty }: { loyalty: NonNullable<Customer['loyalty']> 
       {loyalty.next_tier && <p className="mt-1">{t('account.points.nextTier', { points: formatNumber(loyalty.next_tier.points_needed), tier: loyalty.next_tier.name })}</p>}
       {loyalty.expiring && <p className="mt-1">{t('account.points.expiring', { points: formatNumber(loyalty.expiring.points), date: formatDate(loyalty.expiring.by) })}</p>}
     </div>
+  )
+}
+
+/** CT3: what the shopper owes the shop, by when, and what they may still buy on credit; nothing for everyone else. */
+function MyCredit() {
+  const { t } = useLocale()
+  const { price } = usePriceFormat()
+  const credit = useAccountCreditQuery().data
+  if (!credit) return null
+  const owes = !isZeroDecimal(credit.outstanding) && !credit.outstanding.startsWith('-')
+  const overdue = !isZeroDecimal(credit.overdue)
+  return (
+    <section aria-labelledby="my-credit" className="mt-4 rounded-sf-card bg-sf-surface p-4 text-sm" data-testid="account-credit">
+      <h2 id="my-credit" className="flex items-center gap-2 font-heading text-lg font-bold text-sf-heading">
+        <NotebookPenIcon aria-hidden className="size-5 shrink-0 text-sf-accent" />
+        {owes ? t('account.credit.owed', { amount: price(credit.outstanding) }) : t('account.credit.nothingOwed')}
+      </h2>
+      {overdue ? (
+        <p className="mt-1 font-semibold text-sf-sale" data-testid="account-credit-overdue">{t('account.credit.overdue', { amount: price(credit.overdue), date: formatDate(credit.pay_by) })}</p>
+      ) : (
+        owes && credit.pay_by && <p className="mt-1">{t('account.credit.payBy', { date: formatDate(credit.pay_by) })}</p>
+      )}
+      {!isZeroDecimal(credit.held) && <p className="mt-1">{t('account.credit.held', { amount: price(credit.held) })}</p>}
+      {!overdue && !isZeroDecimal(credit.credit_limit) && <p className="mt-1">{t('account.credit.available', { available: price(credit.available), limit: price(credit.credit_limit) })}</p>}
+      {owes && <p className="mt-1">{t('account.credit.hint')}</p>}
+    </section>
   )
 }
 

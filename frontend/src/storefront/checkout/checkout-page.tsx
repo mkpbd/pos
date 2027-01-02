@@ -248,7 +248,7 @@ function CheckoutForm({ layout, ...ready }: { layout: CheckoutLayout } & Checkou
               />
             </>
           )}
-          <PaymentSection step={step()} form={form} methods={checkout.paymentMethods} selectedMethod={checkout.selectedMethod} currency={preview?.currency ?? null} codBlockedForNumber={checkout.codBlockedForNumber} codAdvance={checkout.codAdvance} />
+          <PaymentSection step={step()} form={form} methods={checkout.paymentMethods} selectedMethod={checkout.selectedMethod} currency={preview?.currency ?? null} codBlockedForNumber={checkout.codBlockedForNumber} codAdvance={checkout.codAdvance} credit={checkout.credit} />
           {checkout.customFields.length > 0 && <CustomFieldsSection step={step()} form={form} fields={checkout.customFields} />}
           {!checkout.notesHidden && <NotesSection step={step()} form={form} />}
 

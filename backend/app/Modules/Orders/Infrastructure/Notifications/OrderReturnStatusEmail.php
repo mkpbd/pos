@@ -2,6 +2,7 @@
 
 namespace App\Modules\Orders\Infrastructure\Notifications;
 
+use App\Modules\Shared\Domain\ValueObjects\Decimal;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -42,12 +43,14 @@ class OrderReturnStatusEmail extends Notification implements ShouldQueue
         match ($this->step) {
             'approved' => $mail->subject("Your return {$r['number']} at {$this->storeName} was approved")
                 ->line("We approved your return {$r['number']} for order {$r['order_number']}.")
-                ->line('Please send the items back to us; we refund '.$r['refund_amount'].' '.$r['currency'].' once they arrive.'),
+                ->line($r['on_account']
+                    ? 'Please send the items back to us; once they arrive we take '.$r['refund_amount'].' '.$r['currency'].' off what you owe and refund what you already paid.'
+                    : 'Please send the items back to us; we refund '.$r['refund_amount'].' '.$r['currency'].' once they arrive.'),
             'rejected' => $mail->subject("Your return {$r['number']} at {$this->storeName} was not accepted")
                 ->line("We could not accept your return {$r['number']} for order {$r['order_number']}.")
                 ->line('Reason: '.($r['rejection_reason'] ?? '—')),
             default => $mail->subject("Your refund for {$r['number']} at {$this->storeName}")
-                ->line("We refunded {$r['refund_amount']} {$r['currency']} for your return {$r['number']} (order {$r['order_number']}) by ".mb_strtolower((string) $r['refund_method_label']).'.'),
+                ->line($this->refunded()),
         };
 
         foreach ($r['lines'] as $line) {
@@ -57,5 +60,20 @@ class OrderReturnStatusEmail extends Notification implements ShouldQueue
         }
 
         return $this->orderUrl === null ? $mail : $mail->action('View your order', $this->orderUrl);
+    }
+
+    /** CT3: a refund may come off what the customer owes, in full or in part. */
+    private function refunded(): string
+    {
+        $r = $this->return;
+        $for = "for your return {$r['number']} (order {$r['order_number']})";
+        $paidBack = Decimal::sub($r['refund_amount'], $r['credited_total'], 2);
+        $how = mb_strtolower((string) $r['refund_method_label']);
+
+        return match (true) {
+            Decimal::isZero($r['credited_total']) => "We refunded {$r['refund_amount']} {$r['currency']} {$for} by {$how}.",
+            Decimal::isZero($paidBack) => "We took {$r['credited_total']} {$r['currency']} off what you owe {$for}.",
+            default => "We took {$r['credited_total']} {$r['currency']} off what you owe and refunded {$paidBack} {$r['currency']} by {$how} {$for}.",
+        };
     }
 }

@@ -33,7 +33,8 @@ use LogicException;
  * @property string $items_amount
  * @property string $shipping_refund
  * @property string $refund_amount
- * @property ?RefundMethod $refund_method
+ * @property string $credited_total CT3: the part of the refund taken off the customer's due
+ * @property ?RefundMethod $refund_method null before the refund, or when nothing was paid out (CT3)
  * @property ?string $refund_reference
  * @property ?string $requested_by_user_id
  * @property ?CarbonImmutable $approved_at
@@ -52,7 +53,7 @@ use LogicException;
 #[Fillable([
     'organization_id', 'order_id', 'number', 'status', 'reason_code', 'customer_note', 'staff_note', 'rejection_reason',
     'requested_by', 'override_window', 'currency', 'items_amount', 'shipping_refund', 'refund_amount', 'refund_method',
-    'refund_reference', 'requested_by_user_id', 'approved_at', 'approved_by', 'rejected_at', 'rejected_by', 'received_at',
+    'credited_total', 'refund_reference', 'requested_by_user_id', 'approved_at', 'approved_by', 'rejected_at', 'rejected_by', 'received_at',
     'received_by', 'refunded_at', 'refunded_by', 'cancelled_at',
 ])]
 class OrderReturn extends Model
@@ -69,6 +70,7 @@ class OrderReturn extends Model
             'items_amount' => 'decimal:2',
             'shipping_refund' => 'decimal:2',
             'refund_amount' => 'decimal:2',
+            'credited_total' => 'decimal:2',
             'approved_at' => 'immutable_datetime',
             'rejected_at' => 'immutable_datetime',
             'received_at' => 'immutable_datetime',

@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Application\Actions;
 use App\Modules\Accounting\Application\Contracts\JournalPoster;
 use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Orders\Application\Events\OrderStatusChanged;
+use App\Modules\Orders\Application\Services\OnAccountPolicy;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Domain\OrderStatus;
 use App\Modules\Orders\Domain\PaymentStatus;
@@ -50,6 +51,9 @@ use Illuminate\Validation\ValidationException;
  * leaves the rest to the courier: the shipment's `cod_amount` and the COD payment / remittance
  * are `total − paid_total`, after which the order is `paid`.
  *
+ * CT3: an order on account is owed from its delivery: `due_date` is set then (never refused
+ * for credit reasons: the goods are handed over) and the points are earned, as on a credit sale.
+ *
  * ACC1b: delivery queues the order's journal (`web_order`), each payment recorded here its own
  * (`web_order_payment`; a COD payment of a courier remittance is posted with the remittance).
  */
@@ -61,6 +65,7 @@ class OrderWorkflow
         private readonly CourierDirectory $couriers,
         private readonly JournalPoster $journals,
         private readonly OrderLoyalty $loyalty,
+        private readonly OnAccountPolicy $onAccount,
     ) {}
 
     /**
@@ -239,9 +244,9 @@ class OrderWorkflow
                     'from' => $o->status->value, 'to' => OrderStatus::Delivered->value, 'allowed' => array_map(fn (OrderStatus $s) => $s->value, $o->status->next()),
                 ]);
             }
-            $this->record($o, OrderStatus::Processing, OrderStatus::Delivered, ['delivered_at' => CarbonImmutable::now()], $note ?? 'Delivered without a courier', $actorId, 'web_order.delivered_direct');
+            $this->record($o, OrderStatus::Processing, OrderStatus::Delivered, $this->deliveredAt($o, CarbonImmutable::now()), $note ?? 'Delivered without a courier', $actorId, 'web_order.delivered_direct');
             $this->journals->queue('web_order', $o->id);
-            if ($o->payment_status === PaymentStatus::Paid) {
+            if ($o->payment_status === PaymentStatus::Paid || $o->isOnAccount()) {
                 $this->awardPoints($o);
             }
         });
@@ -344,19 +349,29 @@ class OrderWorkflow
         if ($shipment !== null && $o->status === OrderStatus::Shipped) {
             $shipment->status->assertCanBecome(ShipmentStatus::Delivered, $o->number);
         }
-        $this->move($o, OrderStatus::Delivered, ['delivered_at' => $at], $note, $actorId, 'web_order.delivered');
+        $this->move($o, OrderStatus::Delivered, $this->deliveredAt($o, $at), $note, $actorId, 'web_order.delivered');
         if ($shipment !== null) {
             $shipment->update(['status' => ShipmentStatus::Delivered, 'delivered_at' => $at]);
             $this->event($shipment, ShipmentStatus::Delivered, $note, $at, $actorId);
         }
         $this->journals->queue('web_order', $o->id);
-        if ($o->payment_status === PaymentStatus::Paid) {
+        if ($o->payment_status === PaymentStatus::Paid || $o->isOnAccount()) {
             $this->awardPoints($o);
         }
     }
 
     /**
-     * LOY2: a delivered and paid order earns points on the goods (total less delivery and the COD fee).
+     * CT3: with the day an order on account must be paid by.
+     *
+     * @return array<string, mixed>
+     */
+    private function deliveredAt(Order $o, CarbonImmutable $at): array
+    {
+        return ['delivered_at' => $at] + ($o->isOnAccount() ? ['due_date' => $this->onAccount->payBy($o, $at)] : []);
+    }
+
+    /**
+     * LOY2: a delivered and paid order (CT3: or one on account) earns points on the goods (total less delivery and the COD fee).
      */
     public function awardPoints(Order $o): void
     {

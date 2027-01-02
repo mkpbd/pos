@@ -53,7 +53,7 @@ class StoreDirectCheckoutController
             // BD2a: the delivery area (prices the delivery).
             'address.area_id' => ['sometimes', 'nullable', 'uuid'],
             'shipping_method_id' => ['sometimes', 'nullable', 'uuid'],
-            'payment_method' => ['sometimes', 'nullable', 'string', Rule::in(OrderPaymentMethod::values())],
+            'payment_method' => ['sometimes', 'nullable', 'string', Rule::in(OrderPaymentMethod::openToAll())],
         ]);
         $phones = [$data['contact']['phone'] ?? null];
 
@@ -100,7 +100,7 @@ class StoreDirectCheckoutController
             'address.address_line' => ['required', 'string', 'max:255'],
             'address.postcode' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}$/'],
             'shipping_method_id' => ['required', 'uuid'],
-            'payment_method' => ['required', 'string', Rule::in(OrderPaymentMethod::values())],
+            'payment_method' => ['required', 'string', Rule::in(OrderPaymentMethod::openToAll())],
             'note' => ['sometimes', 'nullable', 'string', 'max:500'],
             'expected_total' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             // Sanitized by the action (invalid parts dropped, never an error).

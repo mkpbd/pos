@@ -30,6 +30,8 @@ export const accountKeys = {
   /** Online returns (E10b). */
   returns: ['store', 'account', 'returns'] as const,
   returnList: (page: number) => ['store', 'account', 'returns', 'list', page] as const,
+  /** CT3: what the customer owes the shop and may still buy on credit. */
+  credit: ['store', 'account', 'credit'] as const,
   /** LC1b: live chats with staff. */
   chats: ['store', 'account', 'chats'] as const,
   chatList: (page: number) => ['store', 'account', 'chats', 'list', page] as const,

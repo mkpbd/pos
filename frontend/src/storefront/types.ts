@@ -840,7 +840,8 @@ export type Wishlist = { items: WishlistItem[] }
  * Checkout and orders (E8a) — /api/v1/store/checkout*, /store/shipping-methods, /store/orders/{number}
  * ------------------------------------------------------------------------------------- */
 
-export type PaymentMethodCode = 'cod' | 'bank_transfer' | ManualPaymentMethodCode
+/** CT3: `on_account` = the order goes on what the customer owes the shop (offered to signed-in customers with a credit limit). */
+export type PaymentMethodCode = 'cod' | 'bank_transfer' | 'on_account' | ManualPaymentMethodCode
 
 /** BD1c: "Send Money" by bKash / Nagad / Rocket — the shopper pays from their phone, then sends the transaction ID. */
 export type ManualPaymentMethodCode = 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
@@ -945,6 +946,20 @@ export type DeliveryArea = { id: string; name: string }
 /** A promotion used by a priced order (checkout preview, placed order). */
 export type AppliedPromotion = { name: string; kind: 'product' | 'order' | 'shipping'; amount: string }
 
+/**
+ * CT3: what a customer owes the shop and may still buy on credit. `held` = their orders on account
+ * not delivered yet; `pay_by` = the earliest day something must be paid by.
+ */
+export type CustomerCredit = {
+  outstanding: string
+  held: string
+  credit_limit: string
+  available: string
+  overdue: string
+  pay_by: string | null
+  credit_days: number
+}
+
 /** POST /store/checkout/preview — the cart repriced with delivery and COD fees. */
 export type CheckoutPreview = {
   lines: CartLine[]
@@ -973,6 +988,8 @@ export type CheckoutPreview = {
   cod_available?: boolean
   /** BD1c: the advance a cash-on-delivery order needs (for the numbers given); null / absent = none. */
   cod_advance?: CodAdvance | null
+  /** CT3: the shopper's credit and why this order does not fit it; null / absent = they cannot buy on account. */
+  credit?: (CustomerCredit & { problem: 'overdue' | 'limit' | null }) | null
 }
 
 export type CheckoutAddressInput = {
@@ -1068,6 +1085,8 @@ export type OrderView = {
   shipping_total: string
   cod_fee: string
   total: string
+  /** CT3: an order on account — what it adds to the customer's dues and when that must be paid (`due_date` once delivered); null / absent = paid another way. */
+  on_account?: { amount: string; credit_days: number; due_date: string | null } | null
   currency: string | null
   prices_include_tax: boolean
   courier_name: string | null
@@ -1094,6 +1113,7 @@ export type AccountOrderRow = {
   status: OrderStatus
   status_label: string
   payment_status: 'unpaid' | 'paid' | (string & {})
+  payment_method?: PaymentMethodCode | (string & {})
   payment_method_label: string
   item_count: number | string
   total: string
@@ -1157,6 +1177,9 @@ export type OrderReturnSummary = {
   lines: OrderReturnLine[]
   /** Computed by the server (proportional share of what was paid); final once refunded. */
   refund_amount: string | null
+  /** CT3: a return of an order on account — `credited_total` of the refund came off what the customer owes, the rest was paid back. */
+  on_account?: boolean
+  credited_total?: string
   created_at: string
 }
 

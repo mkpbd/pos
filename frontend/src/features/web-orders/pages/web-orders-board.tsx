@@ -42,7 +42,7 @@ import {
   type DatePreset,
   type PageSize,
   WEB_PAYMENT_METHODS,
-  paymentBadge,
+  orderPaymentBadge,
   paymentMethodLabel,
   printPath,
   statusBadge,
@@ -479,7 +479,7 @@ export function WebOrdersPage() {
                 <TableBody className="max-md:block">
                   {rows.map((o) => {
                     const status = statusBadge(o.status, o.fulfilment)
-                    const payment = paymentBadge(o.payment_status)
+                    const payment = orderPaymentBadge(o)
                     const isSelected = selected.includes(o.id)
                     const isFocused = rows[focused]?.id === o.id
                     return (

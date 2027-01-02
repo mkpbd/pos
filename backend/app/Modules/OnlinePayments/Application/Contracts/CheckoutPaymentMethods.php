@@ -22,13 +22,25 @@ interface CheckoutPaymentMethods
     public function all(): array;
 
     /**
-     * @return list<MethodConfig> the enabled methods, by sort order
+     * The enabled methods any shopper may see. CT3: never `on_account` — that one depends on who
+     * is buying (onAccount()).
+     *
+     * @return list<MethodConfig> by sort order
      */
     public function enabled(): array;
 
     /**
+     * CT3: buying on credit, when the store switched it on. Whether this shopper may use it is
+     * for the caller to check (a signed-in member, their credit limit and overdue dues).
+     *
+     * @return MethodConfig|null
+     */
+    public function onAccount(): ?array;
+
+    /**
      * The method's configuration when the shopper may pay this order with it: enabled, and
      * for cash on delivery allowed by the delivery method and within `max_order_total`.
+     * CT3: for `on_account` only that it is switched on.
      *
      * @return MethodConfig
      *

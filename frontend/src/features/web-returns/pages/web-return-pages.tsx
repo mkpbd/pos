@@ -511,6 +511,7 @@ export function WebReturnPage() {
   const decided = ret.lines.some((l) => l.restock !== null)
   const elsewhere = ret.lines.some((l) => l.returned_elsewhere !== undefined && !isZeroDecimal(l.returned_elsewhere))
   const hasDelivery = !isZeroDecimal(ret.shipping_refund)
+  const paidBack = !ret.on_account || !isZeroDecimal(ret.on_account.payout)
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -584,8 +585,16 @@ export function WebReturnPage() {
               )}
               <Field label={t('webOrders.col.amount')}><span className="font-mono" data-testid="refund-amount">{money(ret.refund_amount, c)}</span></Field>
               {hasDelivery && ret.items_amount === undefined && <Field label={t('webReturns.detail.includesDelivery')}><span className="font-mono">{money(ret.shipping_refund ?? '0', c)}</span></Field>}
-              {ret.status === 'refunded' ? (
+              {/* CT3: an order on account: what came off the customer's dues; only the rest was paid back. */}
+              {ret.status === 'refunded' && ret.on_account && !isZeroDecimal(ret.on_account.credited) && (
+                <Field label={t('webReturns.detail.credited')}>
+                  <span className="font-mono" data-testid="refund-credited">{money(ret.on_account.credited, c)}</span>
+                  {!paidBack && ret.refunded_at && <span className="block text-xs font-normal text-muted-foreground">{formatDateTime(ret.refunded_at, timeZone)}{by(ret.refunded_by)}</span>}
+                </Field>
+              )}
+              {ret.status === 'refunded' ? paidBack && (
                 <Field label={t('webReturns.detail.paidBack')}>
+                  {ret.on_account && <><span className="font-mono">{money(ret.on_account.payout, c)}</span> · </>}
                   {refundMethodLabel(ret.refund_method, ret.refund_method_label)}
                   {ret.refund_reference && <span className="font-mono text-muted-foreground"> · {ret.refund_reference}</span>}
                   {ret.refunded_at && <span className="block text-xs font-normal text-muted-foreground">{formatDateTime(ret.refunded_at, timeZone)}{by(ret.refunded_by)}</span>}

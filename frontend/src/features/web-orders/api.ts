@@ -11,7 +11,7 @@ export type WebOrderStatus = 'pending_confirmation' | 'pending_payment' | 'confi
 /** BD1c: `partially_paid` = an advance (e.g. the delivery charge) is paid, the rest is due on delivery. */
 export type WebPaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'partially_refunded' | 'refunded'
 /** BD1c: `*_manual` = bKash / Nagad / Rocket "Send Money" checked by staff from the shopper's transaction ID. */
-export type WebPaymentMethod = 'cod' | 'bank_transfer' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
+export type WebPaymentMethod = 'cod' | 'bank_transfer' | 'on_account' | 'bkash_manual' | 'nagad_manual' | 'rocket_manual'
 
 /** Staff actions, in the order they are offered; the server decides which apply (`allowed_actions`). BD1b: `confirm` after a call; BD3: `ready` (ready for pickup) instead of `ship` for a pickup order. WO1: `back_to_pending` (confirmed / processing → awaiting confirmation). WO4: `deliver_direct` (processing → delivered without a courier: own rider or at the shop). */
 export const WEB_ORDER_ACTIONS = ['confirm', 'confirm_payment', 'process', 'ship', 'ready', 'deliver', 'deliver_direct', 'record_cod_payment', 'back_to_pending', 'cancel'] as const
@@ -212,6 +212,9 @@ export type WebOrder = OrderOrigin & {
   return_window_open?: boolean
   paid_total?: string
   refunded_total?: string
+  /** CT3: an order on account — what it adds to the customer's dues and when that must be paid (`due_date` once delivered); null = paid another way. `credited_total`: what returns took off it. */
+  on_account?: OnAccount | null
+  credited_total?: string
   /** What cancelling would refund (E11): set for paid orders that can still be cancelled, else null. */
   cancel_refund_amount?: string | null
   delivered_at?: string | null
@@ -222,6 +225,8 @@ export type WebOrder = OrderOrigin & {
   /** BD1b: delivery history of the contact number. */
   phone_report?: PhoneReport | null
 }
+
+export type OnAccount = { amount: string; credit_days: number; due_date: string | null }
 
 export type ShipmentStatus = 'handed_over' | 'in_transit' | 'delivered' | 'returned'
 
@@ -512,7 +517,7 @@ export function useQuickStepMutation() {
 }
 
 /** WO1: why some other record still keeps an order from being deleted (WD1: only `other` and FK leftovers). */
-export type OrderPurgeBlocker = 'not_cancelled' | 'money' | 'shipment' | 'remittance' | 'returns' | 'promotions' | 'loyalty' | 'reviews' | 'other'
+export type OrderPurgeBlocker = 'not_cancelled' | 'money' | 'shipment' | 'remittance' | 'returns' | 'promotions' | 'loyalty' | 'reviews' | 'on_account' | 'other'
 /** WD1: what is behind an order besides its own rows. */
 export type OrderPurgeHistory = 'money' | 'shipment' | 'remittance' | 'returns' | 'promotions' | 'loyalty' | 'reviews'
 /**
@@ -590,6 +595,8 @@ export type PrintOrder = {
   payment_method: WebPaymentMethod
   payment_method_label?: string
   payment_status: WebPaymentStatus
+  /** CT3: an order on account. */
+  on_account?: OnAccount | null
   courier_name: string | null
   tracking_number: string | null
   lines: PrintLine[]

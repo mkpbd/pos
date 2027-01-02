@@ -16,7 +16,7 @@ import { CouponBox } from '../cart/coupon-box'
 import { couponNote } from '../cart/coupon-messages'
 import { useLocale } from '../i18n/locale'
 import { formatPrice } from '../money'
-import { CodAdvanceNotice, ManualMethodNote } from '../payments/checkout-notes'
+import { CodAdvanceNotice, CreditNote, ManualMethodNote } from '../payments/checkout-notes'
 import { isManualMethod } from '../payments/manual-methods'
 import type { Cart, CartCoupon, CheckoutCustomField, CheckoutEmailMode, CheckoutOptions, CheckoutPreview, CodAdvance, Customer, CustomerAddress, DeliveryArea, PickupPoint, ShippingMethod } from '../types'
 import { checkoutPhoneCode } from './api'
@@ -697,6 +697,7 @@ export function PaymentSection({
   currency,
   codBlockedForNumber = false,
   codAdvance = null,
+  credit = null,
 }: {
   step: number | null
   form: CheckoutFormApi
@@ -707,6 +708,8 @@ export function PaymentSection({
   codBlockedForNumber?: boolean
   /** BD1c: the advance a cash-on-delivery order needs (paid by Send Money after placing it). */
   codAdvance?: CodAdvance | null
+  /** CT3: the shopper's credit, for the "on account" choice (null while it is not known). */
+  credit?: CheckoutPreview['credit']
 }) {
   const sectionClass = useSectionClass()
   const look = useContext(CheckoutLookContext)
@@ -728,9 +731,10 @@ export function PaymentSection({
           {methods.map((method) => {
             const codBlocked = method.code === 'cod' && selectedMethod !== null && !selectedMethod.cod_allowed
             const codForbidden = method.code === 'cod' && codBlockedForNumber
+            const creditBlocked = method.code === 'on_account' && Boolean(credit?.problem)
             const codFee = method.code === 'cod' && !codForbidden && selectedMethod && !isZeroDecimal(selectedMethod.cod_fee) ? selectedMethod.cod_fee : null
             return (
-              <RadioCard key={method.code} value={method.code} registered={form.register('payment_method')} invalid={invalid} disabled={codBlocked || codForbidden} look={look.payment} icon={look.icons ? paymentIcon(method.code) : undefined} testId="payment-option">
+              <RadioCard key={method.code} value={method.code} registered={form.register('payment_method')} invalid={invalid} disabled={codBlocked || codForbidden || creditBlocked} look={look.payment} icon={look.icons ? paymentIcon(method.code) : undefined} testId="payment-option">
                 <span className="block font-semibold text-sf-heading">{method.display_name}</span>
                 {isManualMethod(method.code) ? (
                   <ManualMethodNote method={method} />
@@ -743,6 +747,7 @@ export function PaymentSection({
                   codBlocked && <span className="block text-sm font-medium text-sf-sale">{t('checkout.payment.notWith', { method: selectedMethod.name })}</span>
                 )}
                 {codFee && <span className="block text-xs">{t('checkout.payment.codFee', { amount: formatPrice(codFee, currency) })}</span>}
+                {method.code === 'on_account' && credit && <CreditNote credit={credit} currency={currency} />}
                 {method.code === 'cod' && !codBlocked && !codForbidden && codAdvance && <CodAdvanceNotice advance={codAdvance} currency={currency} />}
               </RadioCard>
             )

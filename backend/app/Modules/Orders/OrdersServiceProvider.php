@@ -46,9 +46,11 @@ use App\Modules\Orders\Infrastructure\Notifications\SendOrderPlacedNotifications
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderReturnNotifications;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderSms;
 use App\Modules\Orders\Infrastructure\Notifications\SendOrderStatusEmails;
+use App\Modules\Orders\Infrastructure\OnAccountOrders;
 use App\Modules\Orders\Infrastructure\OrderCustomerListFigures;
 use App\Modules\Orders\Infrastructure\OrderCustomerTimeline;
 use App\Modules\Orders\Presentation\Http\Support\OrderAccess;
+use App\Modules\Sales\Application\Contracts\CustomerDebtSource;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -81,6 +83,8 @@ class OrdersServiceProvider extends ModuleServiceProvider
         // CU1: shop / online / account / loyalty figures of the customer list.
         $this->app->tag([OrderCustomerListFigures::class], CustomerListFigures::TAG);
         $this->app->tag([OrderCustomerTimeline::class], CustomerTimelineSource::TAG);
+        // CT3: orders on account count as customer dues (declared by Sales).
+        $this->app->tag([OnAccountOrders::class], CustomerDebtSource::TAG);
         // CU1c: merging duplicate customers.
         MoveCustomerRows::register($this->app, 'orders');
         // Replaced by the Reviews module when it is installed.

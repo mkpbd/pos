@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Infrastructure;
 
 use App\Modules\Customers\Application\Contracts\CustomerWebOrders;
+use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Domain\OrderStatus;
 use App\Modules\Orders\Domain\ReturnStatus;
 use App\Modules\Orders\Infrastructure\Models\Order;
@@ -20,10 +21,10 @@ class EloquentCustomerWebOrders implements CustomerWebOrders
     {
         $orders = Order::query()->where('customer_id', $customerId);
         $count = (clone $orders)->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::Failed->value])->count();
-        $paid = (string) ((clone $orders)->sum('paid_total') ?? '0');
-        $refunded = (string) ((clone $orders)->sum('refunded_total') ?? '0');
-        $spent = Decimal::sub(Decimal::round($paid, 2), Decimal::round($refunded, 2), 2);
-        $paidOrders = (clone $orders)->where('paid_total', '>', 0)->count();
+        $spent = Decimal::round((string) (clone $orders)->selectRaw('coalesce(sum('.OrderCustomerListFigures::SPENT.'), 0) as spent')->value('spent'), 2);
+        // CT3: a delivered order on account counts like a paid one.
+        $paidOrders = (clone $orders)->where(fn (Builder $q) => $q->where('paid_total', '>', 0)
+            ->orWhere(fn (Builder $a) => $a->where('payment_method', OrderPaymentMethod::OnAccount->value)->where('status', OrderStatus::Delivered->value)))->count();
         /** @var Order|null $last */
         $last = (clone $orders)->orderByDesc('placed_at')->first(['placed_at']);
 

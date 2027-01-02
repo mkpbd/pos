@@ -10,6 +10,7 @@ use App\Modules\OnlinePayments\Infrastructure\Gateways\BankTransferGateway;
 use App\Modules\OnlinePayments\Infrastructure\Gateways\BkashSendMoneyGateway;
 use App\Modules\OnlinePayments\Infrastructure\Gateways\CashOnDeliveryGateway;
 use App\Modules\OnlinePayments\Infrastructure\Gateways\NagadSendMoneyGateway;
+use App\Modules\OnlinePayments\Infrastructure\Gateways\OnAccountGateway;
 use App\Modules\OnlinePayments\Infrastructure\Gateways\RocketSendMoneyGateway;
 use App\Modules\OnlinePayments\Infrastructure\Models\PaymentGatewaySetting;
 use App\Modules\Shared\Application\Localization\LocaleContext;
@@ -34,13 +35,20 @@ class EloquentCheckoutPaymentMethods implements CheckoutPaymentMethods
 
     public function enabled(): array
     {
-        return array_values(array_filter($this->all(), fn (array $m) => $m['is_enabled']));
+        return array_values(array_filter($this->all(), fn (array $m) => $m['is_enabled'] && $m['code'] !== GatewayCode::OnAccount->value));
+    }
+
+    public function onAccount(): ?array
+    {
+        $method = self::config(GatewayCode::OnAccount, PaymentGatewaySetting::query()->where('code', GatewayCode::OnAccount->value)->first(), $this->locale->current());
+
+        return $method['is_enabled'] ? $method : null;
     }
 
     public function usable(string $code, string $orderTotal, bool $deliveryAllowsCod): array
     {
         $method = null;
-        foreach ($this->enabled() as $candidate) {
+        foreach ($code === GatewayCode::OnAccount->value ? array_filter([$this->onAccount()]) : $this->enabled() as $candidate) {
             if ($candidate['code'] === $code) {
                 $method = $candidate;
             }
@@ -80,6 +88,7 @@ class EloquentCheckoutPaymentMethods implements CheckoutPaymentMethods
             GatewayCode::BkashManual => new BkashSendMoneyGateway,
             GatewayCode::NagadManual => new NagadSendMoneyGateway,
             GatewayCode::RocketManual => new RocketSendMoneyGateway,
+            GatewayCode::OnAccount => new OnAccountGateway,
         };
     }
 

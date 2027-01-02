@@ -67,6 +67,12 @@ class OrderConfirmation extends Notification implements ShouldQueue
         }
         $mail->line('Total: '.$money($o['total']))
             ->line("Payment: {$o['payment_method_label']}");
+        // CT3.
+        if (($o['on_account'] ?? null) !== null) {
+            $days = $o['on_account']['credit_days'];
+            $mail->line($money($o['total']).' is added to your account when the order is delivered. Please pay it '
+                .($days === 0 ? 'on the day of delivery.' : "within {$days} ".($days === 1 ? 'day' : 'days').' of delivery.'));
+        }
 
         $a = $o['shipping_address'];
         if ($a !== null) {

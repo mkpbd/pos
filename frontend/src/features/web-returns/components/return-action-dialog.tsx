@@ -35,6 +35,7 @@ import { useI18n, type I18n } from '@/i18n/use-i18n'
 import { ApiError } from '@/lib/api/client'
 import { fieldErrorMap } from '@/lib/forms'
 import { rich } from '@/lib/i18n/rich'
+import { isZeroDecimal } from '@/lib/money'
 
 type Copy = { title: string; description: string; submit: string; success: string }
 
@@ -65,7 +66,9 @@ function copyFor({ t, money }: I18n, action: WebReturnAction, ret: WebReturn): C
     case 'refund':
       return {
         title: t('webReturns.do.refund.title', { number }),
-        description: t('webReturns.do.refund.description', { amount: money(ret.refund_amount, ret.currency) }),
+        description: ret.on_account
+          ? t('webReturns.do.refund.onAccount', { credited: money(ret.on_account.credited, ret.currency) })
+          : t('webReturns.do.refund.description', { amount: money(ret.refund_amount, ret.currency) }),
         submit: t('webReturns.action.refund'),
         success: t('webReturns.do.refund.success', { number }),
       }
@@ -91,6 +94,9 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
   const [reference, setReference] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const cap = shippingCap(ret)
+  // CT3: what comes off the customer's dues is not paid out, so it has no payment method.
+  const payout = ret.on_account ? ret.on_account.payout : ret.refund_amount
+  const paysOut = !ret.on_account || !isZeroDecimal(payout)
 
   const qtyErrors = Object.fromEntries(ret.lines.map((l) => [l.order_line_id, quantityError(quantities[l.order_line_id] ?? '', approvableQuantity(l))]))
   const allZero = ret.lines.every((l) => /^0+$/.test((quantities[l.order_line_id] ?? '').trim()))
@@ -98,7 +104,7 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
   const invalid =
     action === 'approve' ? Object.values(qtyErrors).some(Boolean) || allZero || !!shippingError
     : action === 'reject' ? !reason.trim()
-    : action === 'refund' ? !method
+    : action === 'refund' ? paysOut && !method
     : false
 
   const buildInput = (): WebReturnActionInput => {
@@ -111,6 +117,7 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
       case 'receive':
         return { ...base, action, body: { lines: ret.lines.map((l) => ({ order_line_id: l.order_line_id, restock: restock[l.order_line_id] ?? true })) } }
       case 'refund':
+        if (!paysOut) return { ...base, action, body: {} }
         return { ...base, action, body: reference.trim() ? { method: method as WebRefundMethod, reference: reference.trim() } : { method: method as WebRefundMethod } }
     }
   }
@@ -230,7 +237,12 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
               })}
             </fieldset>
           )}
-          {action === 'refund' && (
+          {action === 'refund' && ret.on_account && !isZeroDecimal(ret.on_account.credited) && (
+            <p className="text-sm">
+              {rich(t('webReturns.do.refund.credited'), { amount: <span className="font-mono font-semibold" data-testid="refund-credited">{money(ret.on_account.credited, ret.currency)}</span> })}
+            </p>
+          )}
+          {action === 'refund' && paysOut && (
             <>
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-0.5"><Label htmlFor="refund-method">{t('webOrders.form.paidBackBy')}</Label><RequiredStar /></div>
@@ -248,7 +260,7 @@ export function ReturnActionDialog({ ret, action, onClose }: Props) {
                 <Input maxLength={80} value={reference} onChange={(e) => setReference(e.target.value)} />
               </FormField>
               <p className="text-sm">
-                {rich(t('webReturns.do.refund.amount'), { amount: <span className="font-mono font-semibold" data-testid="refund-due">{money(ret.refund_amount, ret.currency)}</span> })}
+                {rich(t('webReturns.do.refund.amount'), { amount: <span className="font-mono font-semibold" data-testid="refund-due">{money(payout, ret.currency)}</span> })}
               </p>
             </>
           )}

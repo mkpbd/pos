@@ -136,6 +136,7 @@ class OrderPresenter
             'coupon_code' => $order->coupon_code,
             'cod_fee' => (string) $order->cod_fee,
             'total' => (string) $order->total,
+            'on_account' => self::onAccount($order),
             'currency' => $order->currency,
             'prices_include_tax' => $order->tax_mode === TaxMode::Inclusive,
             'courier_name' => $order->courier_name,
@@ -148,6 +149,23 @@ class OrderPresenter
                 'label' => self::statusLabel($order, $h->to_status),
                 'at' => $h->created_at->toIso8601String(),
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * CT3: an order bought on credit: `amount` (the total less what was refunded, off the
+     * customer's dues or paid back), `credit_days` (to pay, from delivery) and `due_date` (set
+     * at delivery); null for others and for a cancelled or failed order: nothing is owed for it.
+     * Payments settle the customer's dues as a whole, not this order.
+     *
+     * @return array{amount: string, credit_days: int, due_date: ?string}|null
+     */
+    private static function onAccount(Order $order): ?array
+    {
+        return ! $order->isOnAccount() || in_array($order->status, [OrderStatus::Cancelled, OrderStatus::Failed], true) ? null : [
+            'amount' => Decimal::sub(Decimal::sub((string) $order->total, (string) $order->credited_total, 2), (string) $order->refunded_total, 2),
+            'credit_days' => (int) $order->credit_days,
+            'due_date' => $order->due_date?->toDateString(),
         ];
     }
 
@@ -311,6 +329,7 @@ class OrderPresenter
             // BD3: `delivery` | `pickup`.
             'fulfilment' => $order->fulfilment,
             'payment_status' => $order->payment_status->value,
+            'payment_method' => $order->payment_method->value,
             'payment_method_label' => $this->methodLabel($order->payment_method),
             'item_count' => self::quantity(Decimal::round((string) ($order->getAttribute('lines_sum_quantity') ?? '0'), 3)),
             'total' => (string) $order->total,
@@ -379,6 +398,8 @@ class OrderPresenter
             'paid_total' => (string) $order->paid_total,
             // E10b: refunds booked on returns, the return window and the order's returns.
             'refunded_total' => (string) $order->refunded_total,
+            // CT3: what returns took off the due of an order on account.
+            'credited_total' => (string) $order->credited_total,
             'return_deadline' => $deadline?->toIso8601String(),
             'return_window_open' => $this->returnPolicy->blocker($order) === null,
             'returns' => ReturnPresenter::summaries($returns),
@@ -541,7 +562,8 @@ class OrderPresenter
             'coupon_code' => $view['coupon_code'],
             'total' => $view['total'],
             'paid_total' => (string) $order->paid_total,
-            'balance_due' => Decimal::sub((string) $order->total, (string) $order->paid_total, 2),
+            'on_account' => $view['on_account'],
+            'balance_due' => $order->isOnAccount() ? $view['on_account']['amount'] ?? '0.00' : Decimal::sub((string) $order->total, (string) $order->paid_total, 2),
             'mushak' => $this->mushak($order, $organization),
         ];
     }

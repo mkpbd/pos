@@ -18,6 +18,7 @@ use App\Modules\Orders\Application\Events\OrderPlaced;
 use App\Modules\Orders\Application\Services\CheckoutQuoter;
 use App\Modules\Orders\Application\Services\CodAdvancePolicy;
 use App\Modules\Orders\Application\Services\CodRiskPolicy;
+use App\Modules\Orders\Application\Services\OnAccountPolicy;
 use App\Modules\Orders\Domain\OrderPaymentMethod;
 use App\Modules\Orders\Domain\OrderStatus;
 use App\Modules\Orders\Domain\PaymentStatus;
@@ -63,6 +64,10 @@ use Throwable;
  * `cod_advance` (CodAdvancePolicy) may make a shopper's COD order owe its delivery charge in
  * advance — `advance_amount`, `pending_payment` for `cod_advance_hold_hours` (no call hold).
  *
+ * CT3: an order on account (OnAccountPolicy: the cart checkout of a signed-in member only)
+ * starts `confirmed` and unpaid, holds its total in the member's credit limit and becomes
+ * owed when it is delivered.
+ *
  * Promotions (E8b): after the first repricing, the promotions with usage limits and the
  * coupon the order would use are locked (FOR UPDATE, sorted) and the cart is priced again,
  * so limits are counted under the lock; a limit reached meanwhile drops that promotion and
@@ -98,6 +103,8 @@ class PlaceOrder
         private readonly CodAdvancePolicy $codAdvance,
         // BD3: click & collect.
         private readonly PickupPointDirectory $pickupPoints,
+        // CT3: orders on account.
+        private readonly OnAccountPolicy $onAccount,
     ) {}
 
     /**
@@ -243,9 +250,15 @@ class PlaceOrder
                 throw new BusinessRuleViolation('TOTAL_CHANGED', "The order total changed to {$total->amount()} {$currency}. Please check your order and confirm again.", [
                     'expected_total' => Decimal::round((string) $data['expected_total'], 2),
                     'total' => $total->amount(),
-                    'preview' => $preview,
+                    // CT3: a shopper's preview has `credit`, as the checkout's own preview does.
+                    'preview' => $shopperOrder && $cart !== null ? $this->onAccount->preview($preview, $customerId) : $preview,
                 ], 409);
             }
+
+            // CT3: locks the member's credit until the order is in; last check before anything is written.
+            $creditDays = $paymentMethod === OrderPaymentMethod::OnAccount
+                ? $this->onAccount->authorize($cart !== null && $staffId === null ? $customerId : null, $total->amount())
+                : null;
 
             $orderId = (string) Str::uuid7();
             $number = $this->sequences->next($organizationId, 'web_order', 'WEB-');
@@ -318,6 +331,10 @@ class PlaceOrder
                 'advance_amount' => $advance ?? '0.00',
                 'total' => $total->amount(),
                 'paid_total' => '0.00',
+                // CT3: the member's days to pay, counted from delivery.
+                'credit_days' => $creditDays,
+                'credited_total' => '0.00',
+                'refunded_total' => '0.00',
                 'cost_total' => array_reduce($costs, fn (Money $sum, array $c) => $sum->plus($c['cost_total']), Money::zero($currency))->amount(),
                 'contact_name' => $data['contact']['name'],
                 'contact_email' => $data['contact']['email'] ?? null,

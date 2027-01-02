@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Presentation\Http\Support;
 
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
+use App\Modules\Orders\Application\Services\OnAccountPolicy;
 use App\Modules\Orders\Domain\ReturnStatus;
 use App\Modules\Orders\Infrastructure\Models\Order;
 use App\Modules\Orders\Infrastructure\Models\OrderLine;
@@ -13,6 +14,7 @@ use App\Modules\Orders\Infrastructure\Models\OrderReturnNote;
 use App\Modules\Payments\Application\Contracts\PaymentLedger;
 use App\Modules\Payments\Domain\PaymentSource;
 use App\Modules\Shared\Domain\ValueObjects\Decimal;
+use App\Modules\Shared\Domain\ValueObjects\Money;
 use App\Modules\Users\Application\Contracts\UserDirectory;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +29,7 @@ class ReturnPresenter
         private readonly UserDirectory $users,
         private readonly CustomerDirectory $customers,
         private readonly PaymentLedger $payments,
+        private readonly OnAccountPolicy $onAccount,
     ) {}
 
     /**
@@ -53,6 +56,9 @@ class ReturnPresenter
             'shipping_refund' => (string) $return->shipping_refund,
             'refund_amount' => (string) $return->refund_amount,
             'currency' => $return->currency,
+            // CT3: of an order on account — the part of the refund taken off what the customer owes.
+            'on_account' => $return->order->isOnAccount(),
+            'credited_total' => (string) $return->credited_total,
             'refund_method' => $return->refund_method?->value,
             'refund_method_label' => $return->refund_method?->label(),
             'refunded_at' => $return->refunded_at?->toIso8601String(),
@@ -142,7 +148,10 @@ class ReturnPresenter
                 'total' => (string) $order->total,
                 'paid_total' => (string) $order->paid_total,
                 'refunded_total' => (string) $order->refunded_total,
+                'credited_total' => (string) $order->credited_total,
             ],
+            // CT3.
+            'on_account' => $this->onAccount($return),
             'customer' => $customer === null ? null : ['id' => $customer['id'], 'name' => $customer['name'], 'code' => $customer['code']],
             'contact' => ['name' => $order->contact_name, 'email' => $order->contact_email, 'phone' => $order->contact_phone],
             'customer_note' => $return->customer_note,
@@ -193,6 +202,26 @@ class ReturnPresenter
             ], $payments),
             'allowed_actions' => $canRefund ? self::allowedActions($return) : [],
         ]);
+    }
+
+    /**
+     * CT3: a return of an order on account — `credited`: what comes (or came) off what the
+     * customer owes, `payout`: what is (or was) paid back. Before the refund as it would be
+     * now; null for other orders.
+     *
+     * @return array{credited: string, payout: string}|null
+     */
+    private function onAccount(OrderReturn $return): ?array
+    {
+        if (! $return->order->isOnAccount()) {
+            return null;
+        }
+        $refund = Money::of((string) $return->refund_amount, $return->currency);
+        $credited = $return->status === ReturnStatus::Refunded
+            ? Money::of((string) $return->credited_total, $return->currency)
+            : $this->onAccount->creditable($return->order, $refund);
+
+        return ['credited' => $credited->amount(), 'payout' => $refund->minus($credited)->amount()];
     }
 
     /**

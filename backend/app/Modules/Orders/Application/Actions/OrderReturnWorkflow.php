@@ -10,6 +10,7 @@ use App\Modules\Inventory\Domain\StockReference;
 use App\Modules\Orders\Application\Contracts\OrderLoyalty;
 use App\Modules\Orders\Application\Events\OrderReturnRequested;
 use App\Modules\Orders\Application\Events\OrderReturnUpdated;
+use App\Modules\Orders\Application\Services\OnAccountPolicy;
 use App\Modules\Orders\Application\Services\RefundPayout;
 use App\Modules\Orders\Application\Services\ReturnPolicy;
 use App\Modules\Orders\Domain\PaymentStatus;
@@ -55,7 +56,9 @@ use LogicException;
  *            (`recordSystem`), cash from the refunding user's open register session in the
  *            order's branch. The order's `refunded_total` grows and its payment status
  *            becomes `partially_refunded` or `refunded` (refunds = paid total); the order
- *            status stays `delivered`. ACC1b: queues the return's journal (`web_order_return`).
+ *            status stays `delivered`. CT3: on an order on account the refund first comes off
+ *            what the customer still owes (`credited_total`, no money moves); only the rest is
+ *            paid out. ACC1b: queues the return's journal (`web_order_return`).
  *
  * Every step locks the order row, then the return row (one lock order everywhere), checks
  * the transition (INVALID_STATUS_TRANSITION), appends the return history and is audited
@@ -71,6 +74,7 @@ class OrderReturnWorkflow
         private readonly AuditTrail $audit,
         private readonly JournalPoster $journals,
         private readonly OrderLoyalty $loyalty,
+        private readonly OnAccountPolicy $onAccount,
     ) {}
 
     /**
@@ -123,6 +127,7 @@ class OrderReturnWorkflow
                 'items_amount' => $items,
                 'shipping_refund' => '0.00',
                 'refund_amount' => $items,
+                'credited_total' => '0.00',
                 'requested_by_user_id' => $by === 'staff' ? $actorId : null,
             ]);
             foreach ($valued as $line) {
@@ -367,64 +372,91 @@ class OrderReturnWorkflow
     }
 
     /**
-     * received → refunded: the refund amount goes out through the payments ledger.
+     * received → refunded: the refund amount goes out through the payments ledger (CT3: less
+     * what comes off the customer's due). `$method` may be null only when nothing is paid out.
      *
      * @throws BusinessRuleViolation CASH_SESSION_REQUIRED, INSUFFICIENT_CASH (cash refunds)
+     * @throws ValidationException method
      */
-    public function refund(OrderReturn $return, RefundMethod $method, ?string $reference, TenantUser $actor): OrderReturn
+    public function refund(OrderReturn $return, ?RefundMethod $method, ?string $reference, TenantUser $actor): OrderReturn
     {
         $actorId = (string) $actor->getAuthIdentifier();
         $refunded = $this->locked($return, function (Order $order, OrderReturn $r) use ($method, $reference, $actor, $actorId) {
             $from = $r->status;
             $from->assertCanBecome(ReturnStatus::Refunded, $r->number);
             $amount = Money::of((string) $r->refund_amount, $r->currency);
-            $refundedTotal = Money::of((string) $order->refunded_total, $r->currency)->plus($amount);
-            $paid = Money::of((string) $order->paid_total, $r->currency);
-            if ($refundedTotal->greaterThan($paid)) {
+            $credited = $order->isOnAccount() ? $this->onAccount->creditable($order, $amount) : Money::zero($r->currency);
+            $payout = $amount->minus($credited);
+            if (! $payout->isPositive() && $order->isOnAccount()) {
+                [$method, $reference] = [null, null];
+            } elseif ($method === null) {
+                throw ValidationException::withMessages(['method' => [__('Choose how the :amount is paid back.', ['amount' => $payout->amount()])]]);
+            }
+            $refundedTotal = Money::of((string) $order->refunded_total, $r->currency)->plus($payout);
+            $creditedTotal = Money::of((string) $order->credited_total, $r->currency)->plus($credited);
+            // An order on account was paid, if at all, with the customer's other dues.
+            $paid = Money::of((string) ($order->isOnAccount() ? $order->total : $order->paid_total), $r->currency);
+            if ($refundedTotal->plus($creditedTotal)->greaterThan($paid)) {
                 throw new BusinessRuleViolation('REFUND_EXCEEDS_PAID', "{$order->number} was paid {$paid->amount()}; refunds cannot exceed it.", [
                     'paid_total' => $paid->amount(), 'refunded_total' => (string) $order->refunded_total, 'amount' => $amount->amount(),
                 ]);
             }
 
-            $this->payout->payOut($order, $amount, $method, $reference, $actor, new PaymentSource(PaymentSource::ONLINE_ORDER_REFUND, $r->id, $r->number), "Refund {$r->number} of web order {$order->number}");
+            if ($method !== null) {
+                $this->payout->payOut($order, $payout, $method, $reference, $actor, new PaymentSource(PaymentSource::ONLINE_ORDER_REFUND, $r->id, $r->number), "Refund {$r->number} of web order {$order->number}");
+            }
 
             $r->update([
                 'status' => ReturnStatus::Refunded,
+                'credited_total' => $credited->amount(),
                 'refund_method' => $method,
                 'refund_reference' => $reference,
                 'refunded_at' => now(),
                 'refunded_by' => $actorId,
             ]);
             $paymentFrom = $order->payment_status;
-            $paymentTo = $refundedTotal->equals($paid) ? PaymentStatus::Refunded : PaymentStatus::PartiallyRefunded;
-            $order->update(['refunded_total' => $refundedTotal->amount(), 'payment_status' => $paymentTo]);
+            $paymentTo = $refundedTotal->plus($creditedTotal)->equals($paid) ? PaymentStatus::Refunded : PaymentStatus::PartiallyRefunded;
+            $order->update(['refunded_total' => $refundedTotal->amount(), 'credited_total' => $creditedTotal->amount(), 'payment_status' => $paymentTo]);
             $this->journals->queue('web_order_return', $r->id);
             $this->reversePoints($order, $r);
 
             $this->history($r, $from, ReturnStatus::Refunded, $reference, $actorId, 'staff');
             $this->audit->record('web_order_return.refunded', $r, ['status' => $from->value], [
                 'status' => ReturnStatus::Refunded->value, 'number' => $r->number, 'order' => $order->number,
-                'amount' => $amount->amount(), 'method' => $method->value, 'reference' => $reference,
+                'amount' => $amount->amount(), 'credited' => $credited->amount(), 'method' => $method?->value, 'reference' => $reference,
             ]);
-            $this->audit->record('web_order.refunded', $order, ['payment_status' => $paymentFrom->value, 'refunded_total' => Decimal::round(Decimal::sub($refundedTotal->amount(), $amount->amount(), 2), 2)], [
-                'payment_status' => $paymentTo->value, 'refunded_total' => $refundedTotal->amount(), 'return' => $r->number, 'amount' => $amount->amount(),
+            $this->audit->record('web_order.refunded', $order, ['payment_status' => $paymentFrom->value, 'refunded_total' => Decimal::round(Decimal::sub($refundedTotal->amount(), $payout->amount(), 2), 2)], [
+                'payment_status' => $paymentTo->value, 'refunded_total' => $refundedTotal->amount(), 'credited_total' => $creditedTotal->amount(), 'return' => $r->number, 'amount' => $amount->amount(),
             ]);
-        });
+        }, lockCredit: true);
         event(new OrderReturnUpdated($refunded->organization_id, $refunded->id, 'refunded'));
 
         return $refunded;
     }
 
     /**
+     * CT3: `$lockCredit` locks what the customer of an order on account owes first — before
+     * the rows, like every other change of it.
+     *
      * @param  Closure(Order, OrderReturn): mixed  $step
      */
-    private function locked(OrderReturn $return, Closure $step): OrderReturn
+    private function locked(OrderReturn $return, Closure $step, bool $lockCredit = false): OrderReturn
     {
-        return DB::transaction(function () use ($return, $step) {
+        return DB::transaction(function () use ($return, $step, $lockCredit) {
+            if ($lockCredit) {
+                /** @var Order $unlocked */
+                $unlocked = Order::query()->findOrFail($return->order_id);
+                if ($unlocked->isOnAccount()) {
+                    $this->onAccount->lock($unlocked);
+                }
+            }
             /** @var Order $order */
             $order = Order::query()->whereKey($return->order_id)->lockForUpdate()->firstOrFail();
             /** @var OrderReturn $locked */
             $locked = OrderReturn::query()->whereKey($return->id)->lockForUpdate()->firstOrFail();
+            if (isset($unlocked) && $unlocked->isOnAccount() && $unlocked->customer_id !== $order->customer_id) { // merged into another customer meanwhile
+                $this->onAccount->lock($order);
+            }
             $step($order, $locked);
 
             return $locked;

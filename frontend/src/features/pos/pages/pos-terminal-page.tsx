@@ -494,6 +494,7 @@ function PosTerminal() {
             <p className="text-xs text-muted-foreground">
               {t('pos.customer.owes', { name: priced.customer.name, amount: money(priced.customer.credit.outstanding, priced.currency) })}
               {!isZeroDecimal(priced.customer.credit.credit_limit) && ` · ${t('pos.customer.creditAvailable', { amount: money(priced.customer.credit.available) })}`}
+              {priced.customer.credit.held && !isZeroDecimal(priced.customer.credit.held) && <span data-testid="cart-credit-held"> · {t('pos.customer.creditHeld', { amount: money(priced.customer.credit.held) })}</span>}
               {priced.customer.credit.overdue && !isZeroDecimal(priced.customer.credit.overdue) && (
                 <span className="font-medium text-destructive" data-testid="cart-overdue"> · {t('pos.customer.overdue', { amount: money(priced.customer.credit.overdue), date: priced.customer.credit.pay_by ? date(priced.customer.credit.pay_by) : '' })}</span>
               )}

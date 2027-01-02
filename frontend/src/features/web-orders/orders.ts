@@ -1,4 +1,4 @@
-import { BULK_MAX, WEB_ORDER_ACTIONS, type QuickStep, WEB_ORDER_SORTS, type WebOrderSort, type BulkResult, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
+import { BULK_MAX, WEB_ORDER_ACTIONS, type QuickStep, WEB_ORDER_SORTS, type WebOrderSort, type BulkResult, type OnAccount, type PrintKind, type Shipment, type ShipmentEvent, type ShipmentEventInput, type ShipmentStatus, type StatusCounts, type WebOrder, type WebOrderAction, type WebOrderActorKind, type WebOrderPromotionKind, type WebOrderHistoryEntry, type WebOrderPayment, type WebOrdersListParams, type WebOrderSource, type WebOrderStatus, type OrderOrigin, type WebPaymentMethod, type WebPaymentStatus, type WebOrderRow } from '@/features/web-orders/api'
 import { errorMessage, hasErrorMessage } from '@/i18n/api-errors'
 import { en } from '@/i18n/en'
 import { methodLabel } from '@/i18n/labels'
@@ -45,7 +45,7 @@ const PAYMENT_STATUS_VARIANT: Record<WebPaymentStatus, BadgeVariant> = {
   refunded: 'soft',
 }
 
-export const WEB_PAYMENT_METHODS: readonly WebPaymentMethod[] = ['cod', 'bank_transfer', 'bkash_manual', 'nagad_manual', 'rocket_manual']
+export const WEB_PAYMENT_METHODS: readonly WebPaymentMethod[] = ['cod', 'bank_transfer', 'on_account', 'bkash_manual', 'nagad_manual', 'rocket_manual']
 
 const isPaymentMethod = (method: string): method is WebPaymentMethod => (WEB_PAYMENT_METHODS as readonly string[]).includes(method)
 
@@ -95,6 +95,18 @@ export function orderProgress(order: Pick<WebOrder, 'status' | 'fulfilment' | 'p
 export function paymentBadge(status: string, t: AdminTranslate = translate): { label: string; variant: BadgeVariant } {
   const variant = PAYMENT_STATUS_VARIANT[status as WebPaymentStatus]
   return variant ? { label: t(`webOrders.payment.${status as WebPaymentStatus}`), variant } : { label: status, variant: 'outline' }
+}
+
+/** The payment badge of an order. CT3: an unpaid order on account reads "Pays later" (nobody collects its money on delivery), unless it was cancelled. */
+export function orderPaymentBadge(order: Pick<WebOrder, 'payment_status' | 'payment_method'> & { status?: WebOrder['status'] }, t: AdminTranslate = translate): { label: string; variant: BadgeVariant } {
+  const paysLater = order.payment_method === 'on_account' && order.payment_status === 'unpaid' && order.status !== 'cancelled' && order.status !== 'failed'
+  return paysLater ? { label: t('webOrders.payment.on_account'), variant: 'info' } : paymentBadge(order.payment_status, t)
+}
+
+/** CT3: "Pay by 5 Feb 2027", "Pay within 30 days of delivery"; `date` formats the day as the caller shows it. */
+export function onAccountTerms(terms: OnAccount, date: (day: string) => string, t: AdminTranslate = translate): string {
+  if (terms.due_date) return t('webOrders.onAccount.payBy', { date: date(terms.due_date) })
+  return terms.credit_days > 0 ? t('webOrders.onAccount.payWithin', { count: terms.credit_days }) : t('webOrders.onAccount.payAtDelivery')
 }
 
 /**

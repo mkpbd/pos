@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Infrastructure;
 
 use App\Modules\Customers\Application\Contracts\CustomerListFigures;
+use App\Modules\Sales\Application\Services\CustomerDebts;
 use App\Modules\Sales\Application\Services\CustomerOverdue;
 use App\Modules\Sales\Domain\ReturnStatus;
 use App\Modules\Sales\Domain\SaleStatus;
@@ -16,13 +17,16 @@ use Illuminate\Support\Facades\DB;
 /**
  * CU1: shop figures of the customer list. `sales_due` is CustomerCredit::dues() as a subquery
  * (completed sales' dues − returns credited against them − payments received; the opening
- * balance is added by the list); `shop_spent` = completed sales − completed returns;
+ * balance is added by the list; CT3: plus the debts of other modules); `shop_spent` = completed sales − completed returns;
  * `shop_count` and `shop_last_at` count completed sales only. CT1: `sales_overdue` and
  * `sales_pay_by` come from CustomerOverdue.
  */
 class SalesCustomerListFigures implements CustomerListFigures
 {
-    public function __construct(private readonly CustomerOverdue $overdue) {}
+    public function __construct(
+        private readonly CustomerOverdue $overdue,
+        private readonly CustomerDebts $debts,
+    ) {}
 
     public function columns(): array
     {
@@ -32,6 +36,8 @@ class SalesCustomerListFigures implements CustomerListFigures
         $due = $completed()->selectRaw('coalesce(sum(sales.due_total), 0)')->toBase();
         $credited = $returns()->selectRaw('coalesce(sum(sale_returns.credited_total), 0)')->toBase();
         $paid = CustomerPayment::query()->notVoided()->whereColumn('customer_payments.customer_id', 'customers.id')->selectRaw('coalesce(sum(customer_payments.amount), 0)')->toBase();
+        // Subtracted below like the rest, hence negative.
+        $other = array_map(fn (QueryBuilder $debts) => $debts->selectRaw('- coalesce(sum(d.net), 0)'), $this->debts->ofOuterCustomer());
         $sold = $completed()->selectRaw('coalesce(sum(sales.total), 0)')->toBase();
         $returned = $returns()->selectRaw('coalesce(sum(sale_returns.total), 0)')->toBase();
 
@@ -40,7 +46,7 @@ class SalesCustomerListFigures implements CustomerListFigures
         return [
             'sales_overdue' => $overdue,
             'sales_pay_by' => $payBy,
-            'sales_due' => self::difference($due, $credited, $paid),
+            'sales_due' => self::difference($due, $credited, $paid, ...$other),
             'shop_spent' => self::difference($sold, $returned),
             'shop_count' => $completed()->selectRaw('count(*)')->toBase(),
             'shop_last_at' => $completed()->selectRaw('max(sales.sold_at)')->toBase(),

@@ -9,6 +9,8 @@ namespace App\Modules\OnlinePayments\Domain;
  * BD1c: the "Send Money" methods (`bkash_manual`, `nagad_manual`, `rocket_manual`) — the
  * shopper sends the money to the shop's own mobile wallet number from their phone, then types
  * the sender number and the transaction ID; staff check it in their wallet app and confirm.
+ *
+ * CT3: `on_account` — members with a credit limit buy on credit and pay later (off by default).
  */
 enum GatewayCode: string
 {
@@ -17,6 +19,7 @@ enum GatewayCode: string
     case BkashManual = 'bkash_manual';
     case NagadManual = 'nagad_manual';
     case RocketManual = 'rocket_manual';
+    case OnAccount = 'on_account';
 
     /** BD1c: whose number a Send Money method shows (the wallet's account kinds). */
     public const ACCOUNT_TYPES = ['personal', 'agent', 'merchant'];
@@ -29,6 +32,7 @@ enum GatewayCode: string
             self::BkashManual => 'bKash (Send Money)',
             self::NagadManual => 'Nagad (Send Money)',
             self::RocketManual => 'Rocket (Send Money)',
+            self::OnAccount => 'On account',
         };
     }
 
@@ -81,6 +85,13 @@ enum GatewayCode: string
                     self::NagadManual => 3,
                     default => 4,
                 },
+            ],
+            self::OnAccount => [
+                'is_enabled' => false,
+                'display_name' => 'On account',
+                'instructions' => null,
+                'settings' => [],
+                'sort_order' => 5,
             ],
         };
     }

@@ -16,7 +16,8 @@ use Carbon\CarbonImmutable;
  * Whether goods of a web order can be returned (E10b), and how much of each line.
  *
  * - Only `delivered` orders whose money was received (`paid`, `partially_refunded`; a fully
- *   `refunded` order has nothing left to return anyway).
+ *   `refunded` order has nothing left to return anyway). CT3: orders on account too — their
+ *   refund comes off what the customer owes first.
  * - Within `return_window_days` (storefront settings, default 7; 0 = no online returns) of
  *   `delivered_at`; staff may override the window (and a disabled window) with a note.
  * - A line can be returned up to its ordered quantity minus what active returns (requested,
@@ -61,7 +62,7 @@ class ReturnPolicy
             return self::NOT_DELIVERED;
         }
         // BD1c: a partly paid order (only its advance received) is not paid yet.
-        if (! $order->payment_status->isPaid() || $order->payment_status === PaymentStatus::PartiallyPaid) {
+        if (! $order->isOnAccount() && (! $order->payment_status->isPaid() || $order->payment_status === PaymentStatus::PartiallyPaid)) {
             return self::NOT_PAID;
         }
         if ($ignoreWindow) {

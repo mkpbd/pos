@@ -16,13 +16,17 @@ use Illuminate\Support\Facades\DB;
  * payments settle the oldest debt first: the opening balance, then credit sales without a
  * pay-by date (sold before CT1), then the others by pay-by date. A debt is overdue the day
  * after its pay-by date; the opening balance and undated sales never are.
+ * CT3: online orders on credit count like credit sales from their delivery (CustomerDebts).
  *
  * One rule in SQL for the customer list (a figure per row) and for single customers (the till,
  * reminders), so they cannot disagree.
  */
 class CustomerOverdue
 {
-    public function __construct(private readonly SalesContext $context) {}
+    public function __construct(
+        private readonly SalesContext $context,
+        private readonly CustomerDebts $debts,
+    ) {}
 
     /**
      * Scalar subqueries correlated on a query of `customers`: `overdue` (the amount) and
@@ -75,7 +79,7 @@ class CustomerOverdue
             ->all();
     }
 
-    /** The customer's completed credit sales still (partly) due: id, sold_at, due_date, net. */
+    /** The customer's completed credit sales (CT3: and other debts) still (partly) due: id, sold_at, due_date, net. */
     private function open(): Builder
     {
         $credited = SaleReturn::query()->whereColumn('sale_returns.sale_id', 'sales.id')
@@ -87,6 +91,9 @@ class CustomerOverdue
             ->select(['sales.id', 'sales.sold_at', 'sales.due_date'])
             ->selectRaw('sales.due_total - ('.$credited->toSql().') as net', $credited->getBindings())
             ->toBase();
+        foreach ($this->debts->ofOuterCustomer() as $debts) {
+            $sales->unionAll($debts->select(['d.id', 'd.at', 'd.due_date', 'd.net']));
+        }
 
         return DB::query()->fromSub($sales, 'o')->where('o.net', '>', 0);
     }

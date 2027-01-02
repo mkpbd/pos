@@ -78,4 +78,25 @@ class CheckoutConcurrencyTest extends TestCase
         $this->assertSame(1, Order::query()->withoutGlobalScopes()->count());
         $this->assertSame('0.000', (string) StockLevel::query()->withoutGlobalScopes()->where('variant_id', $this->v['SHIRT'])->value('quantity'));
     }
+
+    /** CT3: the member's credit is locked until the order is in, so a second order waits for it. */
+    public function test_an_order_on_account_locks_the_members_credit(): void
+    {
+        $this->actingAsUser($this->tenant['admin']);
+        $this->putJson('/api/v1/payment-gateways/on_account', ['is_enabled' => true])->assertOk();
+        $this->clearBrowser();
+        $this->registerShopper(self::HOST);
+        $customerId = (string) DB::table('customers')->where('email', 'shopper@example.test')->value('id');
+        DB::table('customers')->where('id', $customerId)->update(['credit_limit' => '500']);
+        $this->addToCart('PILLS', 1);
+        $free = fn () => DB::connection('pgsql_second')->transaction(fn () => DB::connection('pgsql_second')
+            ->selectOne('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0)) as free', ["customer-credit:{$customerId}"])->free);
+
+        $this->assertTrue($free());
+        DB::beginTransaction();
+        $this->placeOrder($this->checkoutBody('160.00', ['payment_method' => 'on_account']))->assertCreated();
+        $this->assertFalse($free());
+        DB::commit();
+        $this->assertTrue($free());
+    }
 }

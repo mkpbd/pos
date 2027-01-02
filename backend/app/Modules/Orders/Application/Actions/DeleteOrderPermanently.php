@@ -57,6 +57,9 @@ class DeleteOrderPermanently
         'returns' => ['order_returns', 'order_return_lines'],
     ];
 
+    /** CT3: why a delivered order on account is not deleted. */
+    private const OWED = 'on_account';
+
     /** Statuses whose stock left with the customer: not put back unless asked. */
     private const GONE = [OrderStatus::Shipped, OrderStatus::Delivered];
 
@@ -79,6 +82,10 @@ class DeleteOrderPermanently
             $locked = $this->lock($order);
             if (self::rules($locked) !== null && mb_strtoupper(trim((string) $confirmNumber)) !== mb_strtoupper($locked->number)) {
                 throw ValidationException::withMessages(['confirm_number' => ["Type {$locked->number} to delete this order."]]);
+            }
+
+            if (self::owed($locked)) {
+                throw self::refused($locked, self::OWED);
             }
 
             return $this->purge($locked, $actorId, $restock ?? self::restockByDefault($locked));
@@ -126,7 +133,7 @@ class DeleteOrderPermanently
             ];
             try {
                 $this->removeRows($locked);
-                $reason = null;
+                $reason = self::owed($locked) ? self::OWED : null;
             } catch (QueryException $e) {
                 $reason = $this->reason($e);
             }
@@ -153,6 +160,15 @@ class DeleteOrderPermanently
             OrderPromotion::query()->where('order_id', $order->id)->exists() => 'promotions',
             default => null,
         };
+    }
+
+    /**
+     * CT3: a delivered order on account is part of what its customer owes (or paid): it would
+     * vanish from their dues and statement while the books keep it. Returned goods take it off.
+     */
+    private static function owed(Order $order): bool
+    {
+        return $order->isOnAccount() && $order->status === OrderStatus::Delivered;
     }
 
     private static function restockByDefault(Order $order): bool
@@ -299,9 +315,11 @@ class DeleteOrderPermanently
     {
         return new BusinessRuleViolation(
             'ORDER_HAS_HISTORY',
-            $reason === 'not_cancelled'
-                ? "{$order->number} is not cancelled; cancel it first."
-                : "{$order->number} has payments, a parcel, a return, points or a coupon behind it, so it cannot be deleted for good.",
+            match ($reason) {
+                'not_cancelled' => "{$order->number} is not cancelled; cancel it first.",
+                self::OWED => "{$order->number} was sold on account and is part of what its customer owes, so it cannot be deleted for good.",
+                default => "{$order->number} has payments, a parcel, a return, points or a coupon behind it, so it cannot be deleted for good.",
+            },
             details: ['reason' => $reason],
             status: 409,
         );

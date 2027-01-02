@@ -907,6 +907,16 @@ One migration, `2027_02_11_100000_add_voids_and_balances_to_customer_payments` (
 - Trigger `customer_payments_append_only` now runs `prevent_customer_payment_mutation()`. It lets through one void (no other column changed) and a recorded customer merge (CU1c), nothing else.
 - A voided payment counts nowhere: every sum over `customer_payments` needs `voided_at IS NULL` (`CustomerPayment::notVoided()`). `payments` gets an opposite row with source type `customer_payment_void`; the journal is the reversal of the payment's own, dated on the day of the void.
 
+### Buying on account in the online store CT3 (implemented)
+
+One migration, `2027_02_12_100000_add_on_account_to_orders` (Orders), manual SQL in its comment:
+
+- `orders.payment_method` may be `on_account`. `orders.credit_days` smallint NULL: the customer's days to pay when they ordered. `orders.due_date` date NULL: the pay-by day, set at delivery. `orders.credited_total` NUMERIC(18,2) default 0: what returns took off the debt; `order_returns.credited_total`: that part of one refund.
+- CHECK `orders_on_account_check`: an order on account has a customer and `credit_days`, `paid_total` 0, and a `due_date` once delivered. `orders_refunded_total_check` now reads, for these orders, `refunded_total + credited_total <= total`; for all others it is unchanged and `credited_total` is 0.
+- `order_returns_rules_check` allows a refunded return without a method when all of it came off the debt; `order_returns_credited_total_check`: between 0 and `refund_amount`.
+- Partial index `orders_on_account_index (customer_id, status) WHERE payment_method = 'on_account'`.
+- What a customer owes is not stored. Every sum of dues needs these orders too: delivered, `total − credited_total` (`CustomerDebts`, filled by `OnAccountOrders`).
+
 ## 3. Indexing strategy
 
 - Every tenant table: composite index starting with `(organization_id, …)`; branch tables `(organization_id, branch_id, …)`.

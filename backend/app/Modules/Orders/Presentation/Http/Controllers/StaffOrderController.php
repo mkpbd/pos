@@ -65,7 +65,8 @@ class StaffOrderController
             // BD2a: the delivery area (prices the delivery).
             'address.area_id' => ['sometimes', 'nullable', 'uuid'],
             'shipping_method_id' => ['sometimes', 'nullable', 'uuid'],
-            'payment_method' => ['sometimes', 'nullable', 'string', Rule::in(OrderPaymentMethod::values())],
+            // CT3: an order on account can be edited, not entered by staff.
+            'payment_method' => ['sometimes', 'nullable', 'string', Rule::in($request->filled('order_id') ? OrderPaymentMethod::values() : OrderPaymentMethod::openToAll())],
             'coupon_code' => ['sometimes', 'nullable', 'string', 'max:40'],
         ]);
         $order = null;
@@ -99,7 +100,7 @@ class StaffOrderController
         $data = $request->validate([
             'customer_id' => ['sometimes', 'nullable', 'uuid'],
             ...self::contentRules(),
-            'payment_method' => ['required', 'string', Rule::in(OrderPaymentMethod::values())],
+            'payment_method' => ['required', 'string', Rule::in(OrderPaymentMethod::openToAll())],
             'channel' => ['required', 'string', Rule::in(array_keys(Order::CHANNELS))],
             'locale' => ['sometimes', 'nullable', Rule::in(['en', 'bn'])],
         ], self::messages());

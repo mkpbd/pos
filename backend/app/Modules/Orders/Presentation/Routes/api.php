@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Orders\Presentation\Http\Controllers\AccountCreditController;
 use App\Modules\Orders\Presentation\Http\Controllers\AccountOrderController;
 use App\Modules\Orders\Presentation\Http\Controllers\AccountReturnController;
 use App\Modules\Orders\Presentation\Http\Controllers\BlockedPhoneController;
@@ -48,6 +49,10 @@ Route::middleware(['storefront', 'storefront.session', 'throttle:storefront', 'a
         Route::post('{number}/returns', [AccountReturnController::class, 'store'])->where('number', '[A-Za-z0-9-]{1,40}')->middleware('idempotent:shopper');
     });
 });
+
+// CT3: what the signed-in customer owes and can still buy on credit.
+Route::middleware(['storefront', 'storefront.session', 'throttle:storefront', 'auth:customer', 'customer.active'])
+    ->get('store/account/credit', AccountCreditController::class)->name('store.account.credit');
 
 // The signed-in customer's own returns (E10b).
 Route::middleware(['storefront', 'storefront.session', 'throttle:storefront', 'auth:customer', 'customer.active'])->prefix('store/account/returns')->group(function () {

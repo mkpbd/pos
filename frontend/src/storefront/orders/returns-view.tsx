@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Undo2Icon, XCircleIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { isZeroDecimal } from '@/lib/money'
+import { isZeroDecimal, subtractDecimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { FormAlert, primaryButtonClass, secondaryButtonClass } from '../account/form-controls'
 import { displayQuantity } from '../cart/quantity'
@@ -45,6 +45,14 @@ function refundText(ret: OrderReturnSummary, currency: string | null, t: Transla
   if (ret.status === 'rejected' || ret.status === 'cancelled') return null
   if (!ret.refund_amount || isZeroDecimal(ret.refund_amount)) return null
   const amount = formatPrice(ret.refund_amount, currency)
+  // CT3: an order on account — the refund comes off what the customer owes first, the rest is paid back.
+  if (ret.on_account) {
+    if (ret.status !== 'refunded') return t('orders.returns.refundDueOnAccount', { amount })
+    const credited = ret.credited_total ?? '0'
+    const paidBack = subtractDecimal(ret.refund_amount, credited, 2)
+    if (isZeroDecimal(paidBack)) return t('orders.returns.credited', { amount })
+    if (!isZeroDecimal(credited)) return t('orders.returns.creditedAndRefunded', { credited: formatPrice(credited, currency), amount: formatPrice(paidBack, currency) })
+  }
   return ret.status === 'refunded' ? t('orders.returns.refunded', { amount }) : t('orders.returns.refundDue', { amount })
 }
 

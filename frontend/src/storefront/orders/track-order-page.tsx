@@ -12,7 +12,7 @@ import { useLocale } from '../i18n/locale'
 import { rich } from '../i18n/rich'
 import { usePriceFormat } from '../money'
 import { privatePage, useDocumentMeta } from '../use-document-meta'
-import { paymentMethodLabel, paymentStateKey } from '../payments/manual-methods'
+import { paymentLine, paymentMethodLabel, paymentStateKey } from '../payments/manual-methods'
 import { PaymentDueCard } from '../payments/payment-due-card'
 import { AwaitingConfirmationNote, OrderStatusBadge, OrderTimeline } from './order-view'
 import { orderStatusLabel } from './returns-api'
@@ -147,7 +147,7 @@ function TrackedOrderCard({ order }: { order: TrackedOrder }) {
           <div>
             <dt className="font-medium text-sf-heading">{t('orders.trackOrder.payment')}</dt>
             <dd data-testid="tracked-payment">
-              {method} · {paymentState}
+              {paymentLine(method, paymentState, order)}
             </dd>
           </div>
         </dl>

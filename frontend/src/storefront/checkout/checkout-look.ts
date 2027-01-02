@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { BanknoteIcon, CreditCardIcon, LandmarkIcon, SmartphoneIcon, type LucideIcon } from 'lucide-react'
+import { BanknoteIcon, CreditCardIcon, LandmarkIcon, NotebookPenIcon, SmartphoneIcon, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { CheckoutPartBox } from '../builder/templates/checkout-parts'
 import type { CheckoutCardRadius, CheckoutInputStyle, CheckoutLabelStyle, CheckoutOptionStyle } from '../builder/templates/types'
@@ -89,12 +89,14 @@ export const checkoutRootStyle = (look: CheckoutLook): CSSProperties | undefined
 export const PAYMENT_DESCRIPTIONS: Record<string, MessageKey> = {
   cod: 'checkout.payment.cod',
   bank_transfer: 'checkout.payment.bankTransfer',
+  on_account: 'checkout.payment.onAccount',
 }
 
 /** The icon of a payment method. */
 export function paymentIcon(code: string): LucideIcon {
   if (code === 'cod') return BanknoteIcon
   if (code === 'bank_transfer') return LandmarkIcon
+  if (code === 'on_account') return NotebookPenIcon
   return isManualMethod(code) ? SmartphoneIcon : CreditCardIcon
 }
 

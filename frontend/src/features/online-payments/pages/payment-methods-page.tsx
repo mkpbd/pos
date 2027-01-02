@@ -110,9 +110,11 @@ function GatewayCard({ gateway, currency }: { gateway: PaymentGateway; currency:
                   </PageItem>
                 </>
               )}
-              <FormField name="instructions" label={t('onlinePayments.instructions')} error={errors.instructions?.message} hint={copy.instructionsHint}>
-                <Textarea rows={code === 'bank_transfer' ? 5 : 3} maxLength={INSTRUCTIONS_MAX} {...form.register('instructions')} />
-              </FormField>
+              {code !== 'on_account' && (
+                <FormField name="instructions" label={t('onlinePayments.instructions')} error={errors.instructions?.message} hint={copy.instructionsHint}>
+                  <Textarea rows={code === 'bank_transfer' ? 5 : 3} maxLength={INSTRUCTIONS_MAX} {...form.register('instructions')} />
+                </FormField>
+              )}
               {(code === 'bank_transfer' || sendMoney) && (
                 <FormField name="hold_hours" label={t('onlinePayments.holdHours')} error={errors.hold_hours?.message} hint={t('onlinePayments.holdHoursHint')}>
                   <Input inputMode="numeric" className="w-32" {...form.register('hold_hours')} />
@@ -128,7 +130,7 @@ function GatewayCard({ gateway, currency }: { gateway: PaymentGateway; currency:
                   <BanglaTranslations
                     fields={[
                       { name: 'display_name', label: t('onlinePayments.displayName'), base: displayName, max: DISPLAY_NAME_MAX },
-                      { name: 'instructions', label: t('onlinePayments.instructions'), base: instructions, kind: 'textarea', rows: code === 'bank_transfer' ? 5 : 3, max: INSTRUCTIONS_MAX },
+                      ...(code === 'on_account' ? [] : [{ name: 'instructions', label: t('onlinePayments.instructions'), base: instructions, kind: 'textarea' as const, rows: code === 'bank_transfer' ? 5 : 3, max: INSTRUCTIONS_MAX }]),
                     ]}
                     value={field.value}
                     onChange={field.onChange}
@@ -156,7 +158,7 @@ export function PaymentMethodsPage() {
   const gateways = usePaymentGatewaysQuery()
   const find = (codes: readonly string[]) => codes.map((code) => gateways.data?.find((g) => g.code === code)).filter((g): g is PaymentGateway => !!g)
   const offline = find(OFFLINE_CODES)
-  const basic = find(['cod', 'bank_transfer'])
+  const basic = find(['cod', 'bank_transfer', 'on_account'])
   const sendMoney = find(SEND_MONEY_CODES)
   // UX-OS-04: one leave guard for the gateway forms, each with its own Save.
   const unsaved = useDirtyParts()

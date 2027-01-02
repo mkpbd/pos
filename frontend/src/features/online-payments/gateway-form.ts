@@ -18,7 +18,7 @@ export const SEND_MONEY_CODES = ['bkash_manual', 'nagad_manual', 'rocket_manual'
 export type SendMoneyCode = (typeof SEND_MONEY_CODES)[number]
 
 /** Methods configured on the page, in display order (online gateways arrive later). */
-export const OFFLINE_CODES = ['cod', 'bank_transfer', ...SEND_MONEY_CODES] as const
+export const OFFLINE_CODES = ['cod', 'bank_transfer', 'on_account', ...SEND_MONEY_CODES] as const
 export type ConfiguredCode = (typeof OFFLINE_CODES)[number]
 
 export function isSendMoneyCode(code: string): code is SendMoneyCode {
@@ -44,12 +44,13 @@ export function gatewayCopy(code: ConfiguredCode): GatewayCopy {
     const title = translate('onlinePayments.wallet.title', { wallet })
     return { title, name: title, description: translate('onlinePayments.wallet.description', { wallet }), instructionsHint: translate('onlinePayments.wallet.instructionsHint') }
   }
-  const key = code === 'cod' ? 'cod' : 'bank'
+  const key = code === 'cod' ? 'cod' : code === 'on_account' ? 'onAccount' : 'bank'
   return {
     title: translate(`onlinePayments.${key}.title`),
     name: translate(`onlinePayments.${key}.name`),
     description: translate(`onlinePayments.${key}.description`),
-    instructionsHint: translate(`onlinePayments.${key}.instructionsHint`),
+    // CT3: an order on account has no instructions; the customer sees their credit instead.
+    instructionsHint: key === 'onAccount' ? '' : translate(`onlinePayments.${key}.instructionsHint`),
   }
 }
 

@@ -23,7 +23,7 @@ export type WebReturnRow = {
   /** RTN-WEB-000001 */
   number: string
   /** The staff detail adds the order's `shipping_total` (the cap for a delivery refund) and payment state. */
-  order: { id: string; number: string; shipping_total?: string; payment_status?: string; payment_status_label?: string; refunded_total?: string }
+  order: { id: string; number: string; shipping_total?: string; payment_status?: string; payment_status_label?: string; payment_method?: string; refunded_total?: string }
   /** The customer's name; `customer` / `contact_name` accepted too. */
   customer_name?: string | null
   customer?: { id: string | null; name: string | null } | string | null
@@ -75,6 +75,8 @@ export type WebReturnHistoryEntry = {
 }
 
 export type WebReturn = WebReturnRow & {
+  /** CT3: a return of an order on account — `credited` comes (or came) off what the customer owes, `payout` is paid back; null for other orders. */
+  on_account?: { credited: string; payout: string } | null
   requested_by: 'customer' | 'staff'
   customer_note: string | null
   staff_note: string | null
@@ -172,7 +174,7 @@ export function useWebReturnQuery(id: string | undefined) {
 export type ApproveBody = { lines?: { order_line_id: string; quantity: string }[]; shipping_refund?: string; note?: string }
 export type RejectBody = { reason: string }
 export type ReceiveBody = { lines: { order_line_id: string; restock: boolean }[] }
-export type RefundBody = { method: WebRefundMethod; reference?: string }
+export type RefundBody = { method?: WebRefundMethod; reference?: string }
 
 export type WebReturnActionInput =
   | { id: string; action: 'approve'; body: ApproveBody; idempotencyKey: string }

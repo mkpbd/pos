@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * CustomerCredit: opening balance + dues of completed sales − returns credited against them −
  * customer payments. Aged from invoice dates (organization-local sale day): the dues of each
  * sale fall in its bucket, the opening balance in "over 90 days", and credits (returns
- * credited, payments) settle the oldest buckets first.
+ * credited, payments) settle the oldest buckets first. CT3: online orders on credit are dues
+ * from their delivery day, less what their returns credited.
  *
  * Branch scope: sales, returns and payments of the branches in scope. The opening balance
  * belongs to no branch and is included only when the report covers every branch (no branch
@@ -80,6 +81,13 @@ class CustomerDuesReport implements Report
         $returns = DB::table('sale_returns as r')->where('r.organization_id', $org)->where('r.status', 'completed')->where('r.credited_total', '>', 0)->whereNotNull('r.customer_id');
         $this->scope($returns, $context, 'r', $customer);
         $aging->addCredits($returns->groupBy('r.customer_id')->selectRaw('r.customer_id as party, SUM(r.credited_total) as amount'));
+
+        // CT3: the same rows as Orders' OnAccountOrders gives CustomerCredit.
+        $orders = DB::table('orders as o')->where('o.organization_id', $org)->where('o.payment_method', 'on_account')->where('o.status', 'delivered');
+        $this->scope($orders, $context, 'o', $customer);
+        $bucket = $aging->bucketSql($context->sql->localDate('o.delivered_at'));
+        $aging->addDebits((clone $orders)->groupBy('o.customer_id')->groupByRaw($bucket)->selectRaw("o.customer_id as party, {$bucket} as bucket, SUM(o.total) as amount"));
+        $aging->addCredits($orders->where('o.credited_total', '>', 0)->groupBy('o.customer_id')->selectRaw('o.customer_id as party, SUM(o.credited_total) as amount'));
 
         $payments = DB::table('customer_payments as p')->where('p.organization_id', $org)->whereNull('p.voided_at');
         $this->scope($payments, $context, 'p', $customer);

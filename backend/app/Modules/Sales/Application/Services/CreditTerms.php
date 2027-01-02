@@ -87,17 +87,22 @@ class CreditTerms
     private function outside(array $customer, string $due): ?BusinessRuleViolation
     {
         $position = $this->credit->position($customer);
-        if (Decimal::compare($position['overdue'], '0') > 0) {
+        $problem = CustomerCredit::problem($position, $due);
+        if ($problem === CustomerCredit::OVERDUE) {
             return new BusinessRuleViolation('CREDIT_OVERDUE', "{$customer['name']} has {$position['overdue']} overdue since {$position['pay_by']}.", [
                 'overdue' => $position['overdue'],
                 'pay_by' => $position['pay_by'],
                 'due' => $due,
             ]);
         }
-        if (Decimal::compare(Decimal::add($position['outstanding'], $due, 2), $position['credit_limit']) > 0) {
-            return new BusinessRuleViolation('CREDIT_LIMIT_EXCEEDED', "{$customer['name']} can owe at most {$position['credit_limit']}; {$position['outstanding']} is already outstanding.", [
+        if ($problem === CustomerCredit::LIMIT) {
+            // CT3: online orders on credit that are not delivered yet take room too.
+            $held = Decimal::isZero($position['held']) ? '' : " and {$position['held']} is held for online orders";
+
+            return new BusinessRuleViolation('CREDIT_LIMIT_EXCEEDED', "{$customer['name']} can owe at most {$position['credit_limit']}; {$position['outstanding']} is already outstanding{$held}.", [
                 'credit_limit' => $position['credit_limit'],
                 'outstanding' => $position['outstanding'],
+                'held' => $position['held'],
                 'available' => $position['available'],
                 'due' => $due,
             ]);

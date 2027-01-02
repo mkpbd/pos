@@ -29,6 +29,7 @@ class PaymentGatewayController
      * Settings: bank_transfer `{hold_hours}` (1–168), cod `{max_order_total}` (null = no limit).
      * BD1c: `bkash_manual`, `nagad_manual`, `rocket_manual` (off by default) `{account_number:
      * 01XXXXXXXXX|null, account_type: personal|agent|merchant, hold_hours: 1–168 (24)}`.
+     * CT3: `on_account` (off by default, no settings): members with a credit limit buy on credit.
      */
     public function index(ConfigurePaymentMethod $configure, CheckoutPaymentMethods $methods): JsonResponse
     {
@@ -40,7 +41,7 @@ class PaymentGatewayController
     /**
      * Configure a payment method
      *
-     * `code` is `cod`, `bank_transfer`, `bkash_manual`, `nagad_manual` or `rocket_manual`.
+     * `code` is `cod`, `bank_transfer`, `bkash_manual`, `nagad_manual`, `rocket_manual` or `on_account`.
      * Instructions (≤ 2000 characters) are shown on the order confirmation page and e-mail — put
      * the bank account details there for bank transfers. BD1c: a Send Money method's
      * `settings.account_number` (any usual Bangladeshi mobile format, stored 01XXXXXXXXX; "" or
@@ -65,6 +66,7 @@ class PaymentGatewayController
                     'settings.account_type' => ['sometimes', 'string', Rule::in(GatewayCode::ACCOUNT_TYPES)],
                     'settings.hold_hours' => ['sometimes', 'integer', 'min:1', 'max:168'],
                 ],
+                GatewayCode::OnAccount => [],
             },
         ]);
         if (array_key_exists('is_enabled', $data)) {

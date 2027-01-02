@@ -12,8 +12,8 @@ interface CustomerWebOrders
 {
     /**
      * `orders.count`: orders except cancelled and failed ones; `total_spent`: paid minus
-     * refunded over all orders; `average_order`: total_spent / orders with money received
-     * ("0.00" without); `last_order_at`: newest placement (any status). `returns_count`:
+     * refunded over all orders, an order on account (CT3) counted from delivery less its returns;
+     * `average_order`: total_spent / the orders in it with money ("0.00" without); `last_order_at`: newest placement (any status). `returns_count`:
      * returns except cancelled ones. `recent_orders`: the five newest orders.
      *
      * @return array{

@@ -65,6 +65,9 @@ class SendOrderStatusEmails
 
                 Notification::route('mail', $email)->notify(new OrderShippingStatusEmail(
                     (string) $settings->site_name, $order->contact_name, $order->number, $step, $tracking, $url, $site !== null && $reviewable,
+                    $step === 'delivered' && $order->isOnAccount()
+                        ? "{$order->total} {$order->currency} is now on your account. Please pay it by {$order->due_date?->format('j M Y')}."
+                        : null,
                 ));
             });
         } catch (Throwable $e) {

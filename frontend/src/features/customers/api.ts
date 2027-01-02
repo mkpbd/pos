@@ -437,7 +437,7 @@ export type CustomerPaymentInput = {
 }
 
 /** Signed amount: positive raises what the customer owes, negative lowers it. */
-export type CustomerStatementEntryType = 'sale' | 'sale_payment' | 'sale_cancellation' | 'sale_return' | 'refund' | 'payment' | 'payment_void'
+export type CustomerStatementEntryType = 'sale' | 'sale_payment' | 'sale_cancellation' | 'sale_return' | 'refund' | 'payment' | 'payment_void' | 'web_order' | 'web_order_return' | 'web_order_refund'
 
 export type CustomerStatementEntry = {
   date: string

@@ -314,7 +314,7 @@ class WebOrderWorkflowTest extends TestCase
     {
         $this->staff();
         $methods = $this->getJson('/api/v1/payment-gateways')->assertOk()->json('data');
-        $this->assertSame(['cod', 'bank_transfer', 'bkash_manual', 'nagad_manual', 'rocket_manual'], array_column($methods, 'code'));
+        $this->assertSame(['cod', 'bank_transfer', 'bkash_manual', 'nagad_manual', 'rocket_manual', 'on_account'], array_column($methods, 'code'));
         $this->assertSame(['code', 'display_name', 'is_enabled', 'instructions', 'settings', 'sort_order', 'translations'], array_keys($methods[0]));
         $this->assertSame(['max_order_total' => null], $methods[0]['settings']);
         $this->assertSame(['hold_hours' => 48], $methods[1]['settings']);

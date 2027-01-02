@@ -3,6 +3,7 @@
 namespace App\Modules\Sales\Application\Queries;
 
 use App\Modules\Customers\Application\Contracts\CustomerDirectory;
+use App\Modules\Sales\Application\Services\CustomerDebts;
 use App\Modules\Sales\Application\Services\SalesContext;
 use App\Modules\Sales\Domain\ReturnStatus;
 use App\Modules\Sales\Domain\SaleStatus;
@@ -18,7 +19,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Customer statement: every document that changed what the customer owes, with a running
  * balance. Positive = the customer owes us. Same arithmetic as CustomerCredit:
  * invoices (+total, −paid at the till), cancellations (−due), returns (−total, +refunded),
- * payments (−amount), CT2: voided payments (+amount, on the day of the void).
+ * payments (−amount), CT2: voided payments (+amount, on the day of the void). CT3: and the
+ * documents of other modules (CustomerDebtSource: online orders on credit, their returns).
  *
  * AC0: `$branchIds` (the viewer's branches; null = every branch) limits the statement to the
  * documents of those branches. The customer's own opening balance belongs to no branch, so a
@@ -30,6 +32,7 @@ class CustomerAccount
     public function __construct(
         private readonly SalesContext $context,
         private readonly CustomerDirectory $customers,
+        private readonly CustomerDebts $debts,
     ) {}
 
     /**
@@ -102,6 +105,11 @@ class CustomerAccount
             $rows->push($entry($payment->created_at, 'payment', $payment->id, $payment->number, 'Payment received'.($payment->reference ? " ({$payment->reference})" : ''), Decimal::negate($payment->amount, 2)));
             if ($payment->voided_at !== null) {
                 $rows->push($entry($payment->voided_at, 'payment_void', $payment->id, $payment->number, "Payment voided ({$payment->void_reason})", $payment->amount));
+            }
+        }
+        foreach ($this->debts->sources() as $source) {
+            foreach ($source->entries($customerId, $branchIds) as $e) {
+                $rows->push($entry(Carbon::instance($e['at']), $e['type'], $e['id'], $e['number'], $e['description'], $e['amount']));
             }
         }
 

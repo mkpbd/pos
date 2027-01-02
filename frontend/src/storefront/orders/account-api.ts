@@ -73,6 +73,7 @@ export function useCancelOrderMutation(number: string) {
       if (isOrder(order)) setLocalizedData(queryClient, accountKeys.order(number), locale, order)
       void queryClient.invalidateQueries({ queryKey: accountKeys.orders })
       void queryClient.invalidateQueries({ queryKey: checkoutKeys.order(number) })
+      void queryClient.invalidateQueries({ queryKey: accountKeys.credit })
     },
     onError: (error) => {
       // Not cancellable any more (paid, shipped meanwhile): show the order as it is now.

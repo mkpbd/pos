@@ -13,7 +13,7 @@ import {
   actionLabel,
   formatDateTime,
   historyActor,
-  paymentBadge,
+  orderPaymentBadge,
   paymentMethodLabel,
   paymentRecorder,
   recordedMethodLabel,
@@ -41,7 +41,7 @@ function Body({ order, listState, onClose }: { order: WebOrder; listState?: unkn
   const [deleting, setDeleting] = useState(false)
   const c = order.currency
   const status = statusBadge(order.status, order.fulfilment)
-  const payment = paymentBadge(order.payment_status)
+  const payment = orderPaymentBadge(order)
   const actions = can('web_orders.manage') ? WEB_ORDER_ACTIONS.filter((a) => order.allowed_actions.includes(a)) : []
   const address = order.shipping_address
   const discount = order.discount_total && !isZeroDecimal(order.discount_total) ? order.discount_total : null

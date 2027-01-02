@@ -98,7 +98,7 @@ class CreditTermsTest extends TestCase
             ->assertJsonPath('data.group.credit_days', 15);
 
         $this->postJson('/api/v1/pos/price', $this->cart($this->store, [[$this->rice, '1']], [], ['customer_id' => $member->id]))->assertOk()
-            ->assertJsonPath('data.customer.credit', ['outstanding' => '0.00', 'credit_limit' => '500.00', 'available' => '500.00', 'overdue' => '0.00', 'pay_by' => null, 'due_date' => '2027-03-16']);
+            ->assertJsonPath('data.customer.credit', ['outstanding' => '0.00', 'held' => '0.00', 'credit_limit' => '500.00', 'available' => '500.00', 'overdue' => '0.00', 'pay_by' => null, 'due_date' => '2027-03-16']);
         $this->sell($member, '5')->assertCreated()->assertJsonPath('data.due_total', '500.00')
             ->assertJsonPath('data.due_date', '2027-03-16')->assertJsonPath('data.credit_approved_by', null);
         $this->sell($member, '1')->assertUnprocessable()->assertJsonPath('error.code', 'CREDIT_LIMIT_EXCEEDED')->assertJsonPath('error.details.credit_limit', '500.00');

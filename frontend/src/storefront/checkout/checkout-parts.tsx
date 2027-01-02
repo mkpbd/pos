@@ -92,7 +92,7 @@ function usePartContent({ element, checkout, hasExtra, submitRef, sample }: Part
         />
       )
     case 'checkout_payment':
-      return <PaymentSection step={null} form={form} methods={checkout.paymentMethods} selectedMethod={checkout.selectedMethod} currency={currency} codBlockedForNumber={checkout.codBlockedForNumber} codAdvance={checkout.codAdvance} />
+      return <PaymentSection step={null} form={form} methods={checkout.paymentMethods} selectedMethod={checkout.selectedMethod} currency={currency} codBlockedForNumber={checkout.codBlockedForNumber} codAdvance={checkout.codAdvance} credit={checkout.credit} />
     case 'checkout_extra':
       return customFields.length > 0 ? <CustomFieldsSection step={null} form={form} fields={customFields} /> : null
     case 'checkout_notes':
@@ -282,6 +282,7 @@ export function CheckoutPartSample({ element, names }: { element: RenderElement;
     deliveryPending: false,
     codBlockedForNumber: false,
     codAdvance: null,
+    credit: null,
     freeShipping: false,
     needsAttention: false,
     problem: null,

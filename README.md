@@ -79,6 +79,7 @@ AI assistant and insights (Phase 8 / AI1, optional, **off by default**): *AI Ins
 | 8 / SGP1 | Online store: product groups above the full list of the shop page — *Popular products*, *New arrivals*, categories and hand-picked products; web orders count for popularity | ✅ |
 | 8 / CT1 | Credit for members at the till: limit and days to pay per customer group, pay-by date on every credit sale, overdue customers, no new credit while overdue unless a manager allows it with a PIN, reminders by date | ✅ |
 | 8 / CT2 | Collecting dues at the till: the customer's due with *Collect due*, a money receipt, the previous due on the memo, and voiding a payment recorded by mistake | ✅ |
+| 8 / CT3 | Online store: customers with a credit limit order on account; one limit with the till, owed from delivery, refunds come off the dues first, *My credit* on the account page | ✅ |
 | 8 / CU1c | Customers: find duplicates by phone or e-mail and merge them (sales, dues, points, store credit, web orders and online login move to the kept customer) | ✅ |
 | 9 | Test hardening, security review, performance: G1a–G1c (sign-in security, operations, deployment files, CI, production-size performance), Phase 9 part 1, H2a (security sweep, route guard test, dependency patches, performance of the newer features) | ◐ (slow paths on very large shops open, see PERFORMANCE.md) |
 | 10 | Production deployment and documentation | ☐ |

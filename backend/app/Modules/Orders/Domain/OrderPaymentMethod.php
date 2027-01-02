@@ -7,6 +7,7 @@ use App\Modules\Shared\Domain\MobileWallet;
 /**
  * How the shopper chose to pay (the OnlinePayments method code). E8a: offline methods only.
  * BD1c: the bKash / Nagad / Rocket "Send Money" methods (the shopper reports the TrxID).
+ * CT3: `on_account` — a signed-in member with a credit limit buys on credit.
  */
 enum OrderPaymentMethod: string
 {
@@ -15,6 +16,7 @@ enum OrderPaymentMethod: string
     case BkashManual = 'bkash_manual';
     case NagadManual = 'nagad_manual';
     case RocketManual = 'rocket_manual';
+    case OnAccount = 'on_account';
 
     public function label(): string
     {
@@ -24,6 +26,7 @@ enum OrderPaymentMethod: string
             self::BkashManual => 'bKash (Send Money)',
             self::NagadManual => 'Nagad (Send Money)',
             self::RocketManual => 'Rocket (Send Money)',
+            self::OnAccount => 'On account',
         };
     }
 
@@ -73,5 +76,16 @@ enum OrderPaymentMethod: string
     public static function values(): array
     {
         return array_map(fn (self $m) => $m->value, self::cases());
+    }
+
+    /**
+     * CT3: the methods anyone may use (landing pages, staff-entered orders) — not `on_account`,
+     * which only the signed-in member chooses at the cart checkout.
+     *
+     * @return list<string>
+     */
+    public static function openToAll(): array
+    {
+        return array_values(array_diff(self::values(), [self::OnAccount->value]));
     }
 }

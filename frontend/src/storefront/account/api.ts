@@ -3,8 +3,8 @@ import { ApiError } from '@/lib/api/client'
 import { storeApi } from '../http'
 import { useLocale } from '../i18n/locale'
 import { useNotice } from '../notices'
-import { accountKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
-import type { AddressInput, Customer, CustomerAddress, GeoDistrict, GeoDivision, GeoThana, PhoneCodeSent, PhoneSignInResult, SignInResult } from '../types'
+import { accountKeys, checkoutKeys, customerKeys, localized, setLocalizedData } from '../store-keys'
+import type { AddressInput, Customer, CustomerAddress, CustomerCredit, GeoDistrict, GeoDivision, GeoThana, PhoneCodeSent, PhoneSignInResult, SignInResult } from '../types'
 import { clearLocalWishlist, readLocalWishlist } from '../wishlist/local-wishlist'
 
 /** The signed-in customer, null for guests (GET /store/account/me also issues the CSRF cookie). */
@@ -15,6 +15,16 @@ export function useMeQuery(enabled = true) {
     enabled,
     queryFn: ({ signal }) => storeApi.get<Customer | null>('/store/account/me', { signal }).then((r) => r.data ?? null),
     staleTime: 5 * 60_000,
+    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
+  })
+}
+
+/** CT3: GET /store/account/credit — what the customer owes the shop and may still buy on credit; null = neither. */
+export function useAccountCreditQuery() {
+  const { locale } = useLocale()
+  return useQuery({
+    queryKey: localized(accountKeys.credit, locale),
+    queryFn: ({ signal }) => storeApi.get<{ credit: CustomerCredit | null }>('/store/account/credit', { signal }).then((r) => r.data?.credit ?? null),
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
   })
 }
@@ -52,6 +62,10 @@ function refreshCustomerData(queryClient: QueryClient, locale: string, customer:
   queryClient.removeQueries({ queryKey: accountKeys.reviews })
   queryClient.removeQueries({ queryKey: accountKeys.chats })
   void queryClient.invalidateQueries({ queryKey: customerKeys.wishlist })
+  queryClient.removeQueries({ queryKey: accountKeys.credit })
+  // CT3: the ways to pay depend on who is signed in.
+  void queryClient.invalidateQueries({ queryKey: checkoutKeys.options })
+  void queryClient.invalidateQueries({ queryKey: checkoutKeys.previewAll })
   void queryClient.invalidateQueries({ queryKey: customerKeys.cart })
 }
 
@@ -147,6 +161,9 @@ export function useLogoutMutation() {
       queryClient.removeQueries({ queryKey: accountKeys.orders })
       queryClient.removeQueries({ queryKey: accountKeys.reviews })
       queryClient.removeQueries({ queryKey: accountKeys.chats })
+      queryClient.removeQueries({ queryKey: accountKeys.credit })
+      queryClient.removeQueries({ queryKey: checkoutKeys.options })
+      queryClient.removeQueries({ queryKey: checkoutKeys.previewAll })
       void queryClient.invalidateQueries({ queryKey: customerKeys.cart })
     },
   })
