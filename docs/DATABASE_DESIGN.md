@@ -883,6 +883,12 @@ Migrations `2027_01_16_100000_add_loyalty_tiers_expiry_and_birthday` (Loyalty), 
 - Data: every organization with a `storefront_settings` row and no shop group gets two (`best_sellers`, `new_arrivals`; titles in English and Bangla). New stores get them when their settings are first saved.
 - `down` switches the shop groups off before it drops the column, so they do not turn up on the homepage.
 
+### Uploaded files in backups OPS1 (implemented)
+
+- Migration `2027_02_10_100000_add_files_to_system_backups` (System; additive): `system_backups.files_status` varchar(20) NULL, CHECK `system_backups_files_check` (`skipped`, `succeeded`, `failed`), `files_count` and `files_bytes` bigint NULL (the whole copy after the run, not only what was new), `files_error` text NULL. NULL on runs made before it, which copied only the database.
+- `status` is `running` until the dump, the files and the off-site copies are done, and then still says how the database dump went; a run with `status = 'succeeded'` can have `files_status = 'failed'`. `offsite_status` covers both off-site commands.
+- Manual SQL: `ALTER TABLE system_backups ADD COLUMN files_status varchar(20), ADD COLUMN files_count bigint, ADD COLUMN files_bytes bigint, ADD COLUMN files_error text; ALTER TABLE system_backups ADD CONSTRAINT system_backups_files_check CHECK (files_status IS NULL OR files_status IN ('skipped', 'succeeded', 'failed'));`
+
 ### Credit terms CT1 (implemented)
 
 Three migrations, manual SQL in their comments:

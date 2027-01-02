@@ -4,11 +4,10 @@
 #   systemctl daemon-reload && systemctl enable --now pos-scheduler.timer
 #   systemctl list-timers pos-scheduler.timer ; journalctl -u pos-scheduler.service
 #
-# Caveat: a timer does not start the service again while a run is still active. `pos:backup` and
-# `pos:backup:verify` run in the foreground of schedule:run (POS_BACKUP_ENABLED=true; up to POS_BACKUP_TIMEOUT),
-# so with this timer the every-minute tasks (orders:expire-pending, storefront:publish-scheduled,
-# social:publish-due, pos:heartbeat) pause until the backup is done. Cron starts a new run every minute
-# regardless, so prefer deploy/cron/pos when backups are on.
+# KillMode=process matters: `pos:backup` and `pos:backup:verify` go on in the background after schedule:run has
+# ended. By default systemd ends everything a service started together with it, so the nightly backup would be
+# stopped within a second, every night, without a message. The timer starts the service again every minute while
+# such a backup is still running; that is intended.
 
 [Unit]
 Description=Enterprise POS scheduler (php artisan schedule:run)
@@ -21,5 +20,6 @@ User={{APP_USER}}
 Group={{APP_GROUP}}
 WorkingDirectory={{APP_ROOT}}/current/backend
 ExecStart={{PHP_BIN}} {{APP_ROOT}}/current/backend/artisan schedule:run --no-interaction
+KillMode=process
 NoNewPrivileges=true
 SyslogIdentifier=pos-scheduler

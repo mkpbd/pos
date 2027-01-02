@@ -6,7 +6,7 @@ import { currentI18n, translate } from '@/i18n/use-i18n'
 type BadgeVariant = NonNullable<ComponentProps<typeof Badge>['variant']>
 
 /** Codes with a fix worth spelling out (shown under the title); the texts are `system.hint.<code>`. */
-const HINTED = new Set(['APP_DEBUG_ON', 'MAIL_NOT_SENDING', 'BACKUPS_DISABLED', 'SCHEDULER_STALE', 'QUEUE_STALE', 'QUEUE_SYNC_IN_PRODUCTION', 'DISK_LOW'])
+const HINTED = new Set(['APP_DEBUG_ON', 'MAIL_NOT_SENDING', 'BACKUPS_DISABLED', 'BACKUP_NOT_OFFSITE', 'BACKUP_FILES_FAILED', 'MIGRATIONS_PENDING', 'PERMISSIONS_MISSING', 'WEB_APP_OLD', 'DEMO_ACCOUNTS', 'SCHEDULER_STALE', 'QUEUE_STALE', 'QUEUE_SYNC_IN_PRODUCTION', 'DISK_LOW'])
 
 /** Plain words per status-report warning code (`system.warning.<code>`); null for a code this app does not know, whose server message is shown instead. */
 export function warningTitle(code: string): string | null {

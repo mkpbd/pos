@@ -31,6 +31,8 @@ x-app-env: &app-env
   STOREFRONT_DEMO_GALLERY: ${STOREFRONT_DEMO_GALLERY:-true}
   FILESYSTEM_DISK: local
   MEDIA_DISK: public
+  # The image has no pg_dump: back up from the postgres container (docker/README.md).
+  POS_BACKUP_ENABLED: "false"
   MAIL_MAILER: log
   BROADCAST_CONNECTION: log
   TRUSTED_PROXIES: ""

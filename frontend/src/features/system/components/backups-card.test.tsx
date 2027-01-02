@@ -8,15 +8,17 @@ import { fail, mockApi, ok, renderWithQuery } from '@/test/utils'
 const toastSuccess = vi.hoisted(() => vi.fn())
 const toastError = vi.hoisted(() => vi.fn())
 const toastInfo = vi.hoisted(() => vi.fn())
+const toastWarning = vi.hoisted(() => vi.fn())
 vi.mock('sonner', async (importOriginal) => {
   const original = await importOriginal<typeof import('sonner')>()
-  return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, success: toastSuccess, error: toastError, info: toastInfo }) }
+  return { ...original, toast: Object.assign(vi.fn(), { ...original.toast, success: toastSuccess, error: toastError, info: toastInfo, warning: toastWarning }) }
 })
 
 beforeEach(() => {
   toastSuccess.mockReset()
   toastError.mockReset()
   toastInfo.mockReset()
+  toastWarning.mockReset()
 })
 
 const paged = (items: unknown[]) => ok(items, { pagination: { current_page: 1, per_page: 15, total: items.length, last_page: 1 } })
@@ -28,7 +30,8 @@ describe('BackupsCard', () => {
     mockApi({
       'GET /platform/system/backups': paged([
         makeBackup({ verified_at: new Date(NOW - 60_000).toISOString(), verify_status: 'passed', verify_mode: 'restore', offsite_status: 'succeeded' }),
-        makeBackup({ id: 'bk-0', status: 'failed', size_bytes: null, sha256: null, error: 'pg_dump: connection refused', triggered_by: 'user' }),
+        makeBackup({ id: 'bk-0', status: 'failed', size_bytes: null, sha256: null, error: 'pg_dump: connection refused', triggered_by: 'user', files_status: null }),
+        makeBackup({ id: 'bk-00', files_status: 'failed', files_error: 'The upload folder is empty' }),
       ]),
     })
     renderWithQuery(<BackupsCard check={check} now={NOW} />)
@@ -36,12 +39,15 @@ describe('BackupsCard', () => {
     const rows = within(await screen.findByRole('table', { name: 'Recent backups' })).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('Succeeded')
     expect(rows[1]).toHaveTextContent('50 MB')
+    expect(rows[1]).toHaveTextContent('Files: 1,204 (300 MB)')
     expect(rows[1]).toHaveTextContent('a3f1c2d4e5b6')
     expect(rows[1]).toHaveTextContent('Copied')
     expect(rows[1]).toHaveTextContent('Restore passed')
     expect(rows[2]).toHaveTextContent('Failed')
     expect(rows[2]).toHaveTextContent('pg_dump: connection refused')
     expect(rows[2]).toHaveTextContent('started by hand')
+    expect(rows[2]).not.toHaveTextContent('Files')
+    expect(rows[3]).toHaveTextContent('Files not copied: The upload folder is empty')
     expect(within(rows[2]!).queryByRole('button', { name: /verify/i })).not.toBeInTheDocument()
     expect(screen.getByText(/every day at 02:00, kept for 14 days/)).toBeInTheDocument()
   })
@@ -51,7 +57,7 @@ describe('BackupsCard', () => {
     renderWithQuery(<BackupsCard check={{ ...check, status: 'disabled', enabled: false }} now={NOW} />)
 
     expect(screen.getByText('Automatic backups off')).toBeInTheDocument()
-    expect(screen.getByText('POS_BACKUP_ENABLED=true')).toBeInTheDocument()
+    for (const setting of ['POS_BACKUP_ENABLED=true', 'POS_BACKUP_AFTER_COMMAND', 'POS_BACKUP_FILES_AFTER_COMMAND']) expect(screen.getByText(setting)).toBeInTheDocument()
     expect(await screen.findByText('No backups yet')).toBeInTheDocument()
   })
 
@@ -80,7 +86,7 @@ describe('BackupsCard', () => {
     await screen.findByRole('table', { name: 'Recent backups' })
 
     await user.click(screen.getByRole('button', { name: 'Back up now' }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Back up the database now?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Back up now?' })
     await user.click(within(dialog).getByRole('button', { name: 'Back up now' }))
 
     expect(posts).toEqual(['backup'])
@@ -96,6 +102,27 @@ describe('BackupsCard', () => {
     await new Promise((resolve) => setTimeout(resolve, 3500))
     expect(listCalls).toBe(callsWhenDone)
   }, 20_000)
+
+  it('says so when the database was saved but the uploaded files were not', async () => {
+    const user = userEvent.setup()
+    let started = false
+    mockApi({
+      'GET /platform/system/backups': () =>
+        paged(started ? [makeBackup({ id: 'bk-2', triggered_by: 'user', files_status: 'failed', files_error: 'Copying took longer than 60 minutes.' }), makeBackup()] : [makeBackup()]),
+      'POST /platform/system/backups': () => {
+        started = true
+        return { status: 202, body: { success: true, data: { queued: true }, meta: { request_id: 't' } } }
+      },
+    })
+    renderWithQuery(<BackupsCard check={check} now={NOW} />)
+    await screen.findByRole('table', { name: 'Recent backups' })
+
+    await user.click(screen.getByRole('button', { name: 'Back up now' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Back up now' }))
+
+    await waitFor(() => expect(toastWarning).toHaveBeenCalledWith('Files not copied: Copying took longer than 60 minutes.'), { timeout: 8000 })
+    expect(toastSuccess).toHaveBeenLastCalledWith('Backup finished: pos-pos-20261124-020000.dump (50 MB).')
+  }, 15_000)
 
   it('reports a backup that is already running', async () => {
     const user = userEvent.setup()

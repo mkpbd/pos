@@ -31,6 +31,14 @@ The PHP-FPM hosts also need Node.js ≥ 22.12 and a Chromium for PDF exports (X1
 - **CI:** `.github/workflows/ci.yml` runs on every push and pull request — backend (Pint + the full PHPUnit suite on a PostgreSQL 18 service, with `postgresql-client-18` so the backup tests run the real `pg_dump`), frontend (typecheck, oxlint, Vitest, build; `frontend/dist` uploaded as the artifact `frontend-dist`) and the mocked Playwright suite. The runner is Linux / UTC.
 
 Serving the SPA and API from the **same origin** is required for Sanctum cookie authentication without third-party cookies.
+
+**Safer running of the server (OPS1):** `composer install` (security updates of 18 packages, Laravel 13.50; no `.env` change), `npm ci` in `backend/pdf-renderer` (security update of `ws`), `php artisan migrate` (four columns on `system_backups`), `php artisan optimize`, build the frontend, `php artisan queue:restart`. No new permission. **Servers with the systemd timer** must also install the new `deploy/systemd/pos-scheduler.service` and run `sudo systemctl daemon-reload`: with the old file systemd ends the nightly backup right after it starts. From this version on, one command does all of it except that file: see *Update a server that runs from a git checkout*.
+- **Nightly backups are now on by default** and also copy the uploaded files. A server whose `.env` says `POS_BACKUP_ENABLED=false` keeps them off: change that line. The host needs `pg_dump` (package `postgresql-client-18`) and, for the first run, free space for one copy of the uploaded files. To keep them off on purpose, set the line to `false`.
+- **Set three more lines** or a broken disk still takes everything: `POS_OPS_ALERT_EMAILS`, `POS_BACKUP_AFTER_COMMAND` and `POS_BACKUP_FILES_AFTER_COMMAND` (*Backups and restore*).
+- **Point an uptime monitor at `/api/v1/health/jobs`** (*Processes*).
+- The plain *Profit and loss* report now takes off salaries paid through Payroll, lost stock and till differences, also for past periods: **its net profit becomes lower than before** where a shop has any of them. A shop that also entered salaries as expenses sees a warning in the report.
+- Rollback: the earlier version runs with the new columns; nothing has to be undone.
+
 **Collecting dues at the till (CT2):** `php artisan migrate` (nullable columns on `customer_payments` and `sales`, one CHECK, a new trigger function for `customer_payments`), `php artisan pos:permissions:sync` (`payments.void` for Organization Admin, Branch Manager and Accountant; custom roles need it ticked), `php artisan optimize`, restart the queue worker and build the frontend; reload open tills.
 - **Before a rollback** (`release.sh --rollback` keeps the database as it is): the earlier version does not know voided payments and counts them as paid, so these customers show too little due until you update again. List them first: `SELECT c.code, c.name, p.number, p.amount FROM customer_payments p JOIN customers c ON c.id = p.customer_id WHERE p.voided_at IS NOT NULL ORDER BY c.code;`. Undoing the migration itself is refused while such payments exist.
 
@@ -418,7 +426,62 @@ Shop assistant on the online store (AI2b, optional — same switch, key and budg
 - **The scheduler** runs `storefront:prune-assistant` daily (conversations deleted 30 days after their last message). No IP address or user agent is stored.
 - **Before announcing it:** try it on the live store with a real key and read the first conversations in *Online store → Assistant*.
 
+## First installation
+
+On a new server with an empty database, after the packages, `.env`, the database and its role (*Environment*, *Database*; files in `deploy/README.md`):
+
+```bash
+cd backend
+php artisan migrate --force
+php artisan pos:permissions:sync
+php artisan storage:link
+php artisan pos:install         # asks for the platform admin, the first shop and its owner
+php artisan optimize
+```
+
+`pos:install` creates the account that looks after the server (*platform admin*), the first shop with its first branch and store, and the shop's owner. Passwords are asked for and never taken as options; without a terminal (`--no-interaction`, with `--admin-name`, `--admin-email`, `--shop`, `--owner-name`, `--owner-email`) it makes them and shows them once. It changes nothing when the server already has a platform admin. **Never run the seeders on a real server**: `db:seed` creates the demo accounts, whose password is public.
+
+**Before the shop opens** — `php artisan pos:status` lists what is still open (exit code 1 while there is anything), and so does *System status*:
+
+1. No demo accounts, `APP_DEBUG=false`, HTTPS works, two-factor sign-in is on for the platform admin and the owner.
+2. The scheduler and the queue worker run: `GET /api/v1/health/jobs` answers 200 and an uptime monitor outside the server watches it.
+3. E-mail works (*System status → Send a test e-mail*) and `POS_OPS_ALERT_EMAILS` is set.
+4. *Back up now* succeeds for the database and the files, both are copied off the server, and one practice restore has been done.
+5. Shop details, BIN, tax rates, payment methods, tills and printers are set up; opening stock and dues are entered.
+6. One trial day: a sale with a printed receipt, a return, a web order with e-mail or SMS, a parcel, the closing of a till.
+
 ## Release steps
+
+**Two layouts.** A server with `/srv/pos/releases` uses `release.sh` (next paragraph). A server where the program is a plain git checkout uses `update.sh`.
+
+### Update a server that runs from a git checkout (OPS1)
+
+```bash
+cd /path/to/pos
+POS_FPM_SERVICE=php8.4-fpm bash deploy/scripts/update.sh
+```
+
+**`git pull` alone is not an update:** it leaves old routes in the cache, tables that do not exist yet, permissions nobody has, and the old screens. The script fetches the branch the checkout follows, builds the web app of the new version in a temporary folder while the shop keeps running, backs up the database, and then — with the site in maintenance mode, usually for less than a minute or two — takes over the new code, installs the PHP packages and the PDF renderer, migrates, syncs the permissions, rebuilds the caches, switches the web app, reloads PHP-FPM, restarts the workers and opens the site. At the end it lists what needs attention.
+- **The first time**, while the server does not have the script yet, fetch the script alone and not the whole version, so that the backup is made before anything changes:
+
+  ```bash
+  git fetch
+  mkdir -p deploy/scripts && git show '@{upstream}:deploy/scripts/update.sh' > deploy/scripts/update.sh
+  POS_FPM_SERVICE=php8.4-fpm bash deploy/scripts/update.sh
+  ```
+
+  If somebody has already run `git pull`, use `bash deploy/scripts/update.sh --force`.
+- **Run it inside `tmux` or `screen`**: a connection that drops stops it half-way. However it ends, the last lines say whether anything changed and whether the site is still in maintenance mode.
+- When the build or the backup fails, nothing has changed. When a later step fails, the site stays in maintenance mode on purpose; fix the cause and run it again with `--force`. The same repairs an update that somebody left half done; that run makes its backup after the packages are complete and before the database changes.
+- `POS_FPM_SERVICE` needs the right to reload that one service without a password. The script checks this before it does anything and prints the line for `sudo visudo -f /etc/sudoers.d/pos`, e.g. `deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.4-fpm`.
+- The files of the web app it replaces stay for 7 days after the update (`POS_ASSET_KEEP_DAYS`), so browser tabs that are open keep working. `frontend/dist` may be a link to the folder the web server shows.
+- It stops when files of the program were changed on the server, or the server has commits of its own.
+- Run it as the user that owns the files, not as root. Options: `--no-backup`, `--skip-pdf-renderer`. Other program names: `POS_PHP`, `POS_COMPOSER`, `POS_NPM`.
+- There is no automatic way back. The backup it makes first is the way back for the data; for the code, `git reset --hard <old commit>` and `update.sh`'s steps by hand. A server that needs a quick way back should use the release layout.
+
+**Half-done updates show up** in *System status* and `pos:status`: `MIGRATIONS_PENDING`, `PERMISSIONS_MISSING`, `WEB_APP_OLD` (the source of the web app is newer than its build; `POS_FRONTEND_PATH` when the `frontend` folder is not next to `backend`).
+
+### Release layout
 
 **Scripted (G1c):** `POS_FPM_SERVICE=php8.4-fpm deploy/scripts/release.sh --ref <tag> --health-url https://pos.example.com/api/v1/health` builds each release in `/srv/pos/releases/<stamp>-<sha>` (shared `.env` and `storage`), runs the steps below, switches the `current` symlink atomically, reloads PHP-FPM and restarts the workers. `--frontend-dist <dir>` uses the CI artifact `frontend-dist` instead of building on the server; `--maintenance` puts the site in maintenance mode while migrating; `--rollback` goes back one release (migrations are not undone). In this layout `storage:link` runs for every release (the link lives inside the release). Recent `/assets` files (under 7 days old) are carried into the new build so open tabs keep working. Re-running for the commit that is already live does nothing unless `--force`.
 
@@ -446,11 +509,13 @@ npm run build                   # publish frontend/dist
 | Queue workers | `php artisan queue:work redis --tries=3 --max-time=3600` | systemd/Supervisor, ≥2 workers |
 | Scheduler | `php artisan schedule:run` every minute (cron) — prunes idempotency keys daily, refreshes storefront product stats hourly, prunes expired guest carts daily (`cart:prune`), cancels expired unpaid bank-transfer orders every minute (`orders:expire-pending`), sends the daily reorder alerts (`purchasing:reorder-notifications`, hourly, from 07:00 organization time, once per store and day) and the quotes-overdue reminders (`purchasing:rfq-reminders`, hourly, from 07:00 organization time, once per RFQ and day), and caches the daily AI insights (`ai:daily-insights`, every 30 min, from 07:30 organization time, once per organization / branch and day; Phase 8), and reads courier statuses of parcels booked through a courier API (`orders:courier-sync`, every 30 min; SHIP1) | cron |
 | Health probe | `GET /api/v1/health` (200 / 503) and `GET /up` | load balancer |
+| Alarm for stopped jobs (OPS1) | `GET /api/v1/health/jobs`: 200, or 503 when the scheduler was silent for 3 minutes or the queue worker for 5 | an uptime monitor **outside** the server (UptimeRobot, Better Stack, …), every 5 minutes. Never the load balancer: the shop still sells while e-mails wait |
 | Heartbeat (G1b) | `pos:heartbeat` every minute from the scheduler; it queues a small job, so *System status* shows when the scheduler and the worker last ran | (scheduler) |
-| Backups (G1b) | `pos:backup` at `POS_BACKUP_TIME` and `pos:backup:verify` 90 minutes later, only when `POS_BACKUP_ENABLED=true` | (scheduler) |
+| Backups (G1b) | `pos:backup` at `POS_BACKUP_TIME` and `pos:backup:verify` 90 minutes later, unless `POS_BACKUP_ENABLED=false` | (scheduler) |
 | Retention (G1b) | `pos:prune-records` daily (`--dry-run` to preview) | (scheduler) |
 
-- Pick one set (G1c files): Supervisor workers (`deploy/supervisor/pos-worker.conf`) with cron (`deploy/cron/pos`), or the systemd workers `pos-worker@1` / `@2` with `pos-scheduler.timer`. Never run cron and the timer together. The nightly backup and its check run in the background of `schedule:run`, so neither holds up the every-minute tasks.
+- **When background work stops (OPS1):** the scheduler itself e-mails `POS_OPS_ALERT_EMAILS` when the queue worker is silent (once in 12 hours, sent without the queue; tried again after 10 minutes when it could not be sent). A worker that is busy counts as running: every job it starts is a sign of life, and one long job is given the time it may take. After an update or a restart of the server both have five minutes to come back. When the scheduler is what stopped, nothing on the server can send that e-mail: that is what the outside monitor is for. Owners and managers with `organization.update` also see *Background work has stopped* at the top of the admin (not at the till).
+- Pick one set (G1c files): Supervisor workers (`deploy/supervisor/pos-worker.conf`) with cron (`deploy/cron/pos`), or the systemd workers `pos-worker@1` / `@2` with `pos-scheduler.timer`. Never run cron and the timer together. The nightly backup and its check run in the background of `schedule:run`, so neither holds up the every-minute tasks. With systemd this needs `KillMode=process` in `pos-scheduler.service` (in the file since OPS1): without it systemd ends the backup as soon as `schedule:run` itself is done.
 - **Set the queue's retry time above the longest job:** `DB_QUEUE_RETRY_AFTER` (database queue) or `REDIS_QUEUE_RETRY_AFTER` (Redis), e.g. `4000`. A backup runs up to `POS_BACKUP_TIMEOUT` + 300 s and an AI drafts batch up to 3600 s; with Laravel's default 90 s the queue hands a still-running job to a second worker, which fails it. The worker stop timeout in the templates (3960 s) lets a running job finish.
 - **PHP-FPM** (`deploy/php/pos-fpm.conf`): `memory_limit` 512M, `upload_max_filesize` 32M / `post_max_size` 34M, `request_terminate_timeout` 300 s (below Nginx `fastcgi_read_timeout` 310 s; a load balancer in front needs an idle timeout above 310 s for `/api/v1/ai/*`). The pool keeps `clear_env = yes`, so put `POS_PG_BIN` and the PDF renderer paths in `.env`.
 - **OPcache** (`deploy/php/opcache.ini`) runs with `validate_timestamps=0`: reload PHP-FPM after every release (the release script does it when `POS_FPM_SERVICE` is set and the deploy user may `sudo -n systemctl reload` it) and after editing `.env` + `php artisan optimize`.
@@ -468,17 +533,28 @@ npm run build                   # publish frontend/dist
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `POS_BACKUP_ENABLED` | `false` | Nightly `pg_dump` at `POS_BACKUP_TIME` and a check 90 minutes later. "Back up now" works even when off. |
+| `POS_BACKUP_ENABLED` | `true` (since OPS1) | Nightly `pg_dump` at `POS_BACKUP_TIME`, the copy of the uploaded files, and a check 90 minutes later. "Back up now" works even when off. |
+| `POS_BACKUP_FILES` | `true` | Also copy the uploaded files (photos, fonts, chat pictures). Files on a cloud disk (`MEDIA_DISK=s3`) are not on this server and are not copied: turn on versioning there. |
 | `POS_BACKUP_TIME` | `02:00` | Application timezone. |
 | `POS_BACKUP_PATH` | `storage/app/backups` | Folder for `pos-<db>-<date>.dump` + `.sha256` (created 0700, files 0600). Put it on a disk other than the database's, with room for `keep_days` copies. |
 | `POS_BACKUP_KEEP_DAYS` / `POS_BACKUP_KEEP_MIN` | `14` / `3` | Older files are removed, but the newest N good ones are always kept. |
 | `POS_PG_BIN` | empty | Folder with `pg_dump` / `pg_restore` (same major version as the server, e.g. `/usr/lib/postgresql/18/bin`); empty = on `PATH`. |
-| `POS_BACKUP_TIMEOUT` | `3600` | Seconds for one dump or restore. A run still "running" after timeout + 15 min is marked interrupted. |
+| `POS_BACKUP_TIMEOUT` | `3600` | Seconds for each part: the dump, the copy of the files, each off-site command, a restore. A run is *running* until all parts are done. One whose last step is older than timeout + 15 min was interrupted (server restarted, out of memory): it is closed and reported; a dump that was complete stays a good backup. |
 | `POS_BACKUP_AFTER_COMMAND` | empty | Off-site copy run after each good backup; `{file}` is replaced by the quoted path. Examples: `rclone copy {file} offsite:pos-backups` (also copy `{file}.sha256`), `aws s3 cp {file} s3://my-pos-backups/`. Runs without the database password in its environment. A failure is shown and e-mailed. |
+| `POS_BACKUP_FILES_AFTER_COMMAND` | empty | The same for the uploaded files, run after each good copy; `{folder}` is the quoted path of the folder `files`. Example: `rclone sync {folder} offsite:pos-files`. |
 | `POS_BACKUP_VERIFY_DATABASE` | empty | A **separate, empty scratch database** for the full restore check (e.g. `pos_restore_check`, owned by the app role: `CREATE DATABASE pos_restore_check OWNER pos_app;`). Never the live database (refused). Empty = the check only confirms the checksum and that `pg_restore --list` can read the file. |
 | `POS_OPS_ALERT_EMAILS` | empty | Comma-separated addresses for backup / check / off-site failures and new server errors. Needs a working mailer and queue worker. |
 
 The password is passed to `pg_dump` / `pg_restore` through `PGPASSWORD` in the process environment, never on the command line. Backups normally run in the scheduler or a queue worker (CLI). With `QUEUE_CONNECTION=sync`, *Back up now* runs inside the web request instead: PHP-FPM clears the environment (`clear_env`), so set `POS_PG_BIN` explicitly, and the request may hit the web timeout on a big database — use a real queue in production. Backup files are not downloadable from the app: copy them off the server with the hook or your host's tooling, and keep at least one copy outside the server and outside the cloud account that runs it.
+
+**Uploaded files (OPS1)** are copied to `POS_BACKUP_PATH/files`:
+- `files/current/public/…` and `files/current/private/…` are the files as they are now. Only new and changed files are copied, so a run is short after the first one.
+- `files/deleted/<date>/…` holds files that were deleted or replaced in the shop, for `POS_BACKUP_KEEP_DAYS` days.
+- Left out because they are made again or only wait for a job: exports, import files, PDF work files, product feeds.
+- When most files of an upload folder are gone (a disk that is not mounted, a folder that was replaced), nothing is taken out of the copy, new files are still added, and the run reports it: put the folder back. If they were deleted on purpose, confirm it once with `php artisan pos:backup --accept-deletions`.
+- A failed file copy does not spoil the database backup of that night: the run counts as good, *System status* shows `BACKUP_FILES_FAILED`, and an e-mail is sent.
+
+**Two warnings about the off-site copy (OPS1):** `BACKUP_NOT_OFFSITE` while either command is empty, `BACKUP_OFFSITE_FAILED` when the last one failed.
 
 **Check it works** after deploying: *System status* (platform admin) → **Back up now**, then **Verify**; or `php artisan pos:backup` and `php artisan pos:backup:verify`. The status page warns when the newest good backup is older than 26 hours, when a check failed, or when none was checked for 8 days.
 
@@ -487,8 +563,9 @@ The password is passed to `pg_dump` / `pg_restore` through `PGPASSWORD` in the p
 2. Pick the file (newest `succeeded` + `passed` row on *System status*, or the newest `.dump` in `POS_BACKUP_PATH`) and check it: `sha256sum -c pos-<db>-<date>.dump.sha256`.
 3. Restore into a **new** database first: `createdb -O pos_app pos_restored` then `pg_restore --no-owner --no-privileges --dbname=pos_restored pos-<db>-<date>.dump`.
 4. Point `DB_DATABASE` at `pos_restored` (or rename databases while nothing is connected), `php artisan optimize`, then `php artisan migrate --force` (applies anything newer than the backup).
-5. Start workers and the scheduler, `php artisan up`, sign in and check today's sales, stock and the last orders. Anything entered after the backup time must be re-entered (or recovered from point-in-time recovery if you keep it).
-6. Practise this on a copy at least once per release cycle; the nightly check with `POS_BACKUP_VERIFY_DATABASE` does steps 2–3 automatically.
+5. Put the uploaded files back, without deleting newer ones (from `backend/`, as the user that owns the files): `rsync -a <backup path>/files/current/public/ storage/app/public/` and `rsync -a <backup path>/files/current/private/ storage/app/private/`, then `chmod -R u=rwX,g=rX,o=rX storage/app/public` (the copies are readable by their owner only; the web server serves these files). A single photo deleted by mistake: look in `files/deleted/<date>/`.
+6. Start workers and the scheduler, `php artisan up`, sign in and check today's sales, stock and the last orders. Anything entered after the backup time must be re-entered (or recovered from point-in-time recovery if you keep it).
+7. Practise this on a copy at least once per release cycle; the nightly check with `POS_BACKUP_VERIFY_DATABASE` does steps 2–3 automatically.
 
 ## Error log and data retention (G1b)
 

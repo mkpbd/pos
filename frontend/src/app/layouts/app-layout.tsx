@@ -12,6 +12,7 @@ import { WaitingBadge } from '@/features/live-chat/components/waiting-badge'
 import { useTillLockStore } from '@/features/pos/till-lock'
 import { useTillViewStore } from '@/features/pos/till-view'
 import { useAuth } from '@/features/auth/use-auth'
+import { JobsStoppedNotice } from '@/features/system/components/jobs-stopped-notice'
 import { useSessionStore } from '@/stores/session-store'
 import { cn } from '@/lib/utils'
 import { useT } from '@/i18n/use-i18n'
@@ -123,6 +124,7 @@ export function AppLayout() {
       )}
 
       <main className={cn('min-w-0 p-4 md:p-6', !tillFullScreen && 'md:ml-sidebar')}>
+        {pathname !== '/pos' && <JobsStoppedNotice />}
         <Outlet />
       </main>
     </div>

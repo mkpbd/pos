@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * G1b: one database backup run (pg_dump) and its latest restore check. Install-wide, not tenant data.
+ * G1b: one backup run (pg_dump, and the uploaded files) and its latest restore check. Install-wide, not tenant data.
  *
  * @property string $id
  * @property CarbonImmutable $started_at
@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $size_bytes
  * @property ?string $sha256
  * @property ?string $error
+ * @property ?string $files_status skipped | succeeded | failed (uploaded files; null before OPS1)
+ * @property ?int $files_count
+ * @property ?int $files_bytes
+ * @property ?string $files_error
  * @property ?string $offsite_status skipped | succeeded | failed
  * @property ?string $offsite_error
  * @property ?CarbonImmutable $verified_at
@@ -32,7 +36,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('system_backups')]
 #[Fillable([
-    'started_at', 'finished_at', 'status', 'file_name', 'size_bytes', 'sha256', 'error', 'offsite_status', 'offsite_error',
+    'started_at', 'finished_at', 'status', 'file_name', 'size_bytes', 'sha256', 'error',
+    'files_status', 'files_count', 'files_bytes', 'files_error', 'offsite_status', 'offsite_error',
     'verified_at', 'verify_status', 'verify_error', 'verify_mode', 'triggered_by', 'user_id', 'file_deleted_at',
 ])]
 class SystemBackup extends Model
@@ -53,6 +58,8 @@ class SystemBackup extends Model
             'verified_at' => 'immutable_datetime',
             'file_deleted_at' => 'immutable_datetime',
             'size_bytes' => 'integer',
+            'files_count' => 'integer',
+            'files_bytes' => 'integer',
         ];
     }
 }

@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  *   Cr PF payable        = employee + employer provident fund
  *   Cr employee advances = advance recovery
  * The lines balance exactly (net = gross earned − TDS − employee PF − other − recovery + rounding).
- * TDS and PF are paid out later with a manual journal or an expense.
+ * TDS and PF are paid out later with a manual journal (Dr TDS / PF payable), not as an expense: they
+ * are part of the salaries already.
  */
 final class PayrollRunRule implements PostingRule
 {

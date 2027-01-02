@@ -19,7 +19,9 @@ trait UsesBackupFolder
     protected function setUpBackupFolder(): void
     {
         $this->backupDir = str_replace('\\', '/', sys_get_temp_dir()).'/pos-g1b-backups-'.Str::lower(Str::random(8));
-        config(['pos.backup.path' => $this->backupDir, 'pos.backup.after_command' => '', 'pos.backup.verify_database' => '']);
+        // Uploaded files off: a test must never copy the developer's own storage folder.
+        config(['pos.backup.path' => $this->backupDir, 'pos.backup.after_command' => '', 'pos.backup.verify_database' => '',
+            'pos.backup.files' => false, 'pos.backup.files_after_command' => '']);
         $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($this->backupDir));
     }
 

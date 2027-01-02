@@ -71,6 +71,7 @@ class BackupTest extends TestCase
         $this->assertSame('succeeded', $backup->status);
         $this->assertSame('schedule', $backup->triggered_by);
         $this->assertSame('skipped', $backup->offsite_status);
+        $this->assertSame('skipped', $backup->files_status);
         $this->assertMatchesRegularExpression('/^pos-pos_test-\d{8}-\d{6}\.dump$/', $backup->file_name);
         $file = $this->backupDir.'/'.$backup->file_name;
         $this->assertFileExists($file);
@@ -165,7 +166,7 @@ class BackupTest extends TestCase
         $backup = SystemBackup::query()->sole();
         $this->assertSame('succeeded', $backup->status);
         $this->assertSame('failed', $backup->offsite_status);
-        $this->assertSame('Exit code 3: upload denied: token=[redacted] for [email]', $backup->offsite_error);
+        $this->assertSame('Database: exit code 3: upload denied: token=[redacted] for [email]', $backup->offsite_error);
         $expected = 'offsite-copy '.escapeshellarg($this->backupDir.'/'.$backup->file_name).' remote:pos';
         Process::assertRan(fn (PendingProcess $process) => $process->command === $expected
             && $process->environment['PGPASSWORD'] === false
@@ -298,7 +299,7 @@ class BackupTest extends TestCase
             ->assertJsonPath('data.1.id', $older->id)
             ->assertJsonPath('data.0.file_name', $newer->file_name)
             ->assertJsonStructure(['data' => ['*' => [
-                'id', 'status', 'started_at', 'finished_at', 'file_name', 'size_bytes', 'sha256', 'error', 'offsite_status', 'offsite_error',
+                'id', 'status', 'started_at', 'finished_at', 'file_name', 'size_bytes', 'sha256', 'error', 'files_status', 'files_count', 'files_bytes', 'files_error', 'offsite_status', 'offsite_error',
                 'verified_at', 'verify_status', 'verify_error', 'verify_mode', 'triggered_by', 'user_id', 'file_deleted_at', 'created_at',
             ]]]);
 

@@ -14,9 +14,10 @@ Templates for a single Linux server (Ubuntu/Debian paths). [docs/DEPLOYMENT_GUID
 | `systemd/pos-scheduler.service` + `.timer` | `/etc/systemd/system/` | `schedule:run` every minute — **or** the cron file |
 | `cron/pos` | `/etc/cron.d/pos` | `schedule:run` every minute |
 | `scripts/release.sh` | run from a checkout or copy to the server | Builds a release beside the live one, migrates, switches atomically, restarts workers; `--rollback` |
+| `scripts/update.sh` | run on a server where the program is a plain git checkout (no `releases` folder) | One command instead of `git pull` and seven more steps: builds first, backs up, maintenance mode, code, packages, migrations, permissions, caches, web app, restart; `--force` repairs a half-done update (OPS1) |
 | `scripts/fix-migrations.sh` | run on the server when `migrate` stops on a migration that is not POS code | Backs up the database, moves stray migration files aside, moves tables no POS migration creates to the schema `stray_tables` (after you type y), then migrates; drops nothing |
 
-Pick one consistent set: **Supervisor workers + cron** (simplest), or **systemd workers + systemd timer**. Never two schedulers (tasks would run twice) or two worker managers. With nightly backups on (`POS_BACKUP_ENABLED=true`) prefer cron: the timer does not start a new `schedule:run` while the 02:00 backup is still running inside the previous one, so the every-minute tasks wait for it.
+Pick one consistent set: **Supervisor workers + cron** (simplest), or **systemd workers + systemd timer**. Never two schedulers (tasks would run twice) or two worker managers. The nightly backup goes on in the background after `schedule:run` has ended. With the timer that needs `KillMode=process` in `pos-scheduler.service`; **a copy of that file from before OPS1 does not have it, and systemd then ends the backup right after it starts.** Install the new file, then `sudo systemctl daemon-reload`.
 
 ## Placeholders
 
@@ -54,7 +55,7 @@ grep -rn '{{' . || echo "all placeholders filled"
 3. Database role and database as in the guide (*Database*); `REDIS_QUEUE_RETRY_AFTER=4000` in `.env` (see below).
 4. First release: `POS_FPM_SERVICE=php8.4-fpm deploy/scripts/release.sh --ref main` (as `pos`). Give `pos` a sudoers rule for exactly `systemctl reload php8.4-fpm`, or reload it yourself after each release.
 5. Install the PHP, Nginx, worker and scheduler files above; check each: `php-fpm8.4 -t`, `nginx -t`, `systemd-analyze verify pos-worker@1.service pos-scheduler.service pos-scheduler.timer`, `supervisorctl reread`.
-6. Check: `curl -fsS https://pos.example.com/api/v1/health`, sign in at `/admin/`, *System status* shows the scheduler and worker heartbeats within two minutes.
+6. Check: `curl -fsS https://pos.example.com/api/v1/health`, sign in at `/admin/`, *System status* shows the scheduler and worker heartbeats within two minutes. The first accounts come from `php artisan pos:install`; the guide's *First installation* has the list to go through before the shop opens. Point an uptime monitor outside the server at `https://pos.example.com/api/v1/health/jobs`.
 
 ## Releases
 

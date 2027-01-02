@@ -4,11 +4,13 @@ use App\Modules\System\Presentation\Http\Controllers\BackupController;
 use App\Modules\System\Presentation\Http\Controllers\ErrorEventController;
 use App\Modules\System\Presentation\Http\Controllers\FailedJobController;
 use App\Modules\System\Presentation\Http\Controllers\HealthController;
+use App\Modules\System\Presentation\Http\Controllers\JobsHealthController;
 use App\Modules\System\Presentation\Http\Controllers\MailTestController;
 use App\Modules\System\Presentation\Http\Controllers\SystemStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('health', HealthController::class)->name('system.health');
+Route::get('health/jobs', JobsHealthController::class)->name('system.health.jobs');
 
 // G1b: operations (install-wide, not tenant data) — platform admins only.
 Route::prefix('platform/system')->middleware(['auth:sanctum', 'tenant:optional', 'platform'])->group(function () {

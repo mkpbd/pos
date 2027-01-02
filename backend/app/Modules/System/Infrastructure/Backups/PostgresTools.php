@@ -117,18 +117,18 @@ final class PostgresTools
     }
 
     /**
-     * The operator's off-site hook (POS_BACKUP_AFTER_COMMAND, never request input) with `{file}`
-     * replaced by the shell-escaped path. Runs without the database password in its environment.
+     * The operator's off-site hooks (POS_BACKUP_AFTER_COMMAND with `{file}`, POS_BACKUP_FILES_AFTER_COMMAND
+     * with `{folder}`; never request input), the placeholder replaced by the shell-escaped path. Runs without the database password in its environment.
      */
-    public function afterCommand(string $template, string $file): ProcessResult
+    public function afterCommand(string $template, string $path, ?int $seconds = null): ProcessResult
     {
         $env = ['PGPASSWORD' => false];
         if (PHP_OS_FAMILY === 'Windows') {
             $env['SystemRoot'] = (string) (getenv('SystemRoot') ?: getenv('SYSTEMROOT') ?: 'C:\\Windows');
         }
 
-        return Process::timeout(self::timeout())
+        return Process::timeout($seconds ?? self::timeout())
             ->env($env)
-            ->run(str_replace('{file}', escapeshellarg($file), $template));
+            ->run(str_replace(['{file}', '{folder}'], escapeshellarg($path), $template));
     }
 }

@@ -5,11 +5,17 @@ namespace App\Modules\System;
 use App\Modules\Shared\Infrastructure\Providers\ModuleServiceProvider;
 use App\Modules\System\Infrastructure\Console\BackupCommand;
 use App\Modules\System\Infrastructure\Console\HeartbeatCommand;
+use App\Modules\System\Infrastructure\Console\InstallCommand;
 use App\Modules\System\Infrastructure\Console\PerfExplainCommand;
 use App\Modules\System\Infrastructure\Console\PerfSeedCommand;
 use App\Modules\System\Infrastructure\Console\PruneRecordsCommand;
+use App\Modules\System\Infrastructure\Console\StatusCommand;
 use App\Modules\System\Infrastructure\Console\VerifyBackupCommand;
 use App\Modules\System\Infrastructure\ErrorLog\ErrorRecorder;
+use App\Modules\System\Infrastructure\Jobs\QueueWorkerActivity;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Operational endpoints (health, version) used by load balancers, monitoring and the frontend
@@ -33,8 +39,11 @@ class SystemServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
+        Event::listen(JobProcessing::class, [QueueWorkerActivity::class, 'started']);
+        Event::listen(JobAttempted::class, [QueueWorkerActivity::class, 'ended']);
+
         if ($this->app->runningInConsole()) {
-            $this->commands([HeartbeatCommand::class, BackupCommand::class, VerifyBackupCommand::class, PruneRecordsCommand::class,
+            $this->commands([HeartbeatCommand::class, InstallCommand::class, StatusCommand::class, BackupCommand::class, VerifyBackupCommand::class, PruneRecordsCommand::class,
                 PerfSeedCommand::class, PerfExplainCommand::class]);
         }
     }

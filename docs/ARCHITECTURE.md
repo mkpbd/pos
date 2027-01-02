@@ -474,7 +474,7 @@ Provider-independent, disabled by default, read-only with respect to business da
 | React | 19.3, React Router 8, TanStack Query 5, Zustand 5, React Hook Form 7, Zod 4 |
 | Build/UI | Vite 8, TypeScript 7 (strict), Tailwind CSS 4, shadcn/ui (Radix) |
 | Testing | PHPUnit 12, Vitest 5, Testing Library, Playwright 1.64 |
-| Exports (X1) | OpenSpout 5.12 (xlsx), spatie/browsershot 5.4 + puppeteer-core 25 (PDF; Node ≥ 22.12, Chrome/Chromium) |
+| Exports (X1) | OpenSpout 5.21 (xlsx), spatie/browsershot 5.4 + puppeteer-core 25 (PDF; Node ≥ 22.12, Chrome/Chromium) |
 
 ## 11. Key risks
 

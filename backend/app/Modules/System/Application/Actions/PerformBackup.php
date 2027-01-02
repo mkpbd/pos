@@ -8,17 +8,23 @@ use App\Modules\System\Domain\ErrorLog\ErrorText;
 use App\Modules\System\Domain\Exceptions\BackupRunning;
 use App\Modules\System\Domain\Exceptions\BackupsNotConfigured;
 use App\Modules\System\Infrastructure\Backups\PostgresTools;
+use App\Modules\System\Infrastructure\Backups\UploadedFilesMirror;
 use App\Modules\System\Infrastructure\Models\SystemBackup;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Throwable;
 
 /**
- * G1b: one database backup — `pg_dump --format=custom` of the default connection to
+ * G1b, OPS1: one backup — `pg_dump --format=custom` of the default connection to
  * `{path}/pos-{database}-{Ymd-His}.dump` (written as `.partial`, renamed on success), its sha256
- * in `{file}.sha256`, the optional off-site hook, then the retention of older files.
+ * in `{file}.sha256`, the copy of the uploaded files (UploadedFilesMirror), the optional off-site
+ * hooks, then the retention of older files. A problem with the uploaded files or the off-site copy
+ * never turns a good database dump into a failed backup: it is recorded and alerted on its own.
+ * The row stays `running` until all of it is done; its file name is set once the dump is good.
  *
  * Only one backup runs at a time (cache lock); a failure is recorded on the row (sanitised),
  * audited and sent to the operations alert channel. Used by `pos:backup` and the RunBackup job.
@@ -29,6 +35,7 @@ final class PerformBackup
 
     public function __construct(
         private readonly PostgresTools $tools,
+        private readonly UploadedFilesMirror $uploads,
         private readonly AuditTrail $audit,
         private readonly OpsAlerts $alerts,
     ) {}
@@ -36,8 +43,9 @@ final class PerformBackup
     /**
      * @param  'schedule'|'user'  $triggeredBy
      * @param  string|null  $backupId  the row created when the run was queued ("Back up now")
+     * @param  bool  $acceptDeletions  most uploaded files were deleted on purpose (UploadedFilesMirror)
      */
-    public function __invoke(string $triggeredBy, ?string $userId = null, ?string $backupId = null): ?SystemBackup
+    public function __invoke(string $triggeredBy, ?string $userId = null, ?string $backupId = null, bool $acceptDeletions = false): ?SystemBackup
     {
         if (! PostgresTools::isPostgres()) {
             throw new BackupsNotConfigured;
@@ -54,7 +62,7 @@ final class PerformBackup
         }
 
         try {
-            self::failInterruptedRuns($backupId);
+            self::closeInterruptedRuns($backupId);
 
             if ($backupId !== null) {
                 $backup = SystemBackup::query()->find($backupId);
@@ -71,7 +79,7 @@ final class PerformBackup
                 ]);
             }
 
-            return $this->run($backup);
+            return $this->run($backup, $acceptDeletions);
         } finally {
             $lock->release();
         }
@@ -79,7 +87,8 @@ final class PerformBackup
 
     public static function lock(): Lock
     {
-        return Cache::lock(self::LOCK, PostgresTools::timeout() * 2 + 600);
+        // The dump, the uploaded files and two off-site commands, each within the timeout.
+        return Cache::lock(self::LOCK, PostgresTools::timeout() * 4 + 600);
     }
 
     /**
@@ -87,7 +96,7 @@ final class PerformBackup
      */
     public static function isBusy(): bool
     {
-        self::failInterruptedRuns();
+        self::closeInterruptedRuns();
         if (SystemBackup::query()->where('status', SystemBackup::RUNNING)->exists()) {
             return true;
         }
@@ -103,21 +112,48 @@ final class PerformBackup
     }
 
     /**
-     * `running` rows older than the longest possible run belong to a process that died (or a
-     * queued run no worker picked up): they are marked failed so they no longer block backups.
+     * `running` rows without progress for longer than any step may take belong to a process that
+     * died (or a queued run no worker picked up): they are closed so they no longer block backups.
+     * When the dump was already good, only the steps after it count as failed.
      */
-    public static function failInterruptedRuns(?string $exceptId = null): void
+    public static function closeInterruptedRuns(?string $exceptId = null): void
     {
+        $silentSince = now()->subSeconds(PostgresTools::timeout() + 900);
         SystemBackup::query()
             ->where('status', SystemBackup::RUNNING)
-            ->where('started_at', '<', now()->subSeconds(PostgresTools::timeout() + 900))
+            ->where('started_at', '<', $silentSince)
+            ->where('updated_at', '<', $silentSince)
             ->when($exceptId !== null, fn ($q) => $q->whereKeyNot($exceptId))
-            ->update([
-                'status' => SystemBackup::FAILED,
-                'finished_at' => now(),
-                'error' => 'The backup was interrupted (the process stopped, or no queue worker picked it up).',
-                'updated_at' => now(),
-            ]);
+            ->get()
+            ->each(function (SystemBackup $backup) {
+                if ($backup->file_name === null) {
+                    $reason = 'The backup was interrupted (the process stopped, or no queue worker picked it up).';
+                    $backup->update(['status' => SystemBackup::FAILED, 'finished_at' => now(), 'error' => $reason]);
+                } else {
+                    $step = $backup->files_status === null ? 'files' : 'offsite';
+                    $reason = $step === 'files' ? 'The copy of the uploaded files was interrupted.' : 'The off-site copy was interrupted.';
+                    self::save($backup, ['status' => SystemBackup::SUCCEEDED, 'finished_at' => now(), $step.'_status' => 'failed', $step.'_error' => $reason]);
+                }
+                app(OpsAlerts::class)->send('backup', 'A backup was interrupted', [
+                    'The backup started at '.$backup->started_at->toIso8601String().' did not finish.',
+                    'Error: '.$reason,
+                ], OpsAlerts::adminUrl('system-status'), 'Open system status');
+            });
+    }
+
+    /**
+     * An update backs up before it migrates, so the new code may meet a table without the columns
+     * about the uploaded files: the backup must work all the same.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private static function save(SystemBackup $backup, array $values): void
+    {
+        $about = array_intersect_key($values, array_flip(['files_status', 'files_count', 'files_bytes', 'files_error']));
+        if ($about !== [] && ! Schema::hasColumn('system_backups', 'files_status')) {
+            $values = array_diff_key($values, $about);
+        }
+        $backup->update($values);
     }
 
     /**
@@ -134,8 +170,10 @@ final class PerformBackup
         return ErrorText::sanitise($text, $limit);
     }
 
-    private function run(SystemBackup $backup): SystemBackup
+    private function run(SystemBackup $backup, bool $acceptDeletions): SystemBackup
     {
+        // "Back up now" runs in a queue job, which the worker kills at its own timeout (RunBackup).
+        $deadline = $backup->triggered_by === 'user' ? now()->addSeconds(PostgresTools::timeout() + 240) : null;
         $dir = rtrim(str_replace('\\', '/', (string) config('pos.backup.path')), '/');
         $database = (string) preg_replace('/[^A-Za-z0-9_\-]+/', '_', PostgresTools::liveDatabase());
         $name = 'pos-'.$database.'-'.now()->format('Ymd-His').'.dump';
@@ -164,8 +202,6 @@ final class PerformBackup
             @chmod($file.'.sha256', 0600);
 
             $backup->update([
-                'status' => SystemBackup::SUCCEEDED,
-                'finished_at' => now(),
                 'file_name' => $name,
                 'size_bytes' => (int) filesize($file),
                 'sha256' => $hash,
@@ -185,7 +221,9 @@ final class PerformBackup
             return $backup;
         }
 
-        $this->offsite($backup, $file);
+        $filesCopied = $this->uploadedFiles($backup, $acceptDeletions, $deadline);
+        $this->offsite($backup, $file, $filesCopied, $deadline);
+        $backup->update(['status' => SystemBackup::SUCCEEDED, 'finished_at' => now()]);
         $this->audited($backup);
 
         try {
@@ -197,23 +235,68 @@ final class PerformBackup
         return $backup;
     }
 
-    private function offsite(SystemBackup $backup, string $file): void
+    /**
+     * Seconds the next step may take: the timeout, or what is left of the run's time.
+     */
+    private static function secondsLeft(?CarbonInterface $deadline): int
     {
-        $template = trim((string) config('pos.backup.after_command'));
-        if ($template === '') {
+        return $deadline === null ? PostgresTools::timeout() : min(PostgresTools::timeout(), max(30, $deadline->getTimestamp() - now()->getTimestamp()));
+    }
+
+    /**
+     * @return bool whether the copy of the uploaded files is complete
+     */
+    private function uploadedFiles(SystemBackup $backup, bool $acceptDeletions, ?CarbonInterface $deadline): bool
+    {
+        if (! config('pos.backup.files')) {
+            self::save($backup, ['files_status' => 'skipped']);
+
+            return false;
+        }
+
+        try {
+            $copy = $this->uploads->update((int) config('pos.backup.keep_days'), self::secondsLeft($deadline), $acceptDeletions);
+            self::save($backup, ['files_status' => 'succeeded', 'files_count' => $copy['files'], 'files_bytes' => $copy['bytes'], 'files_error' => null]);
+
+            return true;
+        } catch (Throwable $e) {
+            $error = self::scrub($e->getMessage());
+            self::save($backup, ['files_status' => 'failed', 'files_error' => $error]);
+            $this->alerts->send('backup', 'Backup of the uploaded files failed', [
+                'The database backup '.$backup->file_name.' was made, but the copy of the uploaded files (photos) is not complete.',
+                'Error: '.$error,
+            ], OpsAlerts::adminUrl('system-status'), 'Open system status');
+
+            return false;
+        }
+    }
+
+    private function offsite(SystemBackup $backup, string $file, bool $filesCopied, ?CarbonInterface $deadline): void
+    {
+        $commands = array_filter([
+            'Database' => [trim((string) config('pos.backup.after_command')), $file],
+            // A copy that failed half-way is not sent: the last complete one stays where it is.
+            'Uploaded files' => [$filesCopied ? trim((string) config('pos.backup.files_after_command')) : '', UploadedFilesMirror::folder()],
+        ], fn (array $command) => $command[0] !== '');
+        if ($commands === []) {
             $backup->update(['offsite_status' => 'skipped']);
 
             return;
         }
 
-        try {
-            $result = $this->tools->afterCommand($template, $file);
-            $error = $result->failed()
-                ? 'Exit code '.$result->exitCode().': '.self::excerpt($result->errorOutput() ?: $result->output())
-                : null;
-        } catch (Throwable $e) {
-            $error = $e->getMessage();
+        $errors = [];
+        foreach ($commands as $what => [$template, $path]) {
+            $backup->touch();
+            try {
+                $result = $this->tools->afterCommand($template, $path, self::secondsLeft($deadline));
+                if ($result->failed()) {
+                    $errors[] = $what.': exit code '.$result->exitCode().': '.self::excerpt($result->errorOutput() ?: $result->output());
+                }
+            } catch (Throwable $e) {
+                $errors[] = $what.': '.$e->getMessage();
+            }
         }
+        $error = $errors === [] ? null : implode("\n", $errors);
 
         $backup->update([
             'offsite_status' => $error === null ? 'succeeded' : 'failed',
@@ -235,6 +318,7 @@ final class PerformBackup
             'file' => $backup->file_name,
             'size' => $backup->size_bytes,
             'status' => $backup->status,
+            'files_status' => $backup->getAttributes()['files_status'] ?? null,
             'offsite_status' => $backup->offsite_status,
         ], context: array_filter(['requested_by' => $backup->user_id]));
     }

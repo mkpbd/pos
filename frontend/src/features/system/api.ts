@@ -67,6 +67,11 @@ export type Backup = {
   size_bytes: Count | null
   sha256: string | null
   error: string | null
+  /** OPS1: the copy of the uploaded files; null for backups made before it. */
+  files_status: 'skipped' | 'succeeded' | 'failed' | null
+  files_count: Count | null
+  files_bytes: Count | null
+  files_error: string | null
   offsite_status: 'skipped' | 'succeeded' | 'failed' | null
   offsite_error: string | null
   verified_at: string | null
@@ -117,6 +122,7 @@ const PLATFORM = '/platform/system'
 
 export const systemKeys = {
   health: ['system', 'health'] as const,
+  jobs: ['system', 'jobs'] as const,
   ops: ['system', 'ops'] as const,
   status: ['system', 'ops', 'status'] as const,
   backups: ['system', 'ops', 'backups'] as const,
@@ -134,6 +140,22 @@ export function useHealthQuery() {
     queryKey: systemKeys.health,
     queryFn: ({ signal }) => fetchHealth(signal),
     refetchInterval: 30_000,
+  })
+}
+
+/** OPS1: whether the scheduler or the queue worker stopped (then the answer is a 503 with this data, for uptime monitors). */
+function fetchJobsStopped(signal?: AbortSignal): Promise<boolean> {
+  return api.get<{ status: 'ok' | 'degraded' }>('/health/jobs', { signal }).then((res) => res.data.status === 'degraded')
+}
+
+export function useJobsStoppedQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: systemKeys.jobs,
+    queryFn: ({ signal }) => fetchJobsStopped(signal),
+    enabled,
+    retry: false,
+    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
   })
 }
 

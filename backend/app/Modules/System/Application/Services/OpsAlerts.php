@@ -34,16 +34,18 @@ final class OpsAlerts
 
     /**
      * @param  list<string>  $lines
+     * @param  bool  $now  without the queue: for an alert about the queue itself
      */
-    public function send(string $kind, string $subject, array $lines, ?string $actionUrl = null, ?string $actionText = null): bool
+    public function send(string $kind, string $subject, array $lines, ?string $actionUrl = null, ?string $actionText = null, bool $now = false): bool
     {
         if (! $this->canSend()) {
             return false;
         }
 
         RateLimiter::hit(self::LIMITER_KEY, 3600);
-        Notification::route('mail', $this->recipients())
-            ->notify(new OpsAlertNotification($kind, '['.config('app.name').'] '.$subject, $lines, $actionUrl, $actionText));
+        $alert = new OpsAlertNotification($kind, '['.config('app.name').'] '.$subject, $lines, $actionUrl, $actionText);
+        $recipients = Notification::route('mail', $this->recipients());
+        $now ? $recipients->notifyNow($alert) : $recipients->notify($alert);
 
         return true;
     }

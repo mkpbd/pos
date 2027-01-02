@@ -145,7 +145,7 @@ function ReportView({ definition }: { definition: ReportDefinition }) {
         <PageLayout className={run.isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={run.isFetching}>
           <PageLayout className="flex flex-col gap-4">
             <RunNotes run={run.data} currency={currency} hiddenCost={hiddenCost} timeZone={timeZone} />
-            <PagePart id="check"><BalanceCheck run={run.data} currency={currency} /></PagePart>
+            <PagePart id="check"><BalanceCheck run={run.data} currency={currency} /><SalaryTwice run={run.data} /></PagePart>
             {isEmpty ? (
               <PagePart id="table"><EmptyState title={t('reports.empty')} description={t('reports.emptyHint')} action={filtersChanged ? <Button variant="outline" onClick={resetFilters}>{t('reports.resetFilters')}</Button> : undefined} /></PagePart>
             ) : statement ? (
@@ -221,6 +221,19 @@ function RunNotes({ run, currency, hiddenCost, timeZone }: { run: ReportRun; cur
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : null)
+
+/** OPS1 profit and loss: salaries come from Payroll and look as if they were entered as an expense too. */
+function SalaryTwice({ run }: { run: ReportRun }) {
+  const t = useT()
+  const categories = Array.isArray(run.meta.salary_categories) ? run.meta.salary_categories.filter((name) => typeof name === 'string') : []
+  if (categories.length === 0) return null
+  return (
+    <p role="status" className="flex items-start gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+      <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {t('reports.salaryTwice', { categories: categories.join(', ') })}
+    </p>
+  )
+}
 
 /**
  * ACC1 trial balance / balance sheet: the server's `meta.balanced` check, stated with the two

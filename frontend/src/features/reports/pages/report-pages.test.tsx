@@ -230,6 +230,27 @@ describe('report page', () => {
     expect(screen.queryByTestId('report-totals')).not.toBeInTheDocument()
   })
 
+  it('says when salaries look as if they were counted twice', async () => {
+    const accountant = reportViewer(['reports.financial', 'products.view_cost'])
+    const lines = [...pnlLines(), { key: 'payroll', label: 'Salaries and bonuses', section: 'expenses', kind: 'line', level: 1, amount: '-900.00', previous_amount: '0.00', change: '-900.00', change_pct: null }]
+    let twice: string[] = ['Staff salary']
+    mockApi({
+      'GET /auth/me': ok(accountant),
+      'GET /reports': ok(registry()),
+      'GET /reports/profit_and_loss': () => ok(lines, runMeta({ pagination: null, totals: null, salary_categories: twice })),
+    })
+    const { unmount } = renderRoutes(routes, `/reports/profit_and_loss?${RANGE}`)
+
+    expect(await screen.findByText(/are counted from Payroll, and Staff salary is also entered as an expense/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('pnl-statement')).getByRole('row', { name: /Salaries and bonuses/ })).toBeInTheDocument()
+    unmount()
+
+    twice = []
+    renderRoutes(routes, `/reports/profit_and_loss?${RANGE}`)
+    expect(await screen.findByTestId('pnl-statement')).toBeInTheDocument()
+    expect(screen.queryByText(/are counted from Payroll/)).not.toBeInTheDocument()
+  })
+
   it('says when a report does not exist', async () => {
     mockApi({ 'GET /auth/me': ok(reportViewer()), 'GET /reports': ok([salesDailyDefinition]) })
     renderRoutes(routes, '/reports/profit_and_loss')

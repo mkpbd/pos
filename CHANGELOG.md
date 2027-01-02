@@ -3,6 +3,34 @@
 All notable changes are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Safer running of the server (OPS1)
+
+#### Security
+- **18 backend packages updated**, among them Laravel (13.50), Guzzle and Symfony: 81 published security notices are closed, 12 of them rated high. The PDF renderer got a new `ws`, also rated high. `composer audit` and `npm audit` are clean.
+- **A weekly check** (`.github/workflows/security-audit.yml`) fails when a package gets a new security notice; it also runs when a lock file changes.
+- `pos:install` and *System status* watch for demo accounts, whose password is public.
+
+#### Added
+- **The nightly backup also copies the uploaded files** (product photos, banners, fonts, chat pictures) to `files/` in the backup folder. Only new and changed files are copied; deleted and replaced ones are kept for the same number of days as the dumps. `POS_BACKUP_FILES_AFTER_COMMAND` copies them off the server. *System status* shows the number of files of each backup, or why they were not copied. When most files of a folder are suddenly gone, the copy keeps them and the backup says so.
+- **One command updates a server that runs from a git checkout:** `deploy/scripts/update.sh` builds first, backs up, then does every step in maintenance mode. A failed build or backup changes nothing. When it stops, it says whether the site is still in maintenance mode.
+- **A half-done update is no longer silent:** *System status* and `php artisan pos:status` name open migrations, missing permissions and an old web app.
+- **An alarm when background work stops:** `GET /health/jobs` for an uptime monitor, an e-mail when the queue worker is silent, and a notice at the top of the admin for people who may change the organization (not at the till).
+- **`php artisan pos:install`** sets up a new server: the platform admin, the first shop and its owner. The deployment guide has a list to go through before the shop opens.
+
+#### Changed
+- **Backups are on by default** (`POS_BACKUP_ENABLED`). A server that has `false` in its `.env` keeps them off. They stay off in the Docker setup.
+- The texts of a failed backup start with *Database:* or *Uploaded files:*.
+- A backup is shown as *running* until the files and the off-site copies are done too. One that was interrupted is closed and reported by e-mail.
+- *Profit and loss* compares whole months with whole months: December with November, not with the 31 days before it, which could hold two salary runs.
+
+#### Fixed
+- **The *Profit and loss* report left out costs:** salaries paid through Payroll, lost stock and till differences. They are now under the operating expenses, so **net profit becomes lower than before, also for past periods**. The ledger report already counted them. When salaries, the income tax on them or the provident fund were entered as expenses too, the report says so and names the category.
+- **The nightly backup was ended right after it started on servers that use the systemd timer.** Install the new `deploy/systemd/pos-scheduler.service` and run `systemctl daemon-reload`; servers with cron are not affected.
+
+#### Migration
+- `2027_02_10_100000_add_files_to_system_backups`: four nullable columns with a CHECK. Run `composer install` and `npm ci` in `backend/pdf-renderer`. No new permission. English and Bangla.
+
 ### Collecting dues at the till (CT2)
 
 #### Added

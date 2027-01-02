@@ -1,0 +1,56 @@
+# Known security holes in the packages we use (Composer and npm), read from the lock files: nothing is installed.
+# Runs every Monday, when a lock file changes, and by hand. GitHub starts the weekly run only from the default
+# branch (main). A red run means: update the named package, run the full test suite, release.
+name: Security audit
+
+on:
+  schedule:
+    - cron: '0 3 * * 1' # Monday 09:00 in Dhaka
+  push:
+    paths:
+      - backend/composer.lock
+      - backend/pdf-renderer/package-lock.json
+      - frontend/package-lock.json
+      - .github/workflows/security-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  composer:
+    name: Composer packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: composer audit
+        working-directory: backend
+        run: composer audit --locked --no-interaction
+
+  npm:
+    name: npm packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [frontend, backend/pdf-renderer]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Packages that reach the shops; build tools are left out.
+      - name: npm audit
+        working-directory: ${{ matrix.directory }}
+        run: npm audit --omit=dev --package-lock-only

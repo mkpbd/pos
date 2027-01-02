@@ -2,6 +2,7 @@
 
 namespace App\Modules\System\Infrastructure\Jobs;
 
+use App\Modules\System\Infrastructure\Console\HeartbeatCommand;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +20,6 @@ class QueueHeartbeat implements ShouldQueue
 
     public function handle(): void
     {
-        Cache::put(self::CACHE_KEY, now()->toIso8601String(), 86400);
+        Cache::put(self::CACHE_KEY, now()->toIso8601String(), HeartbeatCommand::REMEMBERED_FOR);
     }
 }

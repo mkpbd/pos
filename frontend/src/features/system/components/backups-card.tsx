@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { systemKeys, useBackupsQuery, useRunBackupMutation, useVerifyBackupMutation, type Backup, type BackupsCheck } from '@/features/system/api'
-import { formatBytes, formatDateTime, formatRelative } from '@/features/system/format'
+import { formatBytes, formatCount, formatDateTime, formatRelative } from '@/features/system/format'
 import { backupStatusLabel, offsiteLabel, statusLabel, verifyLabel } from '@/features/system/labels'
 import { settledRow, WATCH_TIMEOUT_MS, type BackupWatch } from '@/features/system/backup-watch'
 import { errorMessage } from '@/i18n/api-errors'
@@ -22,6 +22,7 @@ function announce(watch: BackupWatch, row: Backup) {
   if (watch.kind === 'backup') {
     if (row.status === 'succeeded') toast.success(translate('system.backups.finished', { file: row.file_name ?? translate('system.backups.fileSaved'), size: formatBytes(row.size_bytes) }))
     else toast.error(row.error ? translate('system.backups.failedWith', { error: row.error }) : translate('system.backups.failed'))
+    if (row.files_status === 'failed') toast.warning(translate('system.files.failed', { error: row.files_error ?? '' }))
     return
   }
   if (row.verify_status === 'passed') toast.success(translate(row.verify_mode === 'restore' ? 'system.backups.verifiedRestore' : 'system.backups.verifiedFile'))
@@ -136,6 +137,7 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
             {rich(t('system.backups.setup'), {
               enabled: <code className="font-mono">POS_BACKUP_ENABLED=true</code>,
               after: <code className="font-mono">POS_BACKUP_AFTER_COMMAND</code>,
+              filesAfter: <code className="font-mono">POS_BACKUP_FILES_AFTER_COMMAND</code>,
             })}
           </p>
         )}
@@ -188,9 +190,17 @@ export function BackupsCard({ check, now }: { check: BackupsCheck; now: number }
                               {verified.label}
                             </Badge>
                           )}
+                          {b.files_status === 'failed' && (
+                            <span className="mt-1 block max-w-64 min-w-32 text-xs break-words whitespace-normal text-destructive">{t('system.files.failed', { error: b.files_error ?? '' })}</span>
+                          )}
                           {b.error && <span className="mt-1 block max-w-64 min-w-32 text-xs break-words whitespace-normal text-destructive">{b.error}</span>}
                         </TableCell>
-                        <TableCell className="hidden whitespace-nowrap tabular-nums sm:table-cell">{b.status === 'succeeded' ? formatBytes(b.size_bytes) : '—'}</TableCell>
+                        <TableCell className="hidden whitespace-nowrap tabular-nums sm:table-cell">
+                          {b.status === 'succeeded' ? formatBytes(b.size_bytes) : '—'}
+                          {b.files_status === 'succeeded' && (
+                            <span className="block text-xs text-muted-foreground">{t('system.files.copied', { count: formatCount(b.files_count), size: formatBytes(b.files_bytes) })}</span>
+                          )}
+                        </TableCell>
                         <TableCell className="hidden font-mono text-xs md:table-cell" title={b.sha256 ?? undefined}>
                           {b.sha256 ? b.sha256.slice(0, 12) : '—'}
                         </TableCell>

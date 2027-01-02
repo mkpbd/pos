@@ -195,7 +195,7 @@ class SystemStatusTest extends TestCase
     public function test_backup_status_rules(): void
     {
         $this->platformAdmin();
-        config(['pos.backup.enabled' => true]);
+        config(['pos.backup.enabled' => true, 'pos.backup.after_command' => 'copy {file}', 'pos.backup.files_after_command' => 'copy {folder}']);
         $this->travelTo(now()->setTime(10, 0));
 
         $this->getJson('/api/v1/platform/system/status')->assertJsonPath('data.checks.backups.status', 'fail');

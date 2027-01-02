@@ -25,6 +25,11 @@ return [
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
     /*
+    | OPS1: where the web app lies next to the API. System status compares its build with its source.
+    */
+    'frontend_path' => env('POS_FRONTEND_PATH') ?: base_path('../frontend'),
+
+    /*
     | OS-01: host names a shop may not add as its domain, with every name under them, besides the
     | platform's own hosts (the app URL, FRONTEND_URL and SANCTUM_STATEFUL_DOMAINS). Comma-separated.
     */
@@ -92,13 +97,15 @@ return [
     ],
 
     /*
-    | G1b: database backups with pg_dump (custom format) to a local folder, a checksum next to each
-    | file, an optional off-site hook (`{file}` = the shell-escaped path, e.g.
-    | `rclone copy {file} offsite:pos-backups`) and a nightly restore check (`pg_restore --list`, and
-    | a full restore into `verify_database` when set — never the live database).
+    | G1b, OPS1: backups with pg_dump (custom format) to a local folder, a checksum next to each
+    | file, a copy of the uploaded files in `files/` (only new and changed ones; deleted files are
+    | kept for keep_days), optional off-site hooks (`{file}`, `{folder}` = the shell-escaped path, e.g.
+    | `rclone copy {file} offsite:pos-backups`, `rclone sync {folder} offsite:pos-files`) and a
+    | nightly restore check (`pg_restore --list`, and a full restore into `verify_database` when
+    | set — never the live database). On by default: POS_BACKUP_ENABLED=false switches it off.
     */
     'backup' => [
-        'enabled' => (bool) env('POS_BACKUP_ENABLED', false),
+        'enabled' => (bool) env('POS_BACKUP_ENABLED', true),
         'path' => env('POS_BACKUP_PATH') ?: storage_path('app/backups'),
         'keep_days' => (int) env('POS_BACKUP_KEEP_DAYS', 14),
         // The newest N successful backups are always kept, however old.
@@ -108,6 +115,8 @@ return [
         // Directory holding pg_dump / pg_restore; empty = found on PATH.
         'pg_bin' => (string) env('POS_PG_BIN', ''),
         'after_command' => (string) env('POS_BACKUP_AFTER_COMMAND', ''),
+        'files' => (bool) env('POS_BACKUP_FILES', true),
+        'files_after_command' => (string) env('POS_BACKUP_FILES_AFTER_COMMAND', ''),
         'verify_database' => (string) env('POS_BACKUP_VERIFY_DATABASE', ''),
         // Seconds pg_dump / pg_restore / the off-site hook may run.
         'timeout' => (int) env('POS_BACKUP_TIMEOUT', 3600),

@@ -5,9 +5,9 @@ namespace App\Modules\System\Application\Services;
 use App\Modules\System\Application\Actions\PruneRecords;
 use App\Modules\System\Domain\Status\HealthRules;
 use App\Modules\System\Infrastructure\Console\HeartbeatCommand;
-use App\Modules\System\Infrastructure\Jobs\QueueHeartbeat;
 use App\Modules\System\Infrastructure\Models\ErrorEvent;
 use App\Modules\System\Infrastructure\Models\SystemBackup;
+use App\Modules\Users\Application\Services\DemoAccounts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +24,8 @@ use Throwable;
  */
 final class SystemStatus
 {
+    public function __construct(private readonly ReleaseState $release, private readonly DemoAccounts $demoAccounts) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -74,7 +76,7 @@ final class SystemStatus
      */
     private function scheduler(CarbonImmutable $now): array
     {
-        $last = $this->heartbeat(HeartbeatCommand::SCHEDULER_KEY);
+        $last = $this->attempt(fn () => JobsHealth::beat(HeartbeatCommand::SCHEDULER_KEY));
 
         return ['status' => HealthRules::scheduler($last, $now), 'last_heartbeat_at' => $last?->toIso8601String()];
     }
@@ -86,7 +88,7 @@ final class SystemStatus
     {
         $connection = (string) config('queue.default');
         $driver = (string) config("queue.connections.{$connection}.driver", $connection);
-        $last = $this->heartbeat(QueueHeartbeat::CACHE_KEY);
+        $last = $this->attempt(fn () => JobsHealth::queueBeat());
 
         return [
             'status' => HealthRules::queue($driver, $last, $now),
@@ -142,12 +144,18 @@ final class SystemStatus
         if ($verified?->verify_status === 'failed') {
             $problems[] = 'BACKUP_VERIFY_FAILED';
         }
+        if ($success?->files_status === 'failed') {
+            $problems[] = 'BACKUP_FILES_FAILED';
+        }
+        if ($success?->offsite_status === 'failed') {
+            $problems[] = 'BACKUP_OFFSITE_FAILED';
+        }
         $unverified = HealthRules::verificationIsStale($verified?->verified_at, $now);
 
         $status = match (true) {
             ! $enabled => 'disabled',
             $problems !== [] => 'fail',
-            $unverified => 'warn',
+            $unverified || self::notOffsite() !== null => 'warn',
             default => 'ok',
         };
 
@@ -166,6 +174,22 @@ final class SystemStatus
             '_problems' => $problems,
             '_unverified' => $unverified,
         ];
+    }
+
+    /**
+     * What would be lost with the server's disk, or null when everything is copied off it.
+     */
+    private static function notOffsite(): ?string
+    {
+        $database = trim((string) config('pos.backup.after_command')) === '';
+        $files = config('pos.backup.files') && trim((string) config('pos.backup.files_after_command')) === '';
+
+        return match (true) {
+            $database && $files => 'Backups stay on this server and are lost with its disk. Set POS_BACKUP_AFTER_COMMAND and POS_BACKUP_FILES_AFTER_COMMAND.',
+            $database => 'Database backups stay on this server and are lost with its disk. Set POS_BACKUP_AFTER_COMMAND.',
+            (bool) $files => 'The copy of the uploaded files stays on this server and is lost with its disk. Set POS_BACKUP_FILES_AFTER_COMMAND.',
+            default => null,
+        };
     }
 
     /**
@@ -230,6 +254,21 @@ final class SystemStatus
                 : "E-mails are not sent: the mailer is \"{$checks['mail']['mailer']}\". Set MAIL_MAILER to smtp (or another real mailer).");
         }
 
+        if (($pending = $this->attempt(fn () => $this->release->pendingMigrations())) > 0) {
+            $add('MIGRATIONS_PENDING', "{$pending} database migration(s) were not run: pages that need them fail. Run \"php artisan migrate --force\".");
+        }
+        if (($missing = $this->attempt(fn () => $this->release->missingPermissions())) > 0) {
+            $add('PERMISSIONS_MISSING', "{$missing} permission(s) of this version are not in the database, so nobody has them. Run \"php artisan pos:permissions:sync\".");
+        }
+        if (app()->isProduction()) {
+            if ($this->attempt(fn () => $this->release->webAppIsOld()) === true) {
+                $add('WEB_APP_OLD', 'The web app was not built after the last update. Run "npm ci && npm run build" in the frontend folder.');
+            }
+            if (($demo = $this->attempt(fn () => $this->demoAccounts->open()) ?? []) !== []) {
+                $add('DEMO_ACCOUNTS', 'Demo accounts still have their public password: '.implode(', ', $demo).'. Anyone can sign in with them.');
+            }
+        }
+
         $backups = $checks['backups'];
         if (! $backups['enabled']) {
             $add('BACKUPS_DISABLED', 'Automatic database backups are off. Set POS_BACKUP_ENABLED=true.');
@@ -242,6 +281,15 @@ final class SystemStatus
                     ? 'No database backup has succeeded yet.'
                     : 'The newest database backup is more than '.HealthRules::BACKUP_STALE_AFTER_HOURS.' hours old.');
             }
+            if (in_array('BACKUP_FILES_FAILED', $backups['_problems'], true)) {
+                $add('BACKUP_FILES_FAILED', 'The last backup did not copy the uploaded files (photos).');
+            }
+            if (in_array('BACKUP_OFFSITE_FAILED', $backups['_problems'], true)) {
+                $add('BACKUP_OFFSITE_FAILED', 'The last backup was not copied off the server.');
+            }
+            if (($notOffsite = self::notOffsite()) !== null) {
+                $add('BACKUP_NOT_OFFSITE', $notOffsite);
+            }
             if (in_array('BACKUP_VERIFY_FAILED', $backups['_problems'], true)) {
                 $add('BACKUP_VERIFY_FAILED', 'The last restore check of a backup failed.');
             } elseif ($backups['_unverified']) {
@@ -250,7 +298,10 @@ final class SystemStatus
         }
         unset($checks['backups']['_problems'], $checks['backups']['_unverified']);
 
-        if ($checks['scheduler']['status'] !== 'ok') {
+        // Right after an update the cache is empty: no advice to set up what is running already.
+        $awaited = app()->isProduction() && $this->attempt(fn () => JobsHealth::awaitsFirstBeat(CarbonImmutable::now())) === true;
+        $silent = fn (string $status) => $status !== 'ok' && ! ($status === 'unknown' && $awaited);
+        if ($silent($checks['scheduler']['status'])) {
             $add('SCHEDULER_STALE', $checks['scheduler']['status'] === 'unknown'
                 ? 'The scheduler has never run: add the cron entry for "php artisan schedule:run".'
                 : 'The scheduler has not run for more than '.intdiv(HealthRules::SCHEDULER_STALE_AFTER_SECONDS, 60).' minutes.');
@@ -260,7 +311,7 @@ final class SystemStatus
             if (app()->isProduction()) {
                 $add('QUEUE_SYNC_IN_PRODUCTION', 'Queued work runs inside web requests (QUEUE_CONNECTION=sync). Use redis or database with a queue worker.');
             }
-        } elseif ($queue['status'] !== 'ok') {
+        } elseif ($silent($queue['status'])) {
             $add('QUEUE_STALE', $queue['status'] === 'unknown'
                 ? 'No queue worker has run a job yet: start "php artisan queue:work".'
                 : 'No queue worker has run a job for more than '.intdiv(HealthRules::QUEUE_STALE_AFTER_SECONDS, 60).' minutes.');
@@ -276,15 +327,6 @@ final class SystemStatus
         }
 
         return $warnings;
-    }
-
-    private function heartbeat(string $key): ?CarbonImmutable
-    {
-        return $this->attempt(function () use ($key) {
-            $value = Cache::get($key);
-
-            return is_string($value) && $value !== '' ? CarbonImmutable::parse($value) : null;
-        });
     }
 
     /**

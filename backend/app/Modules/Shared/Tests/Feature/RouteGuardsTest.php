@@ -33,6 +33,9 @@ class RouteGuardsTest extends TestCase
         'Sign-in page options, health check and the public demo gallery (no tenant data)' => [
             'GET api/v1/auth/options', 'GET api/v1/health', 'GET api/v1/demo-stores',
         ],
+        'OPS1: an uptime monitor outside the server cannot sign in; answers only ok or fail for the scheduler and the queue worker' => [
+            'GET api/v1/health/jobs',
+        ],
         'Facebook connect browser navigation: the controller requires the staff web session and social.manage' => [
             'GET api/v1/social/meta/connect', 'GET api/v1/social/meta/callback',
         ],

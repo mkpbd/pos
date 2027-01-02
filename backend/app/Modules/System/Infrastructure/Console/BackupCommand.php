@@ -12,14 +12,15 @@ use Illuminate\Console\Command;
  */
 class BackupCommand extends Command
 {
-    protected $signature = 'pos:backup';
+    protected $signature = 'pos:backup
+        {--accept-deletions : Most uploaded files were deleted on purpose: take them out of the copy too}';
 
-    protected $description = 'Back up the database (pg_dump custom format, checksum, off-site hook, retention)';
+    protected $description = 'Back up the database (pg_dump custom format, checksum) and the uploaded files, run the off-site hooks, apply the retention';
 
     public function handle(PerformBackup $perform): int
     {
         try {
-            $backup = $perform('schedule');
+            $backup = $perform('schedule', acceptDeletions: (bool) $this->option('accept-deletions'));
         } catch (BusinessRuleViolation $e) {
             $this->error($e->getMessage());
 
@@ -33,6 +34,11 @@ class BackupCommand extends Command
         }
 
         $this->info("Backup written: {$backup->file_name} ({$backup->size_bytes} bytes, sha256 {$backup->sha256}).");
+        if ($backup->files_status === 'succeeded') {
+            $this->info("Uploaded files: {$backup->files_count} ({$backup->files_bytes} bytes).");
+        } elseif ($backup->files_status === 'failed') {
+            $this->warn('Uploaded files were not copied: '.$backup->files_error);
+        }
         if ($backup->offsite_status === 'failed') {
             $this->warn('Off-site copy failed: '.$backup->offsite_error);
         }

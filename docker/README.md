@@ -116,6 +116,6 @@ stop cloudflared webhook-gate`; the default `up -d` never starts these services.
   webhook tunnel above publishes only the courier webhook path).
 - The native dev setup (`php artisan serve` on 8080, Vite on 5173, PostgreSQL on 5432) is untouched and can run
   side by side; the two databases are separate copies.
-- PDF exports use the image's Chromium. In-app database backups (`POS_BACKUP_*`) are not set up in the container;
-  back up with `docker compose -f docker/compose.yaml exec postgres pg_dump -U postgres -Fc -f /tmp/pos.dump pos`
+- PDF exports use the image's Chromium. In-app backups are switched off in the container (`POS_BACKUP_ENABLED: "false"`
+  in `compose.yaml`; the image has no `pg_dump`); back up with `docker compose -f docker/compose.yaml exec postgres pg_dump -U postgres -Fc -f /tmp/pos.dump pos`
   then `docker compose -f docker/compose.yaml cp postgres:/tmp/pos.dump .` (PowerShell `>` would corrupt the file).
